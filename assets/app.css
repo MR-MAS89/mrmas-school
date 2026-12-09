@@ -96,3 +96,8 @@ details.coll .chv{width:10px;height:10px;border-left:3px solid var(--mut);border
 details.coll[open] .chv{transform:rotate(135deg);margin-top:6px}
 details.coll .cb{margin-top:16px}
 details.coll>summary:focus-visible{outline:3px solid var(--gold);outline-offset:4px;border-radius:8px}
+/* تمييز قسم الخطة بلون هادئ من هوية الموقع */
+details.coll{background:#e8eef9;border:1.5px solid #c3cfe6;border-right:5px solid var(--ink)}
+details.coll .tblw{background:var(--card)}
+details.coll .pbar{background:#fff}
+@media (prefers-color-scheme:dark){details.coll{background:#1b2d57;border-color:#33477a;border-right-color:var(--gold)}details.coll .pbar{background:#13203d}}
