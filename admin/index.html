@@ -185,13 +185,8 @@ function exportCSV() {
 }
 
 /* ========== الدروس والخطة الفصلية ========== */
-const SEED = [
-  { title: "الحال", category: "نحو", materials: [{ kind: "quiz", title: "الاختبار", desc: "اختبار تقويمي في درسي الحال 1 و 2.", url: "ar10/hal-quiz.html" }] },
-  { title: "العروض – المقاطع الصوتية", category: "عروض", materials: [{ kind: "study", title: "المادة التعليمية", desc: "أنواع المقاطع الصوتية وطريقة تقطيع البيت.", url: "ar10/arud.html" }, { kind: "quiz", title: "الاختبار", desc: "اختبار فهم درس المقاطع الصوتية.", url: "ar10/arud-quiz.html" }] },
-  { title: "النداء", category: "نحو", materials: [{ kind: "quiz", title: "الاختبار", desc: "اختبار شامل في أدوات النداء وأنواع المنادى.", url: "ar10/nida-quiz.html" }] },
-  { title: "ساحة الحناطير", category: "نص قرائي", materials: [{ kind: "quiz", title: "الاختبار", desc: "اختبار تقويمي بأنواع أسئلة متنوعة.", url: "ar10/hanatir-quiz.html" }] },
-  { title: "صلاح الدين الأيوبي", category: "نص قرائي", isNew: true, materials: [{ kind: "study", title: "المادة التعليمية", desc: "الأفكار، والمفردات، والبلاغة، والقواعد.", url: "ar10/salahuddin.html" }] }
-];
+// خطة مبحث اللغة العربية – الصف العاشر – الفصل الأول 2026-2027
+const SEED = [{"title": "الكلمة مفتاح القلوب","category": "المطالعة","unit": "الوحدة الأولى","from": "2026-09-15","to": "2026-09-19","materials": []},{"title": "الحال (1)","category": "القواعد اللغوية","unit": "الوحدة الأولى","from": "2026-09-20","to": "2026-09-25","materials": []},{"title": "التشبيه","category": "البلاغة","unit": "الوحدة الأولى","from": "2026-09-26","to": "2026-09-30","materials": []},{"title": "مرثية بيت المقدس","category": "النص الشعري","unit": "الوحدة الثانية","from": "2026-10-01","to": "2026-10-06","materials": []},{"title": "الحال (2)","category": "القواعد اللغوية","unit": "الوحدة الثالثة","from": "2026-10-07","to": "2026-10-11","materials": [{"kind": "quiz","title": "الاختبار","desc": "اختبار تقويمي في درسي الحال 1 و 2.","url": "ar10/hal-quiz.html"}]},{"title": "الكتابة العروضية","category": "العروض","unit": "الوحدة الثالثة","from": "2026-10-12","to": "2026-10-17","materials": []},{"title": "السلامة المهنية","category": "المطالعة","unit": "الوحدة الثالثة","from": "2026-10-18","to": "2026-10-25","materials": []},{"title": "النداء","category": "القواعد اللغوية","unit": "الوحدة الثالثة","from": "2026-10-26","to": "2026-10-31","materials": [{"kind": "quiz","title": "الاختبار","desc": "اختبار شامل في أدوات النداء وأنواع المنادى.","url": "ar10/nida-quiz.html"}]},{"title": "ساحة الحناطير","category": "المطالعة","unit": "الوحدة الرابعة","from": "2026-11-01","to": "2026-11-08","materials": [{"kind": "quiz","title": "الاختبار","desc": "اختبار تقويمي بأنواع أسئلة متنوعة.","url": "ar10/hanatir-quiz.html"}]},{"title": "المقاطع الصوتية","category": "العروض","unit": "الوحدة الرابعة","from": "2026-11-09","to": "2026-11-12","materials": [{"kind": "study","title": "المادة التعليمية","desc": "أنواع المقاطع الصوتية وطريقة تقطيع البيت.","url": "ar10/arud.html"},{"kind": "quiz","title": "الاختبار","desc": "اختبار فهم درس المقاطع الصوتية.","url": "ar10/arud-quiz.html"}]},{"title": "صلاح الدين الأيوبي","category": "المطالعة","unit": "الوحدة الخامسة","from": "2026-11-13","to": "2026-11-20","materials": [{"kind": "study","title": "المادة التعليمية","desc": "الأفكار، والمفردات، والبلاغة، والقواعد.","url": "ar10/salahuddin.html"}],"isNew": true},{"title": "بكائية إلى أبي فراس الحمداني","category": "النص الشعري","unit": "الوحدة الخامسة","from": "2026-11-21","to": "2026-11-25","materials": []},{"title": "كتابة السيرة الذاتية","category": "التعبير","unit": "الوحدة الخامسة","from": "2026-11-26","to": "2026-11-30","materials": []},{"title": "مستودع الذخائر","category": "المطالعة","unit": "الوحدة السادسة","from": "2026-12-01","to": "2026-12-10","materials": []},{"title": "اسم الآلة","category": "القواعد اللغوية","unit": "الوحدة السادسة","from": "2026-12-11","to": "2026-12-17","materials": []},{"title": "هنا باقون","category": "النص الشعري","unit": "الوحدة السادسة","from": "2026-12-18","to": "2026-12-24","materials": []},{"title": "معاني زيادات الأفعال المزيدة بحرف","category": "القواعد اللغوية","unit": "الوحدة السادسة","from": "2026-12-25","to": "2026-12-31","materials": []}];
 const LF = { sub: "", g: "", term: "" };
 let lessons = [];
 const dIn = d => { d = toDate(d); if (!d) return ""; const z = new Date(d.getTime() - d.getTimezoneOffset() * 60000); return z.toISOString().slice(0, 10); };
@@ -221,12 +216,12 @@ async function vLessons(v) {
    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:12px">
     <b>${view.length} دروس</b>
     <span style="display:flex;gap:8px;flex-wrap:wrap">
-     ${isAdmin && !all.length ? `<button class="btn sm ok" id="seed">⬇ نقل دروس العاشر الحالية إلى النظام</button>` : ""}
+     ${isAdmin && !all.length ? `<button class="btn sm ok" id="seed">⬇ استيراد خطة العاشر – الفصل الأول (${SEED.length} درسًا)</button>` : ""}
      <button class="btn sm ghost" id="prog">📊 تقدم الطلاب</button><button class="btn gold sm" id="addL">+ إضافة درس</button></span></div>
    <div class="tblw"><table class="tbl"><thead><tr><th>#</th><th>الدرس</th><th>المواد</th><th>الفترة المخططة</th><th>الحالة</th><th>يظهر للطلاب</th><th>إجراءات</th></tr></thead><tbody>
    ${view.length ? view.map((l, i) => { const st = lessonStatus(l); return `<tr>
      <td><div class="acts" style="align-items:center"><b>${i + 1}</b><span style="display:flex;flex-direction:column"><button class="mv" data-up="${l.id}" ${i ? "" : "disabled"} aria-label="أعلى">▲</button><button class="mv" data-dn="${l.id}" ${i < view.length - 1 ? "" : "disabled"} aria-label="أسفل">▼</button></span></div></td>
-     <td><b>${esc(l.title)}</b>${l.isNew ? ' <span class="pill pending">جديد</span>' : ""}<br><small style="color:var(--mut)">${esc(l.category || "")}${l.term == 2 ? " · الفصل الثاني" : ""}</small></td>
+     <td><b>${esc(l.title)}</b>${l.isNew ? ' <span class="pill pending">جديد</span>' : ""}<br><small style="color:var(--mut)">${l.unit ? esc(l.unit) + " · " : ""}${esc(l.category || "")}${l.term == 2 ? " · الفصل الثاني" : ""}</small></td>
      <td>${(l.materials || []).map(m => (KINDS[m.kind] || "").split(" ")[0]).join(" ") || "—"}</td>
      <td><small>${l.plannedFrom ? fmtDay(l.plannedFrom) + " – " + fmtDay(l.plannedTo) : "—"}</small></td>
      <td><span class="pill ${st.c}">${st.t}</span></td>
@@ -239,8 +234,8 @@ async function vLessons(v) {
   $("#addL").onclick = () => lessonForm(null, v);
   $("#prog").onclick = () => vProgress(v);
   if ($("#seed")) $("#seed").onclick = async () => {
-    if (!confirm("نقل دروس الصف العاشر الخمسة الموجودة حاليًا في الصفحة الرئيسية إلى النظام؟")) return;
-    try { for (let i = 0; i < SEED.length; i++) await addDoc(collection(db, "lessons"), { ...SEED[i], isNew: !!SEED[i].isNew, subject: "اللغة العربية", grade: 10, term: 1, order: i + 1, visible: true, plannedFrom: null, plannedTo: null, taughtAt: null, createdBy: user.uid, createdAt: serverTimestamp() });
+    if (!confirm(`استيراد خطة اللغة العربية للصف العاشر – الفصل الأول (${SEED.length} درسًا) بمواعيدها، مع ربط المواد الموجودة حاليًا بدروسها؟`)) return;
+    try { for (let i = 0; i < SEED.length; i++) { const { from, to, ...x } = SEED[i]; await addDoc(collection(db, "lessons"), { ...x, isNew: !!x.isNew, subject: "اللغة العربية", grade: 10, term: 1, order: i + 1, visible: true, plannedFrom: new Date(from + "T00:00"), plannedTo: new Date(to + "T23:59"), taughtAt: null, createdBy: user.uid, createdAt: serverTimestamp() }); }
       LF.sub = "اللغة العربية"; LF.g = "10"; vLessons(v); } catch (er) { alert(errAr(er)); }
   };
   const L = id => lessons.find(l => l.id === id);
@@ -270,6 +265,7 @@ async function lessonForm(l, v) {
   let mats = (d.materials || []).map(m => ({ ...m }));
   openModal(l ? "تعديل الدرس" : "إضافة درس", `
    <label>عنوان الدرس</label><input id="l_t" value="${esc(d.title)}" placeholder="مثال: صلاح الدين الأيوبي">
+   <label>الوحدة (اختياري)</label><input id="l_u" value="${esc(d.unit || "")}" placeholder="مثال: الوحدة الخامسة">
    <div class="row"><div><label>التصنيف</label><input id="l_c" value="${esc(d.category || "")}" placeholder="نحو، نص قرائي، عروض…" list="l_cats"><datalist id="l_cats"><option>نحو</option><option>نص قرائي</option><option>عروض</option><option>بلاغة</option><option>إملاء</option><option>تعبير</option><option>استماع</option></datalist></div>
    <div><label>الفصل الدراسي</label><select id="l_term"><option value="1" ${d.term != 2 ? "selected" : ""}>الأول</option><option value="2" ${d.term == 2 ? "selected" : ""}>الثاني</option></select></div></div>
    <label>الفترة المخططة في الخطة الفصلية</label>
@@ -284,7 +280,7 @@ async function lessonForm(l, v) {
     if (f && t && t < f) throw new Error("نهاية الفترة يجب أن تكون بعد بدايتها.");
     const materials = mats.map(m => ({ kind: m.kind, title: (m.title || "").trim() || (KINDS[m.kind] || "").replace(/^\S+\s/, ""), desc: (m.desc || "").trim(), url: (m.url || "").trim().replace(/^https?:\/\/(www\.)?mrmas\.school\/?/, "").replace(/^\/+/, "") }))
       .filter(m => m.url);
-    const data = { title, category: $("#l_c").value.trim(), term: Number($("#l_term").value), visible: $("#l_v").checked, isNew: $("#l_n").checked,
+    const data = { title, unit: $("#l_u").value.trim(), category: $("#l_c").value.trim(), term: Number($("#l_term").value), visible: $("#l_v").checked, isNew: $("#l_n").checked,
       plannedFrom: f ? new Date(f + "T00:00") : null, plannedTo: t ? new Date(t + "T23:59") : null, materials, subject: LF.sub, grade: Number(LF.g) };
     if (l) await updateDoc(doc(db, "lessons", l.id), data);
     else await addDoc(collection(db, "lessons"), { ...data, order: lessons.length + 1, taughtAt: null, createdBy: user.uid, createdAt: serverTimestamp() });
