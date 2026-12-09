@@ -206,5 +206,6 @@ function saveRes(){
   DL.save({filename:'hal-quiz-result.txt',data:txt()}).then(function(){$('cm').textContent='تم حفظ الملف ✓'}).catch(function(e){if(!e||e.code!=='declined')$('cm').textContent='تعذّر حفظ الملف، استخدم زر النسخ.'});
 }
 </script>
+<script type="module" src="../assets/gate.js"></script>
 </body>
 </html>

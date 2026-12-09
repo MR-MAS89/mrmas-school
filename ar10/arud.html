@@ -230,5 +230,6 @@ document.addEventListener('touchstart',function(e){tx=e.changedTouches[0].client
 document.addEventListener('touchend',function(e){if(tx===null)return;var d=e.changedTouches[0].clientX-tx;tx=null;if(Math.abs(d)>50){go(d<0?i+1:i-1)}},{passive:true});
 go(0);
 </script>
+<script type="module" src="../assets/gate.js"></script>
 </body>
 </html>

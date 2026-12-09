@@ -140,4 +140,5 @@ ax.map(a=>`<div class="ax"><span>${a[0]}: ${a[1].toFixed(1)} من ${a[2]}</span>
 Q.map((q,i)=>{const s=S[i],c=s>=.999?"ok":s>0?"":"no";return`<div class="rv"><b class="${c}">${s>=.999?"✔":s>0?"◐":"✘"} ${i+1}${q.c?" (سؤال خارجي)":""}.</b> ${q.q} ${q.s?q.s.replace(/_/g,"…"):""}<br><span class="sub" style="text-align:right;margin:0">الإجابة الصحيحة: ${key(q)}</span></div>`}).join("");
 r.dataset.t=t;scrollTo(0,0)}
 function cp(){const t=$("#s2").dataset.t,ta=$("#ta");ta.hidden=false;ta.value=t;ta.select();try{navigator.clipboard.writeText(t)}catch(e){}}
-</script></body></html>
+</script><script type="module" src="../assets/gate.js"></script>
+</body></html>

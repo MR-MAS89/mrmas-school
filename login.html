@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>الدخول | MR.MAS</title>
+<link rel="icon" type="image/png" href="favicon.png">
+<meta name="theme-color" content="#07091a">
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/app.css">
+</head>
+<body>
+<header class="bar"><div class="in"><a href="./"><img src="logo.png" alt="MR.MAS"></a><nav><a href="./">الرئيسية</a></nav></div></header>
+
+<main class="wrap narrow">
+ <div class="tabs" role="tablist">
+  <button class="on" data-t="in" role="tab">تسجيل الدخول</button>
+  <button data-t="up" role="tab">حساب جديد</button>
+ </div>
+
+ <form class="card" id="fin" novalidate>
+  <h2>تسجيل الدخول</h2>
+  <label for="iph">رقم الجوال</label>
+  <input id="iph" type="tel" inputmode="tel" autocomplete="username" placeholder="05XXXXXXXX" required>
+  <label for="ipw">كلمة المرور</label>
+  <input id="ipw" type="password" autocomplete="current-password" required>
+  <button class="btn full" type="submit">دخول</button>
+  <p class="msg" id="imsg" aria-live="polite"></p>
+  <p class="hint center"><a href="#" id="forgot">نسيت كلمة المرور؟</a></p>
+ </form>
+
+ <form class="card" id="fup" novalidate hidden>
+  <h2>إنشاء حساب جديد</h2>
+  <p class="sub">يستطيع الطالب أو ولي الأمر إنشاء الحساب. ومن لديه أكثر من ابن يضيفهم لاحقًا من صفحة الحساب على الرقم نفسه.</p>
+  <label for="uph">رقم الجوال</label>
+  <input id="uph" type="tel" inputmode="tel" autocomplete="username" placeholder="05XXXXXXXX" required>
+  <p class="hint">رقم صحيح من 10 أرقام يبدأ بـ 05، وستدخل به في كل مرة.</p>
+  <div class="row">
+   <div><label for="upw">كلمة المرور</label><input id="upw" type="password" autocomplete="new-password" minlength="6" required></div>
+   <div><label for="upw2">تأكيد كلمة المرور</label><input id="upw2" type="password" autocomplete="new-password" required></div>
+  </div>
+  <p class="hint">6 أحرف أو أرقام على الأقل.</p>
+  <hr style="border:0;border-top:1px dashed var(--line);margin:16px 0 4px">
+  <div id="sfields"><p class="loading">جارٍ التحميل…</p></div>
+  <button class="btn full gold" type="submit">إنشاء الحساب</button>
+  <p class="msg" id="umsg" aria-live="polite"></p>
+ </form>
+</main>
+
+<script type="module">
+import { auth, db, getSite, normPhone, phoneEmail, errAr, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut, doc, setDoc, addDoc, collection, serverTimestamp, getMe, activeSid } from "./assets/fb.js";
+import { studentFieldsHTML, bindStudentFields, readStudentFields, setMsg } from "./assets/ui.js";
+
+const $ = s => document.querySelector(s);
+let next = new URLSearchParams(location.search).get("next");
+if (next && !/^[\w\-./]+$/.test(next) || /^\/|\.\./.test(next || "")) next = null;
+const WA = "https://wa.me/972592775355?text=" + encodeURIComponent("السلام عليكم، نسيت كلمة المرور لحسابي في موقع mrmas.school. رقم جوالي: ");
+
+document.querySelectorAll(".tabs button").forEach(b => b.onclick = () => {
+  document.querySelectorAll(".tabs button").forEach(x => x.classList.toggle("on", x === b));
+  $("#fin").hidden = b.dataset.t !== "in"; $("#fup").hidden = b.dataset.t !== "up";
+});
+if (location.hash === "#new") document.querySelector('[data-t="up"]').click();
+$("#forgot").onclick = e => { e.preventDefault(); open(WA, "_blank"); };
+
+const site = await getSite();
+$("#sfields").innerHTML = studentFieldsHTML(site, "s_");
+bindStudentFields($("#fup"), "s_");
+
+async function go(user) {
+  const me = await getMe(user.uid);
+  if (me && me.status === "blocked") { await signOut(auth); throw { code: "blocked" }; }
+  if (me && (me.role === "admin" || me.role === "teacher")) location.href = next || "admin/";
+  else location.href = next || "account.html";
+}
+
+$("#fin").onsubmit = async e => {
+  e.preventDefault();
+  const m = $("#imsg"), btn = e.submitter; const ph = normPhone($("#iph").value);
+  if (!ph) return setMsg(m, "اكتب رقم جوال صحيحًا من 10 أرقام يبدأ بـ 05.");
+  if (!$("#ipw").value) return setMsg(m, "اكتب كلمة المرور.");
+  btn.disabled = true; setMsg(m, "جارٍ الدخول…", true);
+  try { const c = await signInWithEmailAndPassword(auth, phoneEmail(ph), $("#ipw").value); await go(c.user); }
+  catch (er) { setMsg(m, er.code === "blocked" ? "هذا الحساب موقوف. تواصل مع المعلم." : errAr(er)); btn.disabled = false; }
+};
+
+$("#fup").onsubmit = async e => {
+  e.preventDefault();
+  const m = $("#umsg"), btn = e.submitter;
+  const ph = normPhone($("#uph").value), pw = $("#upw").value;
+  if (!site._exists) return setMsg(m, "التسجيل غير متاح بعد. يحتاج المعلم إلى تهيئة النظام أولًا.");
+  if (!ph) return setMsg(m, "اكتب رقم جوال صحيحًا من 10 أرقام يبدأ بـ 05.");
+  if (pw.length < 6) return setMsg(m, "كلمة المرور قصيرة: 6 أحرف أو أرقام على الأقل.");
+  if (pw !== $("#upw2").value) return setMsg(m, "كلمتا المرور غير متطابقتين.");
+  let st; try { st = readStudentFields($("#fup"), "s_"); } catch (er) { return setMsg(m, er.message); }
+  btn.disabled = true; setMsg(m, "جارٍ إنشاء الحساب…", true);
+  try {
+    const c = await createUserWithEmailAndPassword(auth, phoneEmail(ph), pw);
+    await setDoc(doc(db, "users", c.user.uid), { phone: ph, role: "family", status: "active", createdAt: serverTimestamp() });
+    const r = await addDoc(collection(db, "students"), { ...st, ownerUid: c.user.uid, phone: ph, status: site.autoApprove ? "active" : "pending", createdAt: serverTimestamp() });
+    activeSid.set(r.id);
+    location.href = "account.html?welcome=1";
+  } catch (er) { setMsg(m, errAr(er)); btn.disabled = false; }
+};
+</script>
+</body>
+</html>

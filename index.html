@@ -17,8 +17,8 @@
 <meta name="twitter:card" content="summary_large_image">
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
-:root{--bg:#f6f8fc;--card:#fff;--ink:#0b2a5b;--mut:#51607d;--gold:#c8940f;--line:#d6dcea;--cy:#2ee6ff;--mg:#ff3fd8;--dark:#07091a}
-@media (prefers-color-scheme:dark){:root{--bg:#0b1428;--card:#13203d;--ink:#eef2fb;--mut:#a9b6d3;--gold:#f0b92e;--line:#2b3b60}}
+:root{--drbg:#e8eef9;--drln:#c3cfe6;--bg:#f6f8fc;--card:#fff;--ink:#0b2a5b;--mut:#51607d;--gold:#c8940f;--line:#d6dcea;--cy:#2ee6ff;--mg:#ff3fd8;--dark:#07091a}
+@media (prefers-color-scheme:dark){:root{--drbg:#1b2d57;--drln:#33477a;--bg:#0b1428;--card:#13203d;--ink:#eef2fb;--mut:#a9b6d3;--gold:#f0b92e;--line:#2b3b60}}
 *{box-sizing:border-box}
 html{scroll-behavior:smooth}
 body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.9 Cairo,Tahoma,"Segoe UI",sans-serif}
@@ -129,7 +129,9 @@ footer .logo{height:120px;margin:0 auto 10px}
 @media (max-width:820px){.ib{width:calc(50% - 10px)}.hgrid .logo{margin:0 auto}}
 
 .drawers{display:grid;gap:12px}
-.dr{background:var(--card);border:1px solid var(--line);border-radius:16px;overflow:hidden;transition:border-color .2s}
+.dr{background:var(--drbg);border:1.5px solid var(--drln);border-radius:16px;overflow:hidden;transition:border-color .2s,box-shadow .2s;box-shadow:0 4px 14px rgba(11,42,91,.09)}
+.dr:hover{box-shadow:0 6px 20px rgba(11,42,91,.15)}
+.dr .mat{background:var(--card)}
 .dr[open]{border-color:var(--gold)}
 .dr summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:14px;padding:14px 18px}
 .dr summary::-webkit-details-marker{display:none}
@@ -152,6 +154,15 @@ footer .logo{height:120px;margin:0 auto 10px}
 .qrb{font:inherit;font-size:13px;font-weight:600;cursor:pointer;align-self:flex-start;margin:0 18px 14px;display:flex;align-items:center;gap:6px;background:transparent;border:1.5px solid var(--line);color:var(--mut);border-radius:20px;padding:2px 12px}
 .qrb svg{width:15px;height:15px;fill:currentColor}.qrb:hover{border-color:var(--gold);color:var(--gold)}
 [hidden]{display:none!important}
+.topr{display:flex;align-items:center;gap:18px}
+.acct{display:inline-flex;align-items:center;gap:6px;color:#fff;text-decoration:none;font-weight:700;font-size:15px;border:1.5px solid rgba(255,255,255,.35);border-radius:30px;padding:4px 14px;transition:.2s;max-width:190px}
+.acct span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.acct svg{width:18px;height:18px;flex:0 0 18px;fill:none;stroke:currentColor;stroke-width:2}
+.acct:hover{border-color:var(--cy);color:var(--cy)}
+.lock{background:var(--card);border:1.5px dashed var(--gold);border-radius:18px;padding:26px;text-align:center}
+.lock b{display:block;font-size:20px;margin-bottom:4px}.lock p{color:var(--mut);margin:0 0 16px}
+.lock .btns{justify-content:center}.lock .btn{color:var(--ink)}
+.lock .btn.in{background:var(--ink);color:var(--bg)}.lock .btn.up{border-color:var(--gold);color:var(--gold)}
 .qm{position:fixed;inset:0;background:rgba(7,9,26,.75);display:grid;place-items:center;z-index:50;padding:16px}
 .qbox{background:#fff;color:#0b2a5b;border-radius:20px;padding:22px;text-align:center;max-width:380px;width:100%;position:relative}
 .qbox h3{margin:4px 0 8px}.qlogo{height:70px;margin:0 auto}
@@ -179,7 +190,7 @@ footer .logo{height:120px;margin:0 auto 10px}
  <div class="wrap">
   <div class="top">
    <img class="logo" src="logo.png" alt="شعار MR.MAS">
-   <nav class="menu"><a href="#materials">المواد التعليمية</a></nav>
+   <div class="topr"><nav class="menu"><a href="#materials">المواد التعليمية</a></nav><a class="acct" id="acct" href="login.html"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21v-1a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v1"/></svg><span>تسجيل الدخول</span></a></div>
   </div>
   <div class="hgrid">
    <div>
@@ -279,6 +290,8 @@ footer .logo{height:120px;margin:0 auto 10px}
 
  <section class="sec" id="materials">
   <h2>المواد التعليمية</h2>
+  <div class="lock" id="lock" hidden></div>
+  <div class="gset" data-grade="10">
   <div class="tabs" role="tablist"><button class="tab on" role="tab" aria-selected="true">اللغة العربية – الصف العاشر</button></div>
   <p class="sub">اختر الدرس لتظهر مواده</p>
   <div class="drawers">
@@ -287,6 +300,7 @@ footer .logo{height:120px;margin:0 auto 10px}
    <details class="dr"><summary><span class="dn">3</span><span class="dt"><b>النداء</b><small>نحو · 1 مادة</small></span><span class="chev" aria-hidden="true"></span></summary><div class="mats"><div class="mat"><a class="ml" href="ar10/nida-quiz.html"><h3>📝 الاختبار</h3><p>اختبار شامل في أدوات النداء وأنواع المنادى.</p></a><button class="qrb" type="button" data-u="https://mrmas.school/ar10/nida-quiz.html" data-t="اختبار: النداء" aria-label="رمز QR: اختبار: النداء"><svg viewBox="0 0 24 24"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h3v3h-3zM18 18h3v3h-3zM14 19h2v2h-2zM19 14h2v2h-2z"/></svg>QR</button></div></div></details>
    <details class="dr"><summary><span class="dn">4</span><span class="dt"><b>ساحة الحناطير</b><small>نص قرائي · 1 مادة</small></span><span class="chev" aria-hidden="true"></span></summary><div class="mats"><div class="mat"><a class="ml" href="ar10/hanatir-quiz.html"><h3>📝 الاختبار</h3><p>اختبار تقويمي بأنواع أسئلة متنوعة.</p></a><button class="qrb" type="button" data-u="https://mrmas.school/ar10/hanatir-quiz.html" data-t="اختبار: ساحة الحناطير" aria-label="رمز QR: اختبار: ساحة الحناطير"><svg viewBox="0 0 24 24"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h3v3h-3zM18 18h3v3h-3zM14 19h2v2h-2zM19 14h2v2h-2z"/></svg>QR</button></div></div></details>
    <details class="dr"><summary><span class="dn">5</span><span class="dt"><b>صلاح الدين الأيوبي</b><small>نص قرائي · 1 مادة</small></span><em class="new">جديد</em><span class="chev" aria-hidden="true"></span></summary><div class="mats"><div class="mat"><a class="ml" href="ar10/salahuddin.html"><h3>📘 المادة التعليمية</h3><p>الأفكار، والمفردات، والبلاغة، والقواعد.</p></a><button class="qrb" type="button" data-u="https://mrmas.school/ar10/salahuddin.html" data-t="المادة التعليمية: صلاح الدين الأيوبي" aria-label="رمز QR: المادة التعليمية: صلاح الدين الأيوبي"><svg viewBox="0 0 24 24"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h3v3h-3zM18 18h3v3h-3zM14 19h2v2h-2zM19 14h2v2h-2z"/></svg>QR</button></div></div></details>
+  </div>
   </div>
  </section>
 
@@ -340,6 +354,35 @@ document.getElementById('qshare').onclick=function(){
 };
 qm.onclick=function(e){if(e.target===qm||e.target.classList.contains('qx'))qm.hidden=true};
 document.addEventListener('keydown',function(e){if(e.key==='Escape')qm.hidden=true});
+</script>
+<script type="module">
+import { auth, authReady, getSite, getMe, myStudents, activeSid } from "./assets/fb.js";
+const lock = document.getElementById("lock"), acct = document.getElementById("acct"), sets = [...document.querySelectorAll(".gset")];
+const [user, site] = await Promise.all([authReady(), getSite()]);
+let me = null, st = null;
+if (user) {
+  try { me = await getMe(user.uid); } catch (e) {}
+  const staff = me && (me.role === "admin" || me.role === "teacher");
+  if (staff) { acct.href = "admin/"; acct.querySelector("span").textContent = "لوحة التحكم"; }
+  else {
+    acct.href = "account.html";
+    try { const list = await myStudents(user.uid); st = list.find(s => s.id === activeSid.get() && s.status === "active") || null; } catch (e) {}
+    acct.querySelector("span").textContent = st ? st.name.split(" ")[0] : "حسابي";
+  }
+  if (staff) st = { staff: true };
+}
+function showLock(title, text, btns) {
+  sets.forEach(x => x.hidden = true);
+  lock.innerHTML = `<b>${title}</b><p>${text}</p><div class="btns">${btns}</div>`; lock.hidden = false;
+}
+if (st && st.grade) {
+  const mine = sets.filter(x => x.dataset.grade == st.grade);
+  sets.forEach(x => x.hidden = !mine.includes(x));
+  if (!mine.length) { lock.innerHTML = "<b>لا توجد مواد لصفك بعد</b><p>ستظهر هنا فور إضافتها.</p>"; lock.hidden = false; }
+} else if (!st && !site.guestAccess) {
+  if (user) showLock("🔒 اختر الطالب أولًا", "لا يوجد طالب مقبول ومختار في حسابك. إن كان الحساب جديدًا فقد يكون بانتظار موافقة المعلم.", '<a class="btn in" href="account.html">إلى حسابي</a>');
+  else showLock("🔒 المواد التعليمية للمسجّلين فقط", "سجّل الدخول برقم جوالك لتظهر لك مواد صفك.", '<a class="btn in" href="login.html">تسجيل الدخول</a><a class="btn up" href="login.html#new">حساب جديد</a>');
+}
 </script>
 </body>
 </html>

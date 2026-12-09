@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>حسابي | MR.MAS</title>
+<link rel="icon" type="image/png" href="favicon.png">
+<meta name="theme-color" content="#07091a">
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/app.css">
+</head>
+<body>
+<header class="bar"><div class="in"><a href="./"><img src="logo.png" alt="MR.MAS"></a><nav><a href="./#materials">المواد التعليمية</a><a href="admin/" id="toAdmin" hidden>لوحة التحكم</a><button id="out" type="button">خروج</button></nav></div></header>
+
+<main class="wrap narrow" id="main"><p class="loading">جارٍ التحميل…</p></main>
+
+<div class="modal" id="mod" hidden><form class="card" id="mf" novalidate>
+ <h2 id="mt">إضافة طالب</h2>
+ <div id="mfields"></div>
+ <div class="row" style="margin-top:16px"><button class="btn gold" type="submit">حفظ</button><button class="btn ghost" type="button" id="mx">إلغاء</button></div>
+ <p class="msg" id="mmsg" aria-live="polite"></p>
+</form></div>
+
+<div class="modal" id="pmod" hidden><form class="card" id="pf" novalidate>
+ <h2>تغيير كلمة المرور</h2>
+ <label for="p0">كلمة المرور الحالية</label><input id="p0" type="password" autocomplete="current-password">
+ <label for="p1">كلمة المرور الجديدة</label><input id="p1" type="password" autocomplete="new-password">
+ <label for="p2">تأكيد كلمة المرور الجديدة</label><input id="p2" type="password" autocomplete="new-password">
+ <div class="row" style="margin-top:16px"><button class="btn gold" type="submit">حفظ</button><button class="btn ghost" type="button" id="px">إلغاء</button></div>
+ <p class="msg" id="pmsg" aria-live="polite"></p>
+</form></div>
+
+<script type="module">
+import { auth, db, authReady, getSite, getMe, myStudents, activeSid, gradeName, errAr, esc, signOut, doc, setDoc, addDoc, updateDoc, collection, serverTimestamp, updatePassword, reauthenticateWithCredential, EmailAuthProvider } from "./assets/fb.js";
+import { studentFieldsHTML, bindStudentFields, readStudentFields, setMsg, statusAr } from "./assets/ui.js";
+
+const $ = s => document.querySelector(s);
+const user = await authReady();
+if (!user) { location.replace("login.html?next=account.html"); await new Promise(() => {}); }
+const [site, meDoc] = await Promise.all([getSite(), getMe(user.uid)]);
+let me = meDoc;
+if (!me) { // حساب أُنشئ ولم تُحفظ بياناته
+  const phone = user.email.split("@")[0];
+  await setDoc(doc(db, "users", user.uid), { phone, role: "family", status: "active", createdAt: serverTimestamp() });
+  me = { phone, role: "family", status: "active" };
+}
+if (me.role === "admin" || me.role === "teacher") $("#toAdmin").hidden = false;
+$("#out").onclick = async () => { await signOut(auth); activeSid.set(null); location.href = "./"; };
+
+let students = [];
+async function render() {
+  students = await myStudents(user.uid);
+  let cur = activeSid.get();
+  const actives = students.filter(s => s.status === "active");
+  if (!students.find(s => s.id === cur && s.status === "active")) { cur = actives.length === 1 ? actives[0].id : null; activeSid.set(cur); }
+  const welcome = new URLSearchParams(location.search).get("welcome");
+  $("#main").innerHTML = `
+   ${welcome ? `<div class="card" style="border-color:var(--gold)"><b>🎉 تم إنشاء الحساب بنجاح.</b>${site.autoApprove ? "" : "<br>سيُفعَّل حساب الطالب بعد موافقة المعلم."}</div>` : ""}
+   <h1>حسابي</h1>
+   <p class="sub">رقم الجوال: <b dir="ltr">${esc(me.phone)}</b></p>
+   <div class="card">
+    <h2>من يدرس الآن؟</h2>
+    ${students.length ? "" : '<p class="empty">لا يوجد طلاب في هذا الحساب بعد.</p>'}
+    <div class="list">${students.map(s => `
+     <div class="st ${s.id === cur ? "cur" : ""}">
+      <span class="av">${esc(s.name.trim()[0] || "؟")}</span>
+      <span class="tx"><b>${esc(s.name)}</b><small>${gradeName(s.grade)} – الشعبة ${s.section} · ${esc(s.school)}</small></span>
+      <span class="sa">${s.status === "active"
+        ? (s.id === cur ? '<span class="pill active">الطالب الحالي ✔</span>' : `<button class="btn sm" data-pick="${s.id}">اختيار</button>`)
+        : `<span class="pill ${s.status}">${statusAr[s.status] || s.status}</span>`}
+      <button class="btn sm ghost" data-edit="${s.id}" aria-label="تعديل بيانات ${esc(s.name)}">تعديل</button></span>
+     </div>`).join("")}</div>
+    <button class="btn full ghost" id="add">+ إضافة طالب آخر</button>
+   </div>
+   ${cur ? `<a class="btn full gold" href="./#materials">متابعة إلى المواد التعليمية ←</a>` : ""}
+   <p class="center" style="margin-top:20px"><a href="#" id="chpw">تغيير كلمة المرور</a></p>`;
+  document.querySelectorAll("[data-pick]").forEach(b => b.onclick = () => { activeSid.set(b.dataset.pick); render(); });
+  document.querySelectorAll("[data-edit]").forEach(b => b.onclick = () => openForm(students.find(s => s.id === b.dataset.edit)));
+  $("#add").onclick = () => openForm(null);
+  $("#chpw").onclick = e => { e.preventDefault(); $("#pmod").hidden = false; };
+}
+
+let editing = null;
+function openForm(s) {
+  editing = s;
+  $("#mt").textContent = s ? "تعديل بيانات الطالب" : "إضافة طالب";
+  $("#mfields").innerHTML = studentFieldsHTML(site, "m_", s ? { ...s, lockGrade: true } : {}) + (s ? '<p class="hint">لتغيير الصف تواصل مع المعلم.</p>' : "");
+  bindStudentFields($("#mf"), "m_"); setMsg($("#mmsg"), "");
+  $("#mod").hidden = false;
+}
+$("#mx").onclick = () => $("#mod").hidden = true;
+$("#mf").onsubmit = async e => {
+  e.preventDefault(); const m = $("#mmsg"), btn = e.submitter;
+  let st; try {
+    if (editing) $("#m_grade").value = editing.grade;
+    st = readStudentFields($("#mf"), "m_");
+  } catch (er) { return setMsg(m, er.message); }
+  btn.disabled = true;
+  try {
+    if (editing) await updateDoc(doc(db, "students", editing.id), { name: st.name, section: st.section, school: st.school, updatedAt: serverTimestamp() });
+    else {
+      if (students.length >= 10) throw new Error("الحد الأقصى 10 طلاب في الحساب الواحد.");
+      const r = await addDoc(collection(db, "students"), { ...st, ownerUid: user.uid, phone: me.phone, status: site.autoApprove ? "active" : "pending", createdAt: serverTimestamp() });
+      if (site.autoApprove) activeSid.set(r.id);
+    }
+    $("#mod").hidden = true; render();
+  } catch (er) { setMsg(m, er.code ? errAr(er) : er.message); }
+  btn.disabled = false;
+};
+
+$("#px").onclick = () => $("#pmod").hidden = true;
+$("#pf").onsubmit = async e => {
+  e.preventDefault(); const m = $("#pmsg");
+  const p0 = $("#p0").value, p1 = $("#p1").value;
+  if (p1.length < 6) return setMsg(m, "كلمة المرور الجديدة قصيرة: 6 أحرف أو أرقام على الأقل.");
+  if (p1 !== $("#p2").value) return setMsg(m, "كلمتا المرور غير متطابقتين.");
+  try {
+    await reauthenticateWithCredential(user, EmailAuthProvider.credential(user.email, p0));
+    await updatePassword(user, p1);
+    setMsg(m, "تم تغيير كلمة المرور ✔", true); $("#pf").reset();
+  } catch (er) { setMsg(m, errAr(er)); }
+};
+
+render().catch(er => { $("#main").innerHTML = `<p class="msg err">${esc(errAr(er))}</p>`; });
+</script>
+</body>
+</html>

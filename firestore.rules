@@ -1,0 +1,65 @@
+rules_version = '2';
+// قواعد حماية قاعدة بيانات موقع MR.MAS
+// تُلصق في: Firebase ← Firestore Database ← Rules ← Publish
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() { return request.auth != null; }
+    function siteExists() { return exists(/databases/$(database)/documents/settings/site); }
+    function site() { return get(/databases/$(database)/documents/settings/site).data; }
+    function hasMe() { return signedIn() && exists(/databases/$(database)/documents/users/$(request.auth.uid)); }
+    function me() { return get(/databases/$(database)/documents/users/$(request.auth.uid)).data; }
+    function isAdmin() {
+      return signedIn() && siteExists() && (site().ownerUid == request.auth.uid || (hasMe() && me().role == 'admin'));
+    }
+    function isTeacher() { return hasMe() && me().role == 'teacher' && me().status == 'active'; }
+    function teachesGrade(g) { return isTeacher() && g in me().grades; }
+    function changed() { return request.resource.data.diff(resource.data).affectedKeys(); }
+    function validStudent(d) {
+      return d.name is string && d.name.size() >= 3 && d.name.size() <= 80
+        && d.grade is int && d.grade >= 1 && d.grade <= 12
+        && d.section is int && d.section >= 1 && d.section <= 30
+        && d.school is string && d.school.size() >= 2 && d.school.size() <= 100;
+    }
+
+    // إعدادات الموقع: يقرؤها الجميع، ويعدّلها المدير فقط
+    match /settings/site {
+      allow read: if true;
+      allow create: if signedIn() && !siteExists() && request.resource.data.ownerUid == request.auth.uid;
+      allow update: if isAdmin() && request.resource.data.ownerUid == resource.data.ownerUid;
+      allow delete: if false;
+    }
+
+    // الحسابات (رقم الجوال)
+    match /users/{uid} {
+      allow read: if signedIn() && (request.auth.uid == uid || isAdmin());
+      allow create: if isAdmin()
+        || (signedIn() && request.auth.uid == uid
+            && request.resource.data.role == 'family' && request.resource.data.status == 'active'
+            && request.resource.data.keys().hasOnly(['phone', 'role', 'status', 'createdAt']));
+      allow update: if isAdmin()
+        || (signedIn() && request.auth.uid == uid && changed().hasOnly(['name']));
+      allow delete: if isAdmin();
+    }
+
+    // الطلاب
+    match /students/{sid} {
+      allow read: if signedIn() && (resource.data.ownerUid == request.auth.uid || isAdmin() || teachesGrade(resource.data.grade));
+      allow create: if signedIn() && siteExists()
+        && request.resource.data.ownerUid == request.auth.uid
+        && validStudent(request.resource.data)
+        && request.resource.data.status == (site().autoApprove == true ? 'active' : 'pending');
+      allow update: if (isAdmin() && validStudent(request.resource.data))
+        || (teachesGrade(resource.data.grade) && changed().hasOnly(['status', 'updatedAt'])
+            && request.resource.data.status in ['active', 'pending', 'blocked'])
+        || (resource.data.ownerUid == request.auth.uid && changed().hasOnly(['name', 'section', 'school', 'updatedAt'])
+            && validStudent(request.resource.data));
+      allow delete: if isAdmin();
+    }
+
+    // كل ما عدا ذلك مغلق
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
