@@ -55,6 +55,60 @@ service cloud.firestore {
       allow delete: if isAdmin();
     }
 
+    // الاختبارات: إعداداتها مقروءة للجميع، ويديرها المدير ومعلم المادة والصف
+    function canManageQuiz(d) {
+      return isAdmin() || (isTeacher() && d.subject == me().subject && d.grade in me().grades);
+    }
+    function quizOpen(q) {
+      return q.open == true
+        && (q.get('openAt', null) == null || request.time >= q.openAt)
+        && (q.get('closeAt', null) == null || request.time <= q.closeAt);
+    }
+    match /quizzes/{qid} {
+      allow read: if true;
+      allow create: if canManageQuiz(request.resource.data);
+      allow update: if canManageQuiz(resource.data) && canManageQuiz(request.resource.data);
+      allow delete: if canManageQuiz(resource.data);
+    }
+
+    // محاولات الطلاب ودرجاتهم
+    function canStart(d) {
+      let st = get(/databases/$(database)/documents/students/$(d.studentId)).data;
+      let q = get(/databases/$(database)/documents/quizzes/$(d.quizId)).data;
+      return st.ownerUid == request.auth.uid && st.status == 'active'
+        && d.grade == st.grade && st.grade == q.grade
+        && q.get('type', 'online') != 'manual'
+        && quizOpen(q)
+        && (q.attempts == 0 || d.n <= q.attempts);
+    }
+    function submitInTime(a) {
+      let q = get(/databases/$(database)/documents/quizzes/$(a.quizId)).data;
+      return !(q.timer > 0) || request.time <= a.startedAt + duration.value(int(q.timer) * 60 + 120, 's');
+    }
+    match /attempts/{aid} {
+      allow read: if signedIn() && (resource.data.ownerUid == request.auth.uid || isAdmin() || teachesGrade(resource.data.grade));
+      allow create: if (signedIn()
+          && request.resource.data.ownerUid == request.auth.uid
+          && request.resource.data.status == 'started'
+          && request.resource.data.startedAt == request.time
+          && request.resource.data.n is int && request.resource.data.n >= 1
+          && aid == request.resource.data.quizId + '__' + request.resource.data.studentId + '__' + string(request.resource.data.n)
+          && canStart(request.resource.data))
+        || (request.resource.data.source == 'manual'
+          && (isAdmin() || teachesGrade(request.resource.data.grade))
+          && aid == request.resource.data.quizId + '__' + request.resource.data.studentId + '__m');
+      allow update: if (signedIn() && resource.data.ownerUid == request.auth.uid
+          && resource.data.status == 'started' && request.resource.data.status == 'submitted'
+          && changed().hasOnly(['status', 'score', 'max', 'answers', 'submittedAt', 'durationSec'])
+          && request.resource.data.score is number && request.resource.data.max is number
+          && request.resource.data.score >= 0 && request.resource.data.score <= request.resource.data.max
+          && request.resource.data.submittedAt == request.time
+          && submitInTime(resource.data))
+        || (resource.data.get('source', '') == 'manual' && request.resource.data.source == 'manual'
+          && (isAdmin() || teachesGrade(resource.data.grade)));
+      allow delete: if isAdmin() || teachesGrade(resource.data.grade);
+    }
+
     // كل ما عدا ذلك مغلق
     match /{document=**} {
       allow read, write: if false;

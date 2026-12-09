@@ -83,3 +83,4 @@ input[type=tel]{direction:ltr;text-align:right}
 .acts{display:flex;gap:6px}
 .filters input,.filters select{height:42px;padding-block:0}
 .st{flex-wrap:wrap}.st .tx{flex:1 1 170px}.st .sa{display:flex;gap:6px;align-items:center;margin-inline-start:auto}
+.row>*{min-width:0}

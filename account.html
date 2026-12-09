@@ -32,6 +32,7 @@
 
 <script type="module">
 import { auth, db, authReady, getSite, getMe, myStudents, activeSid, gradeName, errAr, esc, signOut, doc, setDoc, addDoc, updateDoc, collection, serverTimestamp, updatePassword, reauthenticateWithCredential, EmailAuthProvider } from "./assets/fb.js";
+import { getDocs, getDoc, query, where, finalScore, weighted, MODES, toDate } from "./assets/fb.js";
 import { studentFieldsHTML, bindStudentFields, readStudentFields, setMsg, statusAr } from "./assets/ui.js";
 
 const $ = s => document.querySelector(s);
@@ -73,11 +74,26 @@ async function render() {
     <p class="hint">🔒 بيانات الطالب مقفلة بعد التسجيل. لتصحيح أي بيان تواصل مع المعلم.</p>
     <button class="btn full ghost" id="add">+ إضافة طالب آخر</button>
    </div>
-   ${cur ? `<a class="btn full gold" href="./#materials">متابعة إلى المواد التعليمية ←</a>` : ""}
+   ${cur ? `<a class="btn full gold" href="./#materials">متابعة إلى المواد التعليمية ←</a>
+   <div class="card" style="margin-top:16px"><h2>نتائج ${esc(students.find(s => s.id === cur).name.split(" ")[0])}</h2><div id="res"><p class="loading">جارٍ التحميل…</p></div></div>` : ""}
    <p class="center" style="margin-top:20px"><a href="#" id="chpw">تغيير كلمة المرور</a></p>`;
   document.querySelectorAll("[data-pick]").forEach(b => b.onclick = () => { activeSid.set(b.dataset.pick); render(); });
   $("#add").onclick = () => openForm(null);
+  if (cur) loadResults(cur).catch(() => { $("#res").innerHTML = '<p class="empty">تعذّر تحميل النتائج.</p>'; });
   $("#chpw").onclick = e => { e.preventDefault(); $("#pmod").hidden = false; };
+}
+
+async function loadResults(sid) {
+  const atts = (await getDocs(query(collection(db, "attempts"), where("ownerUid", "==", user.uid)))).docs.map(d => ({ id: d.id, ...d.data() })).filter(a => a.studentId === sid);
+  const by = {}; atts.forEach(a => (by[a.quizId] = by[a.quizId] || []).push(a));
+  const ids = Object.keys(by);
+  if (!ids.length) { $("#res").innerHTML = '<p class="empty">لا توجد نتائج بعد.</p>'; return; }
+  const qs = await Promise.all(ids.map(id => getDoc(doc(db, "quizzes", id)).then(d => d.exists() ? { id, ...d.data() } : null)));
+  const rows = qs.filter(Boolean).map(q => ({ q, fs: finalScore(by[q.id], q.scoreMode), n: by[q.id].filter(a => a.status === "submitted").length,
+    t: Math.max(...by[q.id].map(a => (toDate(a.submittedAt) || 0) - 0)) })).sort((a, b) => b.t - a.t);
+  $("#res").innerHTML = `<div class="list">${rows.map(r => `<div class="st"><span class="tx"><b>${esc(r.q.title)}</b>
+     <small>${r.q.type === "manual" ? "اختبار ورقي" : `${r.n} محاولة · المعتمد: ${MODES[r.q.scoreMode] || "الأعلى"}`}${r.q.counted ? " · محتسب" : ""}</small></span>
+     <span class="sa" style="flex-direction:column;align-items:flex-end;gap:0">${r.fs ? `<b style="font-size:18px">${r.fs.score} من ${r.fs.max}</b>${r.q.counted ? `<small style="color:var(--mut)">${weighted(r.fs, r.q)} من ${r.q.weight}</small>` : ""}` : '<small style="color:var(--mut)">لم يُسلَّم</small>'}</span></div>`).join("")}</div>`;
 }
 
 let editing = null;

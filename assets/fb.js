@@ -86,3 +86,29 @@ export function errAr(e) {
 }
 
 export const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+/* ===== الاختبارات ===== */
+export const MODES = { max: "الأعلى", last: "الأخيرة", avg: "المتوسط" };
+export const toDate = t => (t ? (t.toDate ? t.toDate() : new Date(t)) : null);
+export function quizState(q, now = new Date()) {
+  if (!q.open) return { open: false, why: "الاختبار مغلق حاليًا." };
+  const a = toDate(q.openAt), b = toDate(q.closeAt);
+  if (a && now < a) return { open: false, why: "يُفتح الاختبار في " + fmtDate(a) + "." };
+  if (b && now > b) return { open: false, why: "انتهى موعد الاختبار في " + fmtDate(b) + "." };
+  return { open: true };
+}
+export const fmtDate = d => d ? d.toLocaleString("ar-EG-u-nu-latn", { weekday: "long", day: "numeric", month: "long", hour: "numeric", minute: "2-digit" }) : "";
+export const r2 = n => Math.round(n * 100) / 100;
+// الدرجة المعتمدة من مجموعة محاولات مسلَّمة حسب الطريقة
+export function finalScore(atts, mode) {
+  const s = atts.filter(a => a.status === "submitted" && a.max > 0);
+  if (!s.length) return null;
+  if (mode === "avg") { const v = s.reduce((t, a) => t + a.score / a.max, 0) / s.length; return { ratio: v, score: r2(v * s[0].max), max: s[0].max, n: s.length }; }
+  const pick = mode === "last"
+    ? [...s].sort((x, y) => (toDate(y.submittedAt) || 0) - (toDate(x.submittedAt) || 0))[0]
+    : s.reduce((b, a) => (a.score / a.max > b.score / b.max ? a : b));
+  return { ratio: pick.score / pick.max, score: r2(pick.score), max: pick.max, n: s.length };
+}
+export const weighted = (fs, q) => (fs && q.counted ? r2(fs.ratio * (Number(q.weight) || 0)) : null);
+export const minAr = n => n == 1 ? "دقيقة واحدة" : n == 2 ? "دقيقتان" : (n >= 3 && n <= 10 ? n + " دقائق" : n + " دقيقة");
+export const outOf = (a, b) => `${a} من ${b}`;

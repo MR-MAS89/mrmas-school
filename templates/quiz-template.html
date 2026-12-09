@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>اختبار تجريبي | MR.MAS</title>
+<meta name="robots" content="noindex">
+<link rel="icon" type="image/png" href="../favicon.png">
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f6f8fc;--card:#fff;--ink:#0b2a5b;--mut:#51607d;--gold:#c8940f;--line:#d6dcea;--ok:#1d7a43;--okb:#e2f4e8;--no:#b3261e;--nob:#fbe7e5}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.9 Cairo,Tahoma,sans-serif}
+.wrap{max-width:760px;margin:0 auto;padding:20px 16px 80px}
+header{text-align:center}header img{height:80px}h1{margin:4px 0;font-size:26px}.sub{color:var(--mut);margin:0 0 18px}
+.q{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px 18px;margin-bottom:14px}
+.q h3{margin:0 0 10px;font-size:18px}.q h3 span{color:var(--gold)}
+.op{display:flex;align-items:center;gap:10px;border:1.5px solid var(--line);border-radius:12px;padding:6px 12px;margin:6px 0;cursor:pointer}
+.op input{accent-color:var(--ink)}.op:has(input:checked){border-color:var(--ink);background:#e9eef8}
+.done .op{cursor:default}.done .op.right{border-color:var(--ok);background:var(--okb)}.done .op.wrong{border-color:var(--no);background:var(--nob)}
+.btn{display:block;width:100%;font:inherit;font-weight:800;padding:11px;border-radius:30px;border:0;background:var(--gold);color:#1a1a1a;cursor:pointer;margin-top:10px}
+.res{text-align:center;font-size:22px;font-weight:800;margin:14px 0}
+</style>
+</head>
+<body>
+<div class="wrap">
+ <header><img src="../logo.png" alt="MR.MAS"><h1>اختبار تجريبي</h1><p class="sub">نموذج لتجربة ربط الاختبارات بالنظام</p></header>
+ <form id="f"></form>
+ <div class="res" id="res"></div>
+ <button class="btn" id="fin" type="button">إنهاء الاختبار وتسليمه</button>
+</div>
+<script>
+var QS = [
+ { t: "ما إعراب كلمة «مسرعًا» في: جاء الطالبُ مسرعًا؟", o: ["مفعول به", "حال منصوبة", "تمييز", "نعت"], a: 1 },
+ { t: "ما المنادى في: يا طالبَ العلمِ اجتهدْ؟", o: ["طالب", "العلم", "يا", "اجتهد"], a: 0 },
+ { t: "كم مقطعًا صوتيًا في كلمة «كَتَبَ»؟", o: ["مقطعان", "ثلاثة مقاطع", "أربعة مقاطع", "مقطع واحد"], a: 1 }
+];
+var f = document.getElementById("f");
+f.innerHTML = QS.map(function (q, i) {
+  return '<div class="q"><h3><span>' + (i + 1) + '.</span> ' + q.t + '</h3>' + q.o.map(function (o, j) {
+    return '<label class="op" data-q="' + i + '" data-o="' + j + '"><input type="radio" name="q' + i + '" value="' + j + '">' + o + '</label>';
+  }).join("") + '</div>';
+}).join("");
+function collect() {
+  var answers = {}, score = 0;
+  QS.forEach(function (q, i) { var c = f.querySelector('input[name=q' + i + ']:checked'); var v = c ? +c.value : null; answers["q" + (i + 1)] = v; if (v === q.a) score++; });
+  return { score: score, max: QS.length, answers: answers };
+}
+var finished = false;
+function lock() {  // إظهار التصحيح وقفل الإجابات
+  if (finished) return collect(); finished = true;
+  var r = collect();
+  f.classList.add("done"); f.querySelectorAll("input").forEach(function (x) { x.disabled = true; });
+  QS.forEach(function (q, i) {
+    f.querySelector('[data-q="' + i + '"][data-o="' + q.a + '"]').classList.add("right");
+    var c = f.querySelector('input[name=q' + i + ']:checked'); if (c && +c.value !== q.a) c.parentNode.classList.add("wrong");
+  });
+  document.getElementById("res").textContent = "درجتك: " + r.score + " من " + r.max;
+  document.getElementById("fin").hidden = true;
+  return r;
+}
+window.mrmasCollect = lock;  // يستدعيها النظام عند انتهاء الوقت
+document.getElementById("fin").onclick = function () { if (finished) return; var r = lock(); if (window.MRMAS) MRMAS.finish(r); };
+</script>
+<script type="module" src="../assets/gate.js"></script>
+<script type="module" src="../assets/quiz.js" data-quiz="demo"></script>
+</body>
+</html>

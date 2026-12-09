@@ -25,6 +25,7 @@ import { app, auth, db, firebaseConfig, authReady, getSite, getMe, GRADES, grade
   initializeApp, getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut,
   doc, getDoc, setDoc, updateDoc, deleteDoc, collection, query, where, getDocs, serverTimestamp } from "../assets/fb.js";
 import { setMsg, statusAr } from "../assets/ui.js";
+import { MODES, quizState, finalScore, weighted, toDate, fmtDate, r2, minAr } from "../assets/fb.js";
 
 const $ = s => document.querySelector(s), main = $("#main");
 let user = await authReady(), site = await getSite();
@@ -72,7 +73,7 @@ const isTeacher = me.role === "teacher" && me.status === "active";
 if (!isAdmin && !isTeacher) { main.innerHTML = `<div class="card center"><h2>لا تملك صلاحية الدخول إلى لوحة التحكم</h2><a class="btn" href="../account.html">إلى حسابي</a></div>`; await new Promise(() => {}); }
 
 /* ========== الهيكل ========== */
-const TABS = isAdmin ? [["st", "الطلاب"], ["te", "المعلمون"], ["se", "الإعدادات"], ["sx", "الإحصاءات"]] : [["st", "الطلاب"], ["sx", "الإحصاءات"]];
+const TABS = isAdmin ? [["st", "الطلاب"], ["qz", "الاختبارات"], ["te", "المعلمون"], ["se", "الإعدادات"], ["sx", "الإحصاءات"]] : [["st", "الطلاب"], ["qz", "الاختبارات"], ["sx", "الإحصاءات"]];
 main.innerHTML = `<h1>لوحة التحكم</h1>
  <p class="sub">مرحبًا ${esc(me.name || "")} · ${isAdmin ? "مدير الموقع" : `معلم ${esc(me.subject || "")} – ${(me.grades || []).map(gradeName).join("، ")}`}</p>
  <div class="tabs" role="tablist">${TABS.map(([k, t], i) => `<button data-k="${k}" class="${i ? "" : "on"}" role="tab">${t}<span id="b_${k}"></span></button>`).join("")}</div>
@@ -98,7 +99,7 @@ async function loadTeachers() {
 
 function show() {
   const v = $("#v");
-  try { ({ st: vStudents, te: vTeachers, se: vSettings, sx: vStats })[tab](v); }
+  try { ({ st: vStudents, qz: vQuizzes, te: vTeachers, se: vSettings, sx: vStats })[tab](v); }
   catch (er) { v.innerHTML = `<p class="msg err">${esc(errAr(er))}</p>`; }
 }
 
@@ -180,6 +181,218 @@ function exportCSV() {
   const csv = "﻿" + [head, ...data].map(r => r.map(c => `"${String(c ?? "").replace(/"/g, '""')}"`).join(",")).join("\r\n");
   const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
   a.download = `طلاب MR.MAS ${new Date().toISOString().slice(0, 10)}.csv`; a.click();
+}
+
+/* ========== الاختبارات ========== */
+let quizzes = [];
+const QDEF = { type: "online", title: "", subject: "", grade: 10, page: "", max: 0, counted: false, weight: 5, attempts: 1, timer: 0, scoreMode: "max", reveal: "answers", open: false, openAt: null, closeAt: null };
+const myGrades = () => isAdmin ? GRADES.map((_, i) => i + 1) : (me.grades || []);
+const mySubjects = () => isAdmin ? (site.subjects || []) : [me.subject];
+const dtl = d => { d = toDate(d); if (!d) return ""; const z = new Date(d.getTime() - d.getTimezoneOffset() * 60000); return z.toISOString().slice(0, 16); };
+async function loadQuizzes() {
+  const all = (await getDocs(collection(db, "quizzes"))).docs.map(d => ({ id: d.id, ...d.data() }));
+  quizzes = (isAdmin ? all : all.filter(q => q.subject === me.subject && (me.grades || []).includes(q.grade)))
+    .sort((a, b) => (toDate(b.createdAt) || 0) - (toDate(a.createdAt) || 0));
+}
+async function vQuizzes(v) {
+  v.innerHTML = `<p class="loading">جارٍ التحميل…</p>`;
+  await loadQuizzes();
+  v.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px">
+     <b>${quizzes.length} اختبارات</b><button class="btn gold sm" id="addQ">+ إضافة اختبار</button></div>
+   <div class="tblw"><table class="tbl"><thead><tr><th>الاختبار</th><th>الصف</th><th>النوع</th><th>الحالة</th><th>الاحتساب</th><th>المحاولات</th><th>المؤقت</th><th>إجراءات</th></tr></thead><tbody>
+   ${quizzes.length ? quizzes.map(q => { const st = quizState(q); return `<tr>
+     <td><b>${esc(q.title)}</b><br><small style="color:var(--mut)">${esc(q.subject)}</small></td><td>${esc(GRADES[q.grade - 1])}</td>
+     <td>${q.type === "manual" ? "ورقي / خارجي" : "إلكتروني"}</td>
+     <td>${q.type === "manual" ? "—" : `<span class="pill ${st.open ? "active" : "blocked"}">${st.open ? "مفتوح" : "مغلق"}</span>`}</td>
+     <td>${q.counted ? `محتسب من ${q.weight}` : "غير محتسب"}</td>
+     <td>${q.type === "manual" ? "—" : (q.attempts ? q.attempts : "مفتوح")}</td><td>${q.type === "manual" || !q.timer ? "—" : minAr(q.timer)}</td>
+     <td><div class="acts"><button class="btn sm" data-qr="${q.id}">النتائج</button>
+      ${q.type === "manual" ? "" : `<button class="btn sm ${q.open ? "no" : "ok"}" data-qo="${q.id}">${q.open ? "إغلاق" : "فتح"}</button>`}
+      <button class="btn sm ghost" data-qe="${q.id}">تعديل</button><button class="btn sm no" data-qd="${q.id}" aria-label="حذف">🗑</button></div></td></tr>`; }).join("")
+    : `<tr><td colspan="8" class="empty">لم تُضف اختبارات بعد.</td></tr>`}</tbody></table></div>
+   <p class="hint">الاختبار الإلكتروني يُربط بصفحته عن طريق «المعرّف». والاختبار الورقي أو الخارجي تُدخل درجاته يدويًا أو تستوردها من ملف Excel.</p>`;
+  $("#addQ").onclick = () => quizForm(null, v);
+  v.querySelectorAll("[data-qe]").forEach(b => b.onclick = () => quizForm(quizzes.find(q => q.id === b.dataset.qe), v));
+  v.querySelectorAll("[data-qr]").forEach(b => b.onclick = () => quizResults(quizzes.find(q => q.id === b.dataset.qr), v));
+  v.querySelectorAll("[data-qo]").forEach(b => b.onclick = async () => {
+    const q = quizzes.find(x => x.id === b.dataset.qo);
+    try { await updateDoc(doc(db, "quizzes", q.id), { open: !q.open }); vQuizzes(v); } catch (er) { alert(errAr(er)); }
+  });
+  v.querySelectorAll("[data-qd]").forEach(b => b.onclick = async () => {
+    const q = quizzes.find(x => x.id === b.dataset.qd);
+    if (!confirm(`حذف إعدادات الاختبار «${q.title}»؟\nتبقى محاولات الطلاب محفوظة، لكن لن تظهر في اللوحة إلا إذا أُعيد إنشاء الاختبار بالمعرّف نفسه.`)) return;
+    try { await deleteDoc(doc(db, "quizzes", q.id)); vQuizzes(v); } catch (er) { alert(errAr(er)); }
+  });
+}
+
+function quizForm(q, v) {
+  const d = { ...QDEF, subject: mySubjects()[0] || "", grade: myGrades()[0] || 10, ...(q || {}) };
+  openModal(q ? "تعديل الاختبار" : "إضافة اختبار", `
+   <label>نوع الاختبار</label><select id="q_type" ${q ? "disabled" : ""}><option value="online" ${d.type === "online" ? "selected" : ""}>إلكتروني (صفحة على الموقع)</option><option value="manual" ${d.type === "manual" ? "selected" : ""}>ورقي / خارجي (إدخال الدرجات)</option></select>
+   <label>عنوان الاختبار</label><input id="q_title" value="${esc(d.title)}" placeholder="مثال: اختبار درس صلاح الدين الأيوبي">
+   <div class="row"><div><label>المادة</label><select id="q_sub">${mySubjects().map(x => `<option ${x === d.subject ? "selected" : ""}>${esc(x)}</option>`).join("")}</select></div>
+   <div><label>الصف</label><select id="q_grade">${myGrades().map(g => `<option value="${g}" ${g == d.grade ? "selected" : ""}>${GRADES[g - 1]}</option>`).join("")}</select></div></div>
+   <div class="on-online">
+    <label>المعرّف</label><input id="q_id" dir="ltr" value="${esc(q ? q.id : "")}" ${q ? "disabled" : ""} placeholder="ar10-salahuddin">
+    <p class="hint">يجب أن يطابق المعرّف المكتوب في صفحة الاختبار. أحرف إنجليزية صغيرة وأرقام وشرطة فقط.</p>
+    <label>رابط صفحة الاختبار</label><input id="q_page" dir="ltr" value="${esc(d.page)}" placeholder="ar10/salahuddin-quiz.html">
+   </div>
+   <div class="on-manual"><label>الدرجة العظمى للاختبار</label><input id="q_max" type="number" min="1" step="0.5" value="${d.max || ""}"></div>
+   <div class="tg"><div><b>اختبار محتسب</b><small>تُحوَّل درجة الطالب تلقائيًا إلى درجة الاحتساب.</small></div><label class="sw"><input type="checkbox" id="q_cnt" ${d.counted ? "checked" : ""}><span></span></label></div>
+   <div id="q_wrow"><label>درجة الاحتساب</label><input id="q_w" type="number" min="0.5" step="0.5" value="${d.weight}"><p class="hint">مثال: اختبار من 30 يُحتسب من 5، فمن حصل على 24 تُسجَّل له 4.</p></div>
+   <div class="on-online">
+    <div class="row"><div><label>عدد المحاولات</label><input id="q_att" type="number" min="1" max="50" value="${d.attempts || 1}" ${d.attempts ? "" : "disabled"}>
+      <label style="font-weight:600;display:flex;gap:6px;align-items:center;margin-top:4px"><input type="checkbox" id="q_attO" style="width:auto" ${d.attempts ? "" : "checked"}>مفتوح</label></div>
+     <div><label>المؤقت (بالدقائق)</label><input id="q_tm" type="number" min="1" max="600" value="${d.timer || 20}" ${d.timer ? "" : "disabled"}>
+      <label style="font-weight:600;display:flex;gap:6px;align-items:center;margin-top:4px"><input type="checkbox" id="q_tmO" style="width:auto" ${d.timer ? "" : "checked"}>بدون مؤقت</label></div></div>
+    <label>الدرجة المعتمدة عند تعدد المحاولات</label><select id="q_mode">${Object.entries(MODES).map(([k, t]) => `<option value="${k}" ${d.scoreMode === k ? "selected" : ""}>${t}</option>`).join("")}</select>
+    <label>بعد التسليم يرى الطالب</label><select id="q_rev"><option value="answers" ${d.reveal === "answers" ? "selected" : ""}>الدرجة والإجابات الصحيحة</option><option value="score" ${d.reveal === "score" ? "selected" : ""}>الدرجة فقط</option></select>
+    <div class="tg"><div><b>الاختبار مفتوح</b><small>إذا حددت موعدًا فلن يُفتح إلا خلاله.</small></div><label class="sw"><input type="checkbox" id="q_open" ${d.open ? "checked" : ""}><span></span></label></div>
+    <div class="row"><div><label>يبدأ في (اختياري)</label><input id="q_from" type="datetime-local" value="${dtl(d.openAt)}"></div><div><label>ينتهي في (اختياري)</label><input id="q_to" type="datetime-local" value="${dtl(d.closeAt)}"></div></div>
+   </div>`, async () => {
+    const type = $("#q_type").value, title = $("#q_title").value.trim();
+    if (!title) throw new Error("اكتب عنوان الاختبار.");
+    const data = { type, title, subject: $("#q_sub").value, grade: Number($("#q_grade").value), counted: $("#q_cnt").checked, weight: Number($("#q_w").value) || 0 };
+    if (data.counted && !(data.weight > 0)) throw new Error("اكتب درجة الاحتساب.");
+    let id = q ? q.id : "";
+    if (type === "online") {
+      if (!q) { id = $("#q_id").value.trim().toLowerCase(); if (!/^[a-z0-9-]{3,60}$/.test(id)) throw new Error("المعرّف: أحرف إنجليزية صغيرة وأرقام وشرطة فقط (3 أحرف على الأقل)."); }
+      const from = $("#q_from").value, to = $("#q_to").value;
+      Object.assign(data, { page: $("#q_page").value.trim().replace(/^\/+/, ""), attempts: $("#q_attO").checked ? 0 : Math.max(1, parseInt($("#q_att").value) || 1),
+        timer: $("#q_tmO").checked ? 0 : Math.max(1, parseInt($("#q_tm").value) || 1), scoreMode: $("#q_mode").value, reveal: $("#q_rev").value,
+        open: $("#q_open").checked, openAt: from ? new Date(from) : null, closeAt: to ? new Date(to) : null, max: d.max || 0 });
+      if (data.openAt && data.closeAt && data.closeAt <= data.openAt) throw new Error("موعد الانتهاء يجب أن يكون بعد موعد البدء.");
+    } else {
+      const mx = Number($("#q_max").value); if (!(mx > 0)) throw new Error("اكتب الدرجة العظمى.");
+      Object.assign(data, { max: mx, attempts: 1, timer: 0, scoreMode: "last", reveal: "score", open: false, openAt: null, closeAt: null, page: "" });
+      if (!q) id = "m-" + Date.now().toString(36);
+    }
+    if (!q) {
+      if ((await getDoc(doc(db, "quizzes", id))).exists()) throw new Error("هذا المعرّف مستخدم لاختبار آخر.");
+      await setDoc(doc(db, "quizzes", id), { ...data, createdBy: user.uid, createdAt: serverTimestamp() });
+    } else await updateDoc(doc(db, "quizzes", id), data);
+    vQuizzes(v);
+  });
+  const sync = () => {
+    const on = $("#q_type").value === "online";
+    document.querySelectorAll("#mb .on-online").forEach(e => e.hidden = !on);
+    document.querySelectorAll("#mb .on-manual").forEach(e => e.hidden = on);
+    $("#q_wrow").hidden = !$("#q_cnt").checked;
+    $("#q_att").disabled = $("#q_attO").checked; $("#q_tm").disabled = $("#q_tmO").checked;
+  };
+  ["#q_type", "#q_cnt", "#q_attO", "#q_tmO"].forEach(s => $(s).onchange = sync); sync();
+}
+
+/* ----- نتائج اختبار ----- */
+async function quizResults(q, v) {
+  v.innerHTML = `<p class="loading">جارٍ تحميل النتائج…</p>`;
+  const qs = isAdmin ? query(collection(db, "attempts"), where("quizId", "==", q.id))
+    : query(collection(db, "attempts"), where("quizId", "==", q.id), where("grade", "==", q.grade));
+  const atts = (await getDocs(qs)).docs.map(d => ({ id: d.id, ...d.data() }));
+  const roster = students.filter(s => s.grade === q.grade && s.status === "active");
+  const by = {}; atts.forEach(a => (by[a.studentId] = by[a.studentId] || []).push(a));
+  // طلاب لديهم محاولات وليسوا في القائمة (نُقلوا أو أوقفوا)
+  Object.keys(by).forEach(sid => { if (!roster.find(s => s.id === sid)) { const a = by[sid][0]; roster.push({ id: sid, name: a.studentName, section: a.section, school: a.school, phone: a.phone, ownerUid: a.ownerUid, grade: a.grade, gone: true }); } });
+  const manual = q.type === "manual";
+  const RF = { sec: "", sch: "", st: "" };
+  const rowsData = () => roster.map(s => {
+    const list = by[s.id] || [], fs = finalScore(list, q.scoreMode);
+    return { s, list, fs, w: weighted(fs, q), last: list.reduce((m, a) => Math.max(m, (toDate(a.submittedAt) || 0) - 0), 0) };
+  }).filter(r => (!RF.sec || r.s.section == RF.sec) && (!RF.sch || r.s.school === RF.sch) && (!RF.st || (RF.st === "done" ? r.fs : !r.fs)))
+    .sort((a, b) => a.s.section - b.s.section || (a.s.name > b.s.name ? 1 : -1));
+  const secs = [...new Set(roster.map(s => s.section))].sort((a, b) => a - b), schools = [...new Set(roster.map(s => s.school))].sort();
+  v.innerHTML = `<p><a href="#" id="back">→ كل الاختبارات</a></p>
+   <h2>${esc(q.title)}</h2>
+   <p class="sub">${gradeName(q.grade)} · ${esc(q.subject)} · ${manual ? "ورقي / خارجي من " + q.max : (q.attempts ? q.attempts + " محاولات" : "محاولات مفتوحة") + " · المعتمد: " + MODES[q.scoreMode]}${q.counted ? " · محتسب من " + q.weight : ""}
+   ${!manual && q.page ? ` · <a href="../${esc(q.page)}" target="_blank">فتح الاختبار ↗</a>` : ""}</p>
+   <div class="kpis" id="kp"></div>
+   <div class="filters">
+    <div><label>الشعبة</label><select data-r="sec"><option value="">الكل</option>${secs.map(x => `<option>${x}</option>`).join("")}</select></div>
+    <div><label>المدرسة</label><select data-r="sch"><option value="">الكل</option>${schools.map(x => `<option>${esc(x)}</option>`).join("")}</select></div>
+    <div><label>التسليم</label><select data-r="st"><option value="">الكل</option><option value="done">سلّموا</option><option value="none">لم يسلّموا</option></select></div>
+   </div>
+   <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;margin-bottom:10px">
+    ${manual ? `<button class="btn sm ok" id="saveM">💾 حفظ الدرجات المعدّلة</button><button class="btn sm ghost" id="tpl">⬇ نموذج الإدخال (CSV)</button><label class="btn sm ghost" style="margin:0">⬆ استيراد الدرجات<input type="file" id="imp" accept=".csv,text/csv" hidden></label>` : ""}
+    <button class="btn sm ghost" id="exp">⬇ تصدير النتائج (Excel)</button></div>
+   <p class="msg" id="rmsg"></p>
+   <div class="tblw"><table class="tbl"><thead><tr><th>#</th><th>الطالب</th><th>الشعبة</th><th>المدرسة</th>${manual ? "" : "<th>المحاولات</th>"}<th>الدرجة</th>${q.counted ? `<th>من ${q.weight}</th>` : ""}<th>آخر تسليم</th><th></th></tr></thead><tbody id="rt"></tbody></table></div>`;
+  $("#back").onclick = e => { e.preventDefault(); vQuizzes(v); };
+  v.querySelectorAll("[data-r]").forEach(el => el.onchange = () => { RF[el.dataset.r] = el.value; draw(); });
+  function draw() {
+    const R = rowsData(), done = R.filter(r => r.fs), pct = done.map(r => r.fs.ratio * 100);
+    const avg = pct.length ? r2(pct.reduce((a, b) => a + b, 0) / pct.length) : 0;
+    $("#kp").innerHTML = `<div class="kpi"><b>${done.length}/${R.length}</b><span>سلّموا</span></div><div class="kpi"><b>${avg}%</b><span>المتوسط</span></div>
+      <div class="kpi"><b>${pct.length ? r2(Math.max(...pct)) : 0}%</b><span>الأعلى</span></div><div class="kpi"><b>${pct.length ? r2(Math.min(...pct)) : 0}%</b><span>الأدنى</span></div>`;
+    $("#rt").innerHTML = R.length ? R.map((r, i) => {
+      const sub = r.list.filter(a => a.status === "submitted").length;
+      return `<tr><td>${i + 1}</td><td><b>${esc(r.s.name)}</b>${r.s.gone ? ' <span class="pill blocked">خارج القائمة</span>' : ""}</td><td>${r.s.section}</td><td>${esc(r.s.school)}</td>
+       ${manual ? "" : `<td>${sub}${r.list.length > sub ? ` <small style="color:var(--mut)">(+${r.list.length - sub} لم تُسلَّم)</small>` : ""}</td>`}
+       <td>${manual ? `<input class="mi" data-sid="${r.s.id}" type="number" min="0" max="${q.max}" step="0.25" value="${r.fs ? r.fs.score : ""}" style="width:90px;padding:3px 8px"> من ${q.max}` : (r.fs ? `<b>${r.fs.score}</b> من ${r.fs.max}` : '<span style="color:var(--mut)">—</span>')}</td>
+       ${q.counted ? `<td><b>${r.w ?? "—"}</b></td>` : ""}
+       <td><small>${r.last ? fmtDate(new Date(r.last)) : "—"}</small></td>
+       <td>${r.list.length ? `<button class="btn sm no" data-rs="${r.s.id}">${manual ? "مسح" : "تصفير"}</button>` : ""}</td></tr>`; }).join("")
+      : `<tr><td colspan="9" class="empty">لا يوجد طلاب في هذا الصف بعد.</td></tr>`;
+    v.querySelectorAll("[data-rs]").forEach(b => b.onclick = async () => {
+      const r = roster.find(s => s.id === b.dataset.rs);
+      if (!confirm(`حذف ${manual ? "درجة" : "كل محاولات"} «${r.name}» في هذا الاختبار؟${manual ? "" : " سيتمكن من إعادة الاختبار من جديد."}\nلا يمكن التراجع.`)) return;
+      try { for (const a of by[r.id] || []) await deleteDoc(doc(db, "attempts", a.id)); delete by[r.id]; draw(); } catch (er) { alert(errAr(er)); }
+    });
+  }
+  draw();
+  const rowsOut = () => rowsData().map(r => [r.s.name, r.s.section, r.s.school, r.s.phone || "", r.list.filter(a => a.status === "submitted").length, r.fs ? r.fs.score : "", r.fs ? r.fs.max : (q.max || ""), ...(q.counted ? [r.w ?? ""] : [])]);
+  $("#exp").onclick = () => downloadCSV(`نتائج ${q.title}`, ["الاسم", "الشعبة", "المدرسة", "الجوال", "المحاولات", "الدرجة", "من", ...(q.counted ? ["من " + q.weight] : [])], rowsOut());
+  if (!manual) return;
+  const saveScore = async (sid, val) => {
+    const s = roster.find(x => x.id === sid), id = `${q.id}__${sid}__m`;
+    if (val === "" || val == null) { if (by[sid]) { await deleteDoc(doc(db, "attempts", id)); delete by[sid]; } return; }
+    const score = Number(val); if (!(score >= 0 && score <= q.max)) throw new Error(`درجة «${s.name}» خارج المدى (0 – ${q.max}).`);
+    const a = { quizId: q.id, studentId: sid, ownerUid: s.ownerUid, studentName: s.name, grade: q.grade, section: s.section, school: s.school, phone: s.phone || "", source: "manual", status: "submitted", score, max: q.max, n: 1, submittedAt: serverTimestamp() };
+    await setDoc(doc(db, "attempts", id), a); by[sid] = [{ ...a, id, submittedAt: new Date() }];
+  };
+  $("#saveM").onclick = async () => {
+    const m = $("#rmsg"); let n = 0;
+    try {
+      for (const inp of v.querySelectorAll(".mi")) {
+        const cur = by[inp.dataset.sid] ? String(by[inp.dataset.sid][0].score) : "";
+        if (inp.value !== cur) { await saveScore(inp.dataset.sid, inp.value); n++; }
+      }
+      setMsg(m, `تم حفظ ${n} درجة ✔`, true); draw();
+    } catch (er) { setMsg(m, er.code ? errAr(er) : er.message); }
+  };
+  $("#tpl").onclick = () => downloadCSV(`نموذج درجات ${q.title}`, ["المعرف (لا تعدّله)", "الاسم", "الشعبة", "المدرسة", `الدرجة من ${q.max}`],
+    rowsData().map(r => [r.s.id, r.s.name, r.s.section, r.s.school, r.fs ? r.fs.score : ""]));
+  $("#imp").onchange = async e => {
+    const f = e.target.files[0]; if (!f) return; const m = $("#rmsg");
+    try {
+      const rows = parseCSV(await f.text()).slice(1).filter(r => r.length >= 5 && r[0].trim());
+      let n = 0, skip = 0;
+      for (const r of rows) {
+        const sid = r[0].trim(), val = r[4].trim().replace(/[٠-٩]/g, d => "٠١٢٣٤٥٦٧٨٩".indexOf(d));
+        if (!roster.find(s => s.id === sid)) { skip++; continue; }
+        await saveScore(sid, val); n++;
+      }
+      setMsg(m, `تم استيراد ${n} درجة ✔${skip ? ` · تم تجاهل ${skip} صفًا غير معروف` : ""}`, true); draw();
+    } catch (er) { setMsg(m, er.code ? errAr(er) : er.message); }
+    e.target.value = "";
+  };
+}
+function downloadCSV(name, head, data) {
+  const csv = "﻿" + [head, ...data].map(r => r.map(c => `"${String(c ?? "").replace(/"/g, '""')}"`).join(",")).join("\r\n");
+  const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
+  a.download = `${name} ${new Date().toISOString().slice(0, 10)}.csv`; a.click();
+}
+function parseCSV(t) {
+  t = t.replace(/^﻿/, ""); const sep = (t.split("\n")[0].match(/;/g) || []).length > (t.split("\n")[0].match(/,/g) || []).length ? ";" : ",";
+  const out = []; let row = [], f = "", q = false;
+  for (let i = 0; i < t.length; i++) {
+    const c = t[i];
+    if (q) { if (c === '"') { if (t[i + 1] === '"') { f += '"'; i++; } else q = false; } else f += c; }
+    else if (c === '"') q = true; else if (c === sep) { row.push(f); f = ""; }
+    else if (c === "\n" || c === "\r") { if (c === "\r" && t[i + 1] === "\n") i++; row.push(f); out.push(row); row = []; f = ""; }
+    else f += c;
+  }
+  if (f || row.length) { row.push(f); out.push(row); }
+  return out;
 }
 
 /* ========== المعلمون ========== */
