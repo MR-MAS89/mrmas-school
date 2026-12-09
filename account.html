@@ -68,14 +68,14 @@ async function render() {
       <span class="sa">${s.status === "active"
         ? (s.id === cur ? '<span class="pill active">الطالب الحالي ✔</span>' : `<button class="btn sm" data-pick="${s.id}">اختيار</button>`)
         : `<span class="pill ${s.status}">${statusAr[s.status] || s.status}</span>`}
-      <button class="btn sm ghost" data-edit="${s.id}" aria-label="تعديل بيانات ${esc(s.name)}">تعديل</button></span>
+</span>
      </div>`).join("")}</div>
+    <p class="hint">🔒 بيانات الطالب مقفلة بعد التسجيل. لتصحيح أي بيان تواصل مع المعلم.</p>
     <button class="btn full ghost" id="add">+ إضافة طالب آخر</button>
    </div>
    ${cur ? `<a class="btn full gold" href="./#materials">متابعة إلى المواد التعليمية ←</a>` : ""}
    <p class="center" style="margin-top:20px"><a href="#" id="chpw">تغيير كلمة المرور</a></p>`;
   document.querySelectorAll("[data-pick]").forEach(b => b.onclick = () => { activeSid.set(b.dataset.pick); render(); });
-  document.querySelectorAll("[data-edit]").forEach(b => b.onclick = () => openForm(students.find(s => s.id === b.dataset.edit)));
   $("#add").onclick = () => openForm(null);
   $("#chpw").onclick = e => { e.preventDefault(); $("#pmod").hidden = false; };
 }
@@ -83,8 +83,8 @@ async function render() {
 let editing = null;
 function openForm(s) {
   editing = s;
-  $("#mt").textContent = s ? "تعديل بيانات الطالب" : "إضافة طالب";
-  $("#mfields").innerHTML = studentFieldsHTML(site, "m_", s ? { ...s, lockGrade: true } : {}) + (s ? '<p class="hint">لتغيير الصف تواصل مع المعلم.</p>' : "");
+  $("#mt").textContent = "إضافة طالب";
+  $("#mfields").innerHTML = studentFieldsHTML(site, "m_", {}) + '<p class="hint">⚠️ تأكد من صحة البيانات، فلا يمكن تعديلها بعد الحفظ إلا عن طريق المعلم.</p>';
   bindStudentFields($("#mf"), "m_"); setMsg($("#mmsg"), "");
   $("#mod").hidden = false;
 }
@@ -92,13 +92,11 @@ $("#mx").onclick = () => $("#mod").hidden = true;
 $("#mf").onsubmit = async e => {
   e.preventDefault(); const m = $("#mmsg"), btn = e.submitter;
   let st; try {
-    if (editing) $("#m_grade").value = editing.grade;
     st = readStudentFields($("#mf"), "m_");
   } catch (er) { return setMsg(m, er.message); }
   btn.disabled = true;
   try {
-    if (editing) await updateDoc(doc(db, "students", editing.id), { name: st.name, section: st.section, school: st.school, updatedAt: serverTimestamp() });
-    else {
+    {
       if (students.length >= 10) throw new Error("الحد الأقصى 10 طلاب في الحساب الواحد.");
       const r = await addDoc(collection(db, "students"), { ...st, ownerUid: user.uid, phone: me.phone, status: site.autoApprove ? "active" : "pending", createdAt: serverTimestamp() });
       if (site.autoApprove) activeSid.set(r.id);

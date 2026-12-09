@@ -51,9 +51,7 @@ service cloud.firestore {
         && request.resource.data.status == (site().autoApprove == true ? 'active' : 'pending');
       allow update: if (isAdmin() && validStudent(request.resource.data))
         || (teachesGrade(resource.data.grade) && changed().hasOnly(['status', 'updatedAt'])
-            && request.resource.data.status in ['active', 'pending', 'blocked'])
-        || (resource.data.ownerUid == request.auth.uid && changed().hasOnly(['name', 'section', 'school', 'updatedAt'])
-            && validStudent(request.resource.data));
+            && request.resource.data.status in ['active', 'pending', 'blocked']);
       allow delete: if isAdmin();
     }
 
