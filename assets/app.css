@@ -89,3 +89,10 @@ input[type=tel]{direction:ltr;text-align:right}
 .pbar i{display:block;height:100%;border-radius:10px;background:linear-gradient(90deg,var(--ok),#3fb36b);min-width:2px}
 .pbar b{position:absolute;top:-5px;bottom:-5px;width:4px;border-radius:2px;background:var(--gold);transform:translateX(50%)}
 .mv{border:0;background:none;color:var(--mut);cursor:pointer;font-size:11px;line-height:1;padding:1px 4px}.mv:disabled{opacity:.25;cursor:default}
+details.coll>summary{list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+details.coll>summary::-webkit-details-marker{display:none}
+details.coll .cs{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+details.coll .chv{width:10px;height:10px;border-left:3px solid var(--mut);border-bottom:3px solid var(--mut);transform:rotate(-45deg);transition:.2s;margin:0 6px 4px}
+details.coll[open] .chv{transform:rotate(135deg);margin-top:6px}
+details.coll .cb{margin-top:16px}
+details.coll>summary:focus-visible{outline:3px solid var(--gold);outline-offset:4px;border-radius:8px}

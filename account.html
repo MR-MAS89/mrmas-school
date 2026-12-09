@@ -76,7 +76,7 @@ async function render() {
     <button class="btn full ghost" id="add">+ إضافة طالب آخر</button>
    </div>
    ${cur ? `<a class="btn full gold" href="./#materials">متابعة إلى المواد التعليمية ←</a>
-   <div class="card" style="margin-top:16px" id="plan" hidden></div>
+   <details class="card coll" style="margin-top:16px" id="plan" hidden></details>
    <div class="card" style="margin-top:16px"><h2>نتائج ${esc(students.find(s => s.id === cur).name.split(" ")[0])}</h2><div id="res"><p class="loading">جارٍ التحميل…</p></div></div>` : ""}
    <p class="center" style="margin-top:20px"><a href="#" id="chpw">تغيير كلمة المرور</a></p>`;
   document.querySelectorAll("[data-pick]").forEach(b => b.onclick = () => { activeSid.set(b.dataset.pick); render(); });
@@ -93,7 +93,10 @@ async function loadPlan(stu) {
   const subs = [...new Set(ls.map(l => l.subject))], now = new Date();
   const term = ls.some(l => l.term == 2 && l.plannedFrom && toDate(l.plannedFrom) <= now) ? 2 : 1;
   $("#plan").hidden = false;
-  $("#plan").innerHTML = `<h2>الخطة الفصلية والإنجاز</h2>` + subs.map(sub => {
+  const all = subs.map(sub => planStatus(ls.filter(l => l.subject === sub && (l.term || 1) == term)));
+  const tot = progressOf(ls, done), late = all.some(p => p.diff < 0);
+  $("#plan").innerHTML = `<summary><h2 style="margin:0">الخطة الفصلية والإنجاز</h2><span class="cs">${tot.total ? `<span class="pill active">إنجاز ${tot.pct}%</span>` : ""}<span class="pill ${late ? "blocked" : "active"}">${late ? "المنهاج متأخّر" : "المنهاج في الموعد"}</span><span class="chv" aria-hidden="true"></span></span></summary>
+   <div class="cb">` + subs.map(sub => {
     const L = ls.filter(l => l.subject === sub && (l.term || 1) == term), ps = planStatus(L), pr = progressOf(ls.filter(l => l.subject === sub), done);
     if (!L.length) return "";
     return `<div style="margin-bottom:18px"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><h3 style="margin:0;font-size:17px">${esc(sub)} · الفصل ${term === 2 ? "الثاني" : "الأول"}</h3><span class="pill ${ps.cls}">المنهاج ${ps.label}</span></div>
@@ -105,7 +108,7 @@ async function loadPlan(stu) {
         const stt = l.taughtAt ? ["دُرِّس", "active"] : (l.plannedTo && toDate(l.plannedTo) < now ? ["لم يُدرَّس بعد", "pending"] : (l.plannedFrom && toDate(l.plannedFrom) <= now ? ["الآن", "pending"] : ["قادم", ""]));
         return `<tr><td>${i + 1}</td><td><b>${esc(l.title)}</b>${ok ? ' <span class="pill active">✔ أنجزته</span>' : ""}</td><td><small>${l.plannedFrom ? fmtDay(l.plannedFrom) + " – " + fmtDay(l.plannedTo) : "—"}</small></td><td><span class="pill ${stt[1]}">${stt[0]}</span></td></tr>`; }).join("")}
       </tbody></table></div></div>`;
-  }).join("");
+  }).join("") + "</div>";
 }
 
 async function loadResults(sid) {
