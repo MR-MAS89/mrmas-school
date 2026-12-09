@@ -141,7 +141,7 @@ footer .logo{height:120px;margin:0 auto 10px}
 .dr[open] .chev{transform:rotate(135deg);margin-top:8px}
 .dr .mats{padding:0 18px 18px}
 
-.now,.new{font-style:normal;font-size:12px;font-weight:800;border-radius:20px;padding:1px 10px;margin-right:8px;vertical-align:middle}
+.now,.new{font-style:normal;font-size:12px;font-weight:800;border-radius:20px;padding:1px 10px;margin-right:8px;vertical-align:middle;white-space:nowrap;flex:0 0 auto}
 .now{background:var(--gold);color:#1a1a1a}
 .new{background:var(--mg);color:#fff;animation:pl 1.6s infinite}
 @keyframes pl{50%{opacity:.55}}
@@ -159,7 +159,7 @@ footer .logo{height:120px;margin:0 auto 10px}
 .qu{font-size:12px;color:#51607d;direction:ltr;word-break:break-all}
 .qx{position:absolute;top:8px;left:12px;font-size:28px;line-height:1;background:none;border:0;cursor:pointer;color:#51607d}
 .btn.pr{background:#0b2a5b;color:#fff}
-@media print{body>*:not(.qm){display:none!important}.qm{position:static;background:none}.qx,.pr{display:none}}
+.qa2{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:6px}.btn.sh{background:#c8940f;color:#1a1a1a}.qmsg{min-height:1.6em;margin:6px 0 0;font-size:14px;color:#12803c;font-weight:600}
 @media (max-width:820px){
  .hgrid{grid-template-columns:1fr;text-align:center}
  .photo{max-width:250px;grid-row:1}
@@ -286,13 +286,13 @@ footer .logo{height:120px;margin:0 auto 10px}
    <details class="dr"><summary><span class="dn">2</span><span class="dt"><b>العروض – المقاطع الصوتية</b><small>عروض · 2 مواد</small></span><span class="chev" aria-hidden="true"></span></summary><div class="mats"><div class="mat"><a class="ml" href="ar10/arud.html"><h3>📘 المادة التعليمية</h3><p>أنواع المقاطع الصوتية وطريقة تقطيع البيت.</p></a><button class="qrb" type="button" data-u="https://mrmas.school/ar10/arud.html" data-t="المادة التعليمية: العروض – المقاطع الصوتية" aria-label="رمز QR: المادة التعليمية: العروض – المقاطع الصوتية"><svg viewBox="0 0 24 24"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h3v3h-3zM18 18h3v3h-3zM14 19h2v2h-2zM19 14h2v2h-2z"/></svg>QR</button></div><div class="mat"><a class="ml" href="ar10/arud-quiz.html"><h3>📝 الاختبار</h3><p>اختبار فهم درس المقاطع الصوتية.</p></a><button class="qrb" type="button" data-u="https://mrmas.school/ar10/arud-quiz.html" data-t="اختبار: العروض – المقاطع الصوتية" aria-label="رمز QR: اختبار: العروض – المقاطع الصوتية"><svg viewBox="0 0 24 24"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h3v3h-3zM18 18h3v3h-3zM14 19h2v2h-2zM19 14h2v2h-2z"/></svg>QR</button></div></div></details>
    <details class="dr"><summary><span class="dn">3</span><span class="dt"><b>النداء</b><small>نحو · 1 مادة</small></span><span class="chev" aria-hidden="true"></span></summary><div class="mats"><div class="mat"><a class="ml" href="ar10/nida-quiz.html"><h3>📝 الاختبار</h3><p>اختبار شامل في أدوات النداء وأنواع المنادى.</p></a><button class="qrb" type="button" data-u="https://mrmas.school/ar10/nida-quiz.html" data-t="اختبار: النداء" aria-label="رمز QR: اختبار: النداء"><svg viewBox="0 0 24 24"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h3v3h-3zM18 18h3v3h-3zM14 19h2v2h-2zM19 14h2v2h-2z"/></svg>QR</button></div></div></details>
    <details class="dr"><summary><span class="dn">4</span><span class="dt"><b>ساحة الحناطير</b><small>نص قرائي · 1 مادة</small></span><span class="chev" aria-hidden="true"></span></summary><div class="mats"><div class="mat"><a class="ml" href="ar10/hanatir-quiz.html"><h3>📝 الاختبار</h3><p>اختبار تقويمي بأنواع أسئلة متنوعة.</p></a><button class="qrb" type="button" data-u="https://mrmas.school/ar10/hanatir-quiz.html" data-t="اختبار: ساحة الحناطير" aria-label="رمز QR: اختبار: ساحة الحناطير"><svg viewBox="0 0 24 24"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h3v3h-3zM18 18h3v3h-3zM14 19h2v2h-2zM19 14h2v2h-2z"/></svg>QR</button></div></div></details>
-   <details class="dr"><summary><span class="dn">5</span><span class="dt"><b>صلاح الدين الأيوبي<em class="new">جديد</em></b><small>نص قرائي · 1 مادة</small></span><span class="chev" aria-hidden="true"></span></summary><div class="mats"><div class="mat"><a class="ml" href="ar10/salahuddin.html"><h3>📘 المادة التعليمية</h3><p>الأفكار، والمفردات، والبلاغة، والقواعد.</p></a><button class="qrb" type="button" data-u="https://mrmas.school/ar10/salahuddin.html" data-t="المادة التعليمية: صلاح الدين الأيوبي" aria-label="رمز QR: المادة التعليمية: صلاح الدين الأيوبي"><svg viewBox="0 0 24 24"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h3v3h-3zM18 18h3v3h-3zM14 19h2v2h-2zM19 14h2v2h-2z"/></svg>QR</button></div></div></details>
+   <details class="dr"><summary><span class="dn">5</span><span class="dt"><b>صلاح الدين الأيوبي</b><small>نص قرائي · 1 مادة</small></span><em class="new">جديد</em><span class="chev" aria-hidden="true"></span></summary><div class="mats"><div class="mat"><a class="ml" href="ar10/salahuddin.html"><h3>📘 المادة التعليمية</h3><p>الأفكار، والمفردات، والبلاغة، والقواعد.</p></a><button class="qrb" type="button" data-u="https://mrmas.school/ar10/salahuddin.html" data-t="المادة التعليمية: صلاح الدين الأيوبي" aria-label="رمز QR: المادة التعليمية: صلاح الدين الأيوبي"><svg viewBox="0 0 24 24"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h3v3h-3zM18 18h3v3h-3zM14 19h2v2h-2zM19 14h2v2h-2z"/></svg>QR</button></div></div></details>
   </div>
  </section>
 
 </div>
 
-<div class="qm" id="qm" hidden><div class="qbox" role="dialog" aria-modal="true" aria-labelledby="qt"><button class="qx" type="button" aria-label="إغلاق">×</button><img class="qlogo" src="logo.png" alt=""><h3 id="qt"></h3><div id="qc"></div><p class="qu" id="qu"></p><button class="btn pr" type="button" onclick="print()">طباعة</button></div></div>
+<div class="qm" id="qm" hidden><div class="qbox" role="dialog" aria-modal="true" aria-labelledby="qt"><button class="qx" type="button" aria-label="إغلاق">×</button><img class="qlogo" src="logo.png" alt=""><h3 id="qt"></h3><div id="qc"></div><p class="qu" id="qu"></p><div class="qa2"><button class="btn pr" type="button" id="qsave">⬇ حفظ الرمز</button><button class="btn sh" type="button" id="qshare">🔗 مشاركة الرابط</button></div><p class="qmsg" id="qmsg" aria-live="polite"></p></div></div>
 
 <footer>
  <div class="wrap">
@@ -322,6 +322,22 @@ function showQR(u,ti){
  qm.hidden=false;
 }
 document.querySelectorAll('.qrb').forEach(function(b){b.onclick=function(){showQR(b.dataset.u,b.dataset.t)}});
+var cur={u:'',t:''};
+var _sq=showQR;showQR=function(u,ti){cur={u:u,t:ti};document.getElementById('qmsg').textContent='';_sq(u,ti)};
+function msg(s){document.getElementById('qmsg').textContent=s}
+document.getElementById('qsave').onclick=function(){
+ var q=qrcode(0,'M');q.addData(cur.u);q.make();var n=q.getModuleCount(),cs=12,qs=n*cs,W=qs+80,H=qs+260;
+ var c=document.createElement('canvas');c.width=W;c.height=H;var x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,W,H);
+ x.fillStyle='#0b2a5b';for(var r=0;r<n;r++)for(var k=0;k<n;k++)if(q.isDark(r,k))x.fillRect(40+k*cs,150+r*cs,cs,cs);
+ x.direction='rtl';x.textAlign='center';x.font='bold 30px Cairo,Tahoma,sans-serif';x.fillText(cur.t,W/2,H-60);
+ x.font='20px Cairo,Tahoma,sans-serif';x.fillStyle='#51607d';x.fillText('mrmas.school',W/2,H-25);
+ var im=new Image();im.onload=function(){var h=120,w=im.width*h/im.height;x.drawImage(im,(W-w)/2,15,w,h);done()};im.onerror=done;im.src='logo.png';
+ function done(){c.toBlob(function(b){var a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='QR - '+cur.t+'.png';document.body.appendChild(a);a.click();a.remove();msg('تم حفظ الرمز ✔')},'image/png')}
+};
+document.getElementById('qshare').onclick=function(){
+ if(navigator.share){navigator.share({title:cur.t,text:cur.t+' – المعلم: محمد السلاخي',url:cur.u}).catch(function(){});return}
+ (navigator.clipboard?navigator.clipboard.writeText(cur.u):Promise.reject()).then(function(){msg('تم نسخ الرابط ✔')},function(){prompt('انسخ الرابط:',cur.u)});
+};
 qm.onclick=function(e){if(e.target===qm||e.target.classList.contains('qx'))qm.hidden=true};
 document.addEventListener('keydown',function(e){if(e.key==='Escape')qm.hidden=true});
 </script>
