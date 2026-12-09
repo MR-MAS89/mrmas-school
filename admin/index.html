@@ -25,7 +25,7 @@ import { app, auth, db, firebaseConfig, authReady, getSite, getMe, GRADES, grade
   initializeApp, getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut,
   doc, getDoc, setDoc, updateDoc, deleteDoc, collection, query, where, getDocs, serverTimestamp } from "../assets/fb.js";
 import { setMsg, statusAr } from "../assets/ui.js";
-import { getLessons, KINDS, planStatus, progressOf, fmtDay, addDoc } from "../assets/fb.js";
+import { getLessons, KINDS, planStatus, progressOf, fmtDay, addDoc, compressImage, mediaSrc, newId } from "../assets/fb.js";
 import { MODES, quizState, finalScore, weighted, wMax, countLabel, gradeLabel, DEFAULT_SCALE, toDate, fmtDate, r2, minAr } from "../assets/fb.js";
 
 const $ = s => document.querySelector(s), main = $("#main");
@@ -262,7 +262,7 @@ async function vLessons(v) {
 async function lessonForm(l, v) {
   const qz = (await getDocs(collection(db, "quizzes"))).docs.map(d => ({ id: d.id, ...d.data() })).filter(q => q.type !== "manual" && q.grade == LF.g && q.subject === LF.sub);
   const d = { title: "", category: "", term: LF.term || 1, isNew: false, visible: true, plannedFrom: null, plannedTo: null, materials: [], ...(l || {}) };
-  let mats = (d.materials || []).map(m => ({ ...m }));
+  let mats = (d.materials || []).map(m => ({ ...m, images: (m.images || []).map(x => ({ ...x })) })), busy = false;
   openModal(l ? "تعديل الدرس" : "إضافة درس", `
    <label>عنوان الدرس</label><input id="l_t" value="${esc(d.title)}" placeholder="مثال: صلاح الدين الأيوبي">
    <label>الوحدة (اختياري)</label><input id="l_u" value="${esc(d.unit || "")}" placeholder="مثال: الوحدة الخامسة">
@@ -278,8 +278,12 @@ async function lessonForm(l, v) {
     const f = $("#l_f").value, t = $("#l_to").value;
     if ((f && !t) || (!f && t)) throw new Error("حدّد بداية الفترة ونهايتها معًا، أو اتركهما فارغتين.");
     if (f && t && t < f) throw new Error("نهاية الفترة يجب أن تكون بعد بدايتها.");
-    const materials = mats.map(m => ({ kind: m.kind, title: (m.title || "").trim() || (KINDS[m.kind] || "").replace(/^\S+\s/, ""), desc: (m.desc || "").trim(), url: (m.url || "").trim().replace(/^https?:\/\/(www\.)?mrmas\.school\/?/, "").replace(/^\/+/, "") }))
-      .filter(m => m.url);
+    if (busy) throw new Error("انتظر حتى ينتهي رفع الصور.");
+    const materials = mats.map(m => {
+      const o = { kind: m.kind, title: (m.title || "").trim() || (KINDS[m.kind] || "").replace(/^\S+\s/, ""), desc: (m.desc || "").trim() };
+      if (m.kind === "images") { if (!(m.images || []).length) return null; const gid = m.gid || newId(); return { ...o, gid, url: "view.html?g=" + gid, images: m.images.map(x => ({ src: x.src, cap: (x.cap || "").trim() })) }; }
+      return { ...o, url: (m.url || "").trim().replace(/^https?:\/\/(www\.)?mrmas\.school\/?/, "").replace(/^\/+/, "") };
+    }).filter(m => m && m.url);
     const data = { title, unit: $("#l_u").value.trim(), category: $("#l_c").value.trim(), term: Number($("#l_term").value), visible: $("#l_v").checked, isNew: $("#l_n").checked,
       plannedFrom: f ? new Date(f + "T00:00") : null, plannedTo: t ? new Date(t + "T23:59") : null, materials, subject: LF.sub, grade: Number(LF.g) };
     if (l) await updateDoc(doc(db, "lessons", l.id), data);
@@ -291,7 +295,13 @@ async function lessonForm(l, v) {
       <div class="row"><div><label>النوع</label><select data-mk="${i}">${Object.entries(KINDS).map(([k, t]) => `<option value="${k}" ${m.kind === k ? "selected" : ""}>${t}</option>`).join("")}</select></div>
       <div><label>العنوان</label><input data-mt="${i}" value="${esc(m.title || "")}"></div></div>
       ${m.kind === "quiz" && qz.length ? `<label>اختبار من النظام (اختياري)</label><select data-mq="${i}"><option value="">—</option>${qz.map(q => `<option value="${esc(q.page)}" ${q.page && q.page === m.url ? "selected" : ""}>${esc(q.title)}</option>`).join("")}</select>` : ""}
-      <label>الرابط</label><input data-mu="${i}" dir="ltr" value="${esc(m.url || "")}" placeholder="ar10/lesson.html">
+      ${m.kind === "images" ? `<label>الصور (${(m.images || []).length})</label>
+       <div class="gal">${(m.images || []).map((x, k) => `<div class="gi"><img data-src="${esc(x.src)}" alt=""><input data-gc="${i}:${k}" value="${esc(x.cap || "")}" placeholder="تعليق (اختياري)">
+         <span class="acts"><button type="button" class="mv" data-gu="${i}:${k}" ${k ? "" : "disabled"} aria-label="تقديم">▲</button><button type="button" class="mv" data-gd="${i}:${k}" ${k < m.images.length - 1 ? "" : "disabled"} aria-label="تأخير">▼</button><button type="button" class="mv" data-gx="${i}:${k}" aria-label="حذف" style="color:var(--no);font-size:15px">✕</button></span></div>`).join("")}</div>
+       <div class="acts" style="flex-wrap:wrap;margin-top:6px"><label class="btn sm gold" style="margin:0">📤 رفع صور من الجهاز<input type="file" accept="image/*" multiple hidden data-gf="${i}"></label>
+        <span class="addrow" style="flex:1;min-width:220px"><input data-gl="${i}" dir="ltr" placeholder="أو الصق رابط صورة https://…"><button type="button" class="btn sm" data-gla="${i}">إضافة</button></span></div>
+       <p class="hint" data-gs="${i}">تُضغط الصور تلقائيًا قبل حفظها. ويُحتسب الإنجاز للطالب بعد مشاهدة كل الصور.</p>`
+      : `<label>الرابط</label><input data-mu="${i}" dir="ltr" value="${esc(m.url || "")}" placeholder="ar10/lesson.html">`}
       <label>وصف قصير</label><input data-md="${i}" value="${esc(m.desc || "")}">
       <button type="button" class="btn sm no" data-mr="${i}" style="margin-top:8px">حذف المادة</button></div>`).join("") : '<p class="hint">لم تُضف مواد بعد.</p>';
     const on = (a, f) => document.querySelectorAll(`#l_m [${a}]`).forEach(e => f(e, Number(e.getAttribute(a))));
@@ -301,8 +311,33 @@ async function lessonForm(l, v) {
     on("data-md", (e, i) => e.oninput = () => mats[i].desc = e.value);
     on("data-mq", (e, i) => e.onchange = () => { if (e.value) { mats[i].url = e.value; drawM(); } });
     on("data-mr", (e, i) => e.onclick = () => { mats.splice(i, 1); drawM(); });
+    const ik = e => e.split(":").map(Number);
+    document.querySelectorAll("#l_m img[data-src]").forEach(im => mediaSrc(im.dataset.src).then(u => im.src = u).catch(() => {}));
+    document.querySelectorAll("#l_m [data-gc]").forEach(e => e.oninput = () => { const [i, k] = ik(e.dataset.gc); mats[i].images[k].cap = e.value; });
+    const mvI = (e, d) => { const [i, k] = ik(e), a = mats[i].images, j = k + d; [a[k], a[j]] = [a[j], a[k]]; drawM(); };
+    document.querySelectorAll("#l_m [data-gu]").forEach(e => e.onclick = () => mvI(e.dataset.gu, -1));
+    document.querySelectorAll("#l_m [data-gd]").forEach(e => e.onclick = () => mvI(e.dataset.gd, 1));
+    document.querySelectorAll("#l_m [data-gx]").forEach(e => e.onclick = () => { const [i, k] = ik(e.dataset.gx); mats[i].images.splice(k, 1); drawM(); });
+    document.querySelectorAll("#l_m [data-gla]").forEach(b => b.onclick = () => {
+      const i = Number(b.dataset.gla), inp = document.querySelector(`#l_m [data-gl="${i}"]`), u = inp.value.trim();
+      if (!/^https?:\/\/\S+$/.test(u)) { alert("الصق رابطًا يبدأ بـ https://"); return; }
+      mats[i].images.push({ src: u, cap: "" }); drawM();
+    });
+    document.querySelectorAll("#l_m [data-gf]").forEach(inp => inp.onchange = async () => {
+      const i = Number(inp.dataset.gf), files = [...inp.files], st = document.querySelector(`#l_m [data-gs="${i}"]`);
+      busy = true; let n = 0;
+      try {
+        for (const f of files) {
+          st.textContent = `جارٍ ضغط الصور ورفعها… (${++n} من ${files.length})`;
+          const c = await compressImage(f), id = newId();
+          await setDoc(doc(db, "media", id), { data: c.data, w: c.w, h: c.h, subject: LF.sub, grade: Number(LF.g), createdBy: user.uid, createdAt: serverTimestamp() });
+          mats[i].images.push({ src: "media:" + id, cap: "" });
+        }
+      } catch (er) { alert(er.code ? errAr(er) : er.message); }
+      busy = false; drawM();
+    });
   };
-  $("#l_add").onclick = () => { mats.push({ kind: "study", title: "", desc: "", url: "" }); drawM(); };
+  $("#l_add").onclick = () => { mats.push({ kind: "study", title: "", desc: "", url: "", images: [] }); drawM(); };
   drawM();
 }
 

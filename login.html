@@ -54,7 +54,7 @@ import { studentFieldsHTML, bindStudentFields, readStudentFields, setMsg } from 
 
 const $ = s => document.querySelector(s);
 let next = new URLSearchParams(location.search).get("next");
-if (next && !/^[\w\-./]+$/.test(next) || /^\/|\.\./.test(next || "")) next = null;
+if (next && !/^[\w\-./]+(\?[\w=&-]*)?$/.test(next) || /^\/|\.\./.test(next || "")) next = null;
 const WA = "https://wa.me/972592775355?text=" + encodeURIComponent("السلام عليكم، نسيت كلمة المرور لحسابي في موقع mrmas.school. رقم جوالي: ");
 
 document.querySelectorAll(".tabs button").forEach(b => b.onclick = () => {

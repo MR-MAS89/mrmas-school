@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>صور الدرس | MR.MAS</title>
+<link rel="icon" type="image/png" href="favicon.png">
+<meta name="theme-color" content="#07091a">
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/app.css">
+<style>
+.vw{max-width:1000px;margin:0 auto;padding:16px 14px 40px}
+.vh{text-align:center;margin-bottom:10px}.vh h1{margin:0;font-size:24px}.vh p{margin:2px 0 0;color:var(--mut)}
+.stage{position:relative;background:var(--card);border:1px solid var(--line);border-radius:18px;overflow:hidden;display:grid;place-items:center;min-height:300px;box-shadow:0 6px 20px rgba(11,42,91,.08)}
+.stage img{display:block;max-width:100%;max-height:72vh;object-fit:contain;cursor:zoom-in;transition:transform .2s}
+.stage.zoom{overflow:auto;place-items:start;max-height:80vh}.stage.zoom img{max-width:none;max-height:none;cursor:zoom-out}
+.nav{position:absolute;top:50%;transform:translateY(-50%);width:46px;height:46px;border-radius:50%;border:0;background:rgba(11,42,91,.75);color:#fff;font-size:22px;cursor:pointer;display:grid;place-items:center}
+.nav:disabled{opacity:.25;cursor:default}.nav.pv{right:10px}.nav.nx{left:10px}
+.cap{text-align:center;font-weight:600;margin:10px 0 4px;min-height:1.5em}
+.cnt{text-align:center;color:var(--mut);font-size:14px}
+.thumbs{display:flex;gap:8px;overflow-x:auto;padding:10px 2px;justify-content:center;flex-wrap:wrap}
+.thumbs button{width:70px;height:54px;border-radius:10px;border:2px solid var(--line);padding:0;overflow:hidden;cursor:pointer;background:var(--card);position:relative}
+.thumbs button.on{border-color:var(--gold);box-shadow:0 0 0 2px rgba(200,148,15,.3)}
+.thumbs img{width:100%;height:100%;object-fit:cover}
+.thumbs .sn{position:absolute;top:2px;left:2px;background:var(--ok);color:#fff;border-radius:50%;width:16px;height:16px;font-size:10px;display:grid;place-items:center}
+.donebar{margin:12px auto 0;max-width:420px;text-align:center;border-radius:30px;padding:6px 14px;font-weight:700;background:var(--okb);color:var(--ok)}
+.spin{color:var(--mut)}
+</style>
+</head>
+<body>
+<header class="bar"><div class="in"><a href="./"><img src="logo.png" alt="MR.MAS"></a><nav><a href="./#materials">→ المواد التعليمية</a></nav></div></header>
+<main class="vw" id="main"><p class="loading">جارٍ التحميل…</p></main>
+<script type="module">
+import { db, getLessons, mediaSrc, esc, authReady, getMe, myStudents, activeSid, doc, setDoc, serverTimestamp, getProgress, mkey, pageKey } from "./assets/fb.js";
+const $ = s => document.querySelector(s), main = $("#main");
+const gid = new URLSearchParams(location.search).get("g");
+let L, M;
+try { for (const l of await getLessons()) { const m = (l.materials || []).find(x => x.kind === "images" && x.gid === gid); if (m) { L = l; M = m; break; } } } catch (e) {}
+if (!M || !(M.images || []).length) { main.innerHTML = `<div class="card center"><h2>لم نجد هذه الصور</h2><a class="btn" href="./">الصفحة الرئيسية</a></div>`; throw 0; }
+document.title = (M.title || "صور") + " – " + L.title + " | MR.MAS";
+const imgs = M.images, seen = new Set();
+main.innerHTML = `<div class="vh"><h1>${esc(M.title || "صور الدرس")}</h1><p>${esc(L.title)}${M.desc ? " · " + esc(M.desc) : ""}</p></div>
+  <div class="stage" id="st"><span class="spin">جارٍ تحميل الصورة…</span><button class="nav pv" id="pv" aria-label="السابقة">→</button><button class="nav nx" id="nx" aria-label="التالية">←</button></div>
+  <p class="cap" id="cap"></p><p class="cnt" id="cnt"></p>
+  ${imgs.length > 1 ? `<div class="thumbs" id="th">${imgs.map((_, i) => `<button data-i="${i}" aria-label="الصورة ${i + 1}"></button>`).join("")}</div>` : ""}
+  <div id="db"></div>`;
+let cur = 0;
+const srcs = await Promise.all(imgs.map(x => mediaSrc(x.src).catch(() => "")));
+if ($("#th")) $("#th").querySelectorAll("button").forEach((b, i) => { b.innerHTML = srcs[i] ? `<img src="${esc(srcs[i])}" alt="" loading="lazy">` : ""; b.onclick = () => show(i); });
+function show(i) {
+  cur = i; const st = $("#st"); st.classList.remove("zoom");
+  st.querySelectorAll("img,.spin").forEach(e => e.remove());
+  const im = new Image(); im.src = srcs[i]; im.alt = imgs[i].cap || `الصورة ${i + 1}`;
+  im.onclick = () => st.classList.toggle("zoom");
+  st.prepend(im);
+  $("#cap").textContent = imgs[i].cap || ""; $("#cnt").textContent = imgs.length > 1 ? `${i + 1} من ${imgs.length}` : "";
+  $("#pv").disabled = i === 0; $("#nx").disabled = i === imgs.length - 1;
+  $("#pv").hidden = $("#nx").hidden = imgs.length < 2;
+  if ($("#th")) $("#th").querySelectorAll("button").forEach((b, k) => b.classList.toggle("on", k === i));
+  seen.add(i); mark();
+}
+$("#pv").onclick = () => cur > 0 && show(cur - 1);
+$("#nx").onclick = () => cur < imgs.length - 1 && show(cur + 1);
+addEventListener("keydown", e => { if (e.key === "ArrowLeft") $("#nx").click(); if (e.key === "ArrowRight") $("#pv").click(); });
+let tx = null; $("#st").addEventListener("touchstart", e => tx = e.touches[0].clientX, { passive: true });
+$("#st").addEventListener("touchend", e => { if (tx == null || $("#st").classList.contains("zoom")) return; const d = e.changedTouches[0].clientX - tx; if (Math.abs(d) > 50) (d > 0 ? $("#nx") : $("#pv")).click(); tx = null; });
+
+/* الإنجاز: بعد مشاهدة كل الصور */
+let save = null, done = false;
+const K = mkey("view.html?g=" + gid);
+(async () => {
+  const user = await authReady(); if (!user) return;
+  const me = await getMe(user.uid).catch(() => null); if (me && (me.role === "admin" || me.role === "teacher")) return;
+  const list = await myStudents(user.uid).catch(() => []);
+  const stu = list.find(s => s.id === activeSid.get() && s.status === "active") || (list.filter(s => s.status === "active").length === 1 ? list.find(s => s.status === "active") : null);
+  if (!stu) return;
+  const P = (await getProgress(stu.id)) || {}; done = !!(P.done || {})[K];
+  save = data => setDoc(doc(db, "progress", stu.id), { ownerUid: user.uid, grade: stu.grade, updatedAt: serverTimestamp(), ...data }, { merge: true }).catch(e => console.warn(e));
+  save({ last: { url: pageKey("view.html?g=" + gid), title: L.title, at: serverTimestamp() } });
+  mark();
+})();
+function mark() {
+  if ($("#th")) $("#th").querySelectorAll("button").forEach((b, k) => { if (seen.has(k) && !b.querySelector(".sn")) b.insertAdjacentHTML("beforeend", '<span class="sn">✔</span>'); });
+  if (!save) return;
+  if (done) { $("#db").innerHTML = '<p class="donebar">✔ أنجزت هذه المادة</p>'; return; }
+  if (seen.size === imgs.length) { done = true; save({ done: { [K]: serverTimestamp() } }); $("#db").innerHTML = '<p class="donebar">🎉 أحسنت! شاهدت كل الصور وسُجّل إنجازك</p>'; }
+  else if (imgs.length > 1) $("#db").innerHTML = `<p class="cnt">شاهدت ${seen.size} من ${imgs.length} صور</p>`;
+}
+show(0);
+</script>
+<script type="module" src="assets/gate.js"></script>
+</body>
+</html>

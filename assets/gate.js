@@ -12,7 +12,7 @@ if (!ok && user) {
 }
 if (!ok) {
   const root = new URL("../", import.meta.url).href;
-  const next = encodeURIComponent(location.pathname.replace(/^\//, ""));
+  const next = encodeURIComponent(location.pathname.replace(/^\//, "") + location.search);
   const d = document.createElement("div");
   d.setAttribute("style", "position:fixed;inset:0;z-index:9999;background:rgba(7,9,26,.92);display:grid;place-items:center;padding:16px;font-family:Cairo,Tahoma,sans-serif;direction:rtl");
   d.innerHTML = `<div style="background:#fff;color:#0b2a5b;border-radius:20px;padding:26px;max-width:380px;width:100%;text-align:center">

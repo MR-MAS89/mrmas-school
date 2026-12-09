@@ -124,8 +124,8 @@ export const minAr = n => n == 1 ? "دقيقة واحدة" : n == 2 ? "دقيق�
 export const outOf = (a, b) => `${a} من ${b}`;
 
 /* ===== الدروس والإنجاز ===== */
-export const KINDS = { study: "📘 المادة التعليمية", quiz: "📝 الاختبار", link: "🔗 رابط" };
-export const pageKey = u => String(u || "").replace(/^https?:\/\/[^/]+/, "").replace(/^\/+/, "").replace(/[?#].*$/, "");
+export const KINDS = { study: "📘 المادة التعليمية", images: "🖼️ صور", quiz: "📝 الاختبار", link: "🔗 رابط" };
+export const pageKey = u => { u = String(u || "").replace(/^https?:\/\/[^/]+/, "").replace(/^\/+/, "").replace(/#.*$/, ""); const g = u.match(/^view\.html\?g=([\w-]+)/); return g ? "view.html?g=" + g[1] : u.replace(/\?.*$/, ""); };
 export const mkey = u => pageKey(u).replace(/[^a-zA-Z0-9]/g, "_");
 export async function getLessons(filter) {
   const r = await getDocs(collection(db, "lessons"));
@@ -133,7 +133,7 @@ export async function getLessons(filter) {
     .filter(l => !filter || ((!filter.grade || l.grade == filter.grade) && (!filter.subject || l.subject === filter.subject)))
     .sort((a, b) => a.grade - b.grade || (a.subject > b.subject ? 1 : a.subject < b.subject ? -1 : 0) || (a.term || 1) - (b.term || 1) || (a.order || 0) - (b.order || 0));
 }
-export const trackable = m => m && (m.kind === "study" || m.kind === "quiz") && m.url;
+export const trackable = m => m && (m.kind === "study" || m.kind === "quiz" || m.kind === "images") && m.url;
 // نسبة إنجاز طالب في مجموعة دروس
 export function progressOf(lessons, done) {
   done = done || {};
@@ -153,3 +153,34 @@ export function planStatus(lessons, now = new Date()) {
   return { planned, taught, total, diff, label, cls: diff < 0 ? "blocked" : "active", pct: total ? Math.round(taught / total * 100) : 0, ppct: total ? Math.round(planned / total * 100) : 0 };
 }
 export const fmtDay = d => (d = toDate(d)) ? d.toLocaleDateString("ar-EG-u-nu-latn", { day: "numeric", month: "long" }) : "";
+
+/* ===== الصور ===== */
+// ضغط صورة من الجهاز وحفظها في قاعدة البيانات (بلا تكلفة)
+export function compressImage(file, maxDim = 1600, maxBytes = 700000) {
+  return new Promise((res, rej) => {
+    const img = new Image(), url = URL.createObjectURL(file);
+    img.onload = () => {
+      URL.revokeObjectURL(url);
+      let w = img.naturalWidth, h = img.naturalHeight, dim = maxDim, q = 0.82, data;
+      for (let k = 0; k < 8; k++) {
+        const sc = Math.min(1, dim / Math.max(w, h)), c = document.createElement("canvas");
+        c.width = Math.round(w * sc); c.height = Math.round(h * sc);
+        const x = c.getContext("2d"); x.fillStyle = "#fff"; x.fillRect(0, 0, c.width, c.height); x.drawImage(img, 0, 0, c.width, c.height);
+        data = c.toDataURL("image/jpeg", q);
+        if (data.length <= maxBytes) return res({ data, w: c.width, h: c.height });
+        if (q > 0.6) q -= 0.1; else dim = Math.round(dim * 0.8);
+      }
+      rej(new Error("الصورة كبيرة جدًا ولم يمكن ضغطها."));
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); rej(new Error("تعذّر قراءة الصورة: " + file.name)); };
+    img.src = url;
+  });
+}
+const _media = {};
+export async function mediaSrc(src) {
+  if (!String(src).startsWith("media:")) return src;
+  const id = src.slice(6);
+  if (!_media[id]) _media[id] = getDoc(doc(db, "media", id)).then(d => (d.exists() ? d.data().data : ""));
+  return _media[id];
+}
+export const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
