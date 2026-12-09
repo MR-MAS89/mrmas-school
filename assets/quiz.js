@@ -4,7 +4,7 @@
 //   window.mrmasCollect = () => ({ score, max, answers })   // تُستدعى عند انتهاء الوقت
 //   عند ضغط «إنهاء»: MRMAS.finish({ score, max, answers })
 import { auth, db, authReady, getMe, myStudents, activeSid, doc, getDoc, setDoc, updateDoc, collection, query, where, getDocs, serverTimestamp,
-  quizState, finalScore, weighted, toDate, MODES, r2, gradeName, esc, minAr } from "./fb.js";
+  quizState, finalScore, weighted, toDate, MODES, r2, gradeName, esc, minAr, countLabel } from "./fb.js";
 
 const tag = document.querySelector("script[data-quiz]");
 const QID = tag && tag.dataset.quiz;
@@ -74,7 +74,7 @@ async function main() {
     <li><span>الاختبار</span><b>${esc(q.title)}</b></li>
     <li><span>الوقت</span><b>${timerMin ? minAr(timerMin) : "مفتوح"}</b></li>
     <li><span>عدد المحاولات</span><b>${limit ? limit : "مفتوح"}</b></li>
-    <li><span>الاحتساب</span><b>${q.counted ? "محتسب من " + q.weight : "غير محتسب"}</b></li>${extra || ""}</ul>`;
+    <li><span>الاحتساب</span><b>${countLabel(q)}</b></li>${extra || ""}</ul>`;
 
   // المعلم والمدير: معاينة
   if (user) {
@@ -103,7 +103,7 @@ async function main() {
   const live = atts.find(a => a.status === "started" && (!timerMin || toDate(a.startedAt).getTime() + timerMin * 60000 > now));
   const used = atts.length, left = limit ? limit - used : Infinity;
   const fs = finalScore(atts, q.scoreMode);
-  const fsLine = fs ? `<li><span>درجتك المعتمدة (${MODES[q.scoreMode] || "الأعلى"})</span><b>${fs.score} من ${fs.max}${q.counted ? ` = ${weighted(fs, q)} من ${q.weight}` : ""}</b></li>` : "";
+  const fsLine = fs ? `<li><span>درجتك المعتمدة (${MODES[q.scoreMode] || "الأعلى"})</span><b>${fs.score} من ${fs.max}${q.counted && !q.asIs ? ` = ${weighted(fs, q)} من ${q.weight}` : ""}</b></li>` : "";
 
   let cur = null;
   const begin = async (resume) => {
@@ -146,7 +146,7 @@ async function main() {
     const f = finalScore(all, q.scoreMode), rem = limit ? limit - (used + (live ? 0 : 1)) : Infinity;
     screen(`<h2>${auto ? "⏰ انتهى الوقت" : "✔ تم تسليم الاختبار"}</h2>
       <div class="mq-sc">${r2(Math.min(score, max))} <small style="font-size:24px">من</small> ${max}</div>
-      ${q.counted && max ? `<span class="mq-w">المحتسب: ${r2(score / max * q.weight)} من ${q.weight}</span>` : ""}
+      ${q.counted && max ? `<span class="mq-w">${q.asIs ? "اختبار محتسب" : `المحتسب: ${r2(score / max * q.weight)} من ${q.weight}`}</span>` : ""}
       ${saved ? "<p>حُفظت نتيجتك ✔</p>" : `<p class="mq-e">تعذّر حفظ النتيجة (${esc(err)}). صوّر هذه الشاشة وأرسلها لمعلمك.</p>`}
       ${f && f.n > 1 ? `<p>درجتك المعتمدة (${MODES[q.scoreMode] || "الأعلى"}): <b>${f.score} من ${f.max}</b></p>` : ""}
       ${M.reveal === "answers" ? `<button class="mq-b" id="rv">مراجعة الإجابات</button>` : ""}

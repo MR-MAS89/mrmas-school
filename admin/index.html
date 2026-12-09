@@ -25,7 +25,7 @@ import { app, auth, db, firebaseConfig, authReady, getSite, getMe, GRADES, grade
   initializeApp, getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut,
   doc, getDoc, setDoc, updateDoc, deleteDoc, collection, query, where, getDocs, serverTimestamp } from "../assets/fb.js";
 import { setMsg, statusAr } from "../assets/ui.js";
-import { MODES, quizState, finalScore, weighted, toDate, fmtDate, r2, minAr } from "../assets/fb.js";
+import { MODES, quizState, finalScore, weighted, wMax, countLabel, gradeLabel, DEFAULT_SCALE, toDate, fmtDate, r2, minAr } from "../assets/fb.js";
 
 const $ = s => document.querySelector(s), main = $("#main");
 let user = await authReady(), site = await getSite();
@@ -204,7 +204,7 @@ async function vQuizzes(v) {
      <td><b>${esc(q.title)}</b><br><small style="color:var(--mut)">${esc(q.subject)}</small></td><td>${esc(GRADES[q.grade - 1])}</td>
      <td>${q.type === "manual" ? "ورقي / خارجي" : "إلكتروني"}</td>
      <td>${q.type === "manual" ? "—" : `<span class="pill ${st.open ? "active" : "blocked"}">${st.open ? "مفتوح" : "مغلق"}</span>`}</td>
-     <td>${q.counted ? `محتسب من ${q.weight}` : "غير محتسب"}</td>
+     <td>${countLabel(q)}</td>
      <td>${q.type === "manual" ? "—" : (q.attempts ? q.attempts : "مفتوح")}</td><td>${q.type === "manual" || !q.timer ? "—" : minAr(q.timer)}</td>
      <td><div class="acts"><button class="btn sm" data-qr="${q.id}">النتائج</button>
       ${q.type === "manual" ? "" : `<button class="btn sm ${q.open ? "no" : "ok"}" data-qo="${q.id}">${q.open ? "إغلاق" : "فتح"}</button>`}
@@ -238,8 +238,12 @@ function quizForm(q, v) {
     <label>رابط صفحة الاختبار</label><input id="q_page" dir="ltr" value="${esc(d.page)}" placeholder="ar10/salahuddin-quiz.html">
    </div>
    <div class="on-manual"><label>الدرجة العظمى للاختبار</label><input id="q_max" type="number" min="1" step="0.5" value="${d.max || ""}"></div>
-   <div class="tg"><div><b>اختبار محتسب</b><small>تُحوَّل درجة الطالب تلقائيًا إلى درجة الاحتساب.</small></div><label class="sw"><input type="checkbox" id="q_cnt" ${d.counted ? "checked" : ""}><span></span></label></div>
-   <div id="q_wrow"><label>درجة الاحتساب</label><input id="q_w" type="number" min="0.5" step="0.5" value="${d.weight}"><p class="hint">مثال: اختبار من 30 يُحتسب من 5، فمن حصل على 24 تُسجَّل له 4.</p></div>
+   <div class="tg"><div><b>اختبار محتسب</b><small>يظهر في جدول النتائج الرسمية للطالب.</small></div><label class="sw"><input type="checkbox" id="q_cnt" ${d.counted ? "checked" : ""}><span></span></label></div>
+   <div id="q_wrow">
+    <label>طريقة الاحتساب</label>
+    <select id="q_as"><option value="conv" ${d.asIs ? "" : "selected"}>تحويل إلى درجة احتساب</option><option value="as" ${d.asIs ? "selected" : ""}>احتساب الدرجة كما هي</option></select>
+    <div id="q_wbox"><label>درجة الاحتساب</label><input id="q_w" type="number" min="0.5" step="0.5" value="${d.weight}"><p class="hint">مثال: اختبار من 30 يُحتسب من 5، فمن حصل على 24 تُسجَّل له 4.</p></div>
+    <p class="hint" id="q_ash">تُسجَّل درجة الطالب كما حصل عليها، مثل 24 من 30.</p></div>
    <div class="on-online">
     <div class="row"><div><label>عدد المحاولات</label><input id="q_att" type="number" min="1" max="50" value="${d.attempts || 1}" ${d.attempts ? "" : "disabled"}>
       <label style="font-weight:600;display:flex;gap:6px;align-items:center;margin-top:4px"><input type="checkbox" id="q_attO" style="width:auto" ${d.attempts ? "" : "checked"}>مفتوح</label></div>
@@ -252,8 +256,8 @@ function quizForm(q, v) {
    </div>`, async () => {
     const type = $("#q_type").value, title = $("#q_title").value.trim();
     if (!title) throw new Error("اكتب عنوان الاختبار.");
-    const data = { type, title, subject: $("#q_sub").value, grade: Number($("#q_grade").value), counted: $("#q_cnt").checked, weight: Number($("#q_w").value) || 0 };
-    if (data.counted && !(data.weight > 0)) throw new Error("اكتب درجة الاحتساب.");
+    const data = { type, title, subject: $("#q_sub").value, grade: Number($("#q_grade").value), counted: $("#q_cnt").checked, asIs: $("#q_as").value === "as", weight: Number($("#q_w").value) || 0 };
+    if (data.counted && !data.asIs && !(data.weight > 0)) throw new Error("اكتب درجة الاحتساب.");
     let id = q ? q.id : "";
     if (type === "online") {
       if (!q) { id = $("#q_id").value.trim().toLowerCase(); if (!/^[a-z0-9-]{3,60}$/.test(id)) throw new Error("المعرّف: أحرف إنجليزية صغيرة وأرقام وشرطة فقط (3 أحرف على الأقل)."); }
@@ -278,9 +282,10 @@ function quizForm(q, v) {
     document.querySelectorAll("#mb .on-online").forEach(e => e.hidden = !on);
     document.querySelectorAll("#mb .on-manual").forEach(e => e.hidden = on);
     $("#q_wrow").hidden = !$("#q_cnt").checked;
+    $("#q_wbox").hidden = $("#q_as").value === "as"; $("#q_ash").hidden = $("#q_as").value !== "as";
     $("#q_att").disabled = $("#q_attO").checked; $("#q_tm").disabled = $("#q_tmO").checked;
   };
-  ["#q_type", "#q_cnt", "#q_attO", "#q_tmO"].forEach(s => $(s).onchange = sync); sync();
+  ["#q_type", "#q_cnt", "#q_as", "#q_attO", "#q_tmO"].forEach(s => $(s).onchange = sync); sync();
 }
 
 /* ----- نتائج اختبار ----- */
@@ -303,7 +308,7 @@ async function quizResults(q, v) {
   const secs = [...new Set(roster.map(s => s.section))].sort((a, b) => a - b), schools = [...new Set(roster.map(s => s.school))].sort();
   v.innerHTML = `<p><a href="#" id="back">→ كل الاختبارات</a></p>
    <h2>${esc(q.title)}</h2>
-   <p class="sub">${gradeName(q.grade)} · ${esc(q.subject)} · ${manual ? "ورقي / خارجي من " + q.max : (q.attempts ? q.attempts + " محاولات" : "محاولات مفتوحة") + " · المعتمد: " + MODES[q.scoreMode]}${q.counted ? " · محتسب من " + q.weight : ""}
+   <p class="sub">${gradeName(q.grade)} · ${esc(q.subject)} · ${manual ? "ورقي / خارجي من " + q.max : (q.attempts ? q.attempts + " محاولات" : "محاولات مفتوحة") + " · المعتمد: " + MODES[q.scoreMode]}${q.counted ? " · " + countLabel(q) : ""}
    ${!manual && q.page ? ` · <a href="../${esc(q.page)}" target="_blank">فتح الاختبار ↗</a>` : ""}</p>
    <div class="kpis" id="kp"></div>
    <div class="filters">
@@ -315,7 +320,7 @@ async function quizResults(q, v) {
     ${manual ? `<button class="btn sm ok" id="saveM">💾 حفظ الدرجات المعدّلة</button><button class="btn sm ghost" id="tpl">⬇ نموذج الإدخال (CSV)</button><label class="btn sm ghost" style="margin:0">⬆ استيراد الدرجات<input type="file" id="imp" accept=".csv,text/csv" hidden></label>` : ""}
     <button class="btn sm ghost" id="exp">⬇ تصدير النتائج (Excel)</button></div>
    <p class="msg" id="rmsg"></p>
-   <div class="tblw"><table class="tbl"><thead><tr><th>#</th><th>الطالب</th><th>الشعبة</th><th>المدرسة</th>${manual ? "" : "<th>المحاولات</th>"}<th>الدرجة</th>${q.counted ? `<th>من ${q.weight}</th>` : ""}<th>آخر تسليم</th><th></th></tr></thead><tbody id="rt"></tbody></table></div>`;
+   <div class="tblw"><table class="tbl"><thead><tr><th>#</th><th>الطالب</th><th>الشعبة</th><th>المدرسة</th>${manual ? "" : "<th>المحاولات</th>"}<th>الدرجة</th>${q.counted && !q.asIs ? `<th>من ${q.weight}</th>` : ""}<th>التقدير</th><th>آخر تسليم</th><th></th></tr></thead><tbody id="rt"></tbody></table></div>`;
   $("#back").onclick = e => { e.preventDefault(); vQuizzes(v); };
   v.querySelectorAll("[data-r]").forEach(el => el.onchange = () => { RF[el.dataset.r] = el.value; draw(); });
   function draw() {
@@ -328,7 +333,8 @@ async function quizResults(q, v) {
       return `<tr><td>${i + 1}</td><td><b>${esc(r.s.name)}</b>${r.s.gone ? ' <span class="pill blocked">خارج القائمة</span>' : ""}</td><td>${r.s.section}</td><td>${esc(r.s.school)}</td>
        ${manual ? "" : `<td>${sub}${r.list.length > sub ? ` <small style="color:var(--mut)">(+${r.list.length - sub} لم تُسلَّم)</small>` : ""}</td>`}
        <td>${manual ? `<input class="mi" data-sid="${r.s.id}" type="number" min="0" max="${q.max}" step="0.25" value="${r.fs ? r.fs.score : ""}" style="width:90px;padding:3px 8px"> من ${q.max}` : (r.fs ? `<b>${r.fs.score}</b> من ${r.fs.max}` : '<span style="color:var(--mut)">—</span>')}</td>
-       ${q.counted ? `<td><b>${r.w ?? "—"}</b></td>` : ""}
+       ${q.counted && !q.asIs ? `<td><b>${r.w ?? "—"}</b></td>` : ""}
+       <td>${r.fs ? gradeLabel(r.fs.ratio, site.scale) : "—"}</td>
        <td><small>${r.last ? fmtDate(new Date(r.last)) : "—"}</small></td>
        <td>${r.list.length ? `<button class="btn sm no" data-rs="${r.s.id}">${manual ? "مسح" : "تصفير"}</button>` : ""}</td></tr>`; }).join("")
       : `<tr><td colspan="9" class="empty">لا يوجد طلاب في هذا الصف بعد.</td></tr>`;
@@ -339,8 +345,8 @@ async function quizResults(q, v) {
     });
   }
   draw();
-  const rowsOut = () => rowsData().map(r => [r.s.name, r.s.section, r.s.school, r.s.phone || "", r.list.filter(a => a.status === "submitted").length, r.fs ? r.fs.score : "", r.fs ? r.fs.max : (q.max || ""), ...(q.counted ? [r.w ?? ""] : [])]);
-  $("#exp").onclick = () => downloadCSV(`نتائج ${q.title}`, ["الاسم", "الشعبة", "المدرسة", "الجوال", "المحاولات", "الدرجة", "من", ...(q.counted ? ["من " + q.weight] : [])], rowsOut());
+  const rowsOut = () => rowsData().map(r => [r.s.name, r.s.section, r.s.school, r.s.phone || "", r.list.filter(a => a.status === "submitted").length, r.fs ? r.fs.score : "", r.fs ? r.fs.max : (q.max || ""), ...(q.counted && !q.asIs ? [r.w ?? ""] : []), r.fs ? gradeLabel(r.fs.ratio, site.scale) : ""]);
+  $("#exp").onclick = () => downloadCSV(`نتائج ${q.title}`, ["الاسم", "الشعبة", "المدرسة", "الجوال", "المحاولات", "الدرجة", "من", ...(q.counted && !q.asIs ? ["من " + q.weight] : []), "التقدير"], rowsOut());
   if (!manual) return;
   const saveScore = async (sid, val) => {
     const s = roster.find(x => x.id === sid), id = `${q.id}__${sid}__m`;
@@ -439,7 +445,7 @@ async function vTeachers(v) {
 
 /* ========== الإعدادات ========== */
 function vSettings(v) {
-  const S = { ...site, schools: [...(site.schools || [])], subjects: [...(site.subjects || [])] };
+  const S = { ...site, schools: [...(site.schools || [])], subjects: [...(site.subjects || [])], scale: (site.scale && site.scale.length ? site.scale : DEFAULT_SCALE).map(x => ({ ...x })) };
   const tg = (k, t, d, dis) => `<div class="tg"><div><b>${t}</b><small>${d}</small></div><label class="sw"><input type="checkbox" data-k="${k}" ${S[k] ? "checked" : ""} ${dis ? "disabled" : ""}><span></span></label></div>`;
   const chipsHTML = k => S[k].map((x, i) => `<span class="chip">${esc(x)}<button type="button" data-rm="${k}" data-i="${i}" aria-label="حذف">×</button></span>`).join("") || '<span class="hint">القائمة فارغة.</span>';
   v.innerHTML = `
@@ -450,6 +456,8 @@ function vSettings(v) {
    </div>
    <div class="card"><h2>الشعب</h2><label for="secN">عدد الشعب في كل صف</label><input id="secN" type="number" min="1" max="30" value="${S.sections}" style="max-width:120px"><p class="hint">تظهر للطالب قائمة من 1 إلى هذا الرقم.</p></div>
    <div class="card"><h2>المدارس</h2><div class="chips" id="c_schools">${chipsHTML("schools")}</div><div class="addrow"><input id="n_schools" placeholder="اسم مدرسة جديدة"><button class="btn sm" type="button" data-add="schools">إضافة</button></div><p class="hint">تظهر للطالب عند التسجيل، ومعها خيار «مدرسة أخرى».</p></div>
+   <div class="card"><h2>سُلّم التقديرات</h2><p class="hint" style="margin-top:-6px">النسبة المئوية الدنيا لكل تقدير. يظهر التقدير في نتائج الطلاب.</p>
+    <div id="scl"></div><button class="btn sm ghost" type="button" id="sclAdd" style="margin-top:8px">+ إضافة تقدير</button></div>
    <div class="card"><h2>المواد الدراسية</h2><div class="chips" id="c_subjects">${chipsHTML("subjects")}</div><div class="addrow"><input id="n_subjects" placeholder="اسم مادة جديدة"><button class="btn sm" type="button" data-add="subjects">إضافة</button></div></div>
    <button class="btn gold full" id="save">حفظ الإعدادات</button><p class="msg" id="smsg"></p>`;
   const rebind = () => {
@@ -459,10 +467,23 @@ function vSettings(v) {
   v.querySelectorAll("[data-add]").forEach(b => b.onclick = () => { const k = b.dataset.add, i = $("#n_" + k), x = i.value.trim(); if (x && !S[k].includes(x)) S[k].push(x); i.value = ""; rebind(); });
   v.querySelectorAll(".sw input").forEach(c => c.onchange = () => S[c.dataset.k] = c.checked);
   rebind();
+  const drawScale = () => {
+    S.scale.sort((a, b) => b.min - a.min);
+    $("#scl").innerHTML = S.scale.map((x, i) => `<div class="addrow" style="margin:6px 0;align-items:center"><input data-sl="${i}" value="${esc(x.label)}" placeholder="التقدير">
+      <span style="white-space:nowrap">من</span><input data-sm="${i}" type="number" min="0" max="100" value="${x.min}" style="max-width:90px"><span>%</span>
+      <button type="button" class="btn sm no" data-sr="${i}" aria-label="حذف">×</button></div>`).join("");
+    v.querySelectorAll("[data-sl]").forEach(e => e.oninput = () => S.scale[e.dataset.sl].label = e.value);
+    v.querySelectorAll("[data-sm]").forEach(e => e.onchange = () => { S.scale[e.dataset.sm].min = Number(e.value); drawScale(); });
+    v.querySelectorAll("[data-sr]").forEach(e => e.onclick = () => { S.scale.splice(e.dataset.sr, 1); drawScale(); });
+  };
+  $("#sclAdd").onclick = () => { S.scale.push({ min: 0, label: "" }); drawScale(); };
+  drawScale();
   $("#save").onclick = async () => {
     const n = Number($("#secN").value);
     if (!(n >= 1 && n <= 30)) return setMsg($("#smsg"), "عدد الشعب بين 1 و 30.");
-    const data = { guestAccess: !!S.guestAccess, autoApprove: !!S.autoApprove, smsVerify: false, sections: n, schools: S.schools, subjects: S.subjects, updatedAt: serverTimestamp() };
+    const scale = S.scale.filter(x => x.label.trim()).map(x => ({ label: x.label.trim(), min: Math.max(0, Math.min(100, Number(x.min) || 0)) }));
+    if (!scale.length) return setMsg($("#smsg"), "أضف تقديرًا واحدًا على الأقل.");
+    const data = { scale, guestAccess: !!S.guestAccess, autoApprove: !!S.autoApprove, smsVerify: false, sections: n, schools: S.schools, subjects: S.subjects, updatedAt: serverTimestamp() };
     try { await updateDoc(doc(db, "settings", "site"), data); site = await getSite(true); setMsg($("#smsg"), "تم حفظ الإعدادات ✔", true); }
     catch (er) { setMsg($("#smsg"), errAr(er)); }
   };

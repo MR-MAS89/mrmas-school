@@ -32,7 +32,7 @@
 
 <script type="module">
 import { auth, db, authReady, getSite, getMe, myStudents, activeSid, gradeName, errAr, esc, signOut, doc, setDoc, addDoc, updateDoc, collection, serverTimestamp, updatePassword, reauthenticateWithCredential, EmailAuthProvider } from "./assets/fb.js";
-import { getDocs, getDoc, query, where, finalScore, weighted, MODES, toDate } from "./assets/fb.js";
+import { getDocs, getDoc, query, where, finalScore, weighted, wMax, gradeLabel, MODES, toDate } from "./assets/fb.js";
 import { studentFieldsHTML, bindStudentFields, readStudentFields, setMsg, statusAr } from "./assets/ui.js";
 
 const $ = s => document.querySelector(s);
@@ -90,10 +90,18 @@ async function loadResults(sid) {
   if (!ids.length) { $("#res").innerHTML = '<p class="empty">لا توجد نتائج بعد.</p>'; return; }
   const qs = await Promise.all(ids.map(id => getDoc(doc(db, "quizzes", id)).then(d => d.exists() ? { id, ...d.data() } : null)));
   const rows = qs.filter(Boolean).map(q => ({ q, fs: finalScore(by[q.id], q.scoreMode), n: by[q.id].filter(a => a.status === "submitted").length,
-    t: Math.max(...by[q.id].map(a => (toDate(a.submittedAt) || 0) - 0)) })).sort((a, b) => b.t - a.t);
-  $("#res").innerHTML = `<div class="list">${rows.map(r => `<div class="st"><span class="tx"><b>${esc(r.q.title)}</b>
-     <small>${r.q.type === "manual" ? "اختبار ورقي" : `${r.n} محاولة · المعتمد: ${MODES[r.q.scoreMode] || "الأعلى"}`}${r.q.counted ? " · محتسب" : ""}</small></span>
-     <span class="sa" style="flex-direction:column;align-items:flex-end;gap:0">${r.fs ? `<b style="font-size:18px">${r.fs.score} من ${r.fs.max}</b>${r.q.counted ? `<small style="color:var(--mut)">${weighted(r.fs, r.q)} من ${r.q.weight}</small>` : ""}` : '<small style="color:var(--mut)">لم يُسلَّم</small>'}</span></div>`).join("")}</div>`;
+    t: Math.max(...by[q.id].map(a => (toDate(a.submittedAt) || toDate(a.startedAt) || 0) - 0)) })).sort((a, b) => a.t - b.t);
+  const off = rows.filter(r => r.q.counted), tr = rows.filter(r => !r.q.counted).reverse();
+  $("#res").innerHTML = `
+   <h3 style="margin:0 0 8px;font-size:17px">📋 النتائج الرسمية</h3>
+   ${off.length ? `<div class="tblw"><table class="tbl fit"><thead><tr><th>الاختبار</th><th>الدرجة</th><th>التقدير</th><th>نوع الاختبار</th></tr></thead><tbody>
+    ${off.map(r => `<tr><td><b>${esc(r.q.title)}</b></td>
+      <td>${r.fs ? `<b>${weighted(r.fs, r.q)}</b> من ${wMax(r.q, r.fs)}` : '<span style="color:var(--mut)">لم يُسلَّم</span>'}</td>
+      <td>${r.fs ? `<span class="pill ${r.fs.ratio >= .5 ? "active" : "blocked"}">${esc(gradeLabel(r.fs.ratio, site.scale))}</span>` : "—"}</td>
+      <td>${r.q.type === "manual" ? "ورقي" : "إلكتروني"}</td></tr>`).join("")}</tbody></table></div>` : '<p class="empty">لا توجد اختبارات رسمية بعد.</p>'}
+   ${tr.length ? `<h3 style="margin:18px 0 8px;font-size:17px">✏️ الاختبارات التدريبية</h3><div class="list">${tr.map(r => `<div class="st"><span class="tx"><b>${esc(r.q.title)}</b>
+     <small>${r.n} محاولة · المعتمد: ${MODES[r.q.scoreMode] || "الأعلى"}</small></span>
+     <span class="sa" style="flex-direction:column;align-items:flex-end;gap:0">${r.fs ? `<b style="font-size:18px">${r.fs.score} من ${r.fs.max}</b><small style="color:var(--mut)">${esc(gradeLabel(r.fs.ratio, site.scale))}</small>` : '<small style="color:var(--mut)">لم يُسلَّم</small>'}</span></div>`).join("")}</div>` : ""}`;
 }
 
 let editing = null;

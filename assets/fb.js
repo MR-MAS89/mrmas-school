@@ -27,6 +27,7 @@ export const DEFAULT_SITE = {
   smsVerify: false,        // التحقق برسالة (غير متاح حاليًا)
   sections: 10,            // عدد الشعب
   schools: ["مدرسة السرايا الثانوية"],
+  scale: [{ min: 90, label: "ممتاز" }, { min: 80, label: "جيد جدًا" }, { min: 70, label: "جيد" }, { min: 50, label: "مقبول" }, { min: 0, label: "ضعيف" }],
   subjects: ["اللغة العربية"]
 };
 
@@ -109,6 +110,15 @@ export function finalScore(atts, mode) {
     : s.reduce((b, a) => (a.score / a.max > b.score / b.max ? a : b));
   return { ratio: pick.score / pick.max, score: r2(pick.score), max: pick.max, n: s.length };
 }
-export const weighted = (fs, q) => (fs && q.counted ? r2(fs.ratio * (Number(q.weight) || 0)) : null);
+// الدرجة المحتسبة: محوّلة إلى درجة الاحتساب، أو كما هي
+export const weighted = (fs, q) => (fs && q.counted ? (q.asIs ? r2(fs.score) : r2(fs.ratio * (Number(q.weight) || 0))) : null);
+export const wMax = (q, fs) => (q.asIs ? ((fs && fs.max) || q.max || "") : q.weight);
+export const countLabel = q => (!q.counted ? "غير محتسب" : q.asIs ? "محتسب بدرجته" : "محتسب من " + q.weight);
+export const DEFAULT_SCALE = [{ min: 90, label: "ممتاز" }, { min: 80, label: "جيد جدًا" }, { min: 70, label: "جيد" }, { min: 50, label: "مقبول" }, { min: 0, label: "ضعيف" }];
+export function gradeLabel(ratio, scale) {
+  if (ratio == null || isNaN(ratio)) return "";
+  const p = ratio * 100, sc = [...(scale && scale.length ? scale : DEFAULT_SCALE)].sort((a, b) => b.min - a.min);
+  return (sc.find(x => p >= x.min - 1e-9) || sc[sc.length - 1]).label;
+}
 export const minAr = n => n == 1 ? "دقيقة واحدة" : n == 2 ? "دقيقتان" : (n >= 3 && n <= 10 ? n + " دقائق" : n + " دقيقة");
 export const outOf = (a, b) => `${a} من ${b}`;
