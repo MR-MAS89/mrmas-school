@@ -32,6 +32,7 @@
 
 <script type="module">
 import { auth, db, authReady, getSite, getMe, myStudents, activeSid, gradeName, errAr, esc, signOut, doc, setDoc, addDoc, updateDoc, collection, serverTimestamp, updatePassword, reauthenticateWithCredential, EmailAuthProvider } from "./assets/fb.js";
+import { getLessons, getProgress, progressOf, planStatus, fmtDay, trackable, mkey } from "./assets/fb.js";
 import { getDocs, getDoc, query, where, finalScore, weighted, wMax, gradeLabel, MODES, toDate } from "./assets/fb.js";
 import { studentFieldsHTML, bindStudentFields, readStudentFields, setMsg, statusAr } from "./assets/ui.js";
 
@@ -75,12 +76,36 @@ async function render() {
     <button class="btn full ghost" id="add">+ إضافة طالب آخر</button>
    </div>
    ${cur ? `<a class="btn full gold" href="./#materials">متابعة إلى المواد التعليمية ←</a>
+   <div class="card" style="margin-top:16px" id="plan" hidden></div>
    <div class="card" style="margin-top:16px"><h2>نتائج ${esc(students.find(s => s.id === cur).name.split(" ")[0])}</h2><div id="res"><p class="loading">جارٍ التحميل…</p></div></div>` : ""}
    <p class="center" style="margin-top:20px"><a href="#" id="chpw">تغيير كلمة المرور</a></p>`;
   document.querySelectorAll("[data-pick]").forEach(b => b.onclick = () => { activeSid.set(b.dataset.pick); render(); });
   $("#add").onclick = () => openForm(null);
+  if (cur) loadPlan(students.find(s => s.id === cur)).catch(e => console.warn(e));
   if (cur) loadResults(cur).catch(() => { $("#res").innerHTML = '<p class="empty">تعذّر تحميل النتائج.</p>'; });
   $("#chpw").onclick = e => { e.preventDefault(); $("#pmod").hidden = false; };
+}
+
+async function loadPlan(stu) {
+  const ls = await getLessons({ grade: stu.grade });
+  if (!ls.length) return;
+  const prog = (await getProgress(stu.id)) || {}, done = prog.done || {};
+  const subs = [...new Set(ls.map(l => l.subject))], now = new Date();
+  const term = ls.some(l => l.term == 2 && l.plannedFrom && toDate(l.plannedFrom) <= now) ? 2 : 1;
+  $("#plan").hidden = false;
+  $("#plan").innerHTML = `<h2>الخطة الفصلية والإنجاز</h2>` + subs.map(sub => {
+    const L = ls.filter(l => l.subject === sub && (l.term || 1) == term), ps = planStatus(L), pr = progressOf(ls.filter(l => l.subject === sub), done);
+    if (!L.length) return "";
+    return `<div style="margin-bottom:18px"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><h3 style="margin:0;font-size:17px">${esc(sub)} · الفصل ${term === 2 ? "الثاني" : "الأول"}</h3><span class="pill ${ps.cls}">المنهاج ${ps.label}</span></div>
+      <p class="hint" style="margin:8px 0 4px">تقدّم المنهاج: دُرِّس ${ps.taught} من ${ps.total} دروس</p>
+      <div class="pbar"><i style="width:${ps.pct}%"></i><b style="right:${ps.ppct}%"></b></div>
+      ${pr.total ? `<p class="hint" style="margin:10px 0 4px">إنجاز ${esc(stu.name.split(" ")[0])} في المواد: <b>${pr.pct}%</b> (${pr.done} من ${pr.total})</p><div class="pbar" style="height:10px"><i style="width:${pr.pct}%;background:linear-gradient(90deg,#c8940f,#e8c15a)"></i></div>` : ""}
+      <div class="tblw" style="margin-top:12px"><table class="tbl fit"><thead><tr><th>#</th><th>الدرس</th><th>الموعد</th><th>الحالة</th></tr></thead><tbody>
+      ${L.map((l, i) => { const mine = (l.materials || []).filter(trackable), ok = mine.length && mine.every(m => done[mkey(m.url)]);
+        const stt = l.taughtAt ? ["دُرِّس", "active"] : (l.plannedTo && toDate(l.plannedTo) < now ? ["لم يُدرَّس بعد", "pending"] : (l.plannedFrom && toDate(l.plannedFrom) <= now ? ["الآن", "pending"] : ["قادم", ""]));
+        return `<tr><td>${i + 1}</td><td><b>${esc(l.title)}</b>${ok ? ' <span class="pill active">✔ أنجزته</span>' : ""}</td><td><small>${l.plannedFrom ? fmtDay(l.plannedFrom) + " – " + fmtDay(l.plannedTo) : "—"}</small></td><td><span class="pill ${stt[1]}">${stt[0]}</span></td></tr>`; }).join("")}
+      </tbody></table></div></div>`;
+  }).join("");
 }
 
 async function loadResults(sid) {

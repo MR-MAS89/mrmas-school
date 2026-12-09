@@ -85,3 +85,7 @@ input[type=tel]{direction:ltr;text-align:right}
 .st{flex-wrap:wrap}.st .tx{flex:1 1 170px}.st .sa{display:flex;gap:6px;align-items:center;margin-inline-start:auto}
 .row>*{min-width:0}
 .tbl.fit th,.tbl.fit td{white-space:normal;padding:7px 8px;font-size:14.5px}
+.pbar{position:relative;height:14px;border-radius:10px;background:var(--tint);overflow:visible}
+.pbar i{display:block;height:100%;border-radius:10px;background:linear-gradient(90deg,var(--ok),#3fb36b);min-width:2px}
+.pbar b{position:absolute;top:-5px;bottom:-5px;width:4px;border-radius:2px;background:var(--gold);transform:translateX(50%)}
+.mv{border:0;background:none;color:var(--mut);cursor:pointer;font-size:11px;line-height:1;padding:1px 4px}.mv:disabled{opacity:.25;cursor:default}

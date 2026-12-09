@@ -122,3 +122,34 @@ export function gradeLabel(ratio, scale) {
 }
 export const minAr = n => n == 1 ? "دقيقة واحدة" : n == 2 ? "دقيقتان" : (n >= 3 && n <= 10 ? n + " دقائق" : n + " دقيقة");
 export const outOf = (a, b) => `${a} من ${b}`;
+
+/* ===== الدروس والإنجاز ===== */
+export const KINDS = { study: "📘 المادة التعليمية", quiz: "📝 الاختبار", link: "🔗 رابط" };
+export const pageKey = u => String(u || "").replace(/^https?:\/\/[^/]+/, "").replace(/^\/+/, "").replace(/[?#].*$/, "");
+export const mkey = u => pageKey(u).replace(/[^a-zA-Z0-9]/g, "_");
+export async function getLessons(filter) {
+  const r = await getDocs(collection(db, "lessons"));
+  return r.docs.map(d => ({ id: d.id, ...d.data() }))
+    .filter(l => !filter || ((!filter.grade || l.grade == filter.grade) && (!filter.subject || l.subject === filter.subject)))
+    .sort((a, b) => a.grade - b.grade || (a.subject > b.subject ? 1 : a.subject < b.subject ? -1 : 0) || (a.term || 1) - (b.term || 1) || (a.order || 0) - (b.order || 0));
+}
+export const trackable = m => m && (m.kind === "study" || m.kind === "quiz") && m.url;
+// نسبة إنجاز طالب في مجموعة دروس
+export function progressOf(lessons, done) {
+  done = done || {};
+  const mats = lessons.filter(l => l.visible !== false).flatMap(l => (l.materials || []).filter(trackable));
+  const n = mats.filter(m => done[mkey(m.url)]).length;
+  return { total: mats.length, done: n, pct: mats.length ? Math.round(n / mats.length * 100) : 0 };
+}
+export async function getProgress(sid) {
+  try { const s = await getDoc(doc(db, "progress", sid)); return s.exists() ? s.data() : null; } catch (e) { return null; }
+}
+// مؤشر المنهاج: المخطط حتى اليوم مقابل ما دُرِّس
+export function planStatus(lessons, now = new Date()) {
+  const planned = lessons.filter(l => l.plannedTo && toDate(l.plannedTo) < now).length;
+  const taught = lessons.filter(l => l.taughtAt).length, total = lessons.length;
+  const diff = taught - planned;
+  const label = !total ? "" : diff > 0 ? `متقدّم بـ ${diff} ${diff === 1 ? "درس" : "دروس"}` : diff < 0 ? `متأخّر بـ ${-diff} ${diff === -1 ? "درس" : "دروس"}` : "في الموعد";
+  return { planned, taught, total, diff, label, cls: diff < 0 ? "blocked" : "active", pct: total ? Math.round(taught / total * 100) : 0, ppct: total ? Math.round(planned / total * 100) : 0 };
+}
+export const fmtDay = d => (d = toDate(d)) ? d.toLocaleDateString("ar-EG-u-nu-latn", { day: "numeric", month: "long" }) : "";

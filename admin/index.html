@@ -25,6 +25,7 @@ import { app, auth, db, firebaseConfig, authReady, getSite, getMe, GRADES, grade
   initializeApp, getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut,
   doc, getDoc, setDoc, updateDoc, deleteDoc, collection, query, where, getDocs, serverTimestamp } from "../assets/fb.js";
 import { setMsg, statusAr } from "../assets/ui.js";
+import { getLessons, KINDS, planStatus, progressOf, fmtDay, addDoc } from "../assets/fb.js";
 import { MODES, quizState, finalScore, weighted, wMax, countLabel, gradeLabel, DEFAULT_SCALE, toDate, fmtDate, r2, minAr } from "../assets/fb.js";
 
 const $ = s => document.querySelector(s), main = $("#main");
@@ -73,7 +74,7 @@ const isTeacher = me.role === "teacher" && me.status === "active";
 if (!isAdmin && !isTeacher) { main.innerHTML = `<div class="card center"><h2>لا تملك صلاحية الدخول إلى لوحة التحكم</h2><a class="btn" href="../account.html">إلى حسابي</a></div>`; await new Promise(() => {}); }
 
 /* ========== الهيكل ========== */
-const TABS = isAdmin ? [["st", "الطلاب"], ["qz", "الاختبارات"], ["te", "المعلمون"], ["se", "الإعدادات"], ["sx", "الإحصاءات"]] : [["st", "الطلاب"], ["qz", "الاختبارات"], ["sx", "الإحصاءات"]];
+const TABS = isAdmin ? [["st", "الطلاب"], ["ls", "الدروس والخطة"], ["qz", "الاختبارات"], ["te", "المعلمون"], ["se", "الإعدادات"], ["sx", "الإحصاءات"]] : [["st", "الطلاب"], ["ls", "الدروس والخطة"], ["qz", "الاختبارات"], ["sx", "الإحصاءات"]];
 main.innerHTML = `<h1>لوحة التحكم</h1>
  <p class="sub">مرحبًا ${esc(me.name || "")} · ${isAdmin ? "مدير الموقع" : `معلم ${esc(me.subject || "")} – ${(me.grades || []).map(gradeName).join("، ")}`}</p>
  <div class="tabs" role="tablist">${TABS.map(([k, t], i) => `<button data-k="${k}" class="${i ? "" : "on"}" role="tab">${t}<span id="b_${k}"></span></button>`).join("")}</div>
@@ -99,7 +100,7 @@ async function loadTeachers() {
 
 function show() {
   const v = $("#v");
-  try { ({ st: vStudents, qz: vQuizzes, te: vTeachers, se: vSettings, sx: vStats })[tab](v); }
+  try { ({ st: vStudents, ls: vLessons, qz: vQuizzes, te: vTeachers, se: vSettings, sx: vStats })[tab](v); }
   catch (er) { v.innerHTML = `<p class="msg err">${esc(errAr(er))}</p>`; }
 }
 
@@ -181,6 +182,150 @@ function exportCSV() {
   const csv = "﻿" + [head, ...data].map(r => r.map(c => `"${String(c ?? "").replace(/"/g, '""')}"`).join(",")).join("\r\n");
   const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
   a.download = `طلاب MR.MAS ${new Date().toISOString().slice(0, 10)}.csv`; a.click();
+}
+
+/* ========== الدروس والخطة الفصلية ========== */
+const SEED = [
+  { title: "الحال", category: "نحو", materials: [{ kind: "quiz", title: "الاختبار", desc: "اختبار تقويمي في درسي الحال 1 و 2.", url: "ar10/hal-quiz.html" }] },
+  { title: "العروض – المقاطع الصوتية", category: "عروض", materials: [{ kind: "study", title: "المادة التعليمية", desc: "أنواع المقاطع الصوتية وطريقة تقطيع البيت.", url: "ar10/arud.html" }, { kind: "quiz", title: "الاختبار", desc: "اختبار فهم درس المقاطع الصوتية.", url: "ar10/arud-quiz.html" }] },
+  { title: "النداء", category: "نحو", materials: [{ kind: "quiz", title: "الاختبار", desc: "اختبار شامل في أدوات النداء وأنواع المنادى.", url: "ar10/nida-quiz.html" }] },
+  { title: "ساحة الحناطير", category: "نص قرائي", materials: [{ kind: "quiz", title: "الاختبار", desc: "اختبار تقويمي بأنواع أسئلة متنوعة.", url: "ar10/hanatir-quiz.html" }] },
+  { title: "صلاح الدين الأيوبي", category: "نص قرائي", isNew: true, materials: [{ kind: "study", title: "المادة التعليمية", desc: "الأفكار، والمفردات، والبلاغة، والقواعد.", url: "ar10/salahuddin.html" }] }
+];
+const LF = { sub: "", g: "", term: "" };
+let lessons = [];
+const dIn = d => { d = toDate(d); if (!d) return ""; const z = new Date(d.getTime() - d.getTimezoneOffset() * 60000); return z.toISOString().slice(0, 10); };
+function lessonStatus(l, now = new Date()) {
+  if (l.taughtAt) return { t: "دُرِّس " + fmtDay(l.taughtAt), c: "active" };
+  const a = toDate(l.plannedFrom), b = toDate(l.plannedTo);
+  if (b && b < now) return { t: "متأخر", c: "blocked" };
+  if (a && a <= now) return { t: "الآن", c: "pending" };
+  return { t: a ? "قادم" : "بلا موعد", c: "" };
+}
+async function vLessons(v) {
+  v.innerHTML = `<p class="loading">جارٍ التحميل…</p>`;
+  if (!LF.sub) LF.sub = mySubjects()[0] || ""; if (!LF.g) LF.g = String(isAdmin ? 10 : (myGrades()[0] || ""));
+  const all = await getLessons();
+  lessons = all.filter(l => l.subject === LF.sub && l.grade == LF.g);
+  const view = lessons.filter(l => !LF.term || (l.term || 1) == LF.term);
+  const ps = planStatus(view);
+  v.innerHTML = `<div class="filters">
+    <div><label>المادة</label><select data-l="sub">${mySubjects().map(x => `<option ${x === LF.sub ? "selected" : ""}>${esc(x)}</option>`).join("")}</select></div>
+    <div><label>الصف</label><select data-l="g">${myGrades().map(g => `<option value="${g}" ${g == LF.g ? "selected" : ""}>${GRADES[g - 1]}</option>`).join("")}</select></div>
+    <div><label>الفصل الدراسي</label><select data-l="term"><option value="">الكل</option><option value="1" ${LF.term == 1 ? "selected" : ""}>الأول</option><option value="2" ${LF.term == 2 ? "selected" : ""}>الثاني</option></select></div>
+   </div>
+   ${view.length ? `<div class="card"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
+     <h2 style="margin:0">مؤشر التقدم في المنهاج</h2><span class="pill ${ps.cls}" style="font-size:15px">${ps.label}</span></div>
+     <div class="pbar" style="margin:14px 0 6px"><i style="width:${ps.pct}%"></i><b style="right:${ps.ppct}%" title="المخطط حتى اليوم"></b></div>
+     <p class="hint">دُرِّس <b>${ps.taught}</b> من ${ps.total} دروس · المخطط حتى اليوم: <b>${ps.planned}</b> · الخط الذهبي يمثّل موقعك حسب الخطة.</p></div>` : ""}
+   <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:12px">
+    <b>${view.length} دروس</b>
+    <span style="display:flex;gap:8px;flex-wrap:wrap">
+     ${isAdmin && !all.length ? `<button class="btn sm ok" id="seed">⬇ نقل دروس العاشر الحالية إلى النظام</button>` : ""}
+     <button class="btn sm ghost" id="prog">📊 تقدم الطلاب</button><button class="btn gold sm" id="addL">+ إضافة درس</button></span></div>
+   <div class="tblw"><table class="tbl"><thead><tr><th>#</th><th>الدرس</th><th>المواد</th><th>الفترة المخططة</th><th>الحالة</th><th>يظهر للطلاب</th><th>إجراءات</th></tr></thead><tbody>
+   ${view.length ? view.map((l, i) => { const st = lessonStatus(l); return `<tr>
+     <td><div class="acts" style="align-items:center"><b>${i + 1}</b><span style="display:flex;flex-direction:column"><button class="mv" data-up="${l.id}" ${i ? "" : "disabled"} aria-label="أعلى">▲</button><button class="mv" data-dn="${l.id}" ${i < view.length - 1 ? "" : "disabled"} aria-label="أسفل">▼</button></span></div></td>
+     <td><b>${esc(l.title)}</b>${l.isNew ? ' <span class="pill pending">جديد</span>' : ""}<br><small style="color:var(--mut)">${esc(l.category || "")}${l.term == 2 ? " · الفصل الثاني" : ""}</small></td>
+     <td>${(l.materials || []).map(m => (KINDS[m.kind] || "").split(" ")[0]).join(" ") || "—"}</td>
+     <td><small>${l.plannedFrom ? fmtDay(l.plannedFrom) + " – " + fmtDay(l.plannedTo) : "—"}</small></td>
+     <td><span class="pill ${st.c}">${st.t}</span></td>
+     <td><label class="sw"><input type="checkbox" data-vis="${l.id}" ${l.visible !== false ? "checked" : ""}><span></span></label></td>
+     <td><div class="acts"><button class="btn sm ${l.taughtAt ? "ghost" : "ok"}" data-tt="${l.id}">${l.taughtAt ? "إلغاء التدريس" : "✔ دُرِّس"}</button>
+      <button class="btn sm ghost" data-le="${l.id}">تعديل</button><button class="btn sm no" data-ld="${l.id}" aria-label="حذف">🗑</button></div></td></tr>`; }).join("")
+    : `<tr><td colspan="7" class="empty">لا توجد دروس لهذه المادة والصف بعد.</td></tr>`}</tbody></table></div>
+   <p class="hint">الدرس الذي يحتوي على مادة واحدة على الأقل ويكون «ظاهرًا» يظهر في الصفحة الرئيسية لطلاب صفه. والدروس المخفية تبقى في الخطة ولا تظهر في المواد.</p>`;
+  v.querySelectorAll("[data-l]").forEach(el => el.onchange = () => { LF[el.dataset.l] = el.value; vLessons(v); });
+  $("#addL").onclick = () => lessonForm(null, v);
+  $("#prog").onclick = () => vProgress(v);
+  if ($("#seed")) $("#seed").onclick = async () => {
+    if (!confirm("نقل دروس الصف العاشر الخمسة الموجودة حاليًا في الصفحة الرئيسية إلى النظام؟")) return;
+    try { for (let i = 0; i < SEED.length; i++) await addDoc(collection(db, "lessons"), { ...SEED[i], isNew: !!SEED[i].isNew, subject: "اللغة العربية", grade: 10, term: 1, order: i + 1, visible: true, plannedFrom: null, plannedTo: null, taughtAt: null, createdBy: user.uid, createdAt: serverTimestamp() });
+      LF.sub = "اللغة العربية"; LF.g = "10"; vLessons(v); } catch (er) { alert(errAr(er)); }
+  };
+  const L = id => lessons.find(l => l.id === id);
+  v.querySelectorAll("[data-le]").forEach(b => b.onclick = () => lessonForm(L(b.dataset.le), v));
+  v.querySelectorAll("[data-ld]").forEach(b => b.onclick = async () => {
+    const l = L(b.dataset.ld); if (!confirm(`حذف الدرس «${l.title}» من الخطة والصفحة الرئيسية؟\n(لا تُحذف صفحاته من الموقع)`)) return;
+    try { await deleteDoc(doc(db, "lessons", l.id)); vLessons(v); } catch (er) { alert(errAr(er)); }
+  });
+  v.querySelectorAll("[data-tt]").forEach(b => b.onclick = async () => {
+    const l = L(b.dataset.tt); try { await updateDoc(doc(db, "lessons", l.id), { taughtAt: l.taughtAt ? null : new Date() }); vLessons(v); } catch (er) { alert(errAr(er)); }
+  });
+  v.querySelectorAll("[data-vis]").forEach(c => c.onchange = async () => {
+    try { await updateDoc(doc(db, "lessons", c.dataset.vis), { visible: c.checked }); } catch (er) { alert(errAr(er)); c.checked = !c.checked; }
+  });
+  const move = async (id, dir) => {
+    const i = view.findIndex(l => l.id === id), j = i + dir; if (j < 0 || j >= view.length) return;
+    const arr = [...view];[arr[i], arr[j]] = [arr[j], arr[i]];
+    try { await Promise.all(arr.map((l, k) => (l.order !== k + 1 ? updateDoc(doc(db, "lessons", l.id), { order: k + 1 }) : null))); vLessons(v); } catch (er) { alert(errAr(er)); }
+  };
+  v.querySelectorAll("[data-up]").forEach(b => b.onclick = () => move(b.dataset.up, -1));
+  v.querySelectorAll("[data-dn]").forEach(b => b.onclick = () => move(b.dataset.dn, 1));
+}
+
+async function lessonForm(l, v) {
+  const qz = (await getDocs(collection(db, "quizzes"))).docs.map(d => ({ id: d.id, ...d.data() })).filter(q => q.type !== "manual" && q.grade == LF.g && q.subject === LF.sub);
+  const d = { title: "", category: "", term: LF.term || 1, isNew: false, visible: true, plannedFrom: null, plannedTo: null, materials: [], ...(l || {}) };
+  let mats = (d.materials || []).map(m => ({ ...m }));
+  openModal(l ? "تعديل الدرس" : "إضافة درس", `
+   <label>عنوان الدرس</label><input id="l_t" value="${esc(d.title)}" placeholder="مثال: صلاح الدين الأيوبي">
+   <div class="row"><div><label>التصنيف</label><input id="l_c" value="${esc(d.category || "")}" placeholder="نحو، نص قرائي، عروض…" list="l_cats"><datalist id="l_cats"><option>نحو</option><option>نص قرائي</option><option>عروض</option><option>بلاغة</option><option>إملاء</option><option>تعبير</option><option>استماع</option></datalist></div>
+   <div><label>الفصل الدراسي</label><select id="l_term"><option value="1" ${d.term != 2 ? "selected" : ""}>الأول</option><option value="2" ${d.term == 2 ? "selected" : ""}>الثاني</option></select></div></div>
+   <label>الفترة المخططة في الخطة الفصلية</label>
+   <div class="row"><div><input id="l_f" type="date" value="${dIn(d.plannedFrom)}" aria-label="من"></div><div><input id="l_to" type="date" value="${dIn(d.plannedTo)}" aria-label="إلى"></div></div>
+   <div class="tg"><div><b>يظهر للطلاب في المواد التعليمية</b></div><label class="sw"><input type="checkbox" id="l_v" ${d.visible !== false ? "checked" : ""}><span></span></label></div>
+   <div class="tg"><div><b>علامة «جديد»</b></div><label class="sw"><input type="checkbox" id="l_n" ${d.isNew ? "checked" : ""}><span></span></label></div>
+   <h2 style="margin-top:14px">مواد الدرس</h2><div id="l_m"></div>
+   <button type="button" class="btn sm ghost" id="l_add">+ إضافة مادة</button>`, async () => {
+    const title = $("#l_t").value.trim(); if (!title) throw new Error("اكتب عنوان الدرس.");
+    const f = $("#l_f").value, t = $("#l_to").value;
+    if ((f && !t) || (!f && t)) throw new Error("حدّد بداية الفترة ونهايتها معًا، أو اتركهما فارغتين.");
+    if (f && t && t < f) throw new Error("نهاية الفترة يجب أن تكون بعد بدايتها.");
+    const materials = mats.map(m => ({ kind: m.kind, title: (m.title || "").trim() || (KINDS[m.kind] || "").replace(/^\S+\s/, ""), desc: (m.desc || "").trim(), url: (m.url || "").trim().replace(/^https?:\/\/(www\.)?mrmas\.school\/?/, "").replace(/^\/+/, "") }))
+      .filter(m => m.url);
+    const data = { title, category: $("#l_c").value.trim(), term: Number($("#l_term").value), visible: $("#l_v").checked, isNew: $("#l_n").checked,
+      plannedFrom: f ? new Date(f + "T00:00") : null, plannedTo: t ? new Date(t + "T23:59") : null, materials, subject: LF.sub, grade: Number(LF.g) };
+    if (l) await updateDoc(doc(db, "lessons", l.id), data);
+    else await addDoc(collection(db, "lessons"), { ...data, order: lessons.length + 1, taughtAt: null, createdBy: user.uid, createdAt: serverTimestamp() });
+    vLessons(v);
+  });
+  const drawM = () => {
+    $("#l_m").innerHTML = mats.length ? mats.map((m, i) => `<div class="card" style="padding:12px;margin-bottom:10px;box-shadow:none">
+      <div class="row"><div><label>النوع</label><select data-mk="${i}">${Object.entries(KINDS).map(([k, t]) => `<option value="${k}" ${m.kind === k ? "selected" : ""}>${t}</option>`).join("")}</select></div>
+      <div><label>العنوان</label><input data-mt="${i}" value="${esc(m.title || "")}"></div></div>
+      ${m.kind === "quiz" && qz.length ? `<label>اختبار من النظام (اختياري)</label><select data-mq="${i}"><option value="">—</option>${qz.map(q => `<option value="${esc(q.page)}" ${q.page && q.page === m.url ? "selected" : ""}>${esc(q.title)}</option>`).join("")}</select>` : ""}
+      <label>الرابط</label><input data-mu="${i}" dir="ltr" value="${esc(m.url || "")}" placeholder="ar10/lesson.html">
+      <label>وصف قصير</label><input data-md="${i}" value="${esc(m.desc || "")}">
+      <button type="button" class="btn sm no" data-mr="${i}" style="margin-top:8px">حذف المادة</button></div>`).join("") : '<p class="hint">لم تُضف مواد بعد.</p>';
+    const on = (a, f) => document.querySelectorAll(`#l_m [${a}]`).forEach(e => f(e, Number(e.getAttribute(a))));
+    on("data-mk", (e, i) => e.onchange = () => { mats[i].kind = e.value; drawM(); });
+    on("data-mt", (e, i) => e.oninput = () => mats[i].title = e.value);
+    on("data-mu", (e, i) => e.oninput = () => mats[i].url = e.value);
+    on("data-md", (e, i) => e.oninput = () => mats[i].desc = e.value);
+    on("data-mq", (e, i) => e.onchange = () => { if (e.value) { mats[i].url = e.value; drawM(); } });
+    on("data-mr", (e, i) => e.onclick = () => { mats.splice(i, 1); drawM(); });
+  };
+  $("#l_add").onclick = () => { mats.push({ kind: "study", title: "", desc: "", url: "" }); drawM(); };
+  drawM();
+}
+
+async function vProgress(v) {
+  v.innerHTML = `<p class="loading">جارٍ التحميل…</p>`;
+  const g = Number(LF.g), ls = lessons.filter(l => l.visible !== false);
+  const prog = {}; (await getDocs(query(collection(db, "progress"), where("grade", "==", g)))).docs.forEach(d => prog[d.id] = d.data());
+  const rows = students.filter(s => s.grade === g && s.status === "active").map(s => ({ s, p: progressOf(ls, (prog[s.id] || {}).done), last: (prog[s.id] || {}).last }))
+    .sort((a, b) => b.p.pct - a.p.pct || (a.s.name > b.s.name ? 1 : -1));
+  const avg = rows.length ? Math.round(rows.reduce((t, r) => t + r.p.pct, 0) / rows.length) : 0;
+  v.innerHTML = `<p><a href="#" id="back">→ الدروس والخطة</a></p><h2>تقدم الطلاب · ${esc(LF.sub)} · ${gradeName(g)}</h2>
+   <div class="kpis"><div class="kpi"><b>${avg}%</b><span>متوسط الإنجاز</span></div><div class="kpi"><b>${rows.filter(r => r.p.pct === 100).length}</b><span>أنجزوا كل المواد</span></div>
+    <div class="kpi"><b>${rows.filter(r => !r.p.done).length}</b><span>لم يبدؤوا</span></div><div class="kpi"><b>${rows[0] ? rows[0].p.total : 0}</b><span>مادة في المنهاج</span></div></div>
+   <div class="tblw"><table class="tbl"><thead><tr><th>#</th><th>الطالب</th><th>الشعبة</th><th style="min-width:200px">الإنجاز</th><th>آخر نشاط</th></tr></thead><tbody>
+   ${rows.length ? rows.map((r, i) => `<tr><td>${i + 1}</td><td><b>${esc(r.s.name)}</b></td><td>${r.s.section}</td>
+     <td><div style="display:flex;align-items:center;gap:8px"><div class="pbar" style="flex:1;height:10px"><i style="width:${r.p.pct}%"></i></div><b>${r.p.pct}%</b><small style="color:var(--mut)">(${r.p.done} من ${r.p.total})</small></div></td>
+     <td><small>${r.last ? esc(r.last.title || r.last.url) + " · " + fmtDate(toDate(r.last.at)) : "—"}</small></td></tr>`).join("")
+    : `<tr><td colspan="5" class="empty">لا يوجد طلاب في هذا الصف بعد.</td></tr>`}</tbody></table></div>`;
+  $("#back").onclick = e => { e.preventDefault(); vLessons(v); };
 }
 
 /* ========== الاختبارات ========== */

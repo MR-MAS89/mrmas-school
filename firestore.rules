@@ -109,6 +109,25 @@ service cloud.firestore {
       allow delete: if isAdmin() || teachesGrade(resource.data.grade);
     }
 
+    // الدروس والخطة الفصلية: مقروءة للجميع، ويديرها المدير ومعلم المادة والصف
+    match /lessons/{lid} {
+      allow read: if true;
+      allow create: if canManageQuiz(request.resource.data);
+      allow update: if canManageQuiz(resource.data) && canManageQuiz(request.resource.data);
+      allow delete: if canManageQuiz(resource.data);
+    }
+
+    // إنجاز الطالب وموضع القراءة
+    match /progress/{sid} {
+      allow read: if signedIn() && (resource == null || resource.data.ownerUid == request.auth.uid || isAdmin() || teachesGrade(resource.data.grade));
+      allow create, update: if signedIn()
+        && request.resource.data.ownerUid == request.auth.uid
+        && get(/databases/$(database)/documents/students/$(sid)).data.ownerUid == request.auth.uid
+        && request.resource.data.grade == get(/databases/$(database)/documents/students/$(sid)).data.grade
+        && request.resource.data.keys().hasOnly(['ownerUid', 'grade', 'updatedAt', 'last', 'pos', 'done']);
+      allow delete: if isAdmin();
+    }
+
     // كل ما عدا ذلك مغلق
     match /{document=**} {
       allow read, write: if false;

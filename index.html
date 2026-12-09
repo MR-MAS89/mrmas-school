@@ -162,6 +162,13 @@ footer .logo{height:120px;margin:0 auto 10px}
 .lock{background:var(--card);border:1.5px dashed var(--gold);border-radius:18px;padding:26px;text-align:center}
 .lock b{display:block;font-size:20px;margin-bottom:4px}.lock p{color:var(--mut);margin:0 0 16px}
 .lock .btns{justify-content:center}.lock .btn{color:var(--ink)}
+.tab.off{background:transparent;color:var(--ink)}
+.prg{background:var(--card);border:1.5px solid var(--line);border-radius:16px;padding:12px 16px;margin:8px 0 14px}
+.prg-t{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}.prg-t span{color:var(--mut);font-weight:600}
+.prg-b{height:12px;border-radius:8px;background:var(--drbg);margin-top:6px;overflow:hidden}.prg-b i{display:block;height:100%;border-radius:8px;background:linear-gradient(90deg,#1d7a43,#3fb36b)}
+.prg-l{display:block;margin-top:8px;text-decoration:none;color:var(--gold);font-weight:600}
+.okb{font-size:12px;font-weight:800;background:#e2f4e8;color:#1d7a43;border-radius:20px;padding:0 8px;vertical-align:middle}
+.mat.okm{border-top-color:#1d7a43}
 .lock .btn.in{background:var(--ink);color:var(--bg)}.lock .btn.up{border-color:var(--gold);color:var(--gold)}
 .qm{position:fixed;inset:0;background:rgba(7,9,26,.75);display:grid;place-items:center;z-index:50;padding:16px}
 .qbox{background:#fff;color:#0b2a5b;border-radius:20px;padding:22px;text-align:center;max-width:380px;width:100%;position:relative}
@@ -356,32 +363,68 @@ qm.onclick=function(e){if(e.target===qm||e.target.classList.contains('qx'))qm.hi
 document.addEventListener('keydown',function(e){if(e.key==='Escape')qm.hidden=true});
 </script>
 <script type="module">
-import { auth, authReady, getSite, getMe, myStudents, activeSid } from "./assets/fb.js";
-const lock = document.getElementById("lock"), acct = document.getElementById("acct"), sets = [...document.querySelectorAll(".gset")];
+import { authReady, getSite, getMe, myStudents, activeSid, getLessons, getProgress, progressOf, trackable, mkey, KINDS, GRADES, esc } from "./assets/fb.js";
+const lock = document.getElementById("lock"), acct = document.getElementById("acct"), sec = document.getElementById("materials");
 const [user, site] = await Promise.all([authReady(), getSite()]);
-let me = null, st = null;
+let me = null, st = null, staff = false;
 if (user) {
   try { me = await getMe(user.uid); } catch (e) {}
-  const staff = me && (me.role === "admin" || me.role === "teacher");
+  staff = !!(me && (me.role === "admin" || me.role === "teacher"));
   if (staff) { acct.href = "admin/"; acct.querySelector("span").textContent = "لوحة التحكم"; }
   else {
     acct.href = "account.html";
-    try { const list = await myStudents(user.uid); st = list.find(s => s.id === activeSid.get() && s.status === "active") || null; } catch (e) {}
+    try { const list = await myStudents(user.uid); st = list.find(s => s.id === activeSid.get() && s.status === "active") || (list.filter(s => s.status === "active").length === 1 ? list.find(s => s.status === "active") : null); } catch (e) {}
     acct.querySelector("span").textContent = st ? st.name.split(" ")[0] : "حسابي";
   }
-  if (staff) st = { staff: true };
 }
+const sets = () => [...sec.querySelectorAll(".gset")];
 function showLock(title, text, btns) {
-  sets.forEach(x => x.hidden = true);
-  lock.innerHTML = `<b>${title}</b><p>${text}</p><div class="btns">${btns}</div>`; lock.hidden = false;
+  sets().forEach(x => x.hidden = true);
+  lock.innerHTML = `<b>${title}</b><p>${text}</p><div class="btns">${btns || ""}</div>`; lock.hidden = false;
 }
-if (st && st.grade) {
-  const mine = sets.filter(x => x.dataset.grade == st.grade);
-  sets.forEach(x => x.hidden = !mine.includes(x));
-  if (!mine.length) { lock.innerHTML = "<b>لا توجد مواد لصفك بعد</b><p>ستظهر هنا فور إضافتها.</p>"; lock.hidden = false; }
-} else if (!st && !site.guestAccess) {
+if (!st && !staff && !site.guestAccess) {
   if (user) showLock("🔒 اختر الطالب أولًا", "لا يوجد طالب مقبول ومختار في حسابك. إن كان الحساب جديدًا فقد يكون بانتظار موافقة المعلم.", '<a class="btn in" href="account.html">إلى حسابي</a>');
   else showLock("🔒 المواد التعليمية للمسجّلين فقط", "سجّل الدخول برقم جوالك لتظهر لك مواد صفك.", '<a class="btn in" href="login.html">تسجيل الدخول</a><a class="btn up" href="login.html#new">حساب جديد</a>');
+} else {
+  let lessons = [];
+  try { lessons = (await getLessons()).filter(l => l.visible !== false && (l.materials || []).length); } catch (e) {}
+  if (lessons.length) {
+    const prog = st ? (await getProgress(st.id)) || {} : {};
+    const done = prog.done || {};
+    if (st) lessons = lessons.filter(l => l.grade == st.grade);
+    const groups = {}; lessons.forEach(l => { const k = l.subject + "|" + l.grade; (groups[k] = groups[k] || []).push(l); });
+    const keys = Object.keys(groups);
+    sets().forEach(x => x.remove());
+    if (!keys.length) { lock.innerHTML = "<b>لا توجد مواد لصفك بعد</b><p>ستظهر هنا فور إضافتها.</p>"; lock.hidden = false; }
+    else {
+      const qr = '<svg viewBox="0 0 24 24"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h3v3h-3zM18 18h3v3h-3zM14 19h2v2h-2zM19 14h2v2h-2z"/></svg>';
+      const mat = (l, m) => { const ext = /^https?:/.test(m.url), u = ext ? m.url : "https://mrmas.school/" + m.url, ok = st && trackable(m) && done[mkey(m.url)];
+        const t = (KINDS[m.kind] || "").split(" ")[0] + " " + (m.title || "");
+        return `<div class="mat${ok ? " okm" : ""}"><a class="ml" href="${esc(ext ? m.url : m.url)}"${ext ? ' target="_blank" rel="noopener"' : ""}><h3>${esc(t)}${ok ? ' <span class="okb">✔ أنجزته</span>' : ""}</h3><p>${esc(m.desc || "")}</p></a>
+          <button class="qrb" type="button" data-u="${esc(u)}" data-t="${esc((m.title || "") + ": " + l.title)}" aria-label="رمز QR">${qr}QR</button></div>`; };
+      const html = keys.map((k, gi) => {
+        const L = groups[k], [sub, g] = k.split("|"), p = progressOf(L, done);
+        const last = st && prog.last && L.some(l => (l.materials || []).some(m => mkey(m.url) === mkey(prog.last.url))) && !done[mkey(prog.last.url)] ? prog.last : null;
+        return `<div class="gset" data-k="${esc(k)}" ${gi ? "hidden" : ""}>
+         ${st && p.total ? `<div class="prg"><div class="prg-t"><b>إنجازك في ${esc(sub)}</b><span>${p.pct}% · ${p.done} من ${p.total}</span></div><div class="prg-b"><i style="width:${p.pct}%"></i></div>
+           ${last ? `<a class="prg-l" href="${esc(last.url)}">📍 أكمل من حيث توقفت: <b>${esc(last.title || "")}</b> ←</a>` : ""}</div>` : ""}
+         <p class="sub">اختر الدرس لتظهر مواده</p>
+         <div class="drawers">${L.map((l, i) => `<details class="dr"><summary><span class="dn">${i + 1}</span><span class="dt"><b>${esc(l.title)}</b><small>${esc(l.category || "")}${l.category ? " · " : ""}${l.materials.length} ${l.materials.length === 1 ? "مادة" : "مواد"}</small></span>${l.isNew ? '<em class="new">جديد</em>' : ""}${st && progressOf([l], done).total && progressOf([l], done).pct === 100 ? '<em class="now">✔</em>' : ""}<span class="chev" aria-hidden="true"></span></summary>
+           <div class="mats">${l.materials.map(m => mat(l, m)).join("")}</div></details>`).join("")}</div></div>`;
+      }).join("");
+      const tabs = `<div class="tabs" role="tablist">${keys.map((k, i) => { const [sub, g] = k.split("|"); return `<button class="tab${i ? " off" : ""}" role="tab" data-k="${esc(k)}" aria-selected="${!i}">${esc(sub)} – الصف ${GRADES[g - 1]}</button>`; }).join("")}</div>`;
+      lock.insertAdjacentHTML("afterend", tabs + html);
+      sec.querySelectorAll(".tab[data-k]").forEach(b => b.onclick = () => {
+        sec.querySelectorAll(".tab[data-k]").forEach(x => { x.classList.toggle("off", x !== b); x.setAttribute("aria-selected", x === b); });
+        sets().forEach(x => x.hidden = x.dataset.k !== b.dataset.k);
+      });
+      sec.querySelectorAll(".qrb").forEach(b => b.onclick = () => window.showQR(b.dataset.u, b.dataset.t));
+    }
+  } else if (st) {
+    const mine = sets().filter(x => x.dataset.grade == st.grade);
+    sets().forEach(x => x.hidden = !mine.includes(x));
+    if (!mine.length) { lock.innerHTML = "<b>لا توجد مواد لصفك بعد</b><p>ستظهر هنا فور إضافتها.</p>"; lock.hidden = false; }
+  }
 }
 </script>
 </body>
