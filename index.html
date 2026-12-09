@@ -169,6 +169,10 @@ footer .logo{height:120px;margin:0 auto 10px}
 .prg-l{display:block;margin-top:8px;text-decoration:none;color:var(--gold);font-weight:600}
 .okb{font-size:12px;font-weight:800;background:#e2f4e8;color:#1d7a43;border-radius:20px;padding:0 8px;vertical-align:middle}
 .mat.okm{border-top-color:#1d7a43}
+.mth{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:10px}
+.mth i{display:block;aspect-ratio:4/3;border-radius:10px;background:var(--drbg) center/cover no-repeat;border:1px solid var(--line);position:relative;overflow:hidden}
+.mth b{position:absolute;inset:0;display:grid;place-items:center;background:rgba(7,9,26,.55);color:#fff;font-size:18px}
+.mtc{display:block;color:var(--mut);font-size:13px;margin-top:4px}
 .lock .btn.in{background:var(--ink);color:var(--bg)}.lock .btn.up{border-color:var(--gold);color:var(--gold)}
 .qm{position:fixed;inset:0;background:rgba(7,9,26,.75);display:grid;place-items:center;z-index:50;padding:16px}
 .qbox{background:#fff;color:#0b2a5b;border-radius:20px;padding:22px;text-align:center;max-width:380px;width:100%;position:relative}
@@ -363,7 +367,7 @@ qm.onclick=function(e){if(e.target===qm||e.target.classList.contains('qx'))qm.hi
 document.addEventListener('keydown',function(e){if(e.key==='Escape')qm.hidden=true});
 </script>
 <script type="module">
-import { authReady, getSite, getMe, myStudents, activeSid, getLessons, getProgress, progressOf, trackable, mkey, KINDS, GRADES, esc } from "./assets/fb.js";
+import { authReady, getSite, getMe, myStudents, activeSid, getLessons, getProgress, progressOf, trackable, mkey, KINDS, GRADES, esc, mediaSrc } from "./assets/fb.js";
 const lock = document.getElementById("lock"), acct = document.getElementById("acct"), sec = document.getElementById("materials");
 const [user, site] = await Promise.all([authReady(), getSite()]);
 let me = null, st = null, staff = false;
@@ -400,7 +404,7 @@ if (!st && !staff && !site.guestAccess) {
       const qr = '<svg viewBox="0 0 24 24"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h3v3h-3zM18 18h3v3h-3zM14 19h2v2h-2zM19 14h2v2h-2z"/></svg>';
       const mat = (l, m) => { const ext = /^https?:/.test(m.url), u = ext ? m.url : "https://mrmas.school/" + m.url, ok = st && trackable(m) && done[mkey(m.url)];
         const t = (KINDS[m.kind] || "").split(" ")[0] + " " + (m.title || "");
-        return `<div class="mat${ok ? " okm" : ""}"><a class="ml" href="${esc(ext ? m.url : m.url)}"${ext ? ' target="_blank" rel="noopener"' : ""}><h3>${esc(t)}${ok ? ' <span class="okb">✔ أنجزته</span>' : ""}</h3><p>${esc(m.desc || "")}</p></a>
+        return `<div class="mat${ok ? " okm" : ""}"><a class="ml" href="${esc(ext ? m.url : m.url)}"${ext ? ' target="_blank" rel="noopener"' : ""}><h3>${esc(t)}${ok ? ' <span class="okb">✔ أنجزته</span>' : ""}</h3><p>${esc(m.desc || "")}</p>${m.kind === "images" && (m.images || []).length ? `<span class="mth" style="grid-template-columns:repeat(${Math.min(m.images.length, 4)},1fr)${m.images.length === 1 ? ";max-width:320px" : ""}">${m.images.slice(0, 4).map((x, k) => `<i data-ms="${esc(x.src)}">${k === 3 && m.images.length > 4 ? `<b>+${m.images.length - 3}</b>` : ""}</i>`).join("")}</span><small class="mtc">${m.images.length} ${m.images.length === 1 ? "صورة" : m.images.length === 2 ? "صورتان" : m.images.length <= 10 ? "صور" : "صورة"}</small>` : ""}</a>
           <button class="qrb" type="button" data-u="${esc(u)}" data-t="${esc((m.title || "") + ": " + l.title)}" aria-label="رمز QR">${qr}QR</button></div>`; };
       const html = keys.map((k, gi) => {
         const L = groups[k], [sub, g] = k.split("|"), p = progressOf(L, done);
@@ -419,6 +423,9 @@ if (!st && !staff && !site.guestAccess) {
         sets().forEach(x => x.hidden = x.dataset.k !== b.dataset.k);
       });
       sec.querySelectorAll(".qrb").forEach(b => b.onclick = () => window.showQR(b.dataset.u, b.dataset.t));
+      // معاينة مصغّرة لصور المادة (تُحمَّل عند فتح الدرس)
+      const loadThumbs = root => root.querySelectorAll("[data-ms]").forEach(t => { const src = t.dataset.ms; t.removeAttribute("data-ms"); mediaSrc(src).then(u => { if (u) t.style.backgroundImage = `url("${u}")`; }).catch(() => {}); });
+      sec.querySelectorAll(".dr").forEach(d => { if (d.open) loadThumbs(d); d.addEventListener("toggle", () => d.open && loadThumbs(d)); });
     }
   } else if (st) {
     const mine = sets().filter(x => x.dataset.grade == st.grade);
