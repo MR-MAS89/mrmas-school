@@ -177,8 +177,14 @@ export function compressImage(file, maxDim = 1600, maxBytes = 700000) {
   });
 }
 const _media = {};
+// تحويل روابط مشاركة Google Drive إلى رابط صورة مباشر
+export function imageUrl(u) {
+  u = String(u || "").trim();
+  const m = u.match(/drive\.google\.com\/(?:file\/d\/|open\?id=|uc\?(?:[^#]*&)?id=|thumbnail\?(?:[^#]*&)?id=)([\w-]{20,})/) || u.match(/docs\.google\.com\/[^?#]*\/d\/([\w-]{20,})/);
+  return m ? "https://drive.google.com/thumbnail?id=" + m[1] + "&sz=w2000" : u;
+}
 export async function mediaSrc(src) {
-  if (!String(src).startsWith("media:")) return src;
+  if (!String(src).startsWith("media:")) return imageUrl(src);
   const id = src.slice(6);
   if (!_media[id]) _media[id] = getDoc(doc(db, "media", id)).then(d => (d.exists() ? d.data().data : ""));
   return _media[id];
