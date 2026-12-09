@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>اختبار تقويمي – الحال – الصف العاشر</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&display=swap">
+<style>
+:root{--bg:#f6f4ef;--card:#fff;--tx:#1f2a2e;--mu:#667075;--pr:#1f6f5c;--pr2:#e3f1ed;--bd:#dcd8cf;--ok:#1d7a43;--okb:#e2f4e8;--no:#b3261e;--nob:#fbe7e5;--ac:#b4601a;--acb:#fbefe2;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#13191b;--card:#1b2427;--tx:#e8eceb;--mu:#9aa6a9;--pr:#5cc2a6;--pr2:#1f3a33;--bd:#2f3c40;--ok:#6fd49a;--okb:#183624;--no:#ff8a80;--nob:#4a1f1c;--ac:#f0a35e;--acb:#3d2a17}}
+:root[data-theme="dark"]{--bg:#13191b;--card:#1b2427;--tx:#e8eceb;--mu:#9aa6a9;--pr:#5cc2a6;--pr2:#1f3a33;--bd:#2f3c40;--ok:#6fd49a;--okb:#183624;--no:#ff8a80;--nob:#4a1f1c;--ac:#f0a35e;--acb:#3d2a17}
+html{color-scheme:light dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font-family:'Cairo','Tahoma','Segoe UI',sans-serif;line-height:1.8}
+main{max-width:720px;margin:0 auto;padding:18px 14px 40px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:16px;padding:20px;margin-bottom:14px}
+h1{font-size:1.4rem;margin:0 0 6px}
+h2{font-size:1.15rem;margin:0 0 10px;color:var(--pr)}
+p{margin:0 0 10px}
+.mu{color:var(--mu);font-size:.92rem}
+.btn{font:inherit;font-weight:600;border:0;border-radius:12px;padding:9px 20px;background:var(--pr);color:#fff;cursor:pointer}
+.btn.sec{background:var(--pr2);color:var(--pr)}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.bar{height:8px;background:var(--pr2);border-radius:99px;overflow:hidden;margin:6px 0}
+.bar i{display:block;height:100%;background:var(--pr);transition:width .3s}
+.top{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:4px}
+.tag{font-size:.8rem;padding:2px 10px;border-radius:99px;background:var(--pr2);color:var(--pr)}
+.tag.l1{background:var(--acb);color:var(--ac)}
+.tag.l2{background:var(--nob);color:var(--no)}
+.dots{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 4px}
+.dot{width:34px;height:34px;border-radius:50%;border:2px solid var(--bd);background:var(--card);color:var(--tx);font:inherit;font-size:.85rem;cursor:pointer;padding:0}
+.dot.ans{background:var(--pr2);border-color:var(--pr);color:var(--pr)}
+.dot.cur{background:var(--pr);border-color:var(--pr);color:#fff}
+.q{font-size:1.15rem;font-weight:600;margin:12px 0}
+.opt{display:block;width:100%;text-align:right;font:inherit;background:var(--card);color:var(--tx);border:2px solid var(--bd);border-radius:12px;padding:9px 14px;margin-bottom:9px;cursor:pointer}
+.opt:hover{border-color:var(--pr)}
+.opt.sel{border-color:var(--pr);background:var(--pr2)}
+.hint{background:var(--acb);border-right:4px solid var(--ac);border-radius:8px;padding:6px 12px;margin-top:10px;font-size:.95rem}
+.nav{display:flex;justify-content:space-between;align-items:center;margin-top:14px;gap:8px}
+.sub{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-top:16px;padding-top:12px;border-top:1px dashed var(--bd)}
+.score{text-align:center}
+.big{font-size:3rem;font-weight:700;color:var(--pr);line-height:1.2}
+.row{display:flex;justify-content:space-between;font-size:.95rem}
+.sk{margin:10px 0}
+.path{background:var(--acb);border-right:5px solid var(--ac);border-radius:10px;padding:10px 14px}
+.rv{border:1px solid var(--bd);border-radius:12px;padding:10px 14px;margin-top:10px}
+.rv.ok{background:var(--okb)}.rv.no{background:var(--nob)}
+.rv b.ok{color:var(--ok)}.rv b.no{color:var(--no)}
+label{font-weight:600}
+input{font:inherit;width:100%;padding:9px 14px;border-radius:12px;border:2px solid var(--bd);background:var(--card);color:var(--tx);margin:4px 0 12px}
+input.bad{border-color:var(--no)}
+.er{color:var(--no);font-size:.92rem;margin:-6px 0 10px}
+textarea{font:inherit;width:100%;height:120px;border-radius:12px;border:2px solid var(--bd);background:var(--card);color:var(--tx);padding:8px}
+.hd{display:flex;justify-content:flex-start;margin-bottom:6px}
+.logo{width:clamp(96px,24vw,140px);height:auto;display:block;filter:drop-shadow(0 0 3px rgba(255,255,255,.55))}
+.wish{margin-top:14px;padding-top:12px;border-top:1px dashed var(--bd);display:flex;flex-direction:column;align-items:center;gap:6px}
+.wish p{margin:0;font-weight:700;color:var(--pr);font-size:1.1rem}
+.note{background:var(--pr2);border-right:4px solid var(--pr);border-radius:10px;padding:10px 14px;margin:4px 0 16px}
+.hide{display:none}
+@media print{.btn,.acts,textarea{display:none!important}body{background:#fff}}
+</style>
+<link rel="icon" type="image/png" href="/favicon.png"><style>html{overflow-x:clip}</style><meta name="theme-color" content="#07091a"></head>
+<body><div class="mm-bar" dir="rtl" style="all:initial;display:block;box-sizing:border-box;width:100vw;max-width:100vw;margin-inline:calc(50% - 50vw);align-self:stretch;flex:0 0 auto;background:#07091a;font-family:Cairo,Tahoma,sans-serif;position:relative;z-index:40"><div style="max-width:1040px;margin:0 auto;padding:6px 14px;display:flex;align-items:center;justify-content:space-between;gap:10px"><a href="/" aria-label="الرئيسية – MR.MAS" style="display:flex;align-items:center"><img src="/logo.png" alt="MR.MAS" style="height:42px;width:auto;display:block"></a><a href="/#materials" style="color:#fff;text-decoration:none;font:600 14px/1.6 Cairo,Tahoma,sans-serif;border:1.5px solid #2ee6ff;border-radius:20px;padding:3px 14px">الرئيسية ←</a></div></div>
+<main>
+<div class="hd" id="hd"><img class="logo" id="logo" alt="MR.MAS" src="/logo.png"></div>
+
+<div id="start" class="card">
+  <h1>اختبار تقويمي: الحال</h1>
+  <p class="mu">اللغة العربية – الصف العاشر – الحال (المفردة، والجملة، وشبه الجملة) وعلامات النصب</p>
+  <p>20 سؤالًا بثلاثة مستويات (سهل، متوسط، متقدم). يمكنك التنقل بين الأسئلة وتعديل إجاباتك، واستخدام زر <b>«تلميح»</b> عند الحاجة. يُفتح زر التسليم بعد الإجابة عن جميع الأسئلة، وبعده تظهر نتيجتك ومستواك في كل مهارة.</p>
+  <div class="note"><b>أعزائي الطلبة:</b><br>صُمّم هذا النموذج لمساعدتك على التعرّف إلى مواطن الضعف لديك. عند عدم معرفتك إجابة سؤال، قم بمراجعة الدرس والتمكّن منه.</div>
+  <label for="nm">اسم الطالب <span style="color:var(--no)">*</span></label>
+  <input id="nm" type="text" maxlength="50" autocomplete="off" placeholder="اكتب اسمك الثلاثي">
+  <div class="er hide" id="er">يجب كتابة الاسم قبل البدء.</div>
+  <label for="sc">الشعبة (اختياري)</label>
+  <input id="sc" type="text" maxlength="20" autocomplete="off">
+  <button class="btn" id="go">ابدأ الاختبار</button>
+</div>
+
+<div id="quiz" class="card hide">
+  <div class="top"><span id="cnt" class="mu"></span><span id="lvl" class="tag"></span></div>
+  <div class="bar"><i id="pg"></i></div>
+  <div class="dots" id="dots"></div>
+  <div class="q" id="qt"></div>
+  <div id="body"></div>
+  <div id="hn"></div>
+  <div class="nav">
+    <span><button class="btn sec" id="prev">السابق</button> <button class="btn sec" id="ht">تلميح</button></span>
+    <button class="btn sec" id="next">التالي</button>
+  </div>
+  <div class="sub"><span class="mu" id="rem"></span><button class="btn" id="sub" disabled>تسليم الإجابات</button></div>
+</div>
+<div id="res" class="hide"></div>
+</main>
+
+<script>
+var LV=['سهل','متوسط','متقدم'],SK=['تعريف الحال وصاحبها','أنواع الحال','الرابط','علامات النصب'];
+var SKH=['راجع تعريف الحال وصاحبها: الحال نكرة تبيّن الهيئة وتجيب عن «كيف؟»، وصاحبها معرفة.','راجع أنواع الحال الثلاثة، وتدرّب على التمييز بين الجملة الاسمية والجملة الفعلية وشبه الجملة.','راجع روابط جملة الحال: الواو، أو الضمير، أو الاثنان معًا.','راجع علامات نصب الحال: الفتحة، والياء، والكسرة، و«في محل نصب» للجملة وشبه الجملة.'];
+var Q=[
+{l:0,s:0,q:'الحال هي:',o:['اسم نكرة منصوب يبيّن هيئة صاحبه','اسم معرفة مرفوع يبيّن الفاعل','اسم مجرور يدل على المكان','فعل يدل على حدث'],a:0,h:'تذكّر: الحال تصف هيئة صاحبها وتأتي نكرة منصوبة.',e:'الحال اسم نكرة منصوب يبيّن هيئة صاحبه وقت وقوع الفعل.'},
+{l:0,s:0,q:'صاحب الحال يكون غالبًا معرفة.',o:['صح','خطأ'],a:0,tf:1,h:'فكّر: هل نصف شيئًا مجهولًا أم معلومًا؟',e:'العبارة صحيحة: صاحب الحال يكون معرفة في الغالب.'},
+{l:0,s:0,q:'تجيب الحال عن السؤال:',o:['كيف؟','متى؟','أين؟','لماذا؟'],a:0,h:'الحال تصف الهيئة والكيفية.',e:'الحال تجيب عن «كيف؟» لأنها تبيّن هيئة صاحبها.'},
+{l:0,s:1,q:'أنواع الحال هي:',o:['مفردة وجملة وشبه جملة','اسمية وفعلية فقط','ظرف وجار ومجرور فقط','مفردة ومثناة وجمع'],a:0,h:'للحال ثلاثة أنواع بحسب شكلها.',e:'تأتي الحال مفردة، أو جملة (اسمية أو فعلية)، أو شبه جملة (ظرف أو جار ومجرور).'},
+{l:0,s:1,q:'في الجملة «جاء الطالبُ مسرعًا» الحال هي:',o:['الطالبُ','جاء','مسرعًا'],a:2,h:'اسأل: كيف جاء الطالب؟',e:'«مسرعًا» تبيّن هيئة الطالب وقت المجيء، فهي الحال.'},
+{l:0,s:3,q:'علامة نصب الحال المفردة (الاسم المفرد):',o:['الفتحة','الضمة','الكسرة','السكون'],a:0,h:'الحال منصوبة، وعلامة نصب المفرد هي الأصل.',e:'تُنصب الحال المفردة بالفتحة الظاهرة.'},
+{l:0,s:1,q:'الحال المفردة هي ما ليست جملة ولا شبه جملة.',o:['صح','خطأ'],a:0,tf:1,h:'كلمة «مفردة» هنا تعني أنها ليست جملة ولا شبه جملة.',e:'العبارة صحيحة، وتسمى مفردة حتى لو دلّت على مثنى أو جمع.'},
+{l:1,s:1,q:'نوع الحال في «عاد الطلابُ وهم مسرورون»:',o:['مفردة','جملة اسمية','جملة فعلية','شبه جملة'],a:1,h:'«هم مسرورون» مبتدأ وخبر.',e:'«وهم مسرورون» جملة اسمية في محل نصب حال، والواو واو الحال.'},
+{l:1,s:1,q:'نوع الحال في «رأيتُ العصفورَ في القفص»:',o:['مفردة','جملة اسمية','جملة فعلية','شبه جملة'],a:3,h:'انظر إلى ما بعد «العصفورَ»: حرف جر واسم مجرور.',e:'«في القفص» جار ومجرور، وهما شبه جملة في محل نصب حال.'},
+{l:1,s:1,q:'نوع الحال في «خرج العمالُ يطلبون الرزقَ»:',o:['مفردة','جملة اسمية','جملة فعلية','شبه جملة'],a:2,h:'ابحث عن فعل مضارع بعد صاحب الحال.',e:'«يطلبون الرزقَ» جملة فعلية في محل نصب حال، والرابط الضمير (واو الجماعة).'},
+{l:1,s:2,q:'الرابط في «جاء محمدٌ والشمسُ مشرقةٌ»:',o:['واو الحال','ضمير فقط','الواو والضمير معًا','لا يوجد رابط'],a:0,h:'ما الحرف الذي دخل على الجملة الاسمية؟ وهل فيها ضمير يعود على محمد؟',e:'الرابط واو الحال التي دخلت على «الشمسُ مشرقةٌ»، ولا ضمير فيها يعود على «محمد».'},
+{l:1,s:2,q:'جملة الحال تحتاج إلى رابط، وهو:',o:['الواو فقط','الضمير فقط','الواو أو الضمير أو الاثنان معًا','حرف جر'],a:2,h:'قد يأتي الرابط واحدًا من اثنين، أو الاثنين معًا.',e:'يربط جملةَ الحال بصاحبها: الواو، أو ضمير عائد، أو الواو والضمير معًا.'},
+{l:1,s:3,q:'علامة نصب «سعيدين» في «جاء الطالبان سعيدين»:',o:['الفتحة','الياء لأنها مثنى','الكسرة','الألف'],a:1,h:'«سعيدين» جاءت للمثنى، فما العلامة التي تنوب عن الفتحة فيه؟',e:'المثنى يُنصب بالياء نيابة عن الفتحة.'},
+{l:1,s:3,q:'علامة نصب «فرحاتٍ» في «عادت الطالباتُ فرحاتٍ»:',o:['الفتحة','الياء','الكسرة نيابة عن الفتحة لأنها جمع مؤنث سالم','الضمة'],a:2,h:'«فرحات» جمع مؤنث سالم.',e:'جمع المؤنث السالم يُنصب بالكسرة نيابة عن الفتحة.'},
+{l:1,s:3,q:'تُعرب جملة الحال وشبه الجملة:',o:['في محل نصب حال','في محل رفع','في محل جر','لا محل لها من الإعراب'],a:0,h:'الجملة وشبه الجملة لا تظهر عليهما علامة إعراب، وإنما يُحكم على موضعهما.',e:'تُعرب الجملة وشبه الجملة في محل نصب حال.'},
+{l:2,s:0,q:'في «أقبل رجلٌ يبتسمُ» جملة «يبتسمُ» هي:',o:['حال','صفة','خبر','مفعول به'],a:1,h:'انظر إلى صاحب الجملة: الجملة بعد النكرة تكون صفة، وبعد المعرفة تكون حالًا.',e:'«رجلٌ» نكرة، والجملة بعد النكرة تكون صفة لا حالًا.'},
+{l:2,s:2,q:'الرابط في «أقبل سعدٌ وفمُه متبسمٌ»:',o:['الواو فقط','الضمير فقط','الواو والضمير معًا','لا يوجد رابط'],a:2,h:'ابحث عن الواو، ثم عن ضمير يعود على «سعد».',e:'الرابط الواو والضمير (الهاء في «فمُه») الذي يعود على «سعد».'},
+{l:2,s:3,q:'إعراب «مبتسمًا» في «حضر محمدٌ مبتسمًا»:',o:['صفة منصوبة','خبر منصوب','مفعول به منصوب','حال منصوبة'],a:3,h:'هل تبيّن الكلمة هيئة محمد وقت الحضور؟',e:'«مبتسمًا» حال منصوبة وعلامة نصبها الفتحة الظاهرة، لأنها تبيّن هيئة محمد وقت الحضور.'},
+{l:2,s:1,q:'حوّل الحال المفردة في «جاء الطالبُ مسرعًا» إلى جملة:',o:['جاء الطالبُ وهو يسرعُ','جاء الطالبُ في سرعةٍ','جاء الطالبُ سريعًا جدًّا','جاء الطالبُ أسرعَ'],a:0,h:'جملة الحال تحتاج واو الحال وضميرًا يعود على الطالب.',e:'«وهو يسرعُ» جملة (مبتدأ وخبره جملة فعلية) وفيها الرابط الواو والضمير، أما «في سرعةٍ» فشبه جملة.'},
+{l:2,s:1,q:'أي الجمل التالية فيها حال شبه جملة من نوع ظرف؟',o:['جاء الطالبُ مسرعًا','عاد الجنديُّ وهو منتصرٌ','حضرتْ سلمى بزينتها','تنقلتِ النحلةُ بين الزهور'],a:3,h:'الظرف مثل: بين، فوق، أمام.',e:'«بين الزهور» ظرف، فهو شبه جملة في محل نصب حال.'}
+];
+var $=function(i){return document.getElementById(i)};
+var cur=0,ans=[],ord=[],hint=[],name='',sec='',DL=null;
+function shuf(a){a=a.slice();for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=a[i];a[i]=a[j];a[j]=t}return a}
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+try{if(window.claude&&claude.use){claude.use('downloads').then(function(d){DL=d}).catch(function(){})}}catch(e){}
+function begin(){
+  var v=$('nm').value.trim();
+  if(v.length<2){$('er').classList.remove('hide');$('nm').classList.add('bad');$('nm').focus();return}
+  name=v;sec=$('sc').value.trim();cur=0;ans=[];hint=[];
+  ord=Q.map(function(q){var ix=q.o.map(function(_,i){return i});return q.tf?ix:shuf(ix)});
+  $('hd').classList.remove('hide');$('start').classList.add('hide');$('res').classList.add('hide');$('quiz').classList.remove('hide');show();
+}
+$('nm').addEventListener('input',function(){$('er').classList.add('hide');$('nm').classList.remove('bad')});
+$('nm').addEventListener('keydown',function(e){if(e.key==='Enter')begin()});
+$('go').onclick=begin;
+function dots(){
+  $('dots').innerHTML=Q.map(function(_,i){return '<button class="dot'+(ans[i]!==undefined?' ans':'')+(i===cur?' cur':'')+'" data-g="'+i+'" aria-label="السؤال '+(i+1)+'">'+(i+1)+'</button>'}).join('');
+  var n=ans.filter(function(x){return x!==undefined}).length,miss=[];
+  Q.forEach(function(_,i){if(ans[i]===undefined)miss.push(i+1)});
+  $('rem').textContent=n===Q.length?'أجبت عن جميع الأسئلة، يمكنك التسليم.':'أجبت عن '+n+' من '+Q.length+(miss.length<=6?' – بقي: '+miss.join('، '):'');
+  $('sub').disabled=n!==Q.length;
+}
+function show(){
+  var q=Q[cur];
+  $('cnt').textContent='السؤال '+(cur+1)+' من '+Q.length;
+  $('lvl').textContent=LV[q.l];$('lvl').className='tag l'+q.l;
+  $('pg').style.width=((cur+1)/Q.length*100)+'%';
+  $('qt').textContent=q.q;
+  $('body').innerHTML=ord[cur].map(function(oi){return '<button class="opt'+(ans[cur]===oi?' sel':'')+'" data-i="'+oi+'">'+q.o[oi]+'</button>'}).join('');
+  $('hn').innerHTML=hint[cur]?'<div class="hint">💡 '+q.h+'</div>':'';
+  $('prev').disabled=cur===0;$('next').disabled=cur===Q.length-1;
+  dots();
+}
+$('body').addEventListener('click',function(e){var o=e.target.closest('.opt');if(!o)return;ans[cur]=+o.dataset.i;show()});
+$('dots').addEventListener('click',function(e){var d=e.target.closest('.dot');if(!d)return;cur=+d.dataset.g;show()});
+$('ht').onclick=function(){hint[cur]=true;$('hn').innerHTML='<div class="hint">💡 '+Q[cur].h+'</div>'};
+$('prev').onclick=function(){if(cur>0){cur--;show()}};
+$('next').onclick=function(){if(cur<Q.length-1){cur++;show()}};
+$('sub').onclick=finish;
+function gradeOf(p){return p>=90?'ممتاز':p>=75?'جيد جدًا':p>=60?'جيد':'يحتاج إلى تعزيز'}
+function bars(names,t,g){return names.map(function(n,i){if(!t[i])return '';var p=Math.round(g[i]/t[i]*100);return '<div class="sk"><div class="row"><span>'+n+'</span><span>'+g[i]+'/'+t[i]+'</span></div><div class="bar"><i style="width:'+p+'%"></i></div></div>'}).join('')}
+var STAT=null;
+function finish(){
+  var tot=0,lt=[0,0,0],lg=[0,0,0],st=[0,0,0,0],sg=[0,0,0,0],hc=0;
+  Q.forEach(function(q,i){var r=ans[i]===q.a;lt[q.l]++;st[q.s]++;if(r){tot++;lg[q.l]++;sg[q.s]++}if(hint[i])hc++});
+  var p=Math.round(tot/Q.length*100),gr=gradeOf(p);
+  var lp=lg.map(function(g,i){return g/lt[i]*100});
+  var wk=0,wp=101;st.forEach(function(t,i){var x=sg[i]/t*100;if(x<wp){wp=x;wk=i}});
+  var path=lp[0]<75?'<b>مسار علاجي:</b> ابدأ بمراجعة تعريف الحال وأنواعها وعلامة نصب المفردة، ثم أعد الاختبار. '+SKH[wk]:
+    lp[1]<63?'<b>مسار تدعيم:</b> أساسك جيد. '+SKH[wk]:
+    lp[2]<60?'<b>مسار تقوية:</b> أنت قريب من الإتقان. تدرّب على تحويل الحال بين أنواعها والتمييز بين الصفة والحال. '+SKH[wk]:
+    '<b>مسار إثرائي:</b> مستواك متميز. ابحث في نص قرائي عن جمل فيها حال، وحدّد نوعها ورابطها وعلامة نصبها.';
+  STAT={tot:tot,p:p,gr:gr,hc:hc,sk:st.map(function(t,i){return SK[i]+': '+sg[i]+'/'+t})};
+  var h='<div class="card score"><h1>النتيجة: '+esc(name)+'</h1>'+(sec?'<p class="mu">الشعبة: '+esc(sec)+'</p>':'')+'<div class="big">'+tot+' / '+Q.length+'</div><p><b>'+p+'%</b> – التقدير: <b>'+gr+'</b></p><p class="mu">عدد التلميحات المستخدمة: '+hc+'</p><div class="wish"><p>مع تمنياتي لكم بالتفوق أ.محمد</p><img class="logo" alt="MR.MAS" src="'+$('logo').src+'"></div></div>';
+  h+='<div class="card"><h2>أداؤك حسب المستوى</h2>'+bars(LV,lt,lg)+'<h2 style="margin-top:16px">أداؤك حسب المهارة</h2>'+bars(SK,st,sg)+'</div>';
+  h+='<div class="card"><h2>المسار المقترح لك</h2><div class="path">'+path+'</div></div>';
+  h+='<div class="card acts"><h2>حفظ النتيجة</h2><p class="mu">انسخ نتيجتك وأرسلها إلى معلمك في Google Classroom أو حيث يطلب.</p><button class="btn" id="cp">نسخ النتيجة</button> '+(DL?'<button class="btn sec" id="sv">حفظ كملف</button> ':'')+'<span class="mu" id="cm"></span><textarea id="ta" class="hide" readonly></textarea></div>';
+  h+='<div class="card"><h2>مراجعة الإجابات</h2>';
+  Q.forEach(function(q,i){
+    var r=ans[i]===q.a;
+    h+='<div class="rv '+(r?'ok':'no')+'"><b class="'+(r?'ok':'no')+'">'+(r?'✓ صحيحة':'✗ خاطئة')+'</b> – '+(i+1)+'. '+q.q;
+    if(!r)h+='<br>إجابتك: '+q.o[ans[i]];
+    h+='<br>الصحيح: '+q.o[q.a]+'<br><span class="mu">'+q.e+'</span></div>';
+  });
+  h+='<div class="acts" style="margin-top:14px"><button class="btn" id="again">إعادة الاختبار</button></div></div>';
+  $('hd').classList.add('hide');$('quiz').classList.add('hide');$('res').innerHTML=h;$('res').classList.remove('hide');
+  $('again').onclick=function(){$('res').classList.add('hide');$('start').classList.remove('hide');$('hd').classList.remove('hide');window.scrollTo(0,0)};
+  $('cp').onclick=copyRes;
+  if($('sv'))$('sv').onclick=saveRes;
+  window.scrollTo(0,0);
+}
+function txt(){
+  var d='';try{d=new Date().toLocaleDateString('ar')}catch(e){}
+  return ['اختبار الحال – الصف العاشر','الاسم: '+name].concat(sec?['الشعبة: '+sec]:[]).concat(['الدرجة: '+STAT.tot+' / '+Q.length+' ('+STAT.p+'%)','التقدير: '+STAT.gr,'التلميحات المستخدمة: '+STAT.hc]).concat(STAT.sk).concat(d?['التاريخ: '+d]:[]).join('\n');
+}
+function copyRes(){
+  var t=txt(),m=$('cm');
+  function fb(){var ta=$('ta');ta.value=t;ta.classList.remove('hide');ta.focus();ta.select();m.textContent='انسخ النص يدويًا من المربع.'}
+  try{
+    if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(t).then(function(){m.textContent='تم نسخ النتيجة ✓'}).catch(fb)}
+    else fb();
+  }catch(e){fb()}
+}
+function saveRes(){
+  DL.save({filename:'hal-quiz-result.txt',data:txt()}).then(function(){$('cm').textContent='تم حفظ الملف ✓'}).catch(function(e){if(!e||e.code!=='declined')$('cm').textContent='تعذّر حفظ الملف، استخدم زر النسخ.'});
+}
+</script>
+</body>
+</html>

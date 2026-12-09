@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>اختبار فهم درس المقاطع الصوتية</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&display=swap">
+<style>
+:root{--bg:#f6f4ef;--card:#fff;--tx:#1f2a2e;--mu:#667075;--pr:#1f6f5c;--pr2:#e3f1ed;--bd:#dcd8cf;--ok:#1d7a43;--okb:#e2f4e8;--no:#b3261e;--nob:#fbe7e5;--ac:#b4601a;--acb:#fbefe2;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#13191b;--card:#1b2427;--tx:#e8eceb;--mu:#9aa6a9;--pr:#5cc2a6;--pr2:#1f3a33;--bd:#2f3c40;--ok:#6fd49a;--okb:#183624;--no:#ff8a80;--nob:#4a1f1c;--ac:#f0a35e;--acb:#3d2a17}}
+:root[data-theme="dark"]{--bg:#13191b;--card:#1b2427;--tx:#e8eceb;--mu:#9aa6a9;--pr:#5cc2a6;--pr2:#1f3a33;--bd:#2f3c40;--ok:#6fd49a;--okb:#183624;--no:#ff8a80;--nob:#4a1f1c;--ac:#f0a35e;--acb:#3d2a17}
+html{color-scheme:light dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font-family:'Cairo','Tahoma','Segoe UI',sans-serif;line-height:1.8}
+main{max-width:720px;margin:0 auto;padding:18px 14px 40px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:16px;padding:20px;margin-bottom:14px}
+h1{font-size:1.45rem;margin:0 0 6px}
+h2{font-size:1.15rem;margin:0 0 10px;color:var(--pr)}
+p{margin:0 0 10px}
+.mu{color:var(--mu);font-size:.92rem}
+.btn{font:inherit;font-weight:600;border:0;border-radius:12px;padding:9px 22px;background:var(--pr);color:#fff;cursor:pointer}
+.btn.sec{background:var(--pr2);color:var(--pr)}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.bar{height:8px;background:var(--pr2);border-radius:99px;overflow:hidden;margin:6px 0}
+.bar i{display:block;height:100%;background:var(--pr);transition:width .3s}
+.top{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:4px}
+.tag{font-size:.8rem;padding:2px 10px;border-radius:99px;background:var(--pr2);color:var(--pr)}
+.tag.l1{background:var(--acb);color:var(--ac)}
+.tag.l2{background:var(--nob);color:var(--no)}
+.q{font-size:1.15rem;font-weight:600;margin:10px 0 12px}
+.opt{display:block;width:100%;text-align:right;font:inherit;background:var(--card);color:var(--tx);border:2px solid var(--bd);border-radius:12px;padding:9px 14px;margin-bottom:9px;cursor:pointer}
+.opt:hover{border-color:var(--pr)}
+.opt.sel{border-color:var(--pr);background:var(--pr2)}
+.wd{font-size:1.9rem;font-weight:700;text-align:center;color:var(--pr);margin:6px 0}
+.seq{min-height:62px;display:flex;gap:8px;flex-wrap:wrap;justify-content:center;align-items:center;border:2px dashed var(--bd);border-radius:12px;padding:8px;margin-bottom:10px}
+.bx{min-width:46px;height:46px;border-radius:10px;background:var(--pr2);color:var(--pr);font-weight:700;font-size:1.4rem;display:inline-flex;align-items:center;justify-content:center}
+.u{display:inline-block;transform:translateY(-.22em)}
+.kb{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+.hint{background:var(--acb);border-right:4px solid var(--ac);border-radius:8px;padding:6px 12px;margin-top:10px;font-size:.95rem}
+.nav{display:flex;justify-content:space-between;align-items:center;margin-top:14px;gap:8px}
+.score{text-align:center}
+.big{font-size:3rem;font-weight:700;color:var(--pr);line-height:1.2}
+.row{display:flex;justify-content:space-between;font-size:.95rem}
+.sk{margin:10px 0}
+.path{background:var(--acb);border-right:5px solid var(--ac);border-radius:10px;padding:10px 14px}
+.rv{border:1px solid var(--bd);border-radius:12px;padding:10px 14px;margin-top:10px}
+.rv.ok{background:var(--okb)}.rv.no{background:var(--nob)}
+.rv b.ok{color:var(--ok)}.rv b.no{color:var(--no)}
+input{font:inherit;width:100%;padding:9px 14px;border-radius:12px;border:2px solid var(--bd);background:var(--card);color:var(--tx);margin:6px 0 14px}
+.hd{display:flex;justify-content:flex-start;margin-bottom:6px}
+.logo{width:clamp(96px,24vw,140px);height:auto;display:block;filter:drop-shadow(0 0 3px rgba(255,255,255,.55))}
+.wish{margin-top:14px;padding-top:12px;border-top:1px dashed var(--bd);display:flex;flex-direction:column;align-items:center;gap:6px}
+.wish p{margin:0;font-weight:700;color:var(--pr);font-size:1.1rem}
+.hide{display:none}
+</style>
+<link rel="icon" type="image/png" href="/favicon.png"><style>html{overflow-x:clip}</style><meta name="theme-color" content="#07091a"></head>
+<body><div class="mm-bar" dir="rtl" style="all:initial;display:block;box-sizing:border-box;width:100vw;max-width:100vw;margin-inline:calc(50% - 50vw);align-self:stretch;flex:0 0 auto;background:#07091a;font-family:Cairo,Tahoma,sans-serif;position:relative;z-index:40"><div style="max-width:1040px;margin:0 auto;padding:6px 14px;display:flex;align-items:center;justify-content:space-between;gap:10px"><a href="/" aria-label="الرئيسية – MR.MAS" style="display:flex;align-items:center"><img src="/logo.png" alt="MR.MAS" style="height:42px;width:auto;display:block"></a><a href="/#materials" style="color:#fff;text-decoration:none;font:600 14px/1.6 Cairo,Tahoma,sans-serif;border:1.5px solid #2ee6ff;border-radius:20px;padding:3px 14px">الرئيسية ←</a></div></div>
+<main>
+<div class="hd" id="hd"><img class="logo" id="logo" alt="MR.MAS" src="/logo.png"></div>
+<div id="start" class="card">
+  <h1>اختبار فهم درس المقاطع الصوتية</h1>
+  <p class="mu">اللغة العربية – العروض</p>
+  <p>عشرة أسئلة بثلاثة مستويات (سهل، متوسط، متقدم)، وبأنواع مختلفة: اختيار، وصح وخطأ، وتقطيع بالنقر. يمكنك استخدام زر <b>«تلميح»</b> إذا احتجت إلى مساعدة. وبعد الإنهاء تظهر نتيجتك ومستواك في كل مهارة، ومسار مقترح يناسبك.</p>
+  <label for="nm">اسم الطالب (اختياري)</label>
+  <input id="nm" type="text" maxlength="40" autocomplete="off">
+  <button class="btn" id="go">ابدأ الاختبار</button>
+</div>
+
+<div id="quiz" class="card hide">
+  <div class="top"><span id="cnt" class="mu"></span><span id="lvl" class="tag"></span></div>
+  <div class="bar"><i id="pg"></i></div>
+  <div class="q" id="qt"></div>
+  <div id="body"></div>
+  <div id="hn"></div>
+  <div class="nav">
+    <span><button class="btn sec" id="prev">السابق</button> <button class="btn sec" id="ht">تلميح</button></span>
+    <button class="btn" id="next" disabled>التالي</button>
+  </div>
+</div>
+<div id="res" class="hide"></div>
+</main>
+
+<script>
+var LV=['سهل','متوسط','متقدم'],SK=['المفاهيم والقواعد','الكتابة العروضية','التقطيع'];
+var Q=[
+{l:0,s:0,q:'المقطع الصوتي هو:',o:['أصغر وحدة صوتية','كلمة كاملة','جملة قصيرة','أي حرف ساكن'],a:0,h:'يمكن نطقه بصورة مطابقة للنطق المتصل دون خلل.',e:'المقطع الصوتي أصغر وحدة صوتية، ويمكن نطقه بصورة مطابقة للنطق المتصل دون إحداث خلل.'},
+{l:0,s:0,q:'العبارة: «يبدأ المقطع بحرف ساكن أحيانًا».',o:['صح','خطأ'],a:1,fx:1,h:'تذكّر القاعدة الذهبية الأولى.',e:'المقطع لا يبدأ بحرف ساكن إطلاقًا.'},
+{l:0,s:0,q:'رمز المقطع القصير هو:',o:['ب','_','ب _'],a:0,sym:1,h:'المقطع القصير حرف واحد متحرك.',e:'رمز المقطع القصير هو (ب).'},
+{l:0,s:0,q:'المقطع «هَلْ» مقطع:',o:['قصير','طويل','ليس مقطعًا'],a:1,h:'عدد حروفه حرفان: الأول متحرك والثاني ساكن.',e:'«هَلْ» حرفان: الأول متحرك والثاني ساكن، فهو مقطع طويل ورمزه (_).'},
+{l:1,s:1,q:'كيف يُكتب التنوين في «كِتَابٌ» كتابة عروضية؟',o:['نونًا ساكنة: كِتَابُنْ','يُحذف: كِتَابُ','ألفًا: كِتَابَا','ميمًا ساكنة: كِتَابُمْ'],a:0,h:'التنوين صوت نون ساكنة في آخر الكلمة.',e:'التنوين يُكتب عروضيًا نونًا ساكنة: كِتَابُنْ.'},
+{t:'b',l:1,s:2,q:'قطّع الكلمة التالية بالنقر على الرموز بالترتيب:',w:'كَتَبَ',a:'ب ب ب',h:'كل حرف متحرك ولا ساكن بعده.',e:'كَ | تَ | بَ ← ب ب ب'},
+{l:1,s:0,q:'أين يُضاف الحرف الساكن؟',o:['إلى المقطع السابق له','إلى المقطع التالي','يشكّل مقطعًا وحده','يُحذف'],a:0,h:'القاعدة الذهبية الثانية.',e:'الحرف الساكن يُضاف للمقطع السابق له.'},
+{t:'b',l:2,s:2,q:'اكتب الكلمة عروضيًا في ذهنك ثم قطّعها:',w:'كَاتِبٌ',a:'_ ب _',h:'اكتبها أولًا: كَاتِبُنْ، ثم ابدأ كل مقطع بمتحرك.',e:'كَاتِبُنْ ← كَا | تِ | بُنْ ← _ ب _'},
+{l:2,s:1,q:'الكتابة العروضية الصحيحة لـ «عَلَّمَ» هي:',o:['عَلْلَمَ','عَلَمَ','عَلَّمْ','عَلْمَ'],a:0,h:'الحرف المشدد يُفك إلى حرفين: الأول ساكن والثاني متحرك.',e:'عَلَّمَ ← عَلْلَمَ (فككنا الشدّة).'},
+{t:'b',l:2,s:2,q:'اكتب الكلمة عروضيًا في ذهنك ثم قطّعها:',w:'مُعَلِّمٌ',a:'ب _ ب _',h:'اكتبها أولًا: مُعَلْلِمُنْ (شدّة وتنوين).',e:'مُعَلْلِمُنْ ← مُ | عَلْ | لِ | مُنْ ← ب _ ب _'}
+];
+var $=function(i){return document.getElementById(i)};
+var cur=0,ans=[],ord=[],hint=[],name='';
+function sy(s){return String(s).replace(/_/g,'<span class="u">_</span>')}
+function shuf(a){a=a.slice();for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=a[i];a[i]=a[j];a[j]=t}return a}
+function esc(s){return s.replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+function start(){
+  name=$('nm').value.trim();cur=0;ans=[];hint=[];
+  ord=Q.map(function(q){return q.fx?[0,1]:(q.o?shuf(q.o.map(function(_,i){return i})):[])});
+  $('hd').classList.remove('hide');$('start').classList.add('hide');$('res').classList.add('hide');$('quiz').classList.remove('hide');show();
+}
+function seqHtml(a){return (a||[]).map(function(x){return '<span class="bx">'+sy(x)+'</span>'}).join('')}
+function show(){
+  var q=Q[cur],h='';
+  $('cnt').textContent='السؤال '+(cur+1)+' من '+Q.length;
+  $('lvl').textContent=LV[q.l];$('lvl').className='tag l'+q.l;
+  $('pg').style.width=(cur/Q.length*100)+'%';
+  $('qt').textContent=q.q;
+  if(q.t==='b'){
+    h='<div class="wd">'+q.w+'</div><div class="seq" id="sq">'+seqHtml(ans[cur])+'</div><div class="kb"><button class="btn sec" data-k="ب">ب (قصير)</button><button class="btn sec" data-k="_"><span class="u">_</span> (طويل)</button><button class="btn sec" data-k="x">مسح الأخير</button></div>';
+  }else{
+    h=ord[cur].map(function(oi){return '<button class="opt'+(ans[cur]===oi?' sel':'')+'" data-i="'+oi+'">'+(q.sym?'<b>'+sy(q.o[oi])+'</b>':q.o[oi])+'</button>'}).join('');
+  }
+  $('body').innerHTML=h;
+  $('hn').innerHTML=hint[cur]?'<div class="hint">💡 '+q.h+'</div>':'';
+  $('prev').disabled=cur===0;
+  chk();
+  $('next').textContent=cur===Q.length-1?'إنهاء وعرض النتيجة':'التالي';
+}
+function chk(){var a=ans[cur];$('next').disabled=!(a!==undefined&&(!Array.isArray(a)||a.length>0))}
+$('body').addEventListener('click',function(e){
+  var q=Q[cur],o=e.target.closest('.opt'),k=e.target.closest('[data-k]');
+  if(o){ans[cur]=+o.dataset.i;show()}
+  else if(k){
+    var a=ans[cur]||[];a=a.slice();
+    if(k.dataset.k==='x')a.pop();else if(a.length<8)a.push(k.dataset.k);
+    ans[cur]=a;$('sq').innerHTML=seqHtml(a);chk();
+  }
+});
+$('ht').onclick=function(){hint[cur]=true;$('hn').innerHTML='<div class="hint">💡 '+Q[cur].h+'</div>'};
+$('prev').onclick=function(){if(cur>0){cur--;show()}};
+$('next').onclick=function(){if(cur<Q.length-1){cur++;show()}else finish()};
+$('go').onclick=start;
+function ok(i){var q=Q[i],a=ans[i];return q.t==='b'?(a||[]).join(' ')===q.a:a===q.a}
+function bars(names,t,g){
+  return names.map(function(n,i){
+    if(!t[i])return '';
+    var p=Math.round(g[i]/t[i]*100);
+    return '<div class="sk"><div class="row"><span>'+n+'</span><span>'+g[i]+'/'+t[i]+'</span></div><div class="bar"><i style="width:'+p+'%"></i></div></div>';
+  }).join('');
+}
+function finish(){
+  var tot=0,lt=[0,0,0],lg=[0,0,0],st=[0,0,0],sg=[0,0,0],hc=0;
+  Q.forEach(function(q,i){var r=ok(i);lt[q.l]++;st[q.s]++;if(r){tot++;lg[q.l]++;sg[q.s]++}if(hint[i])hc++});
+  var p=Math.round(tot/Q.length*100);
+  var gr=p>=90?'ممتاز':p>=75?'جيد جدًا':p>=60?'جيد':'يحتاج إلى تعزيز';
+  var lp=lg.map(function(g,i){return g/lt[i]*100});
+  var path=lp[0]<75?'<b>مسار علاجي:</b> ابدأ بمراجعة شرائح تعريف المقطع، وأنواع المقاطع، والقواعد الذهبية، ثم أعد الاختبار.':
+    lp[1]<66?'<b>مسار تدعيم:</b> أساسك جيد. تدرّب على الكتابة العروضية (التنوين والتشديد) وعلى تقطيع كلمات قصيرة.':
+    lp[2]<66?'<b>مسار تقوية:</b> أنت قريب من الإتقان. تدرّب على كلمات تجمع التنوين والتشديد: اكتبها عروضيًا أولًا ثم قطّعها.':
+    '<b>مسار إثرائي:</b> مستواك متميز. جرّب تقطيع نصف بيت شعر كامل كما في شريحة التطبيق.';
+  var h='<div class="card score"><h1>'+(name?'النتيجة: '+esc(name):'نتيجتك')+'</h1><div class="big">'+tot+' / '+Q.length+'</div><p><b>'+p+'%</b> – التقدير: <b>'+gr+'</b></p><p class="mu">عدد التلميحات المستخدمة: '+hc+'</p><div class="wish"><p>مع تمنياتي لكم بالتفوق أ.محمد</p><img class="logo" alt="MR.MAS" src="'+$('logo').src+'"></div></div>';
+  h+='<div class="card"><h2>أداؤك حسب المستوى</h2>'+bars(LV,lt,lg)+'<h2 style="margin-top:16px">أداؤك حسب المهارة</h2>'+bars(SK,st,sg)+'</div>';
+  h+='<div class="card"><h2>المسار المقترح لك</h2><div class="path">'+path+'</div></div>';
+  h+='<div class="card"><h2>مراجعة الإجابات</h2>';
+  Q.forEach(function(q,i){
+    var r=ok(i),mine=q.t==='b'?(ans[i]||[]).join(' '):q.o[ans[i]],right=q.t==='b'?q.a:q.o[q.a];
+    h+='<div class="rv '+(r?'ok':'no')+'"><b class="'+(r?'ok':'no')+'">'+(r?'✓ صحيحة':'✗ خاطئة')+'</b> – '+(i+1)+'. '+q.q+(q.w?' <b>'+q.w+'</b>':'');
+    if(!r)h+='<br>إجابتك: '+sy(mine);
+    h+='<br>الصحيح: '+sy(right)+'<br><span class="mu">'+q.e+'</span></div>';
+  });
+  h+='<div style="margin-top:14px"><button class="btn" id="again">إعادة الاختبار</button></div></div>';
+  $('hd').classList.add('hide');$('quiz').classList.add('hide');$('res').innerHTML=h;$('res').classList.remove('hide');
+  $('again').onclick=start;window.scrollTo(0,0);
+}
+</script>
+</body>
+</html>

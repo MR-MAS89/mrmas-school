@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>اختبار درس النداء – الصف العاشر | MR.MAS</title>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f6f8fc;--card:#fff;--ink:#0b2a5b;--mut:#51607d;--gold:#c8940f;--line:#d6dcea;--ok:#12803c;--no:#b3261e;--sel:#fff3cf;--qc:#8a1c3a;--pc:#0b2a5b;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0b1428;--card:#13203d;--ink:#eef2fb;--mut:#a9b6d3;--gold:#f0b92e;--line:#2b3b60;--ok:#4cd07d;--no:#ff8a80;--sel:#3a3115;--qc:#ffd36b;--pc:#b9d2ff;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0b1428;--card:#13203d;--ink:#eef2fb;--mut:#a9b6d3;--gold:#f0b92e;--line:#2b3b60;--ok:#4cd07d;--no:#ff8a80;--sel:#3a3115;--qc:#ffd36b;--pc:#b9d2ff;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.9 Cairo,Tahoma,"Segoe UI",sans-serif}
+main{max-width:760px;margin:0 auto;padding:18px 14px 60px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:22px}
+.logo{display:block;width:210px;max-width:60%;margin:0 auto 6px}
+h1{font-size:26px;font-weight:800;text-align:center;margin:6px 0}
+.sub{text-align:center;color:var(--mut);margin:0 0 16px}
+input[type=text]{width:100%;font:inherit;padding:11px 14px;border:2px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink)}
+input:focus,button:focus-visible,select:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.btn{font:inherit;font-weight:600;border:0;border-radius:10px;padding:10px 22px;background:var(--ink);color:var(--bg);cursor:pointer}
+.btn.g{background:var(--gold);color:#1a1a1a}.btn.l{background:transparent;color:var(--ink);border:2px solid var(--line)}
+.btn:disabled{opacity:.4;cursor:default}
+.bar{height:8px;background:var(--line);border-radius:8px;overflow:hidden;margin:6px 0 18px}.bar i{display:block;height:100%;background:var(--gold);transition:width .3s}
+.top{display:flex;justify-content:space-between;color:var(--pc);font-size:10px}
+.q{font-size:20px;font-weight:600;margin:0 0 14px;color:var(--qc)}.ch{background:var(--gold);color:#1a1a1a;border-radius:8px;padding:1px 9px;font-size:14px}
+.o,.c{display:block;width:100%;text-align:right;font:inherit;padding:10px 14px;margin:8px 0;border:2px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);cursor:pointer}
+.on{border-color:var(--gold)!important;background:var(--sel)!important;color:#1a1a1a!important}
+.sent{font-size:22px;line-height:2.4}.w{display:inline-block;padding:0 8px;margin:0 2px;border-radius:8px;border:2px dashed transparent;cursor:pointer}.w:hover{border-color:var(--line)}
+.row{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:8px 0;padding:8px 10px;border:1px solid var(--line);border-radius:10px}.row b{flex:1 1 170px}
+.row .c{display:inline-block;width:auto;margin:0;padding:4px 12px}
+select{font:inherit;padding:6px;border-radius:8px;border:2px solid var(--line);background:var(--bg);color:var(--ink);max-width:100%}
+.chip{display:inline-block;font:inherit;font-size:19px;margin:4px;padding:3px 14px;border-radius:20px;border:2px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+.bl{display:inline-block;min-width:90px;border-bottom:3px solid var(--gold);text-align:center;margin:0 4px;font-size:22px;cursor:pointer;background:none;border-top:0;border-left:0;border-right:0;color:var(--ink);font-family:inherit}
+.nav{display:flex;justify-content:space-between;margin-top:20px}
+.score{font-size:52px;font-weight:800;text-align:center;color:var(--gold);line-height:1.2}
+.ax{margin:10px 0}.ax .bar{margin:2px 0}
+.rv{border-top:1px solid var(--line);padding:10px 0;font-size:16px}.ok{color:var(--ok)}.no{color:var(--no)}
+textarea{width:100%;height:150px;font:inherit;background:var(--bg);color:var(--ink);border:2px solid var(--line);border-radius:10px}
+.note{background:var(--sel);color:var(--ink);border-right:5px solid var(--gold);border-radius:12px;padding:4px 18px;margin:16px 0}.note h2{margin:8px 0 2px;font-size:20px}
+.map{display:flex;flex-wrap:wrap;gap:4px}.map button{min-width:25px;height:25px;border-radius:50%;font:inherit;font-size:10px;font-weight:600;line-height:1;border:2px solid var(--pc);background:var(--bg);color:var(--pc);cursor:pointer;padding:0}.map .s2{background:var(--pc);color:var(--bg);border-color:var(--pc)}#s1 .bar{height:5px;margin:4px 0 10px}.map .s1{border-style:dashed;border-color:var(--gold)}.map .nm{border-color:var(--no);color:var(--no)}.map .cu{outline:2px solid var(--gold);outline-offset:1px}
+[hidden]{display:none!important}
+</style><link rel="icon" type="image/png" href="/favicon.png"><style>html{overflow-x:clip}</style><meta name="theme-color" content="#07091a"></head><body><div class="mm-bar" dir="rtl" style="all:initial;display:block;box-sizing:border-box;width:100vw;max-width:100vw;margin-inline:calc(50% - 50vw);align-self:stretch;flex:0 0 auto;background:#07091a;font-family:Cairo,Tahoma,sans-serif;position:relative;z-index:40"><div style="max-width:1040px;margin:0 auto;padding:6px 14px;display:flex;align-items:center;justify-content:space-between;gap:10px"><a href="/" aria-label="الرئيسية – MR.MAS" style="display:flex;align-items:center"><img src="/logo.png" alt="MR.MAS" style="height:42px;width:auto;display:block"></a><a href="/#materials" style="color:#fff;text-decoration:none;font:600 14px/1.6 Cairo,Tahoma,sans-serif;border:1.5px solid #2ee6ff;border-radius:20px;padding:3px 14px">الرئيسية ←</a></div></div><main>
+<section id="s0" class="card">
+<img class="logo" alt="شعار MR.MAS" src="/logo.png">
+<h1>اختبار درس النداء</h1><p class="sub">اللغة العربية – الصف العاشر – إعداد المعلم محمد السلاخي</p>
+<p>٣٠ سؤالًا بأنواع مختلفة. الأسئلة الموسومة «سؤال خارجي» من خارج الكتاب، لكنها محسوبة ضمن الدرجة. ستظهر نتيجتك وتحليل أدائك في النهاية.</p>
+<label for="nm"><b>اكتب اسمك الكامل للبدء:</b></label><input id="nm" type="text" autocomplete="off">
+<p id="err" class="no" hidden>الاسم مطلوب قبل البدء.</p>
+<p style="text-align:center;margin-top:18px"><button class="btn g" onclick="go()">ابدأ الاختبار</button></p>
+</section>
+<section id="s1" class="card" hidden>
+<div class="top"><span id="qn"></span><span id="who"></span></div><div class="bar"><i id="pb"></i></div>
+<div id="map" class="map" role="navigation" aria-label="خريطة الأسئلة"></div><p id="sx" class="sub" style="text-align:right;margin:6px 0 2px;font-size:11.5px;color:var(--pc)"></p><p id="wn" class="no" role="alert" hidden></p><p class="sub" style="text-align:right;font-size:10px;margin:0 0 12px">الدائرة المملوءة: مجاب. المتقطعة: إجابة ناقصة. الفارغة: لم يُجَب. الحلقة الذهبية: السؤال الحالي.</p><div id="qa"></div>
+<div class="nav"><button class="btn l" id="pv" onclick="mv(-1)">السابق</button><button class="btn" id="nx" onclick="mv(1)">التالي</button></div>
+</section>
+<section id="s2" class="card" hidden></section>
+</main>
+<script>
+const T=["مضاف","علم مفرد","نكرة مقصودة","شبيه بالمضاف"];
+const E=["منادى منصوب وعلامة نصبه الفتحة","منادى مبني على الضم في محل نصب","فاعل مرفوع وعلامة رفعه الضمة","مفعول به منصوب وعلامة نصبه الفتحة","ضمير متصل مبني في محل جر مضاف إليه","ضمير متصل مبني في محل رفع فاعل"];
+const AX=["أداة النداء والمنادى","نوع المنادى","التمييز بين المنصوب والمبني","العدد وعلامة البناء أو النصب","الإعراب","التوظيف"];
+const MS="منصوب",MB="مبني في محل نصب";
+const Q=[
+{x:0,t:"ck",q:"انقر على المنادى:",w:"أيا بائعُ، لا تحتكرِ السلعَ",a:[1]},
+{x:0,t:"mt",q:"طابِق كل أداة نداء بما تدل عليه:",m:[["الهمزة","للقريب"],["أي","للقريب"],["أيا","للبعيد"],["يا","للقريب والبعيد"]],p:["للقريب","للبعيد","للقريب والبعيد"]},
+{x:0,t:"tf",q:"المنادى في الأصل مفعول به لفعل محذوف تقديره «أنادي».",a:true},
+{x:0,t:"mc",q:"أي الجمل الآتية فيها أسلوب نداء؟",o:["أيا طالبُ، اجتهدْ","أيُّ طالبٍ اجتهدَ نجح","هل حضر المعلم؟","ما أجملَ الربيعَ!"]},
+{x:0,t:"ck",q:"انقر على كل منادى في الجملة:",w:"يا عليُّ، وأيا خالدُ، تعاونا",a:[1,3]},
+{x:1,t:"mc",q:"«يا معلمَ الأجيالِ، أبشرْ». نوع المنادى:",o:["مضاف","علم مفرد","نكرة مقصودة","شبيه بالمضاف"]},
+{x:1,t:"mc",q:"قال رجل لشاب: «أي شابُّ، سقط كتابُك». نوع المنادى «شابُّ»:",o:["نكرة مقصودة","علم مفرد","مضاف","شبيه بالمضاف"]},
+{x:1,t:"mc",q:"«يا حافظًا دروسَه، هنيئًا لك». نوع المنادى:",o:["شبيه بالمضاف","مضاف","علم مفرد","نكرة مقصودة"]},
+{x:1,t:"mt",q:"طابِق كل منادى بنوعه:",m:[["يا عبدَ الله","مضاف"],["يا خالدُ","علم مفرد"],["يا طالبًا علمَه","شبيه بالمضاف"],["يا ولدُ (تشير إلى ولد بعينه)","نكرة مقصودة"]],p:T},
+{x:1,c:1,t:"mc",q:"قال الأعمى: «يا رجلًا خذْ بيدي». لماذا نُصب المنادى «رجلًا»؟",o:["لأنه نكرة غير مقصودة","لأنه علم مفرد","لأنه مثنى","لأنه جمع مؤنث سالم"]},
+{x:1,t:"mt",q:"صنّف كل منادى: منصوب أم مبني على ما يرفع به في محل نصب؟",m:[["يا خالدُ",MB],["يا طالبَ العلمِ",MS],["يا رجلُ (تقصد رجلًا بعينه)",MB],["يا حافظًا دروسَه",MS],["يا معلمون",MB],["يا فاعلًا الخيرَ",MS]],p:[MS,MB]},
+{x:2,t:"mc",q:"«يا خالدُ، اجتهدْ». ما حالة «خالدُ»؟",o:["مبني على الضم في محل نصب","مرفوع لأنه فاعل","منصوب وعلامة نصبه الفتحة","مرفوع وعلامة رفعه الضمة"]},
+{x:2,t:"tf",q:"الضمة في آخر «عليُّ» من «يا عليُّ» علامة رفع.",a:false},
+{x:2,t:"mc",q:"«يا طالبَ العلمِ». لماذا جاءت الفتحة على كلمة «طالبَ»؟",o:["لأنه مضاف فهو منصوب","لأنه فاعل فهو مرفوع","لأنه علم مفرد مبني","لأنه مثنى"]},
+{x:2,t:"mc",q:"اختر الضبط الصحيح:",o:["يا مديرَ المدرسةِ","يا مديرُ المدرسةِ","يا مديرٌ المدرسةِ","يا مديرًا المدرسةِ"]},
+{x:2,t:"mc",q:"قال المعلم لتلميذ بعينه: «يا … ، اجلسْ». اختر الضبط الصحيح:",o:["ولدُ","ولدٌ","ولدًا","ولدِ"]},
+{x:2,t:"ck",q:"انقر على الكلمة المضبوطة خطأ:",w:"يا سعيدَ، أقبلْ",a:[1]},
+{x:3,t:"mc",q:"«يا طالبان، اجتهدا». علامة بناء المنادى:",o:["الألف","الضم","الواو","الفتحة"]},
+{x:3,t:"mc",q:"«يا معلمون، أنتم بُناةُ الأجيال». علامة بناء المنادى:",o:["الواو","الألف","الضم","الفتحة"]},
+{x:3,t:"mc",q:"«يا مهندساتُ، أبدعْنَ». علامة بناء المنادى:",o:["الضم","الألف","الواو","الفتحة"]},
+{x:3,t:"mt",q:"صنّف كل منادى حسب علامة بنائه:",m:[["يا فارسان","الألف"],["يا مجتهدون","الواو"],["يا طالباتُ","الضم"],["يا رجالُ","الضم"],["يا صديقان","الألف"],["يا مسلمون","الواو"]],p:["الألف","الواو","الضم"]},
+{x:3,c:1,t:"mc",q:"«يا مهندسي الوطنِ، شكرًا لكم». علامة نصب المنادى:",o:["الياء","الفتحة","الواو","الضمة"]},
+{x:4,t:"mc",q:"«أخالدُ، اجتهدْ». إعراب «خالدُ»:",o:["منادى مبني على الضم في محل نصب","منادى منصوب وعلامة نصبه الفتحة","منادى مرفوع وعلامة رفعه الضمة","فاعل مرفوع وعلامة رفعه الضمة"]},
+{x:4,t:"mc",q:"«أيا طالبَ العلمِ، اصبرْ». إعراب «طالبَ»:",o:["منادى منصوب وعلامة نصبه الفتحة","منادى مبني على الفتح في محل نصب","منادى مبني على الضم في محل نصب","فاعل مرفوع وعلامة رفعه الضمة"]},
+{x:4,t:"mt",q:"أعرب كل كلمة بالاختيار: «يا واسعًا سلطانُه، ارحمنا».",m:[["واسعًا",E[0]],["سلطانُ",E[2]],["الهاء في «سلطانُه»",E[4]]],p:E},
+{x:4,t:"mt",q:"أعرب كل كلمة بالاختيار: «يا سائقًا سيارتَك، تمهّلْ».",m:[["سائقًا",E[0]],["سيارتَ",E[3]],["الكاف في «سيارتَك»",E[4]]],p:E},
+{x:4,t:"mc",q:"«يا مقبولًا دعاؤُه، هنيئًا لك». ما إعراب كلمة «دعاؤُ»؟",o:["نائب فاعل مرفوع وعلامة رفعه الضمة","فاعل مرفوع وعلامة رفعه الضمة","مفعول به منصوب وعلامة نصبه الفتحة","منادى مبني على الضم في محل نصب"]},
+{x:5,t:"fb",q:"أكمل بالنقر على كلمتين:",s:"يا _ _ ، أقبلْ.",b:["عبدَ","عبدُ","عبدًا","اللهِ","اللهُ","اللهَ","عبّادَ"],a:["عبدَ","اللهِ"]},
+{x:5,t:"fb",q:"أنت تخاطب بائعًا بعينه وحارسًا بعينه. أكمل بالنقر:",s:"أيا _ ، لا تحتكرِ السلعَ، ويا _ الوطنِ، نحييك.",b:["بائعُ","بائعَ","بائعٌ","حارسُ","حارسَ","حارسٌ","بائعًا"],a:["بائعُ","حارسَ"]},
+{x:5,t:"od",q:"رتّب الكلمات لتكوّن جملة نداء صحيحة:",w:["أيا","ساكنَ","المدينةِ،","رحّبْ","بالضيوفِ"]}
+];
+const $=s=>document.querySelector(s),sh=a=>{let r;do r=[...a].sort(()=>Math.random()-.5);while(r.length>1&&r.join()==a.join());return r};
+let cur=0,A=[],name="";
+function go(){name=$("#nm").value.trim();if(!name){$("#err").hidden=false;$("#nm").focus();return}
+Q.forEach(q=>{if(q.t=="mc")q._s=sh(q.o);if(q.t=="od")q._s=sh(q.w);if(q.t=="fb")q._s=sh(q.b);if(q.t=="mt"&&q.x!=4)q.m=sh(q.m)});
+A=Q.map(q=>q.t=="ck"||q.t=="od"?[]:q.t=="fb"?q.a.map(()=>-1):q.t=="mt"?q.m.map(()=>null):null);
+$("#s0").hidden=true;$("#s1").hidden=false;$("#who").textContent=name;cur=0;draw()}
+const wd=q=>q.w.split?q.w.split(" "):q.w;
+function draw(){const q=Q[cur],a=A[cur];let h=`<p class="q">${q.c?'<b class="ch">سؤال خارجي</b> ':""}${q.q}</p>`;
+if(q.t=="mc")h+=q._s.map((o,k)=>`<button class="o ${a===o?"on":""}" onclick="A[cur]=Q[cur]._s[${k}];draw()">${o}</button>`).join("");
+if(q.t=="tf")h+=[true,false].map(v=>`<button class="o ${a===v?"on":""}" onclick="A[cur]=${v};draw()">${v?"صح":"خطأ"}</button>`).join("");
+if(q.t=="ck")h+=`<div class="sent">`+wd(q).map((w,k)=>`<span class="w ${a.includes(k)?"on":""}" role="button" tabindex="0" onclick="tg(${k})" onkeydown="if(event.key=='Enter')tg(${k})">${w}</span>`).join(" ")+`</div>`;
+if(q.t=="mt")h+=q.m.map((m,j)=>`<div class="row"><b>${m[0]}</b>`+(q.p.length<=4?q.p.map(o=>`<button class="c ${a[j]===o?"on":""}" onclick="A[cur][${j}]=Q[cur].p[${q.p.indexOf(o)}];draw()">${o}</button>`).join(""):`<select aria-label="${m[0]}" onchange="A[cur][${j}]=Q[cur].p[this.selectedIndex-1]||null;draw()"><option>اختر…</option>${q.p.map(o=>`<option ${a[j]===o?"selected":""}>${o}</option>`).join("")}</select>`)+`</div>`).join("");
+if(q.t=="od"){h+=`<div class="sent" style="min-height:64px;border-bottom:3px solid var(--gold)">`+a.map((i,k)=>`<button class="chip" onclick="A[cur].splice(${k},1);draw()">${q._s[i]}</button>`).join("")+`</div><div>`+q._s.map((w,i)=>a.includes(i)?"":`<button class="chip" onclick="A[cur].push(${i});draw()">${w}</button>`).join("")+`</div>`}
+if(q.t=="fb"){let n=0;h+=`<div class="sent">`+q.s.split("_").map((s,k,r)=>s+(k<r.length-1?`<button class="bl" onclick="A[cur][${k}]=-1;draw()" aria-label="فراغ ${k+1}">${a[k]>=0?q._s[a[k]]:"＿＿"}</button>`:"")).join("")+`</div><div>`+q._s.map((w,i)=>a.includes(i)?"":`<button class="chip" onclick="fl(${i})">${w}</button>`).join("")+`</div>`;}
+$("#qa").innerHTML=h;
+$("#qn").textContent=`السؤال ${cur+1} من ${Q.length}`;mp();$("#pb").style.width=(cur+1)/Q.length*100+"%";$("#pv").disabled=!cur;$("#nx").textContent=cur==Q.length-1?"إنهاء وعرض النتيجة":"التالي"}
+function tg(k){const a=A[cur];a.includes(k)?a.splice(a.indexOf(k),1):a.push(k);draw()}
+function fl(i){const k=A[cur].indexOf(-1);if(k>=0){A[cur][k]=i;draw()}}
+function mv(d){if(cur+d>=Q.length)return fin();cur+=d;draw();scrollTo(0,0)}
+function sc(q,a){if(q.t=="mc")return a===q.o[0]?1:0;if(q.t=="tf")return a===q.a?1:0;
+if(q.t=="ck"){const h=a.filter(x=>q.a.includes(x)).length;return Math.max(0,(h-(a.length-h))/q.a.length)}
+if(q.t=="mt")return q.m.filter((m,j)=>a[j]===m[1]).length/q.m.length;
+if(q.t=="od")return a.map(i=>q._s[i]).join(" ")==q.w.join(" ")?1:0;
+return q.a.filter((x,j)=>a[j]>=0&&q._s[a[j]]===x).length/q.a.length}
+function key(q){if(q.t=="mc")return q.o[0];if(q.t=="tf")return q.a?"صح":"خطأ";if(q.t=="ck")return q.a.map(i=>wd(q)[i]).join("، ");
+if(q.t=="mt")return q.m.map(m=>m[0]+" ← "+m[1]).join(" | ");if(q.t=="od")return q.w.join(" ");return q.a.join(" + ")}
+function qs(i){const q=Q[i],a=A[i];if(q.t=="mc"||q.t=="tf")return a===null?0:2;if(q.t=="ck")return a.length?2:0;
+if(q.t=="mt"){const n=a.filter(x=>x).length;return n==0?0:n==a.length?2:1}
+if(q.t=="od")return a.length==0?0:a.length==q.w.length?2:1;
+const n=a.filter(x=>x>=0).length;return n==0?0:n==a.length?2:1}
+let bad=new Set();
+function mp(){const s=Q.map((q,i)=>qs(i)),left=s.filter(v=>v<2).length;
+$("#map").innerHTML=s.map((v,i)=>`<button class="s${v} ${i==cur?"cu":""} ${bad.has(i)&&v<2?"nm":""}" onclick="cur=${i};draw();scrollTo(0,0)" aria-label="سؤال ${i+1}: ${["بلا إجابة","إجابة ناقصة","مجاب"][v]}">${i+1}</button>`).join("");
+$("#sx").textContent=`أجبت عن ${Q.length-left} من ${Q.length}`+(left?` – بقي ${left} سؤال قبل أن تتمكن من التسليم`:" – أحسنت، يمكنك التسليم الآن");
+if(!left)$("#wn").hidden=true}
+function fin(){const un=Q.map((q,i)=>i).filter(i=>qs(i)<2);if(un.length){bad=new Set(un);$("#wn").hidden=false;$("#wn").textContent="لا يمكن تسليم الإجابات قبل إكمال جميع الأسئلة. الأسئلة غير المكتملة: "+un.map(i=>i+1).join("، ");cur=un[0];draw();scrollTo(0,0);return}
+const S=Q.map((q,i)=>sc(q,A[i])),M=Q.map(()=>true),main=S.reduce((s,v,i)=>s+(M[i]?v:0),0),nM=M.filter(Boolean).length,bon=S.reduce((s,v,i)=>s+(M[i]?0:v),0),nB=Q.length-nM,p=Math.round(main/nM*100);
+const g=p>=90?"ممتاز":p>=75?"جيد جدًا":p>=60?"جيد":p>=50?"مقبول":"يحتاج إلى مراجعة الدرس";
+const ax=AX.map((n,x)=>{const ix=Q.map((q,i)=>i).filter(i=>Q[i].x==x&&M[i]);const v=ix.reduce((s,i)=>s+S[i],0);return[n,v,ix.length]});
+let t=`${name}\nنتيجة اختبار النداء: ${main.toFixed(1)} من ${nM} (${p}%) – ${g}\n`+ax.map(a=>`${a[0]}: ${a[1].toFixed(1)}/${a[2]}`).join("\n");
+const PA=["راجع أدوات النداء: الهمزة وأي للقريب، وأيا للبعيد، ويا للقريب والبعيد. وتذكّر أن المنادى في الأصل مفعول به لفعل محذوف تقديره «أنادي».","احفظ الأنواع الأربعة وفرّق بينها: مضاف (يا عبدَ الله)، وشبيه بالمضاف (يا حافظًا دروسَه)، وعلم مفرد (يا خالدُ)، ونكرة مقصودة (يا ولدُ).","القاعدة: المضاف وشبيه المضاف ← منصوب. العلم المفرد والنكرة المقصودة ← مبني على ما يرفع به في محل نصب. والمنادى لا يكون مرفوعًا أبدًا.","المثنى ← الألف، وجمع المذكر السالم ← الواو، وجمع المؤنث السالم وجمع التكسير ← الضم. وإذا كان مضافًا نُصب بعلامات النصب، ومنها الياء في المثنى وجمع المذكر.","حدّد نوع المنادى أولًا ثم أعربه. وبعد شبيه المضاف أعرب ما يعمل فيه: فاعلًا أو نائب فاعل أو مفعولًا به، ثم المضاف إليه.","أعد حل أسئلة الإكمال والترتيب ببطء: حدّد نوع المنادى أولًا ثم اختر ضبطه الصحيح، وانطق الجملة بصوت مسموع."];
+const rt=ax.map(a=>a[1]/a[2]),w=rt.indexOf(Math.min(...rt)),wr=rt[w];
+const wq=Q.map((q,i)=>i).filter(i=>Q[i].x==w&&S[i]<.999).map(i=>i+1).join("، ");
+const pathHtml=wr>=.9?`<div class="note"><h2>مسارك المقترح</h2><p>أداؤك ممتاز في جميع المحاور. ثبّت مستواك بإعراب جمل من كتابك وإعادة الأسئلة الخارجية.</p></div>`:`<div class="note"><h2>مسارك المقترح</h2><p><b>أضعف محور عندك: ${AX[w]}</b> (${Math.round(wr*100)}%)${wq?` – الأسئلة التي تحتاج مراجعة: ${wq}`:""}</p><p>${PA[w]}</p><p>${wr<.5?"أعد دراسة هذا الجزء من الدرس كاملًا في الكتاب، ثم أعد الاختبار.":"أعد حل أسئلتك الخاطئة في هذا المحور فقط، ثم راجع المحور الذي يليه في الضعف."}</p></div>`;
+const msg=`<div class="note"><h2>رسالة من معلمك</h2><p>أبنائي الطلاب الأعزاء، السلام عليكم ورحمة الله وبركاته.</p><p>هذا الاختبار ليس حكمًا عليكم، بل مرآة تريكم أين وصلتم وإلى أين تستطيعون الوصول. كل سؤال أخطأتم فيه درس صغير يقرّبكم من الإتقان، وكل سؤال أصبتموه دليل على أنكم قادرون.</p><p>تذكّروا أن العربية لغة القرآن وهوية أمتنا، ومن أتقنها امتلك مفتاح الفهم وقوة البيان. والنداء الذي تعلمتموه أجمل أساليبها: أن تنادي فيُجاب، وأن تُحسن النداء فتُسمَع.</p><p>لا تقارنوا أنفسكم بغيركم، بل بأنفسكم بالأمس. فمن جدّ وجد، والخطوة الصغيرة التي تتكرر كل يوم تصنع فرقًا كبيرًا.</p><p>أنا أؤمن بكم، وأفخر بكل واحد منكم.</p><p>مع خالص تحياتي ودعائي لكم بالتوفيق والنجاح،<br><b>معلمكم: محمد السلاخي</b></p></div>`;
+$("#s1").hidden=true;const r=$("#s2");r.hidden=false;
+r.innerHTML=`<img class="logo" alt="" src="/logo.png"><h1>${name}</h1><div class="score">${main.toFixed(1)} / ${nM}</div><p class="sub">${p}% – ${g}</p><h2>أداؤك حسب المحاور</h2>`+
+ax.map(a=>`<div class="ax"><span>${a[0]}: ${a[1].toFixed(1)} من ${a[2]}</span><div class="bar"><i style="width:${a[1]/a[2]*100}%"></i></div></div>`).join("")+
+`<p><button class="btn g" onclick="cp()">نسخ النتيجة لإرسالها للمعلم</button> <button class="btn l" onclick="location.reload()">إعادة الاختبار</button></p><textarea id="ta" hidden readonly></textarea>${pathHtml}${msg}<h2>مراجعة الإجابات</h2>`+
+Q.map((q,i)=>{const s=S[i],c=s>=.999?"ok":s>0?"":"no";return`<div class="rv"><b class="${c}">${s>=.999?"✔":s>0?"◐":"✘"} ${i+1}${q.c?" (سؤال خارجي)":""}.</b> ${q.q} ${q.s?q.s.replace(/_/g,"…"):""}<br><span class="sub" style="text-align:right;margin:0">الإجابة الصحيحة: ${key(q)}</span></div>`}).join("");
+r.dataset.t=t;scrollTo(0,0)}
+function cp(){const t=$("#s2").dataset.t,ta=$("#ta");ta.hidden=false;ta.value=t;ta.select();try{navigator.clipboard.writeText(t)}catch(e){}}
+</script></body></html>
