@@ -23,7 +23,7 @@ css.textContent = `
 .mq-inf{list-style:none;padding:0;margin:14px 0;text-align:right;border:1px solid #d6dcea;border-radius:14px}
 .mq-inf li{display:flex;justify-content:space-between;gap:10px;padding:7px 14px;border-bottom:1px dashed #d6dcea}.mq-inf li:last-child{border:0}
 .mq-inf span{color:#51607d}
-.mq-b{display:block;width:100%;font:inherit;font-weight:700;padding:10px;border-radius:30px;border:2px solid #0b2a5b;background:#0b2a5b;color:#fff;cursor:pointer;text-decoration:none;margin-top:10px}
+.mq-b{display:block;box-sizing:border-box;width:100%;text-align:center;font:inherit;font-weight:700;padding:10px;border-radius:30px;border:2px solid #0b2a5b;background:#0b2a5b;color:#fff;cursor:pointer;text-decoration:none;margin-top:10px}
 .mq-b.g{background:#c8940f;border-color:#c8940f;color:#1a1a1a}.mq-b.o{background:#fff;color:#0b2a5b;border-color:#d6dcea}
 .mq-b:disabled{opacity:.6;cursor:wait}
 .mq-sc{font-size:46px;font-weight:800;color:#c8940f;line-height:1.3;margin:6px 0}
