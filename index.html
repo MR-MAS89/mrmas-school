@@ -97,6 +97,8 @@ h2::before{content:"";width:8px;height:32px;border-radius:4px;background:linear-
 .tag.q{background:rgba(200,148,15,.16);color:var(--gold)}
 .mat h3{margin:8px 0 2px;font-size:19px}
 .mat p{margin:0;color:var(--mut);font-size:15px}
+.gld .sk{height:62px;border-radius:16px;margin:10px 0;background:linear-gradient(90deg,var(--line) 0%,var(--card) 50%,var(--line) 100%);background-size:200% 100%;animation:skm 1.2s infinite linear;opacity:.6}@keyframes skm{to{background-position:-200% 0}}
+.dr.hl{outline:3px solid var(--gold);outline-offset:3px;border-radius:16px;transition:outline-color 1s}
 .mhd{display:flex;align-items:center;gap:12px;margin:4px 0 8px}.mhd h3{margin:0}
 .mic{flex:0 0 52px;height:52px;border-radius:14px;background:#fff3cf;display:grid;place-items:center;font-size:30px;line-height:1}
 @media (prefers-color-scheme:dark){.mic{background:#3a3115}}
@@ -305,17 +307,7 @@ footer .logo{height:120px;margin:0 auto 10px}
  <section class="sec" id="materials">
   <h2>المواد التعليمية</h2>
   <div class="lock" id="lock" hidden></div>
-  <div class="gset" data-grade="10">
-  <div class="tabs" role="tablist"><button class="tab on" role="tab" aria-selected="true">اللغة العربية – الصف العاشر</button></div>
-  <p class="sub">اختر الدرس لتظهر مواده</p>
-  <div class="drawers">
-   <details class="dr"><summary><span class="dn">1</span><span class="dt"><b>الحال</b><small>نحو · 1 مادة</small></span><span class="chev" aria-hidden="true"></span></summary><div class="mats"><div class="mat"><a class="ml" href="ar10/hal-quiz.html"><h3>📝 الاختبار</h3><p>اختبار تقويمي في درسي الحال 1 و 2.</p></a><button class="qrb" type="button" data-u="https://mrmas.school/ar10/hal-quiz.html" data-t="اختبار: الحال" aria-label="رمز QR: اختبار: الحال"><svg viewBox="0 0 24 24"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h3v3h-3zM18 18h3v3h-3zM14 19h2v2h-2zM19 14h2v2h-2z"/></svg>QR</button></div></div></details>
-   <details class="dr"><summary><span class="dn">2</span><span class="dt"><b>العروض – المقاطع الصوتية</b><small>عروض · 2 مواد</small></span><span class="chev" aria-hidden="true"></span></summary><div class="mats"><div class="mat"><a class="ml" href="ar10/arud.html"><h3>📘 المادة التعليمية</h3><p>أنواع المقاطع الصوتية وطريقة تقطيع البيت.</p></a><button class="qrb" type="button" data-u="https://mrmas.school/ar10/arud.html" data-t="المادة التعليمية: العروض – المقاطع الصوتية" aria-label="رمز QR: المادة التعليمية: العروض – المقاطع الصوتية"><svg viewBox="0 0 24 24"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h3v3h-3zM18 18h3v3h-3zM14 19h2v2h-2zM19 14h2v2h-2z"/></svg>QR</button></div><div class="mat"><a class="ml" href="ar10/arud-quiz.html"><h3>📝 الاختبار</h3><p>اختبار فهم درس المقاطع الصوتية.</p></a><button class="qrb" type="button" data-u="https://mrmas.school/ar10/arud-quiz.html" data-t="اختبار: العروض – المقاطع الصوتية" aria-label="رمز QR: اختبار: العروض – المقاطع الصوتية"><svg viewBox="0 0 24 24"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h3v3h-3zM18 18h3v3h-3zM14 19h2v2h-2zM19 14h2v2h-2z"/></svg>QR</button></div></div></details>
-   <details class="dr"><summary><span class="dn">3</span><span class="dt"><b>النداء</b><small>نحو · 1 مادة</small></span><span class="chev" aria-hidden="true"></span></summary><div class="mats"><div class="mat"><a class="ml" href="ar10/nida-quiz.html"><h3>📝 الاختبار</h3><p>اختبار شامل في أدوات النداء وأنواع المنادى.</p></a><button class="qrb" type="button" data-u="https://mrmas.school/ar10/nida-quiz.html" data-t="اختبار: النداء" aria-label="رمز QR: اختبار: النداء"><svg viewBox="0 0 24 24"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h3v3h-3zM18 18h3v3h-3zM14 19h2v2h-2zM19 14h2v2h-2z"/></svg>QR</button></div></div></details>
-   <details class="dr"><summary><span class="dn">4</span><span class="dt"><b>ساحة الحناطير</b><small>نص قرائي · 1 مادة</small></span><span class="chev" aria-hidden="true"></span></summary><div class="mats"><div class="mat"><a class="ml" href="ar10/hanatir-quiz.html"><h3>📝 الاختبار</h3><p>اختبار تقويمي بأنواع أسئلة متنوعة.</p></a><button class="qrb" type="button" data-u="https://mrmas.school/ar10/hanatir-quiz.html" data-t="اختبار: ساحة الحناطير" aria-label="رمز QR: اختبار: ساحة الحناطير"><svg viewBox="0 0 24 24"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h3v3h-3zM18 18h3v3h-3zM14 19h2v2h-2zM19 14h2v2h-2z"/></svg>QR</button></div></div></details>
-   <details class="dr"><summary><span class="dn">5</span><span class="dt"><b>صلاح الدين الأيوبي</b><small>نص قرائي · 1 مادة</small></span><em class="new">جديد</em><span class="chev" aria-hidden="true"></span></summary><div class="mats"><div class="mat"><a class="ml" href="ar10/salahuddin.html"><h3>📘 المادة التعليمية</h3><p>الأفكار، والمفردات، والبلاغة، والقواعد.</p></a><button class="qrb" type="button" data-u="https://mrmas.school/ar10/salahuddin.html" data-t="المادة التعليمية: صلاح الدين الأيوبي" aria-label="رمز QR: المادة التعليمية: صلاح الدين الأيوبي"><svg viewBox="0 0 24 24"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h3v3h-3zM18 18h3v3h-3zM14 19h2v2h-2zM19 14h2v2h-2z"/></svg>QR</button></div></div></details>
-  </div>
-  </div>
+  <div class="gset gld" aria-live="polite"><div class="sk"></div><div class="sk"></div><div class="sk"></div><p class="sub">جارٍ تحميل الدروس…</p></div>
  </section>
 
 </div>
@@ -372,6 +364,7 @@ document.addEventListener('keydown',function(e){if(e.key==='Escape')qm.hidden=tr
 <script type="module">
 import { authReady, getSite, getMe, myStudents, activeSid, getLessons, getProgress, progressOf, trackable, mkey, KINDS, GRADES, esc, mediaSrc } from "./assets/fb.js";
 const lock = document.getElementById("lock"), acct = document.getElementById("acct"), sec = document.getElementById("materials");
+const lessonsP = getLessons().catch(() => []);
 const [user, site] = await Promise.all([authReady(), getSite()]);
 let me = null, st = null, staff = false;
 if (user) {
@@ -394,7 +387,7 @@ if (!st && !staff && !site.guestAccess) {
   else showLock("🔒 المواد التعليمية للمسجّلين فقط", "سجّل الدخول برقم جوالك لتظهر لك مواد صفك.", '<a class="btn in" href="login.html">تسجيل الدخول</a><a class="btn up" href="login.html#new">حساب جديد</a>');
 } else {
   let lessons = [];
-  try { lessons = (await getLessons()).filter(l => l.visible !== false && (l.materials || []).length); } catch (e) {}
+  try { lessons = (await lessonsP).filter(l => l.visible !== false && (l.materials || []).length); } catch (e) {}
   if (lessons.length) {
     const prog = st ? (await getProgress(st.id)) || {} : {};
     const done = prog.done || {};
@@ -429,6 +422,14 @@ if (!st && !staff && !site.guestAccess) {
       // معاينة مصغّرة لصور المادة (تُحمَّل عند فتح الدرس)
       const loadThumbs = root => root.querySelectorAll("[data-ms]").forEach(t => { const src = t.dataset.ms; t.removeAttribute("data-ms"); mediaSrc(src).then(u => { if (u) t.style.backgroundImage = `url("${u}")`; }).catch(() => {}); });
       sec.querySelectorAll(".dr").forEach(d => { if (d.open) loadThumbs(d); d.addEventListener("toggle", () => d.open && loadThumbs(d)); });
+      // فتح الدرس الذي جاء منه الطالب (?open=رابط المادة) من زر «العودة إلى مواد الدرس»
+      const op = new URLSearchParams(location.search).get("open");
+      const hit = op && [...sec.querySelectorAll(".mat a.ml")].find(a => a.getAttribute("href") === op);
+      if (hit) {
+        const g = hit.closest(".gset"), d = hit.closest("details.dr");
+        if (g && g.hidden) { const tb = [...sec.querySelectorAll(".tab[data-k]")].find(b => b.dataset.k === g.dataset.k); if (tb) tb.click(); }
+        if (d) { d.open = true; d.classList.add("hl"); setTimeout(() => d.scrollIntoView({ behavior: "smooth", block: "center" }), 150); setTimeout(() => d.classList.remove("hl"), 4000); }
+      }
     }
   } else if (st) {
     const mine = sets().filter(x => x.dataset.grade == st.grade);

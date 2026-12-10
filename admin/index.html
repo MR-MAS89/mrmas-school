@@ -230,6 +230,7 @@ async function vLessons(v) {
      <td><div class="acts"><button class="btn sm ${l.taughtAt ? "ghost" : "ok"}" data-tt="${l.id}">${l.taughtAt ? "إلغاء التدريس" : "✔ دُرِّس"}</button>
       <button class="btn sm ghost" data-le="${l.id}">تعديل</button><button class="btn sm no" data-ld="${l.id}" aria-label="حذف">🗑</button></div></td></tr>`; }).join("")
     : `<tr><td colspan="7" class="empty">لا توجد دروس لهذه المادة والصف بعد.</td></tr>`}</tbody></table></div>
+   <p class="hint">تُرتَّب الدروس هنا وفي الصفحة الرئيسية حسب بداية «الفترة المخططة» في الخطة الفصلية، والأسهم ▲▼ للدروس التي بلا فترة أو بالفترة نفسها.</p>
    <p class="hint">الدرس الذي يحتوي على مادة واحدة على الأقل ويكون «ظاهرًا» يظهر في الصفحة الرئيسية لطلاب صفه. والدروس المخفية تبقى في الخطة ولا تظهر في المواد.</p>`;
   v.querySelectorAll("[data-l]").forEach(el => el.onchange = () => { LF[el.dataset.l] = el.value; vLessons(v); });
   $("#addL").onclick = () => lessonForm(null, v);
@@ -253,6 +254,8 @@ async function vLessons(v) {
   });
   const move = async (id, dir) => {
     const i = view.findIndex(l => l.id === id), j = i + dir; if (j < 0 || j >= view.length) return;
+    const tA = view[i].plannedFrom && toDate(view[i].plannedFrom), tB = view[j].plannedFrom && toDate(view[j].plannedFrom);
+    if (tA && tB && +tA !== +tB) return alert("تُرتَّب الدروس حسب بداية فترتها في الخطة الفصلية.\nلتقديم درس أو تأخيره عدّل «الفترة المخططة» من زر «تعديل».");
     const arr = [...view];[arr[i], arr[j]] = [arr[j], arr[i]];
     try { await Promise.all(arr.map((l, k) => (l.order !== k + 1 ? updateDoc(doc(db, "lessons", l.id), { order: k + 1 }) : null))); vLessons(v); } catch (er) { alert(errAr(er)); }
   };

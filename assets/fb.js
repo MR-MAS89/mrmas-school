@@ -131,7 +131,16 @@ export async function getLessons(filter) {
   const r = await getDocs(collection(db, "lessons"));
   return r.docs.map(d => ({ id: d.id, ...d.data() }))
     .filter(l => !filter || ((!filter.grade || l.grade == filter.grade) && (!filter.subject || l.subject === filter.subject)))
-    .sort((a, b) => a.grade - b.grade || (a.subject > b.subject ? 1 : a.subject < b.subject ? -1 : 0) || (a.term || 1) - (b.term || 1) || (a.order || 0) - (b.order || 0));
+    .sort(lessonCmp);
+}
+// ترتيب الدروس: الصف، ثم المادة، ثم الفصل، ثم تاريخ بدايتها في الخطة الفصلية، ثم الترتيب اليدوي
+const planT = l => { const d = l.plannedFrom && toDate(l.plannedFrom); return d && !isNaN(d) ? d.getTime() : null; };
+export function lessonCmp(a, b) {
+  const base = a.grade - b.grade || (a.subject > b.subject ? 1 : a.subject < b.subject ? -1 : 0) || (a.term || 1) - (b.term || 1);
+  if (base) return base;
+  const ta = planT(a), tb = planT(b);
+  if (ta !== null && tb !== null && ta !== tb) return ta - tb;
+  return (a.order || 0) - (b.order || 0);
 }
 export const trackable = m => m && (m.kind === "study" || m.kind === "quiz" || m.kind === "images") && m.url;
 // نسبة إنجاز طالب في مجموعة دروس
