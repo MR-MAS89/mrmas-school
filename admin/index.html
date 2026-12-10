@@ -10,6 +10,22 @@
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="../assets/app.css">
 <style>
+/* القائمة الجانبية */
+.bar.adm{position:sticky;top:0;z-index:60;padding:8px 0}.bar.adm .in{max-width:none;justify-content:flex-start}
+.bar.adm img{height:44px}.bar.adm .lg{margin-inline-start:auto}
+.mnu{width:42px;height:42px;flex:0 0 42px;border-radius:12px;border:1.5px solid rgba(255,255,255,.35);background:transparent;color:#fff;font-size:21px;cursor:pointer;line-height:1}
+.mnu:hover{border-color:var(--cy);color:var(--cy)}
+.ttl b{display:block;font-size:17px;line-height:1.3}.ttl small{display:block;font-size:12px;opacity:.7}
+.side{position:fixed;top:60px;bottom:0;right:0;width:240px;z-index:55;background:var(--card);border-left:1px solid var(--line);padding:10px 8px;overflow-y:auto;transition:transform .25s}
+.side .hi{font-size:12.5px;color:var(--mut);padding:4px 10px 8px;line-height:1.7}
+.side button,.side a{display:flex;align-items:center;gap:10px;width:100%;font:inherit;font-weight:700;font-size:15px;color:var(--ink);background:none;border:0;border-radius:12px;padding:10px 12px;cursor:pointer;text-decoration:none;text-align:right}
+.side button:hover,.side a:hover{background:var(--tint)}.side button.on{background:var(--ink);color:var(--bg)}
+.side i{font-style:normal;width:24px;text-align:center}.side .pill{margin-inline-start:auto}
+.side hr{border:0;border-top:1px solid var(--line);margin:8px 6px}
+.sdim{position:fixed;inset:60px 0 0 0;z-index:54;background:rgba(7,9,26,.45)}
+body.sopen #main{margin-right:240px}
+@media (min-width:901px){body.sopen #main{max-width:calc(100% - 260px)}.sdim{display:none}}
+@media (max-width:900px){body.sopen #main{margin-right:0}.side{box-shadow:-8px 0 24px rgba(0,0,0,.25)}}
 /* رأس مضغوط */
 .who{margin:4px 0 12px;color:var(--mut);font-size:14px}.who b{color:var(--ink);font-size:18px}
 /* زر الحذف داخل نافذة التعديل */
@@ -40,7 +56,8 @@
 </style>
 </head>
 <body>
-<header class="bar"><div class="in"><a href="../"><img src="../logo.png" alt="MR.MAS"></a><nav><a href="../">الموقع</a><button id="out" type="button" hidden>خروج</button></nav></div></header>
+<header class="bar adm"><div class="in"><button class="mnu" id="mnu" type="button" aria-label="القائمة" aria-controls="side" aria-expanded="false" hidden>☰</button><div class="ttl"><b id="cur">لوحة التحكم</b><small id="curs"></small></div><a class="lg" href="../"><img src="../logo.png" alt="MR.MAS"></a></div></header>
+<aside class="side" id="side" aria-label="أقسام لوحة التحكم" hidden></aside><div class="sdim" id="sdim" hidden></div>
 <main class="wrap" id="main"><p class="loading">جارٍ التحميل…</p></main>
 
 <div class="modal" id="mod" hidden><form class="card" id="mf" novalidate>
@@ -96,7 +113,7 @@ if (!site._exists) {
 }
 
 if (!user) { location.replace("../login.html?next=admin/"); await new Promise(() => {}); }
-$("#out").hidden = false; $("#out").onclick = async () => { await signOut(auth); location.href = "../"; };
+
 
 const me = await getMe(user.uid) || {};
 const isAdmin = site.ownerUid === user.uid || me.role === "admin";
@@ -105,11 +122,32 @@ if (!isAdmin && !isTeacher) { main.innerHTML = `<div class="card center"><h2>ل�
 
 /* ========== الهيكل ========== */
 const TABS = isAdmin ? [["st", "الطلاب"], ["ls", "الدروس والخطة"], ["qz", "الاختبارات"], ["rp", "التقارير"], ["te", "المعلمون"], ["se", "الإعدادات"], ["sx", "الإحصاءات"]] : [["st", "الطلاب"], ["ls", "الدروس والخطة"], ["qz", "الاختبارات"], ["rp", "التقارير"], ["sx", "الإحصاءات"]];
-main.innerHTML = `<p class="who"><b>لوحة التحكم</b> · مرحبًا ${esc(me.name || "")} · ${isAdmin ? "مدير الموقع" : `معلم ${esc(me.subject || "")} – ${(me.grades || []).map(gradeName).join("، ")}`}</p>
- <div class="tabs" role="tablist">${TABS.map(([k, t], i) => `<button data-k="${k}" class="${i ? "" : "on"}" role="tab">${t}<span id="b_${k}"></span></button>`).join("")}</div>
- <section id="v"></section>`;
-let tab = "st";
-document.querySelectorAll(".tabs button").forEach(b => b.onclick = () => { tab = b.dataset.k; document.querySelectorAll(".tabs button").forEach(x => x.classList.toggle("on", x === b)); show(); });
+const ICO = { st: "👥", ls: "📚", qz: "📝", rp: "📊", sx: "📈", te: "🧑‍🏫", se: "⚙️" }, MAIN_K = ["st", "ls", "qz", "rp", "sx"];
+const side = $("#side"), dim = $("#sdim"), mnu = $("#mnu"), wide = () => matchMedia("(min-width:901px)").matches;
+const navBtn = ([k, t]) => `<button type="button" data-k="${k}"><i>${ICO[k] || "•"}</i>${t}<span id="b_${k}"></span></button>`;
+side.innerHTML = `<div class="hi">مرحبًا ${esc(me.name || "")}<br>${isAdmin ? "مدير الموقع" : `معلم ${esc(me.subject || "")} – ${(me.grades || []).map(gradeName).join("، ")}`}</div>
+ ${TABS.filter(x => MAIN_K.includes(x[0])).map(navBtn).join("")}
+ ${TABS.some(x => !MAIN_K.includes(x[0])) ? "<hr>" + TABS.filter(x => !MAIN_K.includes(x[0])).map(navBtn).join("") : ""}
+ <hr><a href="../"><i>🏠</i>الموقع</a><button type="button" id="out"><i>↩</i>خروج</button>`;
+main.innerHTML = `<section id="v"></section>`;
+$("#out").onclick = async () => { await signOut(auth); location.href = "../"; };
+// فتح القائمة وطيّها: على الحاسوب تبقى ظاهرة ويُحفظ اختيارك، وعلى الجوال تنزلق فوق الصفحة
+const LS = k => { try { return localStorage.getItem(k); } catch (e) { return null; } }, LSet = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
+function setSide(open, save) {
+  side.hidden = !open; mnu.setAttribute("aria-expanded", open); mnu.textContent = open && !wide() ? "✕" : "☰";
+  document.body.classList.toggle("sopen", open && wide()); dim.hidden = !(open && !wide());
+  if (save && wide()) LSet("mrmasAdmSide", open ? "1" : "0");
+}
+mnu.hidden = false;
+mnu.onclick = () => setSide(side.hidden, true);
+dim.onclick = () => setSide(false);
+addEventListener("keydown", e => { if (e.key === "Escape" && !side.hidden && !wide()) setSide(false); });
+matchMedia("(min-width:901px)").addEventListener("change", () => setSide(wide() && LS("mrmasAdmSide") !== "0"));
+setSide(wide() && LS("mrmasAdmSide") !== "0");
+let tab = TABS.some(x => x[0] === LS("mrmasAdmTab")) ? LS("mrmasAdmTab") : "st";
+const mark = () => { side.querySelectorAll("button[data-k]").forEach(x => x.classList.toggle("on", x.dataset.k === tab)); $("#cur").textContent = (TABS.find(x => x[0] === tab) || [, ""])[1]; $("#curs").textContent = "لوحة التحكم"; };
+side.querySelectorAll("button[data-k]").forEach(b => b.onclick = () => { tab = b.dataset.k; LSet("mrmasAdmTab", tab); mark(); if (!wide()) setSide(false); scrollTo(0, 0); show(); });
+mark();
 
 /* ========== البيانات ========== */
 let students = [], teachers = [];
