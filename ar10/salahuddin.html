@@ -107,35 +107,61 @@ window.addEventListener('scroll',upd,{passive:true});upd();
 .tag.tip::after{content:" ؟";font-size:12px;opacity:.75}
 .tag.tip:hover,.tag.tip:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
 .tipov{position:fixed;inset:0;z-index:9990;background:rgba(7,9,26,.55);display:grid;place-items:center;padding:16px;animation:tipf .15s}
-.tipbx{background:var(--card);color:var(--ink);border:2px solid var(--gold);border-radius:18px;max-width:380px;width:100%;padding:18px 20px;box-shadow:0 16px 50px rgba(0,0,0,.35);animation:tipu .2s}
+.tipbx{background:var(--card);color:var(--ink);border:2px solid var(--gold);border-radius:18px;max-width:400px;width:100%;max-height:88vh;overflow:auto;padding:18px 20px;box-shadow:0 16px 50px rgba(0,0,0,.35);animation:tipu .2s}
 .tipbx h4{margin:0 0 8px;font-size:20px;color:var(--gold)}
-.tipbx .df{margin:0 0 10px;font-size:17px;line-height:1.9}
+.tipbx .df{margin:0 0 10px;font-size:17px;line-height:2}
+.tipbx .ky{margin:0 0 10px;font-size:15px;line-height:1.9;background:var(--bg);border-radius:10px;padding:6px 10px}
+.tipbx .lg{margin:0 0 10px;font-size:13px;color:var(--mut)}
 .tipbx .ex{margin:0 0 14px;font-size:15px;color:var(--mut);border-right:3px solid var(--line);padding-right:10px;line-height:1.8}
+.tipbx .g{background:#e2f4e8;color:#13693a;font-weight:800;border-radius:6px;padding:0 5px}
+.tipbx .r{background:#fde4e1;color:#c0261b;font-weight:800;border-radius:6px;padding:0 5px;text-decoration:underline wavy;text-underline-offset:4px}
+.tipbx b{color:var(--gold)}
+:root[data-theme="dark"] .tipbx .g{background:#12402a;color:#7fe0a3}:root[data-theme="dark"] .tipbx .r{background:#4a1a17;color:#ff9a90}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .tipbx .g{background:#12402a;color:#7fe0a3}:root:not([data-theme="light"]) .tipbx .r{background:#4a1a17;color:#ff9a90}}
 .tipbx button{display:block;width:100%;font:inherit;font-weight:700;font-size:16px;padding:8px;border:0;border-radius:30px;background:var(--gold);color:#1a1a1a;cursor:pointer}
 @keyframes tipf{from{opacity:0}}@keyframes tipu{from{transform:translateY(12px);opacity:0}}
 </style>
 <script>
 (function () {
+  var G = function (t) { return '<span class="g">' + t + '</span>'; }, R = function (t) { return '<span class="r">' + t + '</span>'; };
+  var LEG = '<span class="g">مذكور</span> · <span class="r">محذوف</span>';
   var DEF = {
-    "استعارة مكنية": "ذُكر المشبّه، وحُذف المشبّه به، وذُكر شيء يدلّ عليه (من لوازمه).",
-    "استعارة تصريحية": "حُذف المشبّه، وصُرِّح بالمشبّه به.",
-    "صورة استعارية": "تشبيه حُذف أحد طرفيه: فإن ذُكر المشبّه وحُذف المشبّه به فهي مكنية، وإن صُرِّح بالمشبّه به وحُذف المشبّه فهي تصريحية.",
-    "تشبيه بليغ": "تشبيه حُذفت منه الأداة ووجه الشبه، وبقي المشبّه والمشبّه به.",
-    "كناية": "لفظ يُطلق ويُراد به لازم معناه، مع جواز إرادة المعنى الحقيقي."
+    "استعارة مكنية": { d: "تشبيه ذُكر فيه " + G("المشبّه") + "، و" + R("حُذف المشبّه به") + "، وذُكر شيء من صفاته أو أفعاله يدلّ عليه.", k: "🔑 ابحث عن فعل أو صفة لا تناسب المشبّه؛ فهي العلامة التي تدلّ على المشبّه به المحذوف.", lg: 1 },
+    "استعارة تصريحية": { d: "تشبيه " + R("حُذف فيه المشبّه") + "، وصُرِّح بـ" + G("المشبّه به") + ".", k: "🔑 الكلمة المذكورة لا يُقصد معناها الحقيقي، بل يُقصد بها شيء آخر يشبهها.", lg: 1 },
+    "صورة استعارية": { d: "تشبيه " + R("حُذف أحد طرفيه") + ": فإذا بقي " + G("المشبّه") + " فهي استعارة مكنية، وإذا بقي " + G("المشبّه به") + " فهي استعارة تصريحية.", lg: 1 },
+    "تشبيه بليغ": { d: "تشبيه بقي فيه الطرفان: " + G("المشبّه") + " و" + G("المشبّه به") + "، و" + R("حُذفت الأداة ووجه الشبه") + ".", k: "🔑 مثال: " + G("العلمُ") + " " + G("نورٌ") + " ← أصلها: العلم كالنور في الهداية.", lg: 1 },
+    "كناية": { d: "لفظ يُطلق ويُراد به لازم معناه، مع جواز إرادة المعنى الحقيقي؛ <b>أي أننا نقصد من اللفظ دلالته لا معناه المباشر</b>.", k: "🔑 مثال: «فلانٌ نظيفُ اليد» دلالتها: أنه أمين لا يسرق." },
+    "مبالغة": { d: "وصف الشيء بأكبر مما هو عليه في الواقع؛ لتقوية المعنى وتأكيده في نفس القارئ." },
+    "طباق": { d: "الجمع في الكلام بين الكلمة و<b>ضدّها</b>.", k: "🔑 مثال: الليل / النهار، يضحك / يبكي. وأثره: يوضّح المعنى ويقوّيه بالتضاد." },
+    "جناس ناقص": { d: "كلمتان <b>متشابهتان في النطق</b>، مختلفتان في المعنى وفي حرف أو أكثر.", k: "🔑 مثال: يصولون / يجولون. وأثره: يعطي الكلام نغمة موسيقية تجذب الانتباه." },
+    "سجع": { d: "اتفاق أواخر الجمل (الفواصل) في <b>الحرف الأخير</b>.", k: "🔑 أثره: إيقاع موسيقي جميل يجعل العبارة سهلة الحفظ." },
+    "النفي": { d: "أسلوب يُنكر وقوع الفعل أو ثبوت الحكم.", k: "🔑 من أدواته: لم، لن، لا، ما، ليس." },
+    "القصر بـ«إنما»": { d: "تخصيص شيء بشيء وحصره فيه. و«إنما» من أدواته، و<b>المقصور عليه هو ما يأتي في آخر الجملة</b>.", k: "🔑 مثال: «إنما الأعمالُ بالنيات» ← حصر قبول الأعمال في النيات." },
+    "الشرط بـ«كلما»": { d: "«كلما» أداة شرط غير جازمة تفيد <b>التكرار</b>: يتكرر الجواب كلما تكرر الشرط.", k: "🔑 مثال: كلما قرأتُ ازددتُ علمًا." },
+    "التوكيد بـ«لقد»": { d: "«لقد» = لام التوكيد + «قد» التي تفيد التحقيق، وتدخل على الفعل الماضي فتؤكد وقوعه.", k: "🔑 مثال: لقد نجح المجتهد." },
+    "التوكيد بـ«أنّ» وضمير الفصل": { d: "«أنّ» حرف توكيد. وضمير الفصل (هو، هي، هم…) يأتي بين المبتدأ والخبر أو ما أصلهما، فيؤكد الكلام ويحصر الخبر في المبتدأ.", k: "🔑 مثال: العلمُ هو السلاح." },
+    "أسلوب المفاجأة (إذا الفجائية)": { d: "«إذا» الفجائية تدل على حدوث أمر <b>مفاجئ</b>، وتأتي غالبًا بعد الفاء ويليها جملة اسمية.", k: "🔑 مثال: خرجتُ فإذا المطرُ ينهمر." },
+    "الجملة الاعتراضية الدعائية": { d: "جملة تأتي بين جزأين متلازمين من الكلام لغرض <b>الدعاء</b>، وتُكتب غالبًا بين شرطتين، ولا محل لها من الإعراب.", k: "🔑 مثال: كان عمرُ -رضي الله عنه- عادلًا." },
+    "أسلوب الأمر (الوصية)": { d: "الأمر طلب الفعل، وقد يخرج عن معناه الحقيقي إلى معانٍ تُفهم من السياق، مثل: النصح، والدعاء، و<b>الوصية</b>." },
+    "أفعل التفضيل": { d: "اسم على وزن <b>«أفعل»</b> يدل على أن شيئين اشتركا في صفة، وزاد أحدهما على الآخر فيها.", k: "🔑 مثال: العلمُ أنفعُ من المال." },
+    "اسم الفاعل": { d: "اسم مشتق يدل على <b>من قام بالفعل</b>.", k: "🔑 من الثلاثي على وزن «فاعل»: كتب ← كاتب. ومن غير الثلاثي: ميم مضمومة مكان حرف المضارعة وكسر ما قبل الآخر: يُجاهِد ← مُجاهِد." },
+    "اسم المفعول": { d: "اسم مشتق يدل على <b>من وقع عليه الفعل</b>.", k: "🔑 من الثلاثي على وزن «مفعول»: كُتب ← مكتوب. ومن غير الثلاثي: ميم مضمومة مكان حرف المضارعة وفتح ما قبل الآخر: يُمهَّد ← مُمهَّد." },
+    "الصفة المشبهة": { d: "اسم مشتق يدل على <b>صفة ثابتة</b> في صاحبها، ويُصاغ من الفعل الثلاثي اللازم.", k: "🔑 من أوزانها: فعيل (كريم)، فَعِل (فَرِح)، فَعْلان (عطشان)، أفعل (أخضر)." },
+    "اسم الفعل": { d: "كلمة تدل على <b>معنى الفعل وزمنه</b>، ولا تقبل علاماته.", k: "🔑 ماضٍ: هيهات (بَعُد)، سرعان (سَرُع). مضارع: أُفٍّ (أتضجّر). أمر: صَهْ (اسكت)." }
   };
-  var tags = document.querySelectorAll("td[data-l='الأسلوب'] .tag");
-  tags.forEach(function (t) {
+  document.querySelectorAll("td[data-l='الأسلوب'] .tag, td[data-l='النوع'] .tag").forEach(function (t) {
     var k = t.textContent.trim(); if (!DEF[k]) return;
     var b = document.createElement("button"); b.type = "button"; b.className = "tag tip"; b.textContent = k;
     b.setAttribute("aria-label", "شرح " + k);
-    var row = t.closest("tr"), ph = row && row.querySelector("td[data-l='العبارة من الدرس']");
+    var row = t.closest("tr"), cells = row ? [].slice.call(row.querySelectorAll("td")) : [], td = t.closest("td");
+    var ph = row && (row.querySelector("td[data-l='العبارة من الدرس']") || cells.filter(function (c) { return c !== td; })[0]);
     b.onclick = function () { show(k, ph ? ph.textContent.trim() : ""); };
     t.replaceWith(b);
   });
   function show(k, ex) {
-    var ov = document.createElement("div"); ov.className = "tipov";
-    ov.innerHTML = '<div class="tipbx" role="dialog" aria-modal="true"><h4></h4><p class="df"></p>' + (ex ? '<p class="ex"></p>' : "") + '<button type="button">فهمت ✔</button></div>';
-    ov.querySelector("h4").textContent = k; ov.querySelector(".df").textContent = DEF[k];
+    var D = DEF[k], ov = document.createElement("div"); ov.className = "tipov"; ov.dir = "rtl";
+    ov.innerHTML = '<div class="tipbx" role="dialog" aria-modal="true"><h4></h4><p class="df">' + D.d + '</p>' + (D.lg ? '<p class="lg">' + LEG + '</p>' : "") + (D.k ? '<p class="ky">' + D.k + '</p>' : "") + (ex ? '<p class="ex"></p>' : "") + '<button type="button">فهمت ✔</button></div>';
+    ov.querySelector("h4").textContent = k;
     if (ex) ov.querySelector(".ex").textContent = "في الدرس: " + ex;
     var btn = ov.querySelector("button"), last = document.activeElement;
     function close() { ov.remove(); if (last) last.focus(); }
