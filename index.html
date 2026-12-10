@@ -10,7 +10,7 @@
 <meta name="theme-color" content="#07091a">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://mrmas.school/">
-<meta property="og:title" content="المعلم: محمد السلاخي | MR.MAS">
+<meta property="og:title" content="المعلم محمد السلاخي | MR.MAS">
 <meta property="og:description" content="معلم اللغة العربية – مواد تعليمية واختبارات تفاعلية للطلاب.">
 <meta property="og:image" content="https://mrmas.school/og.jpg">
 <meta property="og:locale" content="ar_AR">
@@ -150,7 +150,9 @@ footer .logo{height:120px;margin:0 auto 10px}
 
 .now,.new{font-style:normal;font-size:12px;font-weight:800;border-radius:20px;padding:1px 10px;margin-right:8px;vertical-align:middle;white-space:nowrap;flex:0 0 auto}
 .now{background:var(--gold);color:#1a1a1a}
-.new{background:var(--mg);color:#fff;animation:pl 1.6s infinite}
+.new{background:var(--gold);color:#1a1a1a;animation:pl 1.6s infinite}
+.wk{font-style:normal;font-size:12px;font-weight:800;border-radius:20px;padding:1px 10px;margin-right:8px;white-space:nowrap;flex:0 0 auto;background:#e2f4e8;color:#1d7a43;border:1.5px solid #1d7a43}
+@media (min-width:900px){.drawers{grid-template-columns:1fr 1fr;align-items:start}}
 @keyframes pl{50%{opacity:.55}}
 .tabs{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 6px}
 .tab{font:inherit;font-weight:600;border:2px solid var(--ink);background:var(--ink);color:var(--bg);border-radius:30px;padding:4px 18px;cursor:pointer}
@@ -212,7 +214,7 @@ footer .logo{height:120px;margin:0 auto 10px}
   <div class="hgrid">
    <div>
     <p class="hello">مرحبًا بكم، أنا</p>
-    <h1>المعلم: محمد السلاخي</h1>
+    <h1>المعلم محمد السلاخي</h1>
     <p class="role">معلم اللغة العربية منذ عام 2014</p>
     <p class="intro">أجمع بين حب العربية وشغف التقنية، فأصمّم لطلابي مواد تعليمية واختبارات تفاعلية تجعل التعلّم أسهل وأمتع، وتساعد كل طالب على معرفة مستواه وتطوير نفسه.</p>
     <div class="btns">
@@ -356,14 +358,16 @@ document.getElementById('qsave').onclick=function(){
  function done(){c.toBlob(function(b){var a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='QR - '+cur.t+'.png';document.body.appendChild(a);a.click();a.remove();msg('تم حفظ الرمز ✔')},'image/png')}
 };
 document.getElementById('qshare').onclick=function(){
- if(navigator.share){navigator.share({title:cur.t,text:cur.t+' – المعلم: محمد السلاخي',url:cur.u}).catch(function(){});return}
+ if(navigator.share){navigator.share({title:cur.t,text:cur.t+' – المعلم محمد السلاخي',url:cur.u}).catch(function(){});return}
  (navigator.clipboard?navigator.clipboard.writeText(cur.u):Promise.reject()).then(function(){msg('تم نسخ الرابط ✔')},function(){prompt('انسخ الرابط:',cur.u)});
 };
 qm.onclick=function(e){if(e.target===qm||e.target.classList.contains('qx'))qm.hidden=true};
 document.addEventListener('keydown',function(e){if(e.key==='Escape')qm.hidden=true});
 </script>
 <script type="module">
-import { authReady, getSite, getMe, myStudents, activeSid, getLessons, getProgress, progressOf, trackable, mkey, KINDS, GRADES, esc, mediaSrc } from "./assets/fb.js";
+import { authReady, getSite, getMe, myStudents, activeSid, getLessons, getProgress, progressOf, trackable, mkey, KINDS, GRADES, esc, mediaSrc, toDate } from "./assets/fb.js";
+// درس هذا الأسبوع: اليوم يقع في الفترة المخططة للدرس
+const thisWeek = l => { const a = l.plannedFrom && toDate(l.plannedFrom), b = l.plannedTo && toDate(l.plannedTo), n = Date.now(); return !!(a && b && a <= n && n <= b); };
 const lock = document.getElementById("lock"), acct = document.getElementById("acct"), sec = document.getElementById("materials");
 const lessonsP = getLessons().catch(() => []);
 const [user, site] = await Promise.all([authReady(), getSite()]);
@@ -410,7 +414,7 @@ if (!st && !staff && !site.guestAccess) {
          ${st && p.total ? `<div class="prg"><div class="prg-t"><b>إنجازك في ${esc(sub)}</b><span>${p.pct}% · ${p.done} من ${p.total}</span></div><div class="prg-b"><i style="width:${p.pct}%"></i></div>
            ${last ? `<a class="prg-l" href="${esc(last.url)}">📍 أكمل من حيث توقفت: <b>${esc(last.title || "")}</b> ←</a>` : ""}</div>` : ""}
          <p class="sub">اختر الدرس لتظهر مواده</p>
-         <div class="drawers">${L.map((l, i) => `<details class="dr"><summary><span class="dn">${i + 1}</span><span class="dt"><b>${esc(l.title)}</b><small>${esc(l.category || "")}${l.category ? " · " : ""}${l.materials.length} ${l.materials.length === 1 ? "مادة" : "مواد"}</small></span>${l.isNew ? '<em class="new">جديد</em>' : ""}${st && progressOf([l], done).total && progressOf([l], done).pct === 100 ? '<em class="now">✔</em>' : ""}<span class="chev" aria-hidden="true"></span></summary>
+         <div class="drawers">${L.map((l, i) => `<details class="dr"><summary><span class="dn">${i + 1}</span><span class="dt"><b>${esc(l.title)}</b><small>${esc(l.category || "")}${l.category ? " · " : ""}${l.materials.length} ${l.materials.length === 1 ? "مادة" : "مواد"}</small></span>${l.isNew ? '<em class="new">جديد</em>' : ""}${thisWeek(l) ? '<em class="wk">درس هذا الأسبوع</em>' : ""}${st && progressOf([l], done).total && progressOf([l], done).pct === 100 ? '<em class="now">✔</em>' : ""}<span class="chev" aria-hidden="true"></span></summary>
            <div class="mats">${l.materials.map(m => mat(l, m)).join("")}</div></details>`).join("")}</div></div>`;
       }).join("");
       const tabs = `<div class="tabs" role="tablist">${keys.map((k, i) => { const [sub, g] = k.split("|"); return `<button class="tab${i ? " off" : ""}" role="tab" data-k="${esc(k)}" aria-selected="${!i}">${esc(sub)} – الصف ${GRADES[g - 1]}</button>`; }).join("")}</div>`;
@@ -426,6 +430,8 @@ if (!st && !staff && !site.guestAccess) {
       // فتح الدرس الذي جاء منه الطالب (?open=رابط المادة) من زر «العودة إلى مواد الدرس»
       const op = new URLSearchParams(location.search).get("open");
       const hit = op && [...sec.querySelectorAll(".mat a.ml")].find(a => a.getAttribute("href") === op);
+      // الطالب المسجّل يبدأ من المواد التعليمية مباشرة
+      if (!hit && st && !location.hash) sec.scrollIntoView({ block: "start" });
       if (hit) {
         const g = hit.closest(".gset"), d = hit.closest("details.dr");
         if (g && g.hidden) { const tb = [...sec.querySelectorAll(".tab[data-k]")].find(b => b.dataset.k === g.dataset.k); if (tb) tb.click(); }

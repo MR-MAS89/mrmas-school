@@ -9,6 +9,35 @@
 <meta name="robots" content="noindex">
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="../assets/app.css">
+<style>
+/* رأس مضغوط */
+.who{margin:4px 0 12px;color:var(--mut);font-size:14px}.who b{color:var(--ink);font-size:18px}
+/* زر الحذف داخل نافذة التعديل */
+.mfoot{display:flex;gap:10px;align-items:center;margin-top:16px;flex-wrap:wrap}.mfoot #mdel{margin-inline-start:auto}
+/* رابط فتح صفحة الاختبار */
+.qlink{font-size:13px;font-weight:700;color:var(--gold);text-decoration:none;margin-inline-start:6px}
+/* زر حفظ الإعدادات يثبت أسفل الشاشة عند وجود تغييرات */
+#save.dirty{position:sticky;bottom:12px;z-index:20;box-shadow:0 8px 24px rgba(0,0,0,.25)}
+/* الجداول بطاقات على الجوال */
+@media (max-width:640px){
+ .tblw:has(.tbl.cards){overflow:visible;border:0;background:transparent}
+ .tbl.cards,.tbl.cards tbody,.tbl.cards tr,.tbl.cards td{display:block;width:100%}
+ .tbl.cards thead{display:none}
+ .tbl.cards tr{background:var(--card);border:1px solid var(--line);border-radius:14px;margin:0 0 10px;padding:8px 12px;box-shadow:0 2px 8px rgba(11,42,91,.06)}
+ .tbl.cards td{border:0;padding:3px 0;white-space:normal}
+ .tbl.cards td[data-l]::before{content:attr(data-l);display:block;color:var(--mut);font-size:12.5px;font-weight:700;margin-inline-end:8px}
+ .tbl.cards td[data-l=""]::before,.tbl.cards td[data-l="#"]::before,.tbl.cards td[data-l="إجراءات"]::before,.tbl.cards td.empty::before{display:none}
+ .tbl.cards td[data-l="إجراءات"]{padding-top:8px;margin-top:6px;border-top:1px dashed var(--line)}
+ .tbl.cards tr{display:grid;grid-template-columns:1fr 1fr;column-gap:10px}
+ .tbl.cards td{min-width:0}
+ .tbl.cards td[data-l="#"]{color:var(--mut);font-size:13px;grid-column:1/-1}
+ .tbl.cards td[data-l="الاسم"],.tbl.cards td[data-l="الدرس"],.tbl.cards td[data-l="الاختبار"],.tbl.cards td[data-l="الطالب"],.tbl.cards td[data-l="إجراءات"],.tbl.cards td[data-l="المدرسة"],.tbl.cards td[data-l="التقرير"],.tbl.cards td.empty{grid-column:1/-1}
+ .tbl.cards td[data-l="الاسم"],.tbl.cards td[data-l="الدرس"],.tbl.cards td[data-l="الاختبار"],.tbl.cards td[data-l="الطالب"]{font-size:17px}
+ .tbl.cards td[data-l="الاسم"]::before,.tbl.cards td[data-l="الدرس"]::before,.tbl.cards td[data-l="الاختبار"]::before,.tbl.cards td[data-l="الطالب"]::before{display:none}
+ .tbl.cards td[data-l]::before{min-width:0}
+ .tbl.cards .acts{flex-wrap:wrap}
+}
+</style>
 </head>
 <body>
 <header class="bar"><div class="in"><a href="../"><img src="../logo.png" alt="MR.MAS"></a><nav><a href="../">الموقع</a><button id="out" type="button" hidden>خروج</button></nav></div></header>
@@ -16,7 +45,7 @@
 
 <div class="modal" id="mod" hidden><form class="card" id="mf" novalidate>
  <h2 id="mt"></h2><div id="mb"></div>
- <div class="row" style="margin-top:16px"><button class="btn gold" type="submit">حفظ</button><button class="btn ghost" type="button" id="mx">إلغاء</button></div>
+ <div class="mfoot"><button class="btn gold" type="submit">حفظ</button><button class="btn ghost" type="button" id="mx">إلغاء</button><button class="btn no" type="button" id="mdel" hidden>🗑 حذف</button></div>
  <p class="msg" id="mmsg" aria-live="polite"></p>
 </form></div>
 
@@ -76,8 +105,7 @@ if (!isAdmin && !isTeacher) { main.innerHTML = `<div class="card center"><h2>ل�
 
 /* ========== الهيكل ========== */
 const TABS = isAdmin ? [["st", "الطلاب"], ["ls", "الدروس والخطة"], ["qz", "الاختبارات"], ["rp", "التقارير"], ["te", "المعلمون"], ["se", "الإعدادات"], ["sx", "الإحصاءات"]] : [["st", "الطلاب"], ["ls", "الدروس والخطة"], ["qz", "الاختبارات"], ["rp", "التقارير"], ["sx", "الإحصاءات"]];
-main.innerHTML = `<h1>لوحة التحكم</h1>
- <p class="sub">مرحبًا ${esc(me.name || "")} · ${isAdmin ? "مدير الموقع" : `معلم ${esc(me.subject || "")} – ${(me.grades || []).map(gradeName).join("، ")}`}</p>
+main.innerHTML = `<p class="who"><b>لوحة التحكم</b> · مرحبًا ${esc(me.name || "")} · ${isAdmin ? "مدير الموقع" : `معلم ${esc(me.subject || "")} – ${(me.grades || []).map(gradeName).join("، ")}`}</p>
  <div class="tabs" role="tablist">${TABS.map(([k, t], i) => `<button data-k="${k}" class="${i ? "" : "on"}" role="tab">${t}<span id="b_${k}"></span></button>`).join("")}</div>
  <section id="v"></section>`;
 let tab = "st";
@@ -128,7 +156,7 @@ function vStudents(v) {
     <b id="cnt"></b>
     <span style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn sm ok" id="apAll">قبول كل المنتظرين الظاهرين</button><button class="btn sm ghost" id="csv">⬇ تصدير Excel (CSV)</button><button class="btn sm ghost" id="rl">↻ تحديث</button></span>
    </div>
-   <div class="tblw"><table class="tbl"><thead><tr><th>#</th><th>الاسم</th><th>الصف</th><th>الشعبة</th><th>المدرسة</th><th>الجوال</th><th>الحالة</th><th>إجراءات</th></tr></thead><tbody id="tb"></tbody></table></div>`;
+   <div class="tblw"><table class="tbl cards"><thead><tr><th>#</th><th>الاسم</th><th>الصف</th><th>الشعبة</th><th>المدرسة</th><th>الجوال</th><th>الحالة</th><th>إجراءات</th></tr></thead><tbody id="tb"></tbody></table></div>`;
   v.querySelectorAll("[data-f]").forEach(el => el[el.tagName === "INPUT" ? "oninput" : "onchange"] = () => { F[el.dataset.f] = el.value; rows(); });
   $("#rl").onclick = async () => { await loadStudents(); vStudents(v); };
   $("#csv").onclick = exportCSV;
@@ -149,8 +177,8 @@ function rows() {
     <td><span class="pill ${s.status}">${statusAr[s.status] || s.status}</span></td>
     <td><div class="acts">
      ${s.status !== "active" ? `<button class="btn sm ok" data-a="active" data-id="${s.id}">قبول</button>` : ""}
-     ${s.status !== "blocked" ? `<button class="btn sm no" data-a="blocked" data-id="${s.id}">${s.status === "pending" ? "رفض" : "إيقاف"}</button>` : ""}
-     ${isAdmin ? `<button class="btn sm ghost" data-e="${s.id}">تعديل</button><button class="btn sm no" data-d="${s.id}" aria-label="حذف">🗑</button>` : ""}
+     ${s.status !== "blocked" ? `<button class="btn sm ${s.status === "pending" ? "no" : "ghost"}" data-a="blocked" data-id="${s.id}">${s.status === "pending" ? "رفض" : "إيقاف"}</button>` : ""}
+     ${isAdmin ? `<button class="btn sm ghost" data-e="${s.id}">تعديل</button>` : ""}
     </div></td></tr>`).join("") : `<tr><td colspan="8" class="empty">لا يوجد طلاب مطابقون.</td></tr>`;
   document.querySelectorAll("[data-a]").forEach(b => b.onclick = async () => {
     b.disabled = true;
@@ -166,6 +194,7 @@ function rows() {
 }
 function editStudent(s) {
   const sec = Math.max(1, Number(site.sections) || 10);
+  modalDel = async () => { if (!confirm(`حذف الطالب «${s.name}» نهائيًا؟ لا يمكن التراجع عن الحذف.`)) return false; await deleteDoc(doc(db, "students", s.id)); await loadStudents(); show(); };
   openModal("تعديل بيانات الطالب", `
    <label>الاسم</label><input id="e_name" value="${esc(s.name)}">
    <div class="row"><div><label>الصف</label><select id="e_grade">${GRADES.map((g, i) => `<option value="${i + 1}" ${s.grade == i + 1 ? "selected" : ""}>${g}</option>`).join("")}</select></div>
@@ -219,7 +248,7 @@ async function vLessons(v) {
     <span style="display:flex;gap:8px;flex-wrap:wrap">
      ${isAdmin && !all.length ? `<button class="btn sm ok" id="seed">⬇ استيراد خطة العاشر – الفصل الأول (${SEED.length} درسًا)</button>` : ""}
      <button class="btn sm ghost" id="prog">📊 تقدم الطلاب</button><button class="btn gold sm" id="addL">+ إضافة درس</button></span></div>
-   <div class="tblw"><table class="tbl"><thead><tr><th>#</th><th>الدرس</th><th>المواد</th><th>الفترة المخططة</th><th>الحالة</th><th>يظهر للطلاب</th><th>إجراءات</th></tr></thead><tbody>
+   <div class="tblw"><table class="tbl cards"><thead><tr><th>#</th><th>الدرس</th><th>المواد</th><th>الفترة المخططة</th><th>الحالة</th><th>يظهر للطلاب</th><th>إجراءات</th></tr></thead><tbody>
    ${view.length ? view.map((l, i) => { const st = lessonStatus(l); return `<tr>
      <td><div class="acts" style="align-items:center"><b>${i + 1}</b><span style="display:flex;flex-direction:column"><button class="mv" data-up="${l.id}" ${i ? "" : "disabled"} aria-label="أعلى">▲</button><button class="mv" data-dn="${l.id}" ${i < view.length - 1 ? "" : "disabled"} aria-label="أسفل">▼</button></span></div></td>
      <td><b>${esc(l.title)}</b>${l.isNew ? ' <span class="pill pending">جديد</span>' : ""}<br><small style="color:var(--mut)">${l.unit ? esc(l.unit) + " · " : ""}${esc(l.category || "")}${l.term == 2 ? " · الفصل الثاني" : ""}</small></td>
@@ -228,7 +257,7 @@ async function vLessons(v) {
      <td><span class="pill ${st.c}">${st.t}</span></td>
      <td><label class="sw"><input type="checkbox" data-vis="${l.id}" ${l.visible !== false ? "checked" : ""}><span></span></label></td>
      <td><div class="acts"><button class="btn sm ${l.taughtAt ? "ghost" : "ok"}" data-tt="${l.id}">${l.taughtAt ? "إلغاء التدريس" : "✔ دُرِّس"}</button>
-      <button class="btn sm ghost" data-le="${l.id}">تعديل</button><button class="btn sm no" data-ld="${l.id}" aria-label="حذف">🗑</button></div></td></tr>`; }).join("")
+      <button class="btn sm ghost" data-le="${l.id}">تعديل</button></div></td></tr>`; }).join("")
     : `<tr><td colspan="7" class="empty">لا توجد دروس لهذه المادة والصف بعد.</td></tr>`}</tbody></table></div>
    <p class="hint">تُرتَّب الدروس هنا وفي الصفحة الرئيسية حسب بداية «الفترة المخططة» في الخطة الفصلية، والأسهم ▲▼ للدروس التي بلا فترة أو بالفترة نفسها.</p>
    <p class="hint">الدرس الذي يحتوي على مادة واحدة على الأقل ويكون «ظاهرًا» يظهر في الصفحة الرئيسية لطلاب صفه. والدروس المخفية تبقى في الخطة ولا تظهر في المواد.</p>`;
@@ -266,6 +295,7 @@ async function vLessons(v) {
 async function lessonForm(l, v) {
   const qz = (await getDocs(collection(db, "quizzes"))).docs.map(d => ({ id: d.id, ...d.data() })).filter(q => q.type !== "manual" && q.grade == LF.g && q.subject === LF.sub);
   const d = { title: "", category: "", term: LF.term || 1, isNew: false, visible: true, plannedFrom: null, plannedTo: null, materials: [], ...(l || {}) };
+  modalDel = l ? async () => { if (!confirm(`حذف الدرس «${l.title}» من الخطة والصفحة الرئيسية؟\n(لا تُحذف صفحاته من الموقع)`)) return false; await deleteDoc(doc(db, "lessons", l.id)); vLessons(v); } : null;
   let mats = (d.materials || []).map(m => ({ ...m, images: (m.images || []).map(x => ({ ...x })) })), busy = false;
   openModal(l ? "تعديل الدرس" : "إضافة درس", `
    <label>عنوان الدرس</label><input id="l_t" value="${esc(d.title)}" placeholder="مثال: صلاح الدين الأيوبي">
@@ -355,7 +385,7 @@ async function vProgress(v) {
   v.innerHTML = `<p><a href="#" id="back">→ الدروس والخطة</a></p><h2>تقدم الطلاب · ${esc(LF.sub)} · ${gradeName(g)}</h2>
    <div class="kpis"><div class="kpi"><b>${avg}%</b><span>متوسط الإنجاز</span></div><div class="kpi"><b>${rows.filter(r => r.p.pct === 100).length}</b><span>أنجزوا كل المواد</span></div>
     <div class="kpi"><b>${rows.filter(r => !r.p.done).length}</b><span>لم يبدؤوا</span></div><div class="kpi"><b>${rows[0] ? rows[0].p.total : 0}</b><span>مادة في المنهاج</span></div></div>
-   <div class="tblw"><table class="tbl"><thead><tr><th>#</th><th>الطالب</th><th>الشعبة</th><th style="min-width:200px">الإنجاز</th><th>آخر نشاط</th></tr></thead><tbody>
+   <div class="tblw"><table class="tbl cards"><thead><tr><th>#</th><th>الطالب</th><th>الشعبة</th><th style="min-width:200px">الإنجاز</th><th>آخر نشاط</th></tr></thead><tbody>
    ${rows.length ? rows.map((r, i) => `<tr><td>${i + 1}</td><td><b>${esc(r.s.name)}</b></td><td>${r.s.section}</td>
      <td><div style="display:flex;align-items:center;gap:8px"><div class="pbar" style="flex:1;height:10px"><i style="width:${r.p.pct}%"></i></div><b>${r.p.pct}%</b><small style="color:var(--mut)">(${r.p.done} من ${r.p.total})</small></div></td>
      <td><small>${r.last ? esc(r.last.title || r.last.url) + " · " + fmtDate(toDate(r.last.at)) : "—"}</small></td></tr>`).join("")
@@ -379,16 +409,16 @@ async function vQuizzes(v) {
   await loadQuizzes();
   v.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px">
      <b>${quizzes.length} اختبارات</b><button class="btn gold sm" id="addQ">+ إضافة اختبار</button></div>
-   <div class="tblw"><table class="tbl"><thead><tr><th>الاختبار</th><th>الصف</th><th>النوع</th><th>الحالة</th><th>الاحتساب</th><th>المحاولات</th><th>المؤقت</th><th>إجراءات</th></tr></thead><tbody>
+   <div class="tblw"><table class="tbl cards"><thead><tr><th>الاختبار</th><th>الصف</th><th>النوع</th><th>الحالة</th><th>الاحتساب</th><th>المحاولات</th><th>المؤقت</th><th>إجراءات</th></tr></thead><tbody>
    ${quizzes.length ? quizzes.map(q => { const st = quizState(q); return `<tr>
-     <td><b>${esc(q.title)}</b><br><small style="color:var(--mut)">${esc(q.subject)}</small></td><td>${esc(GRADES[q.grade - 1])}</td>
+     <td><b>${esc(q.title)}</b>${q.type !== "manual" && q.page ? `<a class="qlink" href="../${esc(q.page)}" target="_blank" rel="noopener">فتح ↗</a>` : ""}<br><small style="color:var(--mut)">${esc(q.subject)}</small></td><td>${esc(GRADES[q.grade - 1])}</td>
      <td>${q.type === "manual" ? "ورقي / خارجي" : "إلكتروني"}</td>
      <td>${q.type === "manual" ? "—" : `<span class="pill ${st.open ? "active" : "blocked"}">${st.open ? "مفتوح" : "مغلق"}</span>`}</td>
      <td>${countLabel(q)}</td>
      <td>${q.type === "manual" ? "—" : (q.attempts ? q.attempts : "مفتوح")}</td><td>${q.type === "manual" || !q.timer ? "—" : minAr(q.timer)}</td>
      <td><div class="acts"><button class="btn sm" data-qr="${q.id}">النتائج</button>
       ${q.type === "manual" ? "" : `<button class="btn sm ${q.open ? "no" : "ok"}" data-qo="${q.id}">${q.open ? "إغلاق" : "فتح"}</button>`}
-      <button class="btn sm ghost" data-qe="${q.id}">تعديل</button><button class="btn sm no" data-qd="${q.id}" aria-label="حذف">🗑</button></div></td></tr>`; }).join("")
+      <button class="btn sm ghost" data-qe="${q.id}">تعديل</button></div></td></tr>`; }).join("")
     : `<tr><td colspan="8" class="empty">لم تُضف اختبارات بعد.</td></tr>`}</tbody></table></div>
    <p class="hint">الاختبار الإلكتروني يُربط بصفحته عن طريق «المعرّف». والاختبار الورقي أو الخارجي تُدخل درجاته يدويًا أو تستوردها من ملف Excel.</p>`;
   $("#addQ").onclick = () => quizForm(null, v);
@@ -407,6 +437,7 @@ async function vQuizzes(v) {
 
 function quizForm(q, v) {
   const d = { ...QDEF, subject: mySubjects()[0] || "", grade: myGrades()[0] || 10, ...(q || {}) };
+  modalDel = q ? async () => { if (!confirm(`حذف إعدادات الاختبار «${q.title}»؟\nتبقى محاولات الطلاب محفوظة، لكن لن تظهر في اللوحة إلا إذا أُعيد إنشاء الاختبار بالمعرّف نفسه.`)) return false; await deleteDoc(doc(db, "quizzes", q.id)); vQuizzes(v); } : null;
   openModal(q ? "تعديل الاختبار" : "إضافة اختبار", `
    <label>نوع الاختبار</label><select id="q_type" ${q ? "disabled" : ""}><option value="online" ${d.type === "online" ? "selected" : ""}>إلكتروني (صفحة على الموقع)</option><option value="manual" ${d.type === "manual" ? "selected" : ""}>ورقي / خارجي (إدخال الدرجات)</option></select>
    <label>عنوان الاختبار</label><input id="q_title" value="${esc(d.title)}" placeholder="مثال: اختبار درس صلاح الدين الأيوبي">
@@ -502,7 +533,7 @@ async function quizResults(q, v) {
     ${manual ? `<button class="btn sm ok" id="saveM">💾 حفظ الدرجات المعدّلة</button><button class="btn sm ghost" id="tpl">⬇ نموذج الإدخال (CSV)</button><label class="btn sm ghost" style="margin:0">⬆ استيراد الدرجات<input type="file" id="imp" accept=".csv,text/csv" hidden></label>` : ""}
     <button class="btn sm ghost" id="aiQ">🤖 تحليل النتائج بالذكاء الاصطناعي</button><button class="btn sm ghost" id="exp">⬇ تصدير النتائج (Excel)</button></div>
    <p class="msg" id="rmsg"></p>
-   <div class="tblw"><table class="tbl"><thead><tr><th>#</th><th>الطالب</th><th>الشعبة</th><th>المدرسة</th>${manual ? "" : "<th>المحاولات</th>"}<th>الدرجة</th>${q.counted && !q.asIs ? `<th>من ${q.weight}</th>` : ""}<th>التقدير</th><th>آخر تسليم</th><th></th></tr></thead><tbody id="rt"></tbody></table></div>`;
+   <div class="tblw"><table class="tbl cards"><thead><tr><th>#</th><th>الطالب</th><th>الشعبة</th><th>المدرسة</th>${manual ? "" : "<th>المحاولات</th>"}<th>الدرجة</th>${q.counted && !q.asIs ? `<th>من ${q.weight}</th>` : ""}<th>التقدير</th><th>آخر تسليم</th><th></th></tr></thead><tbody id="rt"></tbody></table></div>`;
   $("#back").onclick = e => { e.preventDefault(); vQuizzes(v); };
   v.querySelectorAll("[data-r]").forEach(el => el.onchange = () => { RF[el.dataset.r] = el.value; draw(); });
   function draw() {
@@ -638,7 +669,7 @@ async function vReports(v) {
     <p class="msg" id="rpM"></p></div>
    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px"><b>${reports.length} تقارير · ${drafts} مسودات</b>
     ${drafts ? `<button class="btn sm ok" id="rpAll">✔ تسليم كل المسودات الظاهرة</button>` : ""}</div>
-   <div class="tblw"><table class="tbl"><thead><tr><th>الطالب</th><th>الشعبة</th><th>التقرير</th><th>الفترة</th><th>التقدير</th><th>الحالة</th><th>إجراءات</th></tr></thead><tbody>
+   <div class="tblw"><table class="tbl cards"><thead><tr><th>الطالب</th><th>الشعبة</th><th>التقرير</th><th>الفترة</th><th>التقدير</th><th>الحالة</th><th>إجراءات</th></tr></thead><tbody>
    ${reports.length ? reports.map(r => `<tr><td><b>${esc(r.studentName)}</b></td><td>${r.section}</td><td>${esc(r.title)}</td><td><small>${fmtDay(r.from)} – ${fmtDay(r.to)}</small></td>
      <td>${r.data && r.data.overall ? `${r.data.overall.pct}% · ${esc(r.data.overall.label)}` : "—"}</td>
      <td><span class="pill ${r.status === "delivered" ? "active" : "pending"}">${r.status === "delivered" ? "مُسلَّم" : "مسودة"}</span>${r.note ? " 📝" : ""}</td>
@@ -742,10 +773,10 @@ async function vTeachers(v) {
   v.innerHTML = `<p class="loading">جارٍ التحميل…</p>`;
   await loadTeachers();
   v.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px"><b>${teachers.length} معلمين</b><button class="btn gold sm" id="addT">+ إضافة معلم</button></div>
-   <div class="tblw"><table class="tbl"><thead><tr><th>الاسم</th><th>المادة</th><th>الصفوف</th><th>الجوال</th><th>الحالة</th><th>إجراءات</th></tr></thead><tbody>
+   <div class="tblw"><table class="tbl cards"><thead><tr><th>الاسم</th><th>المادة</th><th>الصفوف</th><th>الجوال</th><th>الحالة</th><th>إجراءات</th></tr></thead><tbody>
    ${teachers.length ? teachers.map(t => `<tr><td><b>${esc(t.name)}</b></td><td>${esc(t.subject)}</td><td>${(t.grades || []).map(g => GRADES[g - 1]).join("، ")}</td><td class="ph">${esc(t.phone)}</td>
     <td><span class="pill ${t.status}">${t.status === "active" ? "فعّال" : "موقوف"}</span></td>
-    <td><div class="acts"><button class="btn sm ghost" data-te="${t.id}">تعديل</button><button class="btn sm ${t.status === "active" ? "no" : "ok"}" data-ts="${t.id}">${t.status === "active" ? "إيقاف" : "تفعيل"}</button></div></td></tr>`).join("")
+    <td><div class="acts"><button class="btn sm ghost" data-te="${t.id}">تعديل</button><button class="btn sm ${t.status === "active" ? "ghost" : "ok"}" data-ts="${t.id}">${t.status === "active" ? "إيقاف" : "تفعيل"}</button></div></td></tr>`).join("")
     : `<tr><td colspan="6" class="empty">لم تُضف معلمين بعد.</td></tr>`}</tbody></table></div>
    <p class="hint">يرى كل معلم طلاب الصفوف المحددة له فقط، ويستطيع قبولهم أو إيقافهم.</p>`;
   $("#addT").onclick = () => openModal("إضافة معلم", `
@@ -817,7 +848,7 @@ function vSettings(v) {
     const scale = S.scale.filter(x => x.label.trim()).map(x => ({ label: x.label.trim(), min: Math.max(0, Math.min(100, Number(x.min) || 0)) }));
     if (!scale.length) return setMsg($("#smsg"), "أضف تقديرًا واحدًا على الأقل.");
     const data = { scale, guestAccess: !!S.guestAccess, autoApprove: !!S.autoApprove, smsVerify: false, sections: n, schools: S.schools, subjects: S.subjects, updatedAt: serverTimestamp() };
-    try { await updateDoc(doc(db, "settings", "site"), data); site = await getSite(true); setMsg($("#smsg"), "تم حفظ الإعدادات ✔", true); }
+    try { await updateDoc(doc(db, "settings", "site"), data); site = await getSite(true); setMsg($("#smsg"), "تم حفظ الإعدادات ✔", true); $("#save").classList.remove("dirty"); $("#save").textContent = "حفظ الإعدادات"; }
     catch (er) { setMsg($("#smsg"), errAr(er)); }
   };
 }
@@ -835,14 +866,28 @@ function vStats(v) {
 }
 
 /* ========== نافذة عامة ========== */
-let onSave = null;
-function openModal(title, body, fn) { $("#mt").textContent = title; $("#mb").innerHTML = body; setMsg($("#mmsg"), ""); onSave = fn; $("#mod").hidden = false; }
+let onSave = null, modalDel = null;
+function openModal(title, body, fn) {
+  $("#mt").textContent = title; $("#mb").innerHTML = body; setMsg($("#mmsg"), ""); onSave = fn; $("#mod").hidden = false;
+  const del = modalDel; modalDel = null; const db_ = $("#mdel"); db_.hidden = !del;
+  db_.onclick = del ? async () => { db_.disabled = true; try { if (await del() !== false) $("#mod").hidden = true; } catch (er) { setMsg($("#mmsg"), er.code ? errAr(er) : er.message); } db_.disabled = false; } : null;
+}
 $("#mx").onclick = () => $("#mod").hidden = true;
 $("#mf").onsubmit = async e => {
   e.preventDefault(); const b = e.submitter; b.disabled = true;
   try { await onSave(); $("#mod").hidden = true; } catch (er) { setMsg($("#mmsg"), er.code ? errAr(er) : er.message); }
   b.disabled = false;
 };
+
+// تسمية خانات الجداول من رأس الجدول لعرضها بطاقات على الجوال
+const labelTables = () => document.querySelectorAll("table.tbl.cards").forEach(t => {
+  const hs = [...t.querySelectorAll("thead th")].map(th => th.textContent.trim());
+  t.querySelectorAll("tbody tr").forEach(tr => [...tr.children].forEach((td, i) => { if (!td.hasAttribute("data-l") && !td.hasAttribute("colspan")) td.setAttribute("data-l", hs[i] || ""); }));
+});
+new MutationObserver(() => labelTables()).observe(main, { childList: true, subtree: true });
+// زر حفظ الإعدادات يظهر ثابتًا عند أي تغيير
+main.addEventListener("input", e => { const sv = document.getElementById("save"); if (sv && sv.closest("#v") && e.target.closest("#v")) { sv.classList.add("dirty"); sv.textContent = "حفظ التغييرات"; } });
+main.addEventListener("change", e => { const sv = document.getElementById("save"); if (sv && e.target.closest("#v")) { sv.classList.add("dirty"); sv.textContent = "حفظ التغييرات"; } });
 
 try { await loadStudents(); } catch (er) { console.error(er); }
 show();
