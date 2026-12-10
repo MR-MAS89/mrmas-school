@@ -97,6 +97,9 @@ h2::before{content:"";width:8px;height:32px;border-radius:4px;background:linear-
 .tag.q{background:rgba(200,148,15,.16);color:var(--gold)}
 .mat h3{margin:8px 0 2px;font-size:19px}
 .mat p{margin:0;color:var(--mut);font-size:15px}
+.mhd{display:flex;align-items:center;gap:12px;margin:4px 0 8px}.mhd h3{margin:0}
+.mic{flex:0 0 52px;height:52px;border-radius:14px;background:#fff3cf;display:grid;place-items:center;font-size:30px;line-height:1}
+@media (prefers-color-scheme:dark){.mic{background:#3a3115}}
 
 /* الهوايات */
 .hob{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
@@ -403,8 +406,8 @@ if (!st && !staff && !site.guestAccess) {
     else {
       const qr = '<svg viewBox="0 0 24 24"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h3v3h-3zM18 18h3v3h-3zM14 19h2v2h-2zM19 14h2v2h-2z"/></svg>';
       const mat = (l, m) => { const ext = /^https?:/.test(m.url), u = ext ? m.url : "https://mrmas.school/" + m.url, ok = st && trackable(m) && done[mkey(m.url)];
-        const t = (KINDS[m.kind] || "").split(" ")[0] + " " + (m.title || "");
-        return `<div class="mat${ok ? " okm" : ""}"><a class="ml" href="${esc(ext ? m.url : m.url)}"${ext ? ' target="_blank" rel="noopener"' : ""}><h3>${esc(t)}${ok ? ' <span class="okb">✔ أنجزته</span>' : ""}</h3><p>${esc(m.desc || "")}</p>${m.kind === "images" && (m.images || []).length ? `<span class="mth" style="grid-template-columns:repeat(${Math.min(m.images.length, 4)},1fr)${m.images.length === 1 ? ";max-width:320px" : ""}">${m.images.slice(0, 4).map((x, k) => `<i data-ms="${esc(x.src)}">${k === 3 && m.images.length > 4 ? `<b>+${m.images.length - 3}</b>` : ""}</i>`).join("")}</span><small class="mtc">${m.images.length} ${m.images.length === 1 ? "صورة" : m.images.length === 2 ? "صورتان" : m.images.length <= 10 ? "صور" : "صورة"}</small>` : ""}</a>
+        const ic = (KINDS[m.kind] || "").split(" ")[0], t = m.title || "";
+        return `<div class="mat${ok ? " okm" : ""}"><a class="ml" href="${esc(ext ? m.url : m.url)}"${ext ? ' target="_blank" rel="noopener"' : ""}><div class="mhd">${ic ? `<span class="mic" aria-hidden="true">${ic}</span>` : ""}<h3>${esc(t)}${ok ? ' <span class="okb">✔ أنجزته</span>' : ""}</h3></div><p>${esc(m.desc || "")}</p>${m.kind === "images" && (m.images || []).length ? `<span class="mth" style="grid-template-columns:repeat(${Math.min(m.images.length, 4)},1fr)${m.images.length === 1 ? ";max-width:320px" : ""}">${m.images.slice(0, 4).map((x, k) => `<i data-ms="${esc(x.src)}">${k === 3 && m.images.length > 4 ? `<b>+${m.images.length - 3}</b>` : ""}</i>`).join("")}</span><small class="mtc">${m.images.length} ${m.images.length === 1 ? "صورة" : m.images.length === 2 ? "صورتان" : m.images.length <= 10 ? "صور" : "صورة"}</small>` : ""}</a>
           <button class="qrb" type="button" data-u="${esc(u)}" data-t="${esc((m.title || "") + ": " + l.title)}" aria-label="رمز QR">${qr}QR</button></div>`; };
       const html = keys.map((k, gi) => {
         const L = groups[k], [sub, g] = k.split("|"), p = progressOf(L, done);
