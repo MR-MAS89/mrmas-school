@@ -178,7 +178,7 @@ window.addEventListener('scroll',upd,{passive:true});upd();
 .pdfbar{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin:6px 0 14px}
 .pdfb{font:inherit;font-weight:700;font-size:15px;border:1.5px solid var(--gold);background:var(--card);color:var(--ink);border-radius:30px;padding:6px 18px;cursor:pointer}
 .pdfb:hover{background:var(--gold);color:#1a1a1a}
-.pon{display:none}
+.pon{display:none}.vgrid{display:none}
 .qrimg{width:92px;height:92px;flex:0 0 92px}
 .pqr{align-items:center;justify-content:center;gap:14px;margin-top:8px;font-size:13px;text-align:right}
 .pft{align-items:center;gap:16px;border-top:2px solid var(--gold);margin-top:18px;padding-top:12px;font-size:13px;line-height:1.9}
@@ -197,6 +197,11 @@ window.addEventListener('scroll',upd,{passive:true});upd();
  h2,h3{break-after:avoid}tr,.pr,.qa,.pdl{break-inside:avoid}
  a{color:inherit;text-decoration:none}
  body.p-noans details.qa .ans{display:none!important}
+ #s4 .tw.vt{display:none!important}
+ .vgrid{display:block!important;column-gap:14px;margin:8px 0 14px}
+ .vgrid.c3{column-count:3}.vgrid.c2{column-count:2;column-rule:1px solid var(--line)}
+ .vgrid .vi{break-inside:avoid;border-bottom:1px dashed var(--line);padding:3px 2px;font-size:13px;line-height:1.7}
+ .vgrid .vi b{color:var(--ink)}.vgrid .vi span{color:var(--mut)}.vgrid .vi i{display:block;font-style:normal;color:var(--mut);font-size:12px}
  body.p-noans details.qa summary::after{content:"  ………………………………………………"; color:#999}
 }
 </style>
@@ -207,10 +212,21 @@ window.addEventListener('scroll',upd,{passive:true});upd();
   document.body.classList.toggle("p-noans",!withAns);
   saved=[].map.call(document.querySelectorAll("details"),function(d){return [d,d.open]});
   document.querySelectorAll("details").forEach(function(d){d.open=withAns||!d.classList.contains("qa")});
+  grids();
   var box=document.getElementById("pdef"),D=window.__DEF||{};
   var keys=[];document.querySelectorAll(".tag.tip").forEach(function(t){var k=t.textContent.trim();if(D[k]&&keys.indexOf(k)<0)keys.push(k)});
   box.innerHTML=keys.length?'<h2>ملحق: تعريفات الأساليب</h2>'+keys.map(function(k){return '<div class="pdl"><h4>'+k+'</h4><p>'+D[k].d+'</p>'+(D[k].k?'<p>'+D[k].k+'</p>':'')+'</div>'}).join(""):"";
  }
+ function grids(){
+  document.querySelectorAll("#s4 .tw.vt").forEach(function(w){
+   if(w.nextElementSibling&&w.nextElementSibling.classList.contains("vgrid"))return;
+   var rows=[].slice.call(w.querySelectorAll("tbody tr")),three=rows[0]&&rows[0].children.length>2;
+   var g=document.createElement("div");g.className="vgrid "+(three?"c2":"c3");
+   g.innerHTML=rows.map(function(r){var c=r.children;return '<div class="vi"><b>'+c[0].textContent.trim()+'</b>: <span>'+c[1].textContent.trim()+'</span>'+(three&&c[2]?'<i>'+c[2].textContent.trim()+'</i>':'')+'</div>'}).join("");
+   w.after(g);
+  });
+ }
+ window.addEventListener("beforeprint",grids);
  function restore(){document.body.classList.remove("p-noans");saved.forEach(function(x){x[0].open=x[1]});saved=[]}
  bs.forEach(function(b){b.onclick=function(){prep(b.dataset.a==="1");setTimeout(function(){window.print()},60)}});
  window.addEventListener("afterprint",restore);
