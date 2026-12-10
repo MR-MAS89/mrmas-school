@@ -161,7 +161,8 @@ $('sub').onclick=finish;
 function gradeOf(p){return p>=90?'ممتاز':p>=75?'جيد جدًا':p>=60?'جيد':'يحتاج إلى تعزيز'}
 function bars(names,t,g){return names.map(function(n,i){if(!t[i])return '';var p=Math.round(g[i]/t[i]*100);return '<div class="sk"><div class="row"><span>'+n+'</span><span>'+g[i]+'/'+t[i]+'</span></div><div class="bar"><i style="width:'+p+'%"></i></div></div>'}).join('')}
 var STAT=null;
-function finish(){
+window.mrmasCollect=function(){return finish(true)};
+function finish(timer){
   var tot=0,lt=[0,0,0],lg=[0,0,0],st=[0,0,0,0],sg=[0,0,0,0],hc=0;
   Q.forEach(function(q,i){var r=ans[i]===q.a;lt[q.l]++;st[q.s]++;if(r){tot++;lg[q.l]++;sg[q.s]++}if(hint[i])hc++});
   var p=Math.round(tot/Q.length*100),gr=gradeOf(p);
@@ -189,6 +190,9 @@ function finish(){
   $('cp').onclick=copyRes;
   if($('sv'))$('sv').onclick=saveRes;
   window.scrollTo(0,0);
+
+  var __res={score:tot,max:Q.length,answers:{}};Q.forEach(function(q,i){__res.answers["q"+(i+1)]={ok:!!(ans[i]===q.a)}});
+  if(!timer&&window.MRMAS)MRMAS.finish(__res);return __res;
 }
 function txt(){
   var d='';try{d=new Date().toLocaleDateString('ar')}catch(e){}
@@ -207,6 +211,17 @@ function saveRes(){
 }
 </script>
 <script type="module" src="../assets/gate.js"></script>
+<script>
+// ربط الاختبار بنظام الموقع: يبدأ تلقائيًا باسم الطالب المسجّل، أو بشاشة الاسم إن لم يكن الاختبار مسجّلًا في النظام
+(function(){var started=false;
+ function auto(m){if(started||["student","guest","preview"].indexOf(m)<0)return;started=true;
+  var st=(window.MRMAS&&MRMAS.student)||{},nm=document.getElementById("nm"),sc=document.getElementById("sc");
+  if(nm)nm.value=st.name||"زائر";if(sc)sc.value=st.sec||st.section||"—";begin();var ag=document.getElementById("again");if(ag)ag.onclick=function(){location.reload()};}
+ addEventListener("mrmas:mode",function(e){auto(e.detail)});
+ setTimeout(function(){if(window.MRMAS&&MRMAS.mode!=="loading")auto(MRMAS.mode)},0);
+})();
+</script>
+<script type="module" src="../assets/quiz.js" data-quiz="ar10-hal"></script>
 <script type="module" src="../assets/track.js"></script>
 </body>
 </html>

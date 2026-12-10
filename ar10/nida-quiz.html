@@ -126,7 +126,8 @@ function mp(){const s=Q.map((q,i)=>qs(i)),left=s.filter(v=>v<2).length;
 $("#map").innerHTML=s.map((v,i)=>`<button class="s${v} ${i==cur?"cu":""} ${bad.has(i)&&v<2?"nm":""}" onclick="cur=${i};draw();scrollTo(0,0)" aria-label="سؤال ${i+1}: ${["بلا إجابة","إجابة ناقصة","مجاب"][v]}">${i+1}</button>`).join("");
 $("#sx").textContent=`أجبت عن ${Q.length-left} من ${Q.length}`+(left?` – بقي ${left} سؤال قبل أن تتمكن من التسليم`:" – أحسنت، يمكنك التسليم الآن");
 if(!left)$("#wn").hidden=true}
-function fin(){const un=Q.map((q,i)=>i).filter(i=>qs(i)<2);if(un.length){bad=new Set(un);$("#wn").hidden=false;$("#wn").textContent="لا يمكن تسليم الإجابات قبل إكمال جميع الأسئلة. الأسئلة غير المكتملة: "+un.map(i=>i+1).join("، ");cur=un[0];draw();scrollTo(0,0);return}
+let __done=false;
+function fin(force,timer){if(__done)return null;const un=Q.map((q,i)=>i).filter(i=>qs(i)<2);if(un.length&&!force){bad=new Set(un);$("#wn").hidden=false;$("#wn").textContent="لا يمكن تسليم الإجابات قبل إكمال جميع الأسئلة. الأسئلة غير المكتملة: "+un.map(i=>i+1).join("، ");cur=un[0];draw();scrollTo(0,0);return}
 const S=Q.map((q,i)=>sc(q,A[i])),M=Q.map(()=>true),main=S.reduce((s,v,i)=>s+(M[i]?v:0),0),nM=M.filter(Boolean).length,bon=S.reduce((s,v,i)=>s+(M[i]?0:v),0),nB=Q.length-nM,p=Math.round(main/nM*100);
 const g=p>=90?"ممتاز":p>=75?"جيد جدًا":p>=60?"جيد":p>=50?"مقبول":"يحتاج إلى مراجعة الدرس";
 const ax=AX.map((n,x)=>{const ix=Q.map((q,i)=>i).filter(i=>Q[i].x==x&&M[i]);const v=ix.reduce((s,i)=>s+S[i],0);return[n,v,ix.length]});
@@ -141,8 +142,22 @@ r.innerHTML=`<img class="logo" alt="" src="/logo.png"><h1>${name}</h1><div class
 ax.map(a=>`<div class="ax"><span>${a[0]}: ${a[1].toFixed(1)} من ${a[2]}</span><div class="bar"><i style="width:${a[1]/a[2]*100}%"></i></div></div>`).join("")+
 `<p><button class="btn g" onclick="cp()">نسخ النتيجة لإرسالها للمعلم</button> <button class="btn l" onclick="location.reload()">إعادة الاختبار</button></p><textarea id="ta" hidden readonly></textarea>${pathHtml}${msg}<h2>مراجعة الإجابات</h2>`+
 Q.map((q,i)=>{const s=S[i],c=s>=.999?"ok":s>0?"":"no";return`<div class="rv"><b class="${c}">${s>=.999?"✔":s>0?"◐":"✘"} ${i+1}${q.c?" (سؤال خارجي)":""}.</b> ${q.q} ${q.s?q.s.replace(/_/g,"…"):""}<br><span class="sub" style="text-align:right;margin:0">الإجابة الصحيحة: ${key(q)}</span></div>`}).join("");
-r.dataset.t=t;scrollTo(0,0)}
+r.dataset.t=t;scrollTo(0,0);__done=true;
+const res={score:+main.toFixed(2),max:nM,answers:Object.fromEntries(Q.map((q,i)=>["q"+(i+1),{ok:S[i]>=.999,s:+S[i].toFixed(2)}]))};
+if(!timer&&window.MRMAS)MRMAS.finish(res);return res}
+window.mrmasCollect=()=>fin(true,true);
 function cp(){const t=$("#s2").dataset.t,ta=$("#ta");ta.hidden=false;ta.value=t;ta.select();try{navigator.clipboard.writeText(t)}catch(e){}}
 </script><script type="module" src="../assets/gate.js"></script>
+<script>
+// ربط الاختبار بنظام الموقع: يبدأ تلقائيًا باسم الطالب المسجّل، أو بشاشة الاسم إن لم يكن الاختبار مسجّلًا في النظام
+(function(){var started=false;
+ function auto(m){if(started||["student","guest","preview"].indexOf(m)<0)return;started=true;
+  var st=(window.MRMAS&&MRMAS.student)||{},nm=document.getElementById("nm"),sc=document.getElementById("sc");
+  if(nm)nm.value=st.name||"زائر";if(sc)sc.value=st.sec||st.section||"—";go();}
+ addEventListener("mrmas:mode",function(e){auto(e.detail)});
+ setTimeout(function(){if(window.MRMAS&&MRMAS.mode!=="loading")auto(MRMAS.mode)},0);
+})();
+</script>
+<script type="module" src="../assets/quiz.js" data-quiz="ar10-nida"></script>
 <script type="module" src="../assets/track.js"></script>
 </body></html>

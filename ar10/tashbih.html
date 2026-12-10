@@ -353,8 +353,7 @@ if(bd){
   document.getElementById("bo").innerHTML=t;document.getElementById("bf").textContent=""};
  ["b1","b2","b3","b4"].forEach(function(id){document.getElementById(id).onchange=out});out();
  document.getElementById("bc").onclick=function(){var k=g("b1")+"-"+g("b3")+"-"+g("b4"),f=document.getElementById("bf");
-  if(GOOD[k]){f.className="fb ok";f.textContent="تشبيه موفّق: الصفة ظاهرة في المشبّه به ✔"}
-  else if(g("b3")===g("b4")){f.className="fb no";f.textContent="الصفة ظاهرة في المشبّه به، لكن هل تناسب المشبّه الذي اخترته؟"}
+  if(g("b3")===g("b4")){f.className="fb ok";f.textContent="تشبيه منطقي: «"+W[g("b4")].replace(/^في /,"")+"» صفة ظاهرة في «"+MB[g("b3")]+"» ✔"}
   else{f.className="fb no";f.textContent="فكّر: هل «"+W[g("b4")].replace(/^في /,"")+"» صفة أقوى وأظهر في «"+MB[g("b3")]+"»؟"}};
 }
 

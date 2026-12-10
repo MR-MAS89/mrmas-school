@@ -145,7 +145,8 @@ function bars(names,t,g){
     return '<div class="sk"><div class="row"><span>'+n+'</span><span>'+g[i]+'/'+t[i]+'</span></div><div class="bar"><i style="width:'+p+'%"></i></div></div>';
   }).join('');
 }
-function finish(){
+window.mrmasCollect=function(){return finish(true)};
+function finish(timer){
   var tot=0,lt=[0,0,0],lg=[0,0,0],st=[0,0,0],sg=[0,0,0],hc=0;
   Q.forEach(function(q,i){var r=ok(i);lt[q.l]++;st[q.s]++;if(r){tot++;lg[q.l]++;sg[q.s]++}if(hint[i])hc++});
   var p=Math.round(tot/Q.length*100);
@@ -168,9 +169,23 @@ function finish(){
   h+='<div style="margin-top:14px"><button class="btn" id="again">إعادة الاختبار</button></div></div>';
   $('hd').classList.add('hide');$('quiz').classList.add('hide');$('res').innerHTML=h;$('res').classList.remove('hide');
   $('again').onclick=start;window.scrollTo(0,0);
+
+  var __res={score:tot,max:Q.length,answers:{}};Q.forEach(function(q,i){__res.answers["q"+(i+1)]={ok:!!(ok(i))}});
+  if(!timer&&window.MRMAS)MRMAS.finish(__res);return __res;
 }
 </script>
 <script type="module" src="../assets/gate.js"></script>
+<script>
+// ربط الاختبار بنظام الموقع: يبدأ تلقائيًا باسم الطالب المسجّل، أو بشاشة الاسم إن لم يكن الاختبار مسجّلًا في النظام
+(function(){var started=false;
+ function auto(m){if(started||["student","guest","preview"].indexOf(m)<0)return;started=true;
+  var st=(window.MRMAS&&MRMAS.student)||{},nm=document.getElementById("nm"),sc=document.getElementById("sc");
+  if(nm)nm.value=st.name||"زائر";if(sc)sc.value=st.sec||st.section||"—";start();var ag=document.getElementById("again");if(ag)ag.onclick=function(){location.reload()};}
+ addEventListener("mrmas:mode",function(e){auto(e.detail)});
+ setTimeout(function(){if(window.MRMAS&&MRMAS.mode!=="loading")auto(MRMAS.mode)},0);
+})();
+</script>
+<script type="module" src="../assets/quiz.js" data-quiz="ar10-arud"></script>
 <script type="module" src="../assets/track.js"></script>
 </body>
 </html>
