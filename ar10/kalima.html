@@ -65,8 +65,8 @@
 
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;800&display=swap" rel="stylesheet">
 <style>:root{--bg:#f6f8fc;--card:#fff;--ink:#0b2a5b;--mut:#51607d;--gold:#c8940f;--line:#d6dcea;--soft:#fff3cf;--th:#0b2a5b;--thx:#fff;--row:#f1f4fb;--tag:#e6ecfa;--tagx:#0b2a5b}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0b1428;--card:#13203d;--ink:#eef2fb;--mut:#a9b6d3;--gold:#f0b92e;--line:#2b3b60;--soft:#3a3115;--th:#1d2f58;--thx:#eef2fb;--row:#172648;--tag:#24365f;--tagx:#ffd36b;color-scheme:dark}}
-:root[data-theme="dark"]{--bg:#0b1428;--card:#13203d;--ink:#eef2fb;--mut:#a9b6d3;--gold:#f0b92e;--line:#2b3b60;--soft:#3a3115;--th:#1d2f58;--thx:#eef2fb;--row:#172648;--tag:#24365f;--tagx:#ffd36b;color-scheme:dark}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0b1428;--card:#13203d;--ink:#eef2fb;--mut:#a9b6d3;--gold:#f0b92e;--line:#2b3b60;--soft:#3a3115;--th:#2d5bb8;--thx:#fff;--row:#172648;--tag:#24365f;--tagx:#ffd36b;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0b1428;--card:#13203d;--ink:#eef2fb;--mut:#a9b6d3;--gold:#f0b92e;--line:#2b3b60;--soft:#3a3115;--th:#2d5bb8;--thx:#fff;--row:#172648;--tag:#24365f;--tagx:#ffd36b;color-scheme:dark}
 *{box-sizing:border-box}
 html{scroll-behavior:smooth}
 body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.9 Cairo,Tahoma,"Segoe UI",sans-serif;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
@@ -118,7 +118,7 @@ input:focus,button:focus-visible,summary:focus-visible,a:focus-visible{outline:3
  thead{display:none}
  tr{border:1px solid var(--line);border-radius:10px;margin:8px 0;padding:4px 0;background:var(--bg)!important}
  td{border:0;padding:3px 12px}
- td::before{content:attr(data-l);display:block;font-size:13px;font-weight:600;color:var(--gold)}
+ td::before{content:attr(data-l);display:table;font-size:13px;font-weight:700;background:var(--th);color:var(--thx);border-radius:6px;padding:1px 10px;margin:2px 0 4px}td[data-l=""]::before{display:none}
 }
 @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important}}
 

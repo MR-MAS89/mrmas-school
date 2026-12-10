@@ -29,6 +29,25 @@ function simpleEnd() {
   addEventListener("scroll", chk, { passive: true }); setTimeout(chk, 800);
 }
 
+// صفحات الاختبار: لا «أنهيت الدرس»؛ بعد ظهور النتيجة يظهر «العودة إلى الدرس»
+// (صفحة المادة إن وُجدت، وإلا الدرس نفسه في الصفحة الرئيسية)، ويُسجَّل الإنجاز تلقائيًا عند الحاجة
+let onQuizResult = null;
+function quizEnd() {
+  const res = () => { const r = document.querySelector("#s2, #res"); return r && !r.hidden && r.offsetParent !== null; };
+  let href = `${ROOT}?open=${encodeURIComponent(pageKey(location.pathname))}#materials`, fired = false, on = false;
+  const study = location.pathname.replace(/-quiz(\.html)?$/, "$1");
+  if (study !== location.pathname) fetch(study, { method: "HEAD" }).then(r => { if (r.ok) href = study; }).catch(() => {});
+  const chk = () => {
+    if (!res()) { if (on) { on = false; hide(); } return; }
+    if (!fired) { fired = true; if (onQuizResult) onQuizResult(); }
+    const end = pct() >= 0.85;
+    if (end && !on) { on = true; show(`<span>انتهى الاختبار</span><a class="mt-bk" href="${href}">العودة إلى الدرس ←</a>`); }
+    else if (!end && on) { on = false; hide(); }
+  };
+  addEventListener("scroll", chk, { passive: true }); setInterval(chk, 800);
+}
+if (isQuizPage) quizEnd();
+
 const user = await authReady();
 if (!user) simpleEnd();
 else run().catch(e => { console.error(e); simpleEnd(); });
@@ -60,6 +79,8 @@ async function run() {
   if (isQuizPage) {
     for (let i = 0; i < 25 && (!window.MRMAS || window.MRMAS.mode === "loading"); i++) await new Promise(r => setTimeout(r, 200));
     isQuiz = !!(window.MRMAS && window.MRMAS.mode !== "free");
+    if (!isQuiz) onQuizResult = () => save({ done: { [K]: serverTimestamp() }, pos: { [K]: 1 } });
+    if (mode === "resume") { hide(); mode = "idle"; }
   }
 
   // حفظ الموضع
@@ -71,7 +92,7 @@ async function run() {
   // زر «أنهيت الدرس» ثم «العودة إلى مواد الدرس»
   let isDone = done;
   function check() {
-    if (isQuiz) return;
+    if (isQuizPage) return;
     if (mode === "resume") { if (pct() < 0.85) return; mode = "idle"; }
     if (pct() >= 0.85) {
       if (isDone) { if (mode !== "done") { mode = "done"; show(`<span>✔ أنجزت هذا الدرس</span>${BACK}`, "ok"); } }
