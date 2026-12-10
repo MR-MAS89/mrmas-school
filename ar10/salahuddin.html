@@ -102,6 +102,49 @@ window.addEventListener('scroll',upd,{passive:true});upd();
 })();
 </script>
 
+<style>
+.tag.tip{cursor:pointer;border:0;font:inherit;font-size:15px;font-weight:600;background:var(--tag);color:var(--tagx);border-radius:8px;padding:0 10px;text-decoration:underline dotted;text-underline-offset:5px}
+.tag.tip::after{content:" ؟";font-size:12px;opacity:.75}
+.tag.tip:hover,.tag.tip:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.tipov{position:fixed;inset:0;z-index:9990;background:rgba(7,9,26,.55);display:grid;place-items:center;padding:16px;animation:tipf .15s}
+.tipbx{background:var(--card);color:var(--ink);border:2px solid var(--gold);border-radius:18px;max-width:380px;width:100%;padding:18px 20px;box-shadow:0 16px 50px rgba(0,0,0,.35);animation:tipu .2s}
+.tipbx h4{margin:0 0 8px;font-size:20px;color:var(--gold)}
+.tipbx .df{margin:0 0 10px;font-size:17px;line-height:1.9}
+.tipbx .ex{margin:0 0 14px;font-size:15px;color:var(--mut);border-right:3px solid var(--line);padding-right:10px;line-height:1.8}
+.tipbx button{display:block;width:100%;font:inherit;font-weight:700;font-size:16px;padding:8px;border:0;border-radius:30px;background:var(--gold);color:#1a1a1a;cursor:pointer}
+@keyframes tipf{from{opacity:0}}@keyframes tipu{from{transform:translateY(12px);opacity:0}}
+</style>
+<script>
+(function () {
+  var DEF = {
+    "استعارة مكنية": "ذُكر المشبّه، وحُذف المشبّه به، وذُكر شيء يدلّ عليه (من لوازمه).",
+    "استعارة تصريحية": "حُذف المشبّه، وصُرِّح بالمشبّه به.",
+    "صورة استعارية": "تشبيه حُذف أحد طرفيه: فإن ذُكر المشبّه وحُذف المشبّه به فهي مكنية، وإن صُرِّح بالمشبّه به وحُذف المشبّه فهي تصريحية.",
+    "تشبيه بليغ": "تشبيه حُذفت منه الأداة ووجه الشبه، وبقي المشبّه والمشبّه به.",
+    "كناية": "لفظ يُطلق ويُراد به لازم معناه، مع جواز إرادة المعنى الحقيقي."
+  };
+  var tags = document.querySelectorAll("td[data-l='الأسلوب'] .tag");
+  tags.forEach(function (t) {
+    var k = t.textContent.trim(); if (!DEF[k]) return;
+    var b = document.createElement("button"); b.type = "button"; b.className = "tag tip"; b.textContent = k;
+    b.setAttribute("aria-label", "شرح " + k);
+    var row = t.closest("tr"), ph = row && row.querySelector("td[data-l='العبارة من الدرس']");
+    b.onclick = function () { show(k, ph ? ph.textContent.trim() : ""); };
+    t.replaceWith(b);
+  });
+  function show(k, ex) {
+    var ov = document.createElement("div"); ov.className = "tipov";
+    ov.innerHTML = '<div class="tipbx" role="dialog" aria-modal="true"><h4></h4><p class="df"></p>' + (ex ? '<p class="ex"></p>' : "") + '<button type="button">فهمت ✔</button></div>';
+    ov.querySelector("h4").textContent = k; ov.querySelector(".df").textContent = DEF[k];
+    if (ex) ov.querySelector(".ex").textContent = "في الدرس: " + ex;
+    var btn = ov.querySelector("button"), last = document.activeElement;
+    function close() { ov.remove(); if (last) last.focus(); }
+    btn.onclick = close;
+    ov.addEventListener("keydown", function (e) { if (e.key === "Escape") close(); });
+    document.body.appendChild(ov); btn.focus();
+  }
+})();
+</script>
 <script type="module" src="../assets/gate.js"></script>
 <script type="module" src="../assets/track.js"></script>
 </body></html>
