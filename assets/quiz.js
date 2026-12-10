@@ -4,12 +4,15 @@
 //   window.mrmasCollect = () => ({ score, max, answers })   // تُستدعى عند انتهاء الوقت
 //   عند ضغط «إنهاء»: MRMAS.finish({ score, max, answers })
 import { auth, db, authReady, getMe, myStudents, activeSid, doc, getDoc, setDoc, updateDoc, collection, query, where, getDocs, serverTimestamp,
-  quizState, finalScore, weighted, toDate, MODES, r2, gradeName, esc, minAr, countLabel, mkey } from "./fb.js";
+  quizState, finalScore, weighted, toDate, MODES, r2, gradeName, esc, minAr, countLabel, mkey, getSite, gradeLabel } from "./fb.js";
 
 const tag = document.querySelector("script[data-quiz]");
 const QID = tag && tag.dataset.quiz;
 const ROOT = new URL("../", import.meta.url).href;
-const M = window.MRMAS = { mode: "loading", reveal: "answers", finish: async () => ({ saved: false }) };
+const M = window.MRMAS = { mode: "loading", reveal: "answers", student: null, finish: async () => ({ saved: false }), label: r => gradeLabel(r) };
+// يُعلم صفحة الاختبار بتغيّر الوضع: free | preview | guest | student
+const setMode = m => { M.mode = m; window.dispatchEvent(new CustomEvent("mrmas:mode", { detail: m })); };
+getSite().then(st => { M.label = r => gradeLabel(r, st.scale); }).catch(() => {});
 
 /* ---------- الواجهة ---------- */
 const css = document.createElement("style");
@@ -64,8 +67,8 @@ function timeUp() {
 async function main() {
   if (!QID) return;
   let q;
-  try { const s = await getDoc(doc(db, "quizzes", QID)); if (!s.exists()) { M.mode = "free"; return closeOv(); } q = { id: s.id, ...s.data() }; }
-  catch (e) { M.mode = "free"; return closeOv(); }
+  try { const s = await getDoc(doc(db, "quizzes", QID)); if (!s.exists()) { setMode("free"); return closeOv(); } q = { id: s.id, ...s.data() }; }
+  catch (e) { setMode("free"); return closeOv(); }
   M.reveal = q.reveal || "answers";
   const user = await authReady();
   const st = quizState(q);
@@ -79,7 +82,7 @@ async function main() {
   // المعلم والمدير: معاينة
   if (user) {
     const me = await getMe(user.uid).catch(() => null);
-    if (me && (me.role === "admin" || me.role === "teacher")) { M.mode = "preview"; banner("وضع المعاينة للمعلم – لا تُحفظ النتيجة"); return closeOv(); }
+    if (me && (me.role === "admin" || me.role === "teacher")) { M.student = { name: "معاينة المعلم", section: "" }; setMode("preview"); banner("وضع المعاينة للمعلم – لا تُحفظ النتيجة"); return closeOv(); }
   }
   if (!st.open) return screen(`<h2>${esc(q.title)}</h2><p class="mq-e">${st.why}</p><a class="mq-b o" href="${ROOT}">الصفحة الرئيسية</a>`);
 
@@ -88,7 +91,7 @@ async function main() {
       <p>${user ? "" : "سجّل الدخول لتُحفظ نتيجتك ويراها معلمك."}</p>
       ${user ? "" : `<a class="mq-b" href="${loginUrl}">تسجيل الدخول</a>`}
       <button class="mq-b o" id="g">الحل كزائر (لن تُحفظ النتيجة)</button>`);
-    $("#g").onclick = () => { M.mode = "guest"; closeOv(); banner("تحلّ كزائر – لن تُحفظ النتيجة"); if (timerMin) startTimer(Date.now() + timerMin * 60000, timerMin * 60000, timeUp); };
+    $("#g").onclick = () => { M.student = { name: "زائر", section: "" }; setMode("guest"); closeOv(); banner("تحلّ كزائر – لن تُحفظ النتيجة"); if (timerMin) startTimer(Date.now() + timerMin * 60000, timerMin * 60000, timeUp); };
   };
   if (!user) return asGuest();
 
@@ -113,7 +116,7 @@ async function main() {
       await setDoc(doc(db, "attempts", id), { quizId: QID, studentId: stu.id, ownerUid: user.uid, studentName: stu.name, grade: stu.grade, section: stu.section, school: stu.school, phone: stu.phone || "", n, status: "started", startedAt: serverTimestamp() });
       cur = { id, n, startedAt: new Date() };
     }
-    M.mode = "student"; closeOv(); banner(`${stu.name} – المحاولة ${cur.n}${limit ? " من " + limit : ""}`);
+    M.student = { name: stu.name, section: `${gradeName(stu.grade)} – شعبة ${stu.section}`, grade: stu.grade, sec: stu.section }; setMode("student"); closeOv(); banner(`${stu.name} – المحاولة ${cur.n}${limit ? " من " + limit : ""}`);
     if (timerMin) { const t0 = toDate(cur.startedAt).getTime(); startTimer(t0 + timerMin * 60000, timerMin * 60000, timeUp); }
   };
 
@@ -150,7 +153,7 @@ async function main() {
       ${q.counted && max ? `<span class="mq-w">${q.asIs ? "اختبار محتسب" : `المحتسب: ${r2(score / max * q.weight)} من ${q.weight}`}</span>` : ""}
       ${saved ? "<p>حُفظت نتيجتك ✔</p>" : `<p class="mq-e">تعذّر حفظ النتيجة (${esc(err)}). صوّر هذه الشاشة وأرسلها لمعلمك.</p>`}
       ${f && f.n > 1 ? `<p>درجتك المعتمدة (${MODES[q.scoreMode] || "الأعلى"}): <b>${f.score} من ${f.max}</b></p>` : ""}
-      ${M.reveal === "answers" ? `<button class="mq-b" id="rv">مراجعة الإجابات</button>` : ""}
+      <button class="mq-b" id="rv">${M.reveal === "answers" ? "مراجعة الإجابات وتحليل أدائي" : "عرض تحليل أدائي"}</button>
       ${rem > 0 ? `<button class="mq-b g" id="ag">محاولة جديدة${limit ? ` (متبقٍ ${rem})` : ""}</button>` : ""}
       <a class="mq-b o" href="${ROOT}account.html">نتائجي</a>`);
     if ($("#rv")) $("#rv").onclick = closeOv;
@@ -164,10 +167,10 @@ const _guestFinish = async (res, auto) => {
   if (M.mode !== "guest") return { saved: false };
   stopTimer(); res = res || {};
   screen(`<h2>${auto ? "⏰ انتهى الوقت" : "نتيجتك"}</h2><div class="mq-sc">${r2(Number(res.score) || 0)} <small style="font-size:24px">من</small> ${Number(res.max) || 0}</div>
-    <p>لم تُحفظ النتيجة لأنك تحلّ كزائر.</p>${M.reveal === "answers" ? `<button class="mq-b" id="rv">مراجعة الإجابات</button>` : ""}
+    <p>لم تُحفظ النتيجة لأنك تحلّ كزائر.</p><button class="mq-b" id="rv">${M.reveal === "answers" ? "مراجعة الإجابات وتحليل أدائي" : "عرض تحليل أدائي"}</button>
     <a class="mq-b g" href="${loginUrl}">سجّل الدخول لتُحفظ نتائجك</a>`);
   if ($("#rv")) $("#rv").onclick = closeOv;
   return { saved: false };
 };
 M.finish = _guestFinish;
-main().catch(e => { console.error(e); M.mode = "free"; closeOv(); });
+main().catch(e => { console.error(e); setMode("free"); closeOv(); });

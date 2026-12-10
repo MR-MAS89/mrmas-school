@@ -50,7 +50,7 @@ function lock() {  // إظهار التصحيح وقفل الإجابات
   if (finished) return collect(); finished = true;
   var r = collect();
   f.classList.add("done"); f.querySelectorAll("input").forEach(function (x) { x.disabled = true; });
-  QS.forEach(function (q, i) {
+  if (!window.MRMAS || MRMAS.reveal !== "score") QS.forEach(function (q, i) {
     f.querySelector('[data-q="' + i + '"][data-o="' + q.a + '"]').classList.add("right");
     var c = f.querySelector('input[name=q' + i + ']:checked'); if (c && +c.value !== q.a) c.parentNode.classList.add("wrong");
   });
