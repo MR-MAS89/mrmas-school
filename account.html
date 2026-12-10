@@ -76,14 +76,26 @@ async function render() {
     <button class="btn full ghost" id="add">+ إضافة طالب آخر</button>
    </div>
    ${cur ? `<a class="btn full gold" href="./#materials">متابعة إلى المواد التعليمية ←</a>
+   <div class="card" style="margin-top:16px" id="reps" hidden></div>
    <details class="card coll" style="margin-top:16px" id="plan" hidden></details>
    <div class="card" style="margin-top:16px"><h2>نتائج ${esc(students.find(s => s.id === cur).name.split(" ")[0])}</h2><div id="res"><p class="loading">جارٍ التحميل…</p></div></div>` : ""}
    <p class="center" style="margin-top:20px"><a href="#" id="chpw">تغيير كلمة المرور</a></p>`;
   document.querySelectorAll("[data-pick]").forEach(b => b.onclick = () => { activeSid.set(b.dataset.pick); render(); });
   $("#add").onclick = () => openForm(null);
+  if (cur) loadReports(cur).catch(e => console.warn(e));
   if (cur) loadPlan(students.find(s => s.id === cur)).catch(e => console.warn(e));
   if (cur) loadResults(cur).catch(() => { $("#res").innerHTML = '<p class="empty">تعذّر تحميل النتائج.</p>'; });
   $("#chpw").onclick = e => { e.preventDefault(); $("#pmod").hidden = false; };
+}
+
+async function loadReports(sid) {
+  const rs = (await getDocs(query(collection(db, "reports"), where("ownerUid", "==", user.uid), where("status", "==", "delivered")))).docs
+    .map(d => ({ id: d.id, ...d.data() })).filter(r => r.studentId === sid).sort((a, b) => (toDate(b.deliveredAt) || 0) - (toDate(a.deliveredAt) || 0));
+  if (!rs.length) return;
+  $("#reps").hidden = false;
+  $("#reps").innerHTML = `<h2>📄 تقارير الأداء</h2><div class="list">${rs.map(r => `<a class="st" href="report.html?id=${r.id}" style="text-decoration:none">
+    <span class="av" style="background:var(--gold);color:#1a1a1a">📄</span><span class="tx"><b>${esc(r.title)}</b><small>${esc(r.subject)} · ${fmtDay(r.from)} – ${fmtDay(r.to)}${r.note ? " · فيه ملاحظة من المعلم" : ""}</small></span>
+    <span class="sa">${r.data && r.data.overall && (r.parts || {}).official ? `<span class="pill active">${esc(r.data.overall.label)}</span>` : ""}<b>←</b></span></a>`).join("")}</div>`;
 }
 
 async function loadPlan(stu) {

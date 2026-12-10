@@ -25,6 +25,7 @@ import { app, auth, db, firebaseConfig, authReady, getSite, getMe, GRADES, grade
   initializeApp, getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut,
   doc, getDoc, setDoc, updateDoc, deleteDoc, collection, query, where, getDocs, serverTimestamp } from "../assets/fb.js";
 import { setMsg, statusAr } from "../assets/ui.js";
+import { buildReport, aiPromptStudent, REPORT_PARTS, fmtDayY } from "../assets/fb.js";
 import { getLessons, KINDS, planStatus, progressOf, fmtDay, addDoc, compressImage, mediaSrc, newId, imageUrl } from "../assets/fb.js";
 import { MODES, quizState, finalScore, weighted, wMax, countLabel, gradeLabel, DEFAULT_SCALE, toDate, fmtDate, r2, minAr } from "../assets/fb.js";
 
@@ -74,7 +75,7 @@ const isTeacher = me.role === "teacher" && me.status === "active";
 if (!isAdmin && !isTeacher) { main.innerHTML = `<div class="card center"><h2>لا تملك صلاحية الدخول إلى لوحة التحكم</h2><a class="btn" href="../account.html">إلى حسابي</a></div>`; await new Promise(() => {}); }
 
 /* ========== الهيكل ========== */
-const TABS = isAdmin ? [["st", "الطلاب"], ["ls", "الدروس والخطة"], ["qz", "الاختبارات"], ["te", "المعلمون"], ["se", "الإعدادات"], ["sx", "الإحصاءات"]] : [["st", "الطلاب"], ["ls", "الدروس والخطة"], ["qz", "الاختبارات"], ["sx", "الإحصاءات"]];
+const TABS = isAdmin ? [["st", "الطلاب"], ["ls", "الدروس والخطة"], ["qz", "الاختبارات"], ["rp", "التقارير"], ["te", "المعلمون"], ["se", "الإعدادات"], ["sx", "الإحصاءات"]] : [["st", "الطلاب"], ["ls", "الدروس والخطة"], ["qz", "الاختبارات"], ["rp", "التقارير"], ["sx", "الإحصاءات"]];
 main.innerHTML = `<h1>لوحة التحكم</h1>
  <p class="sub">مرحبًا ${esc(me.name || "")} · ${isAdmin ? "مدير الموقع" : `معلم ${esc(me.subject || "")} – ${(me.grades || []).map(gradeName).join("، ")}`}</p>
  <div class="tabs" role="tablist">${TABS.map(([k, t], i) => `<button data-k="${k}" class="${i ? "" : "on"}" role="tab">${t}<span id="b_${k}"></span></button>`).join("")}</div>
@@ -100,7 +101,7 @@ async function loadTeachers() {
 
 function show() {
   const v = $("#v");
-  try { ({ st: vStudents, ls: vLessons, qz: vQuizzes, te: vTeachers, se: vSettings, sx: vStats })[tab](v); }
+  try { ({ st: vStudents, ls: vLessons, qz: vQuizzes, rp: vReports, te: vTeachers, se: vSettings, sx: vStats })[tab](v); }
   catch (er) { v.innerHTML = `<p class="msg err">${esc(errAr(er))}</p>`; }
 }
 
@@ -408,6 +409,8 @@ function quizForm(q, v) {
    <label>عنوان الاختبار</label><input id="q_title" value="${esc(d.title)}" placeholder="مثال: اختبار درس صلاح الدين الأيوبي">
    <div class="row"><div><label>المادة</label><select id="q_sub">${mySubjects().map(x => `<option ${x === d.subject ? "selected" : ""}>${esc(x)}</option>`).join("")}</select></div>
    <div><label>الصف</label><select id="q_grade">${myGrades().map(g => `<option value="${g}" ${g == d.grade ? "selected" : ""}>${GRADES[g - 1]}</option>`).join("")}</select></div></div>
+   <label>الفرع (اختياري)</label><input id="q_br" value="${esc(d.branch || "")}" list="q_brs" placeholder="القواعد اللغوية، المطالعة، العروض…"><datalist id="q_brs"><option>القواعد اللغوية</option><option>المطالعة</option><option>النص الشعري</option><option>البلاغة</option><option>العروض</option><option>التعبير</option><option>الإملاء</option></datalist>
+   <p class="hint">يُستخدم في تقارير الأداء لحساب نقاط القوة والضعف. إن تركته فارغًا يُؤخذ من الدرس المرتبط بالاختبار.</p>
    <div class="on-online">
     <label>المعرّف</label><input id="q_id" dir="ltr" value="${esc(q ? q.id : "")}" ${q ? "disabled" : ""} placeholder="ar10-salahuddin">
     <p class="hint">يجب أن يطابق المعرّف المكتوب في صفحة الاختبار. أحرف إنجليزية صغيرة وأرقام وشرطة فقط.</p>
@@ -432,7 +435,7 @@ function quizForm(q, v) {
    </div>`, async () => {
     const type = $("#q_type").value, title = $("#q_title").value.trim();
     if (!title) throw new Error("اكتب عنوان الاختبار.");
-    const data = { type, title, subject: $("#q_sub").value, grade: Number($("#q_grade").value), counted: $("#q_cnt").checked, asIs: $("#q_as").value === "as", weight: Number($("#q_w").value) || 0 };
+    const data = { type, title, branch: $("#q_br").value.trim(), subject: $("#q_sub").value, grade: Number($("#q_grade").value), counted: $("#q_cnt").checked, asIs: $("#q_as").value === "as", weight: Number($("#q_w").value) || 0 };
     if (data.counted && !data.asIs && !(data.weight > 0)) throw new Error("اكتب درجة الاحتساب.");
     let id = q ? q.id : "";
     if (type === "online") {
@@ -494,7 +497,7 @@ async function quizResults(q, v) {
    </div>
    <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;margin-bottom:10px">
     ${manual ? `<button class="btn sm ok" id="saveM">💾 حفظ الدرجات المعدّلة</button><button class="btn sm ghost" id="tpl">⬇ نموذج الإدخال (CSV)</button><label class="btn sm ghost" style="margin:0">⬆ استيراد الدرجات<input type="file" id="imp" accept=".csv,text/csv" hidden></label>` : ""}
-    <button class="btn sm ghost" id="exp">⬇ تصدير النتائج (Excel)</button></div>
+    <button class="btn sm ghost" id="aiQ">🤖 تحليل النتائج بالذكاء الاصطناعي</button><button class="btn sm ghost" id="exp">⬇ تصدير النتائج (Excel)</button></div>
    <p class="msg" id="rmsg"></p>
    <div class="tblw"><table class="tbl"><thead><tr><th>#</th><th>الطالب</th><th>الشعبة</th><th>المدرسة</th>${manual ? "" : "<th>المحاولات</th>"}<th>الدرجة</th>${q.counted && !q.asIs ? `<th>من ${q.weight}</th>` : ""}<th>التقدير</th><th>آخر تسليم</th><th></th></tr></thead><tbody id="rt"></tbody></table></div>`;
   $("#back").onclick = e => { e.preventDefault(); vQuizzes(v); };
@@ -523,6 +526,22 @@ async function quizResults(q, v) {
   draw();
   const rowsOut = () => rowsData().map(r => [r.s.name, r.s.section, r.s.school, r.s.phone || "", r.list.filter(a => a.status === "submitted").length, r.fs ? r.fs.score : "", r.fs ? r.fs.max : (q.max || ""), ...(q.counted && !q.asIs ? [r.w ?? ""] : []), r.fs ? gradeLabel(r.fs.ratio, site.scale) : ""]);
   $("#exp").onclick = () => downloadCSV(`نتائج ${q.title}`, ["الاسم", "الشعبة", "المدرسة", "الجوال", "المحاولات", "الدرجة", "من", ...(q.counted && !q.asIs ? ["من " + q.weight] : []), "التقدير"], rowsOut());
+  $("#aiQ").onclick = () => {
+    const R = rowsData(), done = R.filter(r => r.fs);
+    if (!done.length) { alert("لا توجد نتائج لتحليلها بعد."); return; }
+    const pct = done.map(r => Math.round(r.fs.ratio * 100)), avg = Math.round(pct.reduce((a, b) => a + b, 0) / pct.length);
+    const dist = {}; done.forEach(r => { const l = gradeLabel(r.fs.ratio, site.scale); dist[l] = (dist[l] || 0) + 1; });
+    const L = [`أنت مساعد لمعلم ${q.subject} في مدرسة فلسطينية. حلّل نتائج «${q.title}» لـ${gradeName(q.grade)}${RF.sec ? " – الشعبة " + RF.sec : ""}.`, "",
+      `عدد من قدّموا الاختبار: ${done.length} من أصل ${R.length}. الدرجة العظمى ${done[0].fs.max}. المتوسط ${avg}%، والأعلى ${Math.max(...pct)}%، والأدنى ${Math.min(...pct)}%.`,
+      "توزيع التقديرات: " + Object.entries(dist).map(([k, n]) => `${k}: ${n}`).join("، "), "", "نسب الطلاب (بلا أسماء): " + pct.sort((a, b) => b - a).map(x => x + "%").join("، ")];
+    // نسب الخطأ لكل سؤال إن كانت صفحة الاختبار ترسل التصحيح
+    const qs = {}; done.forEach(r => { const a = r.list.filter(x => x.status === "submitted" && x.answers).sort((x, y) => (toDate(y.submittedAt) || 0) - (toDate(x.submittedAt) || 0))[0];
+      if (a) Object.entries(a.answers).forEach(([k, val]) => { if (val && typeof val === "object" && "ok" in val) { const o = qs[k] = qs[k] || { n: 0, w: 0 }; o.n++; if (!val.ok) o.w++; } }); });
+    const qk = Object.keys(qs).sort((a, b) => (parseInt(a.replace(/\D/g, "")) || 0) - (parseInt(b.replace(/\D/g, "")) || 0));
+    if (qk.length) { L.push("", "نسبة الإجابات الخاطئة لكل سؤال:"); qk.forEach(k => L.push(`- السؤال ${k.replace(/\D/g, "") || k}: ${Math.round(qs[k].w / qs[k].n * 100)}% (عدد الإجابات: ${qs[k].n})`)); }
+    L.push("", "المطلوب بالعربية وبإيجاز منظّم:", "1. تشخيص عام لمستوى الطلاب في هذا الاختبار.", qk.length ? "2. الأسئلة الأصعب وما تدل عليه من مهارات لم تُتقن." : "2. ما تدل عليه النتائج من مهارات تحتاج إلى تعزيز.", "3. خطة علاجية قصيرة (حصة أو حصتان) مع أنشطة محددة.", "4. ثلاثة أسئلة علاجية مقترحة في موضوع الاختبار.", "لا تخترع معلومات غير موجودة في البيانات.");
+    copyAI(L.join("\n"));
+  };
   if (!manual) return;
   const saveScore = async (sid, val) => {
     const s = roster.find(x => x.id === sid), id = `${q.id}__${sid}__m`;
@@ -575,6 +594,141 @@ function parseCSV(t) {
   }
   if (f || row.length) { row.push(f); out.push(row); }
   return out;
+}
+
+/* ========== تقارير الأداء ========== */
+const today0 = () => { const d = new Date(); return d.toISOString().slice(0, 10); };
+const RP = { sub: "", g: "", sec: "", from: "", to: "", stu: "", parts: { official: true, compare: true, progress: true, branches: true } };
+let reports = [];
+async function reportContext(sub, g) {
+  const quizzes = (await getDocs(collection(db, "quizzes"))).docs.map(d => ({ id: d.id, ...d.data() })).filter(q => q.subject === sub && q.grade == g);
+  const attsByQuiz = {};
+  await Promise.all(quizzes.map(async q => {
+    const qq = isAdmin ? query(collection(db, "attempts"), where("quizId", "==", q.id)) : query(collection(db, "attempts"), where("quizId", "==", q.id), where("grade", "==", Number(g)));
+    attsByQuiz[q.id] = (await getDocs(qq)).docs.map(d => ({ id: d.id, ...d.data() }));
+  }));
+  const lessons = await getLessons({ grade: Number(g), subject: sub });
+  const progByStudent = {}; (await getDocs(query(collection(db, "progress"), where("grade", "==", Number(g))))).docs.forEach(d => progByStudent[d.id] = d.data());
+  const roster = students.filter(s => s.grade == g && s.status === "active");
+  return { quizzes, attsByQuiz, lessons, progByStudent, roster, scale: site.scale };
+}
+async function vReports(v) {
+  if (!RP.sub) RP.sub = mySubjects()[0] || ""; if (!RP.g) RP.g = String(isAdmin ? 10 : (myGrades()[0] || ""));
+  if (!RP.from) { const d = new Date(); RP.from = new Date(d.getFullYear(), d.getMonth(), 1).toISOString().slice(0, 10); } if (!RP.to) RP.to = today0();
+  v.innerHTML = `<p class="loading">جارٍ التحميل…</p>`;
+  const all = (await getDocs(isAdmin ? collection(db, "reports") : query(collection(db, "reports"), where("grade", "==", Number(RP.g))))).docs.map(d => ({ id: d.id, ...d.data() }));
+  reports = all.filter(r => r.subject === RP.sub && r.grade == RP.g && (!RP.sec || r.section == RP.sec)).sort((a, b) => (toDate(b.createdAt) || 0) - (toDate(a.createdAt) || 0) || (a.studentName > b.studentName ? 1 : -1));
+  const roster = students.filter(s => s.grade == RP.g && s.status === "active" && (!RP.sec || s.section == RP.sec));
+  const secs = [...new Set(students.filter(s => s.grade == RP.g).map(s => s.section))].sort((a, b) => a - b);
+  const drafts = reports.filter(r => r.status !== "delivered").length;
+  v.innerHTML = `<div class="card"><h2>إنشاء تقارير أداء</h2>
+    <div class="filters">
+     <div><label>المادة</label><select data-r="sub">${mySubjects().map(x => `<option ${x === RP.sub ? "selected" : ""}>${esc(x)}</option>`).join("")}</select></div>
+     <div><label>الصف</label><select data-r="g">${myGrades().map(g => `<option value="${g}" ${g == RP.g ? "selected" : ""}>${GRADES[g - 1]}</option>`).join("")}</select></div>
+     <div><label>الشعبة</label><select data-r="sec"><option value="">الكل</option>${secs.map(x => `<option ${x == RP.sec ? "selected" : ""}>${x}</option>`).join("")}</select></div>
+     <div><label>من</label><input type="date" data-r="from" value="${RP.from}"></div><div><label>إلى</label><input type="date" data-r="to" value="${RP.to}"></div>
+    </div>
+    <label>أقسام التقرير</label><div class="gchk" style="grid-template-columns:repeat(auto-fill,minmax(230px,1fr))">${Object.entries(REPORT_PARTS).map(([k, t]) => `<label><input type="checkbox" data-p="${k}" ${RP.parts[k] ? "checked" : ""}>${t}</label>`).join("")}</div>
+    <div class="row" style="margin-top:10px;align-items:end"><div><label>الطلاب</label><select id="rpS"><option value="">كل الطلاب الظاهرين (${roster.length})</option>${roster.map(s => `<option value="${s.id}" ${RP.stu === s.id ? "selected" : ""}>${esc(s.name)} – ${s.section}</option>`).join("")}</select></div>
+     <div><label>عنوان التقرير</label><input id="rpT" value="تقرير الأداء – ${esc(RP.sub)}"></div></div>
+    <div class="acts" style="flex-wrap:wrap;margin-top:14px"><button class="btn gold" id="rpGo">📄 إنشاء التقارير (مسودات)</button><button class="btn ghost" id="rpAI">🤖 تحليل أداء الشعبة بالذكاء الاصطناعي</button></div>
+    <p class="msg" id="rpM"></p></div>
+   <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px"><b>${reports.length} تقارير · ${drafts} مسودات</b>
+    ${drafts ? `<button class="btn sm ok" id="rpAll">✔ تسليم كل المسودات الظاهرة</button>` : ""}</div>
+   <div class="tblw"><table class="tbl"><thead><tr><th>الطالب</th><th>الشعبة</th><th>التقرير</th><th>الفترة</th><th>التقدير</th><th>الحالة</th><th>إجراءات</th></tr></thead><tbody>
+   ${reports.length ? reports.map(r => `<tr><td><b>${esc(r.studentName)}</b></td><td>${r.section}</td><td>${esc(r.title)}</td><td><small>${fmtDay(r.from)} – ${fmtDay(r.to)}</small></td>
+     <td>${r.data && r.data.overall ? `${r.data.overall.pct}% · ${esc(r.data.overall.label)}` : "—"}</td>
+     <td><span class="pill ${r.status === "delivered" ? "active" : "pending"}">${r.status === "delivered" ? "مُسلَّم" : "مسودة"}</span>${r.note ? " 📝" : ""}</td>
+     <td><div class="acts"><button class="btn sm" data-re="${r.id}">مراجعة</button><a class="btn sm ghost" href="../report.html?id=${r.id}" target="_blank">عرض</a>
+      <button class="btn sm ${r.status === "delivered" ? "ghost" : "ok"}" data-rd="${r.id}">${r.status === "delivered" ? "إلغاء التسليم" : "تسليم"}</button><button class="btn sm no" data-rx="${r.id}" aria-label="حذف">🗑</button></div></td></tr>`).join("")
+    : `<tr><td colspan="7" class="empty">لا توجد تقارير لهذا الاختيار بعد.</td></tr>`}</tbody></table></div>`;
+  v.querySelectorAll("[data-r]").forEach(el => el.onchange = () => { RP[el.dataset.r] = el.value; if (el.dataset.r !== "from" && el.dataset.r !== "to") { RP.stu = ""; vReports(v); } });
+  v.querySelectorAll("[data-p]").forEach(c => c.onchange = () => RP.parts[c.dataset.p] = c.checked);
+  $("#rpS").onchange = e => RP.stu = e.target.value;
+  const range = () => { const f = new Date(RP.from + "T00:00"), t = new Date(RP.to + "T23:59:59"); if (!(f <= t)) throw new Error("تأكد من الفترة: «من» قبل «إلى»."); return [f, t]; };
+  $("#rpGo").onclick = async e => {
+    const m = $("#rpM"), b = e.target;
+    try {
+      const [from, to] = range(); if (!Object.values(RP.parts).some(Boolean)) throw new Error("اختر قسمًا واحدًا على الأقل.");
+      const targets = RP.stu ? roster.filter(s => s.id === RP.stu) : roster; if (!targets.length) throw new Error("لا يوجد طلاب.");
+      if (!confirm(`إنشاء ${targets.length} تقرير (مسودات) للفترة ${fmtDay(from)} – ${fmtDay(to)}؟`)) return;
+      b.disabled = true; setMsg(m, "جارٍ جمع البيانات…", true);
+      const ctx = await reportContext(RP.sub, RP.g); let n = 0;
+      for (const s of targets) {
+        const data = buildReport({ ...ctx, stu: s, from, to });
+        await addDoc(collection(db, "reports"), { studentId: s.id, ownerUid: s.ownerUid, studentName: s.name, grade: s.grade, section: s.section, school: s.school || "", subject: RP.sub,
+          title: $("#rpT").value.trim() || "تقرير الأداء", from, to, parts: { ...RP.parts }, data, note: "", status: "draft", teacherName: me.name || "", createdBy: user.uid, createdAt: serverTimestamp() });
+        setMsg(m, `جارٍ الإنشاء… ${++n} من ${targets.length}`, true);
+      }
+      setMsg(m, `تم إنشاء ${n} تقرير ✔ راجعها واكتب ملاحظاتك ثم سلّمها.`, true); setTimeout(() => vReports(v), 900);
+    } catch (er) { setMsg(m, er.code ? errAr(er) : er.message); }
+    b.disabled = false;
+  };
+  $("#rpAI").onclick = async () => {
+    const m = $("#rpM");
+    try {
+      const [from, to] = range(); setMsg(m, "جارٍ تجهيز البيانات…", true);
+      const ctx = await reportContext(RP.sub, RP.g), list = RP.sec ? ctx.roster.filter(s => s.section == RP.sec) : ctx.roster;
+      if (!list.length) throw new Error("لا يوجد طلاب.");
+      const rows = list.map((s, i) => ({ i: i + 1, d: buildReport({ ...ctx, stu: s, from, to }) }));
+      const L = [`أنت مساعد لمعلم ${RP.sub} في مدرسة فلسطينية. حلّل أداء ${RP.sec ? "الشعبة " + RP.sec + " من " : ""}${gradeName(Number(RP.g))} (عدد الطلاب: ${list.length}) خلال الفترة ${fmtDayY(from)} – ${fmtDayY(to)}. الطلاب مرقّمون بلا أسماء.`, ""];
+      const qt = rows[0].d.official.map(o => o.title);
+      if (qt.length) L.push("الاختبارات الرسمية: " + rows[0].d.official.map(o => `${o.title} (فرع ${o.branch})`).join("، "));
+      L.push("", "بيانات الطلاب (النسبة المئوية في كل اختبار بالترتيب، ثم المجموع، ثم الإنجاز في المواد):");
+      rows.forEach(({ i, d }) => L.push(`طالب ${i}: ${d.official.map(o => o.score == null ? "لم يُقدَّم" : o.pct + "%").join("، ") || "—"} | المجموع ${d.overall ? d.overall.pct + "%" : "—"} | الإنجاز ${d.progress ? d.progress.pct + "%" : "—"}`));
+      const br = {}; rows.forEach(({ d }) => d.branches.forEach(b => { (br[b.name] = br[b.name] || []).push(b.pct); }));
+      if (Object.keys(br).length) { L.push("", "متوسط الشعبة حسب الفرع:"); Object.entries(br).forEach(([k, a]) => L.push(`- ${k}: ${Math.round(a.reduce((x, y) => x + y, 0) / a.length)}%`)); }
+      L.push("", "المطلوب بالعربية وبإيجاز منظّم:", "1. صورة عامة عن مستوى الشعبة.", "2. تقسيم الطلاب (بأرقامهم) إلى: متفوقين، ومتوسطين، ومحتاجين إلى دعم، مع سبب مختصر.", "3. أبرز نقاط الضعف المشتركة حسب الفروع والاختبارات.", "4. خطة علاجية عملية لأسبوعين: أنشطة صفية، وواجبات، ومجموعات عمل.", "5. توصية للطلاب الذين لم يقدّموا الاختبارات أو إنجازهم منخفض.", "لا تخترع معلومات غير موجودة في البيانات.");
+      setMsg(m, ""); copyAI(L.join("\n"));
+    } catch (er) { setMsg(m, er.code ? errAr(er) : er.message); }
+  };
+  const R = id => reports.find(r => r.id === id);
+  v.querySelectorAll("[data-re]").forEach(b => b.onclick = () => editReport(R(b.dataset.re), v));
+  v.querySelectorAll("[data-rd]").forEach(b => b.onclick = async () => {
+    const r = R(b.dataset.rd), del = r.status !== "delivered";
+    try { await updateDoc(doc(db, "reports", r.id), del ? { status: "delivered", deliveredAt: serverTimestamp() } : { status: "draft" }); vReports(v); } catch (er) { alert(errAr(er)); }
+  });
+  v.querySelectorAll("[data-rx]").forEach(b => b.onclick = async () => {
+    const r = R(b.dataset.rx); if (!confirm(`حذف تقرير «${r.studentName}» نهائيًا؟`)) return;
+    try { await deleteDoc(doc(db, "reports", r.id)); vReports(v); } catch (er) { alert(errAr(er)); }
+  });
+  if ($("#rpAll")) $("#rpAll").onclick = async () => {
+    const list = reports.filter(r => r.status !== "delivered"); if (!confirm(`تسليم ${list.length} تقرير؟ ستظهر للطلاب وأولياء الأمور.`)) return;
+    try { for (const r of list) await updateDoc(doc(db, "reports", r.id), { status: "delivered", deliveredAt: serverTimestamp() }); vReports(v); } catch (er) { alert(errAr(er)); }
+  };
+}
+function editReport(r, v) {
+  const d = r.data || {};
+  openModal("مراجعة التقرير", `
+   <p style="margin:0"><b>${esc(r.studentName)}</b> · ${gradeName(r.grade)} – ${r.section}<br><small style="color:var(--mut)">${fmtDay(r.from)} – ${fmtDay(r.to)}</small></p>
+   <div class="kpis" style="margin:12px 0"><div class="kpi"><b>${d.overall ? d.overall.pct + "%" : "—"}</b><span>${d.overall ? esc(d.overall.label) : "لا اختبارات"}</span></div>
+    <div class="kpi"><b>${d.overall && d.overall.classPct != null ? d.overall.classPct + "%" : "—"}</b><span>متوسط الصف</span></div><div class="kpi"><b>${d.progress ? d.progress.pct + "%" : "—"}</b><span>الإنجاز</span></div></div>
+   <label>عنوان التقرير</label><input id="e_t" value="${esc(r.title)}">
+   <label>الأقسام الظاهرة للطالب</label><div class="gchk" style="grid-template-columns:1fr 1fr">${Object.entries(REPORT_PARTS).map(([k, t]) => `<label><input type="checkbox" data-ep="${k}" ${(r.parts || {})[k] ? "checked" : ""}>${t}</label>`).join("")}</div>
+   <label for="e_n">ملاحظة المعلم</label><textarea id="e_n" rows="6" placeholder="اكتب ملاحظتك لولي الأمر…">${esc(r.note || "")}</textarea>
+   <div class="acts" style="flex-wrap:wrap;margin-top:8px"><button type="button" class="btn sm ghost" id="e_ai">🤖 اقتراح ملاحظة بالذكاء الاصطناعي</button><a class="btn sm ghost" href="../report.html?id=${r.id}" target="_blank">👁 معاينة</a></div>
+   <div class="tg"><div><b>تسليم التقرير للطالب</b><small>يظهر في ملف الطالب عنده وعند ولي الأمر.</small></div><label class="sw"><input type="checkbox" id="e_d" ${r.status === "delivered" ? "checked" : ""}><span></span></label></div>`, async () => {
+    const parts = {}; document.querySelectorAll("#mb [data-ep]").forEach(c => parts[c.dataset.ep] = c.checked);
+    const dl = $("#e_d").checked, upd = { title: $("#e_t").value.trim() || r.title, parts, note: $("#e_n").value.trim(), status: dl ? "delivered" : "draft" };
+    if (dl && r.status !== "delivered") upd.deliveredAt = serverTimestamp();
+    await updateDoc(doc(db, "reports", r.id), upd); vReports(v);
+  });
+  $("#e_ai").onclick = () => copyAI(aiPromptStudent(r), true);
+}
+
+/* نافذة نسخ طلب الذكاء الاصطناعي */
+function copyAI(text, keepModal) {
+  const box = document.createElement("div"); box.className = "modal"; box.style.zIndex = 80;
+  box.innerHTML = `<div class="card" style="max-width:600px"><h2>🤖 التحليل بالذكاء الاصطناعي</h2>
+    <p class="sub" style="margin:0 0 8px">نسختُ الطلب مع البيانات (بلا أسماء الطلاب). افتح Claude والصقه في المحادثة، ثم انسخ الرد إلى حيث تريد.</p>
+    <textarea rows="10" readonly style="font-size:13px;direction:rtl">${esc(text)}</textarea>
+    <div class="row" style="margin-top:12px"><a class="btn gold" href="https://claude.ai/new" target="_blank" rel="noopener">فتح Claude ←</a><button class="btn ghost" type="button" id="aiC">إغلاق</button></div>
+    <p class="msg good" id="aiM"></p></div>`;
+  document.body.appendChild(box);
+  const ta = box.querySelector("textarea");
+  (navigator.clipboard ? navigator.clipboard.writeText(text) : Promise.reject()).then(() => box.querySelector("#aiM").textContent = "✔ تم النسخ")
+    .catch(() => { ta.select(); try { document.execCommand("copy"); box.querySelector("#aiM").textContent = "✔ تم النسخ"; } catch (e) { box.querySelector("#aiM").textContent = "حدّد النص وانسخه يدويًا."; } });
+  box.querySelector("#aiC").onclick = () => box.remove();
 }
 
 /* ========== المعلمون ========== */

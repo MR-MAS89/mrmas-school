@@ -190,3 +190,57 @@ export async function mediaSrc(src) {
   return _media[id];
 }
 export const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+
+/* ===== تقارير الأداء ===== */
+export const inRange = (t, from, to) => { t = toDate(t); return !!t && (!from || t >= from) && (!to || t <= to); };
+// بناء لقطة تقرير لطالب: الاختبارات الرسمية، المتوسط العام، مقارنة بالصف، الإنجاز، الفروع
+export function buildReport({ stu, quizzes, attsByQuiz, lessons, progByStudent, roster, scale, from, to }) {
+  const branchOf = {};
+  lessons.forEach(l => (l.materials || []).forEach(m => { if (m.url) branchOf[pageKey(m.url)] = l.category || "عام"; }));
+  const official = [], br = {};
+  let sS = 0, sM = 0;
+  const classRatios = {}; // studentId -> {sum, max}
+  quizzes.filter(q => q.counted).forEach(q => {
+    const atts = (attsByQuiz[q.id] || []).filter(a => a.status === "submitted" && inRange(a.submittedAt, from, to));
+    const by = {}; atts.forEach(a => (by[a.studentId] = by[a.studentId] || []).push(a));
+    const per = roster.map(s => ({ s, fs: finalScore(by[s.id] || [], q.scoreMode) })).filter(x => x.fs);
+    if (!per.length) return;
+    per.forEach(({ s, fs }) => { const c = classRatios[s.id] = classRatios[s.id] || { sum: 0, max: 0 }; const mx = Number(wMax(q, fs)) || 0; c.sum += Number(weighted(fs, q)) || 0; c.max += mx; });
+    const classPct = Math.round(per.reduce((t, x) => t + x.fs.ratio, 0) / per.length * 100);
+    const mine = per.find(x => x.s.id === stu.id);
+    const branch = (q.branch || "").trim() || (q.type === "manual" ? "اختبارات عامة" : (branchOf[pageKey(q.page)] || "اختبارات عامة"));
+    const row = { title: q.title, type: q.type === "manual" ? "ورقي" : "إلكتروني", branch, classPct, date: Math.max(...atts.map(a => (toDate(a.submittedAt) || 0) - 0)) };
+    if (mine) {
+      const w = weighted(mine.fs, q), mx = Number(wMax(q, mine.fs)) || 0;
+      Object.assign(row, { score: w, max: mx, pct: Math.round(mine.fs.ratio * 100), label: gradeLabel(mine.fs.ratio, scale) });
+      sS += Number(w) || 0; sM += mx;
+      (br[branch] = br[branch] || { sum: 0, n: 0, cls: 0 }); br[branch].sum += mine.fs.ratio; br[branch].n++; br[branch].cls += classPct / 100;
+    } else Object.assign(row, { score: null, max: Number(wMax(q, null)) || q.max || "", label: "لم يُقدَّم" });
+    official.push(row);
+  });
+  official.sort((a, b) => a.date - b.date);
+  const cl = Object.values(classRatios).filter(c => c.max > 0).map(c => c.sum / c.max);
+  const overall = sM ? { score: r2(sS), max: r2(sM), pct: Math.round(sS / sM * 100), label: gradeLabel(sS / sM, scale), classPct: cl.length ? Math.round(cl.reduce((a, b) => a + b, 0) / cl.length * 100) : null } : null;
+  const vis = lessons.filter(l => l.visible !== false);
+  const mp = progressOf(vis, (progByStudent[stu.id] || {}).done);
+  const allP = roster.map(s => progressOf(vis, (progByStudent[s.id] || {}).done).pct);
+  const progress = mp.total ? { ...mp, classPct: allP.length ? Math.round(allP.reduce((a, b) => a + b, 0) / allP.length) : null } : null;
+  const branches = Object.entries(br).map(([name, b]) => ({ name, pct: Math.round(b.sum / b.n * 100), classPct: Math.round(b.cls / b.n * 100), n: b.n }))
+    .sort((a, b) => b.pct - a.pct);
+  return { official, overall, progress, branches };
+}
+export const REPORT_PARTS = { official: "الاختبارات الرسمية والتقدير العام", compare: "المقارنة بمتوسط الصف", progress: "نسبة الإنجاز في المواد", branches: "نقاط القوة والضعف حسب الفرع" };
+// نص طلب جاهز للذكاء الاصطناعي (بلا أسماء)
+export function aiPromptStudent(r) {
+  const d = r.data, L = [];
+  L.push(`أنت مساعد لمعلم ${r.subject} في مدرسة فلسطينية. حلّل أداء طالب في ${gradeNameOf(r.grade)} خلال الفترة ${fmtDayY(r.from)} – ${fmtDayY(r.to)}، ثم اكتب ملاحظة المعلم لولي الأمر.`);
+  L.push("", "البيانات:");
+  if (d.official.length) { L.push("الاختبارات الرسمية:"); d.official.forEach(o => L.push(`- ${o.title} (${o.type}، فرع ${o.branch}): ${o.score == null ? "لم يُقدَّم" : `${o.score} من ${o.max} (${o.pct}%)`}، متوسط الصف ${o.classPct}%`)); }
+  if (d.overall) L.push(`المجموع: ${d.overall.score} من ${d.overall.max} (${d.overall.pct}%، ${d.overall.label})، متوسط الصف ${d.overall.classPct}%`);
+  if (d.progress) L.push(`نسبة الإنجاز في المواد التعليمية على الموقع: ${d.progress.pct}% (${d.progress.done} من ${d.progress.total})، ومتوسط الصف ${d.progress.classPct}%`);
+  if (d.branches.length) { L.push("الأداء حسب الفرع:"); d.branches.forEach(b => L.push(`- ${b.name}: ${b.pct}% (متوسط الصف ${b.classPct}%)`)); }
+  L.push("", "المطلوب: ملاحظة واحدة بالعربية الفصحى السهلة، من 4 إلى 6 جمل، موجّهة إلى ولي الأمر بنبرة مشجّعة وصادقة: ابدأ بنقطة قوة حقيقية، ثم حدّد بوضوح ما يحتاج إلى تحسين، ثم قدّم توصيتين عمليتين يمكن تطبيقهما في البيت. لا تذكر أرقامًا كثيرة، ولا تخترع معلومات غير موجودة في البيانات. اكتب الملاحظة فقط دون مقدمة.");
+  return L.join("\n");
+}
+const gradeNameOf = g => "الصف " + (GRADES[g - 1] || g);
+export const fmtDayY = d => (d = toDate(d)) ? d.toLocaleDateString("ar-EG-u-nu-latn", { day: "numeric", month: "long", year: "numeric" }) : "";

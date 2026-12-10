@@ -135,6 +135,14 @@ service cloud.firestore {
       allow delete: if canManageQuiz(resource.data);
     }
 
+    // تقارير الأداء: يراها الطالب وولي الأمر بعد التسليم فقط
+    match /reports/{rid} {
+      allow read: if signedIn() && ((resource.data.ownerUid == request.auth.uid && resource.data.status == 'delivered') || isAdmin() || teachesGrade(resource.data.grade));
+      allow create: if canManageQuiz(request.resource.data);
+      allow update: if canManageQuiz(resource.data) && canManageQuiz(request.resource.data);
+      allow delete: if canManageQuiz(resource.data);
+    }
+
     // كل ما عدا ذلك مغلق
     match /{document=**} {
       allow read, write: if false;

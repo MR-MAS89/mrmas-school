@@ -42,7 +42,7 @@ f.innerHTML = QS.map(function (q, i) {
 }).join("");
 function collect() {
   var answers = {}, score = 0;
-  QS.forEach(function (q, i) { var c = f.querySelector('input[name=q' + i + ']:checked'); var v = c ? +c.value : null; answers["q" + (i + 1)] = v; if (v === q.a) score++; });
+  QS.forEach(function (q, i) { var c = f.querySelector('input[name=q' + i + ']:checked'); var v = c ? +c.value : null; answers["q" + (i + 1)] = { v: v, ok: v === q.a }; if (v === q.a) score++; });
   return { score: score, max: QS.length, answers: answers };
 }
 var finished = false;
