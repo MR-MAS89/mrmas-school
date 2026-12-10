@@ -209,6 +209,8 @@ window.addEventListener('scroll',upd,{passive:true});upd();
  .note,.tip{padding:6px 10px!important;margin:6px 0!important}
  .pdl{padding:3px 0}.pdl h4{font-size:14px}.pdl p{font-size:13px}
  #s4 .tw.vt{display:none!important}
+ footer.pft{display:none!important}
+ .pend{break-inside:avoid;page-break-inside:avoid}
  .vgrid{display:block!important;column-gap:14px;margin:8px 0 14px}
  .vgrid.c3{column-count:3}.vgrid.c2{column-count:2;column-rule:1px solid var(--line)}
  .vgrid .vi{break-inside:avoid;border-bottom:1px dashed var(--line);padding:3px 2px;font-size:13px;line-height:1.7}
@@ -226,7 +228,10 @@ window.addEventListener('scroll',upd,{passive:true});upd();
   grids();
   var box=document.getElementById("pdef"),D=window.__DEF||{};
   var keys=[];document.querySelectorAll(".tag.tip").forEach(function(t){var k=t.textContent.trim();if(D[k]&&keys.indexOf(k)<0)keys.push(k)});
-  box.innerHTML=keys.length?'<h2>ملحق: تعريفات الأساليب</h2>'+keys.map(function(k){return '<div class="pdl"><h4>'+k+'</h4><p>'+D[k].d+'</p>'+(D[k].k?'<p>'+D[k].k+'</p>':'')+'</div>'}).join(""):"";
+  // الخاتمة (الرابط والرمز) تُلصق بآخر تعريف فلا تنفرد بصفحة وحدها
+  var one=function(k){return '<div class="pdl"><h4>'+k+'</h4><p>'+D[k].d+'</p>'+(D[k].k?'<p>'+D[k].k+'</p>':'')+'</div>'};
+  var ft=document.querySelector("footer.pft"),fh=ft?'<div class="pft pon">'+ft.innerHTML+'</div>':"";
+  box.innerHTML=keys.length?'<h2>ملحق: تعريفات الأساليب</h2>'+keys.slice(0,-1).map(one).join("")+'<div class="pend">'+one(keys[keys.length-1])+fh+'</div>':fh;
  }
  function grids(){
   document.querySelectorAll("#s4 .tw.vt").forEach(function(w){
