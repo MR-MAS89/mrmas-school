@@ -326,11 +326,14 @@ function editStudent(s) {
     if (!confirm(`تغيير كلمة سر الحساب ${s.phone || ""} إلى: ${pw} ؟`)) return;
     b.disabled = true; setMsg(m, "جارٍ التغيير…", "ok");
     try {
-      await httpsCallable(getFunctions(app, "europe-west1"), "setUserPassword")({ studentId: s.id, password: pw });
+      if (site.pwService) {
+        const r = await fetch(site.pwService, { method: "POST", body: JSON.stringify({ idToken: await auth.currentUser.getIdToken(), studentId: s.id, password: pw }) }).then(x => x.json());
+        if (!r.ok) { const e = new Error(r.error || ""); e.code = "svc"; throw e; }
+      } else await httpsCallable(getFunctions(app, "europe-west1"), "setUserPassword")({ studentId: s.id, password: pw });
       setMsg(m, "تم تغيير كلمة السر ✔ أبلغ صاحب الحساب بها.", "ok");
     } catch (er) {
       const c = String(er.code || "");
-      setMsg(m, c.includes("not-found") && !String(er.message || "").includes("الطالب") ? "خدمة تغيير كلمة السر لم تُفعَّل بعد (تحتاج نشر الدالة السحابية)." : c.includes("permission") ? "لا تملك صلاحية تغيير كلمة السر." : (er.message && /[\u0600-\u06FF]/.test(er.message) ? er.message : "تعذّر التغيير، حاول مرة أخرى."));
+      setMsg(m, c.includes("not-found") && !String(er.message || "").includes("الطالب") ? "خدمة تغيير كلمة السر لم تُفعَّل بعد: أضف رابطها في «الإعدادات»." : c.includes("permission") ? "لا تملك صلاحية تغيير كلمة السر." : (er.message && /[\u0600-\u06FF]/.test(er.message) ? er.message : "تعذّر التغيير، حاول مرة أخرى."));
     }
     b.disabled = false;
   };
@@ -1020,6 +1023,7 @@ function vSettings(v) {
     ${tg("autoApprove", "قبول الحسابات الجديدة تلقائيًا", "عند الإيقاف يبقى الطالب «بانتظار الموافقة» حتى تقبله أنت أو معلم صفه.")}
     ${tg("smsVerify", "التحقق من رقم الجوال برسالة SMS", "غير متاح حاليًا: يحتاج اشتراكًا مدفوعًا في Firebase. يُتحقق الآن من صحة صيغة الرقم فقط.", true)}
    </div>
+   <div class="card"><h2>خدمة تغيير كلمة السر</h2><label for="pwSvc">رابط الخدمة (Google Apps Script)</label><input id="pwSvc" dir="ltr" placeholder="https://script.google.com/macros/s/…/exec" value="${esc(S.pwService || "")}"><p class="hint">تُمكّنك ومعلمي الصفوف من تغيير كلمة سر حساب المشترك من نافذة «تعديل» الطالب. خطوات إعدادها في أول ملف <span dir="ltr">tools/password-service.gs</span> في المستودع.</p></div>
    <div class="card"><h2>الشعب</h2><label for="secN">عدد الشعب في كل صف</label><input id="secN" type="number" min="1" max="30" value="${S.sections}" style="max-width:120px"><p class="hint">تظهر للطالب قائمة من 1 إلى هذا الرقم.</p></div>
    <div class="card"><h2>المدارس</h2><div class="chips" id="c_schools">${chipsHTML("schools")}</div><div class="addrow"><input id="n_schools" placeholder="اسم مدرسة جديدة"><button class="btn sm" type="button" data-add="schools">إضافة</button></div><p class="hint">تظهر للطالب عند التسجيل، ومعها خيار «مدرسة أخرى».</p></div>
    <div class="card"><h2>سُلّم التقديرات</h2><p class="hint" style="margin-top:-6px">النسبة المئوية الدنيا لكل تقدير. يظهر التقدير في نتائج الطلاب.</p>
@@ -1049,7 +1053,7 @@ function vSettings(v) {
     if (!(n >= 1 && n <= 30)) return setMsg($("#smsg"), "عدد الشعب بين 1 و 30.");
     const scale = S.scale.filter(x => x.label.trim()).map(x => ({ label: x.label.trim(), min: Math.max(0, Math.min(100, Number(x.min) || 0)) }));
     if (!scale.length) return setMsg($("#smsg"), "أضف تقديرًا واحدًا على الأقل.");
-    const data = { scale, guestAccess: !!S.guestAccess, autoApprove: !!S.autoApprove, smsVerify: false, sections: n, schools: S.schools, subjects: S.subjects, updatedAt: serverTimestamp() };
+    const data = { scale, guestAccess: !!S.guestAccess, autoApprove: !!S.autoApprove, smsVerify: false, sections: n, schools: S.schools, subjects: S.subjects, pwService: ($("#pwSvc").value || "").trim(), updatedAt: serverTimestamp() };
     try { await updateDoc(doc(db, "settings", "site"), data); site = await getSite(true); setMsg($("#smsg"), "تم حفظ الإعدادات ✔", true); $("#save").classList.remove("dirty"); $("#save").textContent = "حفظ الإعدادات"; }
     catch (er) { setMsg($("#smsg"), errAr(er)); }
   };
