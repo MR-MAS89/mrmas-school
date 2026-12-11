@@ -201,6 +201,15 @@ footer .logo{height:120px;margin:0 auto 10px}
  .stat b{font-size:26px}
 }
 @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important}}
+.bnav{display:none}
+@media (max-width:900px){body:has(.bnav){padding-bottom:calc(70px + env(safe-area-inset-bottom))}
+ .bnav{display:flex;position:fixed;bottom:0;right:0;left:0;z-index:60;background:var(--card);border-top:1px solid var(--line);padding:6px 4px calc(6px + env(safe-area-inset-bottom));box-shadow:0 -6px 20px rgba(11,42,91,.08)}
+ .bnav a{flex:1;display:flex;flex-direction:column;align-items:center;font-size:11.5px;font-weight:700;color:var(--mut);text-decoration:none;padding:2px 0}
+ .bnav i{display:flex;padding:3px 14px;border-radius:12px}
+ .bnav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+ .bnav a.on{color:var(--ink)}.bnav a.on i{background:var(--drbg);color:#9a6b00}.bnav a.on svg{stroke-width:2.2}}
+@media (max-width:900px) and (prefers-color-scheme:dark){:root:not([data-theme=light]) .bnav a.on i{color:#f0b92e}}
+:root[data-theme=dark] .bnav a.on i{color:#f0b92e}
 </style>
 </head>
 <body>
@@ -383,6 +392,13 @@ if (user) {
   }
 }
 if (!staff) countVisit();
+if (st) { // الشريط السفلي للطالب المسجّل على الجوال
+  const P = { book: '<path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z"/><path d="M4 20.5A2.5 2.5 0 0 0 6.5 23H20v-5"/><path d="M9 8h7"/>', chart: '<path d="M3 20h18"/><rect x="5" y="11" width="3" height="7" rx="1"/><rect x="10.5" y="6" width="3" height="12" rx="1"/><rect x="16" y="9" width="3" height="9" rx="1"/>', cal: '<rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M8 3v4M16 3v4M3.5 10h17"/><path d="M9 15l2 2 4-4"/>', user: '<circle cx="12" cy="8.5" r="4"/><path d="M4.5 20.5a7.5 7.5 0 0 1 15 0"/>' };
+  const nav = document.createElement("nav"); nav.className = "bnav"; nav.setAttribute("aria-label", "تنقّل الطالب");
+  nav.innerHTML = [["#materials", "book", "المواد", 1], ["account.html#results", "chart", "نتائجي"], ["account.html#plan", "cal", "الخطة"], ["account.html#overview", "user", "حسابي"]]
+    .map(([h, i, l, on]) => `<a href="${h}" class="${on ? "on" : ""}"><i><svg viewBox="0 0 24 24" aria-hidden="true">${P[i]}</svg></i>${l}</a>`).join("");
+  document.body.appendChild(nav);
+}
 const sets = () => [...sec.querySelectorAll(".gset")];
 function showLock(title, text, btns) {
   sets().forEach(x => x.hidden = true);
