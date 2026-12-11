@@ -20,6 +20,7 @@
     ".mas-bar img{width:40px;height:40px;border-radius:10px}.mas-bar span{flex:1;font-weight:700;font-size:14.5px;line-height:1.5}" +
     ".mas-bar .a{font:inherit;font-weight:800;border:0;border-radius:10px;padding:6px 14px;background:#f0b92e;color:#1a1a1a;cursor:pointer}" +
     ".mas-bar .c{font:inherit;border:0;background:none;color:#51607d;font-size:20px;cursor:pointer;padding:0 4px}" +
+    ".mas-copy{text-align:center;font:13px/1.8 Cairo,Tahoma,sans-serif;opacity:.7;padding:14px 10px 18px;direction:rtl}@media print{.mas-copy{display:none}}@media (max-width:900px){body:has(.bnav) .mas-copy{padding-bottom:88px}}" +
     "@media (max-width:900px){body:has(.bnav) .mas-bar{bottom:calc(76px + env(safe-area-inset-bottom))}}";
   var st = document.createElement("style"); st.textContent = css; document.head.appendChild(st);
 
@@ -51,6 +52,11 @@
     bar.querySelector(".c").onclick = function () { LS("masRemindOff", "1"); hideBar(); };
     document.body.appendChild(bar);
   }
-  function ready() { sync(); if (ios) setTimeout(remind, 1500); }
+  function copy() {
+    if (document.body.textContent.indexOf("جميع الحقوق محفوظة") > -1) return;
+    var d = document.createElement("div"); d.className = "mas-copy"; d.textContent = "© " + new Date().getFullYear() + " MR.MAS – المعلم محمد السلاخي · جميع الحقوق محفوظة";
+    document.body.appendChild(d);
+  }
+  function ready() { sync(); copy(); if (ios) setTimeout(remind, 1500); }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", ready); else ready();
 })();

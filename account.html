@@ -53,7 +53,8 @@ body.mini .kid{justify-content:center}
 .avs button{font-size:26px;height:54px;border-radius:14px;border:1.5px solid var(--line);background:var(--card);cursor:pointer}
 .avs button.sel{border:3px solid var(--gold);background:var(--tint)}
 .qrow{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
-.qrow:last-child{border-bottom:0}.qrow b{flex:1}
+.qrow:last-child{border-bottom:0}
+.lnk{color:var(--ink);text-decoration:none;border-bottom:2px dotted var(--gold)}.lnk:hover{color:var(--gold)}.lnk span{color:var(--gold);font-weight:800}.qrow b{flex:1}
 @media (max-width:900px){
  .aside{display:none}.bar .mnu{display:none}
  .accm{padding:14px 14px 96px}
@@ -211,6 +212,8 @@ function secReports() {
   setTimeout(() => { calcBadges(); drawNav(); }, 1500);
   return html;
 }
+function lessonUrl(l) { const ms = (l.materials || []).filter(m => m.url); const m = ms.find(x => x.kind === "study") || ms[0];
+  if (!m) return "./#materials"; return /^https?:|^\//.test(m.url) ? m.url : "./" + m.url; }
 function secPlan() {
   const ls = D.ls, done = D.done;
   if (!ls.length) return header("الخطة والإنجاز") + '<div class="card"><p class="empty">لم تُضف دروس لهذا الصف بعد.</p></div>';
@@ -223,10 +226,10 @@ function secPlan() {
       <p class="hint" style="margin:8px 0 4px">تقدّم المنهاج: دُرِّس ${ps.taught} من ${ps.total} دروس</p>
       <div class="pbar"><i style="width:${ps.pct}%"></i><b style="right:${ps.ppct}%"></b></div>
       ${pr.total ? `<p class="hint" style="margin:10px 0 4px">إنجاز ${name1()} في المواد: <b>${pr.pct}%</b> (${pr.done} من ${pr.total})</p><div class="pbar" style="height:10px"><i style="width:${pr.pct}%;background:linear-gradient(90deg,#c8940f,#e8c15a)"></i></div>` : ""}
-      <div class="tblw" style="margin-top:12px"><table class="tbl fit"><thead><tr><th>#</th><th>الدرس</th><th>الموعد</th><th>الحالة</th></tr></thead><tbody>
+      <p class="hint" style="margin:12px 0 0">👆 اضغط على اسم الدرس الذي دُرِّس لتنتقل إليه.</p><div class="tblw" style="margin-top:6px"><table class="tbl fit"><thead><tr><th>#</th><th>الدرس</th><th>الموعد</th><th>الحالة</th></tr></thead><tbody>
       ${L.map((l, i) => { const mine = (l.materials || []).filter(trackable), ok = mine.length && mine.every(m => done[mkey(m.url)]);
         const stt = l.taughtAt ? ["دُرِّس", "active"] : (l.plannedTo && toDate(l.plannedTo) < now ? ["لم يُدرَّس بعد", "pending"] : (l.plannedFrom && toDate(l.plannedFrom) <= now ? ["الآن", "pending"] : ["قادم", ""]));
-        return `<tr><td>${i + 1}</td><td><b>${esc(l.title)}</b>${ok ? ' <span class="pill active">✔ أنجزته</span>' : ""}</td><td><small>${l.plannedFrom ? fmtDay(l.plannedFrom) + " – " + fmtDay(l.plannedTo) : "—"}</small></td><td><span class="pill ${stt[1]}">${stt[0]}</span></td></tr>`; }).join("")}
+        const go = l.taughtAt ? lessonUrl(l) : ""; return `<tr><td>${i + 1}</td><td>${go ? `<a class="lnk" href="${esc(go)}"><b>${esc(l.title)}</b> <span aria-hidden="true">←</span></a>` : `<b>${esc(l.title)}</b>`}${ok ? ' <span class="pill active">✔ أنجزته</span>' : ""}</td><td><small>${l.plannedFrom ? fmtDay(l.plannedFrom) + " – " + fmtDay(l.plannedTo) : "—"}</small></td><td><span class="pill ${stt[1]}">${stt[0]}</span></td></tr>`; }).join("")}
       </tbody></table></div></div>`;
   }).join("");
 }
