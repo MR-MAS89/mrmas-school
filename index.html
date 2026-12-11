@@ -165,6 +165,10 @@ footer .logo{height:120px;margin:0 auto 10px}
 .acct{display:inline-flex;align-items:center;gap:6px;color:#fff;text-decoration:none;font-weight:700;font-size:15px;border:1.5px solid rgba(255,255,255,.35);border-radius:30px;padding:4px 14px;transition:.2s;max-width:190px}
 .acct.inst{background:rgba(240,185,46,.15);border-color:#f0b92e;color:#f0b92e;font:inherit;font-weight:700;font-size:15px;cursor:pointer}.acct[hidden]{display:none}.acct span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .acct svg{width:18px;height:18px;flex:0 0 18px;fill:none;stroke:currentColor;stroke-width:2}
+.acct.hasg{padding:3px 14px 3px 4px;padding-inline:4px 14px}
+.acct .gico{width:30px;height:30px;flex:0 0 30px;fill:initial;stroke:none}
+.gico .bgc{fill:#f0b92e;fill-opacity:.22}.gico .tg{fill:#f0b92e;fill-opacity:.28}.gico .ti{fill:currentColor;fill-opacity:.14}.gico .hr{fill:currentColor;fill-opacity:.42}.gico .hrf{fill-opacity:.72}.gico .sk{fill:#13203d}.gico .nf{fill:none}
+.gico .st{stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}.gico .ft{stroke-width:1.6}.gico .gl{fill:none;stroke:#f0b92e;stroke-width:2.2;stroke-linecap:round}.gico .gf{fill:#f0b92e}
 .acct:hover{border-color:var(--cy);color:var(--cy)}
 .lock{background:var(--card);border:1.5px dashed var(--gold);border-radius:18px;padding:26px;text-align:center}
 .lock b{display:block;font-size:20px;margin-bottom:4px}.lock p{color:var(--mut);margin:0 0 16px}
@@ -375,7 +379,7 @@ document.addEventListener('keydown',function(e){if(e.key==='Escape')qm.hidden=tr
 </script>
 <script type="module">
 import { start as notifyStart } from "./assets/notify.js";
-import { completeProfiles } from "./assets/ui.js";
+import { completeProfiles, genderIcon } from "./assets/ui.js";
 import { authReady, getSite, getMe, myStudents, activeSid, getLessons, getProgress, progressOf, trackable, mkey, KINDS, GRADES, esc, mediaSrc, toDate, countVisit } from "./assets/fb.js";
 // درس هذا الأسبوع: اليوم يقع في الفترة المخططة للدرس
 const thisWeek = l => { const a = l.plannedFrom && toDate(l.plannedFrom), b = l.plannedTo && toDate(l.plannedTo), n = Date.now(); return !!(a && b && a <= n && n <= b); };
@@ -392,6 +396,7 @@ if (user) {
     try { const list = await myStudents(user.uid); st = list.find(s => s.id === activeSid.get() && s.status === "active") || (list.filter(s => s.status === "active").length === 1 ? list.find(s => s.status === "active") : null); completeProfiles(list, user.uid); } catch (e) {}
     if (st) notifyStart(st);
     acct.querySelector("span").textContent = st ? st.name.split(" ")[0] : "حسابي";
+    if (st && st.gender) { const sv = acct.querySelector("svg"); if (sv) sv.outerHTML = genderIcon(st.gender); acct.classList.add("hasg"); }
   }
 }
 if (!staff) countVisit();

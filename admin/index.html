@@ -72,6 +72,7 @@ body.sopen #main{margin-right:240px}
  .tbl.cards td[data-l]::before{min-width:0}
  .tbl.cards .acts{flex-wrap:wrap}
 }
+.nmi{display:inline-flex;align-items:center;gap:8px}.nmi .gico{width:30px;height:30px;flex:0 0 30px}
 .secp{display:flex;flex-wrap:wrap;gap:6px;margin:2px 0}
 .secp button{font:inherit;font-weight:700;min-width:42px;height:38px;padding:0 12px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);border-radius:10px;cursor:pointer}
 .secp button.on{border:2px solid var(--gold);background:var(--tint);color:var(--ink)}
@@ -93,7 +94,7 @@ body.sopen #main{margin-right:240px}
 import { app, auth, db, firebaseConfig, authReady, getSite, getMe, GRADES, gradeName, normPhone, phoneEmail, errAr, esc, DEFAULT_SITE,
   initializeApp, getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut,
   doc, getDoc, setDoc, updateDoc, deleteDoc, collection, query, where, getDocs, serverTimestamp } from "../assets/fb.js";
-import { setMsg, statusAr, genderHTML, bindGender, validId } from "../assets/ui.js";
+import { setMsg, statusAr, genderHTML, bindGender, validId, genderIcon } from "../assets/ui.js";
 import { buildReport, aiPromptStudent, REPORT_PARTS, fmtDayY } from "../assets/fb.js";
 import { getLessons, KINDS, planStatus, progressOf, fmtDay, addDoc, compressImage, mediaSrc, newId, imageUrl, dayKey } from "../assets/fb.js";
 import { MODES, quizState, finalScore, weighted, wMax, countLabel, gradeLabel, DEFAULT_SCALE, toDate, fmtDate, r2, minAr } from "../assets/fb.js";
@@ -265,7 +266,7 @@ function rows() {
   const nm = list.filter(s => s.gender === "m").length, nf = list.filter(s => s.gender === "f").length;
   $("#cnt").textContent = `${list.length} (طلاب ${nm} · طالبات ${nf}${list.length - nm - nf ? ` · غير محدد ${list.length - nm - nf}` : ""})`;
   $("#tb").innerHTML = list.length ? list.map((s, i) => `<tr>
-    <td>${i + 1}</td><td><b>${esc(s.name)}</b></td><td>${s.gender ? GEN[s.gender] : '<span class="pill pending">غير محدد</span>'}</td><td>${esc(GRADES[s.grade - 1])}</td><td>${s.section}</td><td>${esc(s.school)}</td>
+    <td>${i + 1}</td><td><span class="nmi">${s.gender ? genderIcon(s.gender) : ""}<b>${esc(s.name)}</b></span></td><td>${s.gender ? GEN[s.gender] : '<span class="pill pending">غير محدد</span>'}</td><td>${esc(GRADES[s.grade - 1])}</td><td>${s.section}</td><td>${esc(s.school)}</td>
     <td class="ph"><a href="https://wa.me/970${esc((s.phone || "").slice(1))}" target="_blank" rel="noopener">${esc(s.phone || "")}</a></td>
     <td dir="ltr" style="text-align:right">${esc(s.idNo || "—")}</td>
     <td><span class="pill ${s.status}">${statusAr[s.status] || s.status}</span></td>

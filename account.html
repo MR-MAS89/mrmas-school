@@ -21,6 +21,9 @@
 .kid:hover{background:var(--tint)}.kid.cur{background:var(--tint);box-shadow:inset 0 0 0 2px var(--gold)}
 .kid .av,.stav{width:40px;height:40px;border-radius:11px;display:flex;align-items:center;justify-content:center;font-size:22px;background:linear-gradient(135deg,#f5d06a,#e0a91c);color:#1a1a1a;flex-shrink:0;font-weight:800;box-shadow:inset 0 0 0 1.5px rgba(160,110,0,.35)}
 .kid.cur .av{box-shadow:inset 0 0 0 2px #8a5d00}
+.av.gav,.stav.gav{background:none;box-shadow:none;padding:0}.av.gav .gico,.stav.gav .gico{width:100%;height:100%;flex:auto}
+.kid.cur .av.gav{box-shadow:0 0 0 2px var(--gold);border-radius:50%}
+.avs .gdef{padding:2px}.avs .gdef .gico{width:100%;height:100%}
 .kid b{display:block;font-size:14.5px;line-height:1.4}.kid small{display:block;color:var(--mut);font-size:12px;line-height:1.4}
 .kid[disabled]{opacity:.6;cursor:default}
 .snav button,.snav a{display:flex;align-items:center;gap:10px;width:100%;font:inherit;font-weight:700;font-size:15px;color:var(--ink);background:none;border:0;border-radius:12px;padding:10px 12px;cursor:pointer;text-align:right;text-decoration:none}
@@ -117,7 +120,7 @@ import { auth, db, authReady, getSite, getMe, myStudents, activeSid, gradeName, 
 import { getLessons, getProgress, progressOf, planStatus, fmtDay, trackable, mkey, quizState } from "./assets/fb.js";
 import { getDocs, getDoc, query, where, finalScore, weighted, wMax, gradeLabel, MODES, toDate } from "./assets/fb.js";
 import "./assets/notify.js";
-import { studentFieldsHTML, bindStudentFields, readStudentFields, setMsg, statusAr, saveStudentId, completeProfiles, gtx } from "./assets/ui.js";
+import { studentFieldsHTML, bindStudentFields, readStudentFields, setMsg, statusAr, saveStudentId, completeProfiles, gtx, genderIcon } from "./assets/ui.js";
 
 const $ = s => document.querySelector(s);
 const LS = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { return null; } };
@@ -161,6 +164,9 @@ const I = (k, cls = "") => `<svg class="ic ${cls}" viewBox="0 0 24 24" aria-hidd
 const SECS = [["overview", "home", "نظرة عامة", "الرئيسية"], ["results", "chart", "النتائج", "النتائج"], ["reports", "file", "التقارير", "التقارير"], ["plan", "cal", "الخطة والإنجاز", "الخطة"], ["settings", "set", "إعداداتي", "إعداداتي"]];
 const AVS = ["📚", "📖", "✏️", "🖊️", "📝", "📐", "📏", "🎓", "🏫", "🔬", "🧪", "🔭", "🌍", "🧮", "💡", "🧠", "🎨", "🏆"];
 const av = s => LS("masAv_" + s.id) || "";
+// الصورة الرمزية: ما اختاره الطالب، وإلا أيقونة الطالب/الطالبة، وإلا أول حرف من الاسم
+const avIn = s => av(s) || (s.gender ? genderIcon(s.gender) : esc(s.name.trim()[0] || "؟"));
+const avCls = s => (!av(s) && s.gender ? " gav" : "");
 const wide = () => matchMedia("(min-width:901px)").matches;
 document.body.classList.toggle("mini", LS("masAccMini") === "1");
 $("#mnu").onclick = () => { const m = document.body.classList.toggle("mini"); LS("masAccMini", m ? "1" : "0"); };
@@ -175,7 +181,7 @@ function navHTML(mobile) {
 }
 function kidsHTML() {
   return students.map(s => { const ok = s.status === "active", a = av(s);
-    return `<button type="button" class="kid ${s.id === cur ? "cur" : ""}" data-kid="${s.id}" ${ok ? "" : "disabled"} title="${esc(s.name)}"><span class="av">${a ? a : esc(s.name.trim()[0] || "؟")}</span><span class="tx"><b>${esc(s.name.split(" ").slice(0, 2).join(" "))}</b><small>${ok ? gradeName(s.grade) + " – " + s.section : statusAr[s.status] || s.status}</small></span></button>`; }).join("");
+    return `<button type="button" class="kid ${s.id === cur ? "cur" : ""}" data-kid="${s.id}" ${ok ? "" : "disabled"} title="${esc(s.name)}"><span class="av${avCls(s)}">${avIn(s)}</span><span class="tx"><b>${esc(s.name.split(" ").slice(0, 2).join(" "))}</b><small>${ok ? gradeName(s.grade) + " – " + s.section : statusAr[s.status] || s.status}</small></span></button>`; }).join("");
 }
 function drawNav() {
   $("#who").innerHTML = `<div class="wt">${students.length > 1 ? "الأبناء" : "الطالب"}</div>${kidsHTML() || '<p class="hint" style="margin:4px 6px">لا يوجد طلاب بعد.</p>'}`;
@@ -325,12 +331,12 @@ function secPlan() {
 function secSettings() {
   const th = LS("masTheme") || "auto";
   return header("إعداداتي") + `
-   ${stu ? `<details class="card coll"><summary><h2 class="ih" style="margin:0">${I("user")} الصورة الرمزية لـ${name1()}</h2><span class="cs"><span class="stav" style="width:34px;height:34px;font-size:19px;border-radius:9px">${av(stu) || esc(stu.name.trim()[0])}</span><span class="chv" aria-hidden="true"></span></span></summary><div class="cb"><div class="avs" id="avs">${AVS.map(a => `<button type="button" data-av="${a}" class="${av(stu) === a ? "sel" : ""}" aria-pressed="${av(stu) === a}">${a}</button>`).join("")}</div>
+   ${stu ? `<details class="card coll"><summary><h2 class="ih" style="margin:0">${I("user")} الصورة الرمزية لـ${name1()}</h2><span class="cs"><span class="stav${avCls(stu)}" style="width:34px;height:34px;font-size:19px;border-radius:9px">${avIn(stu)}</span><span class="chv" aria-hidden="true"></span></span></summary><div class="cb"><div class="avs" id="avs">${stu.gender ? `<button type="button" data-av="" class="gdef ${!av(stu) ? "sel" : ""}" aria-pressed="${!av(stu)}" title="الأيقونة الافتراضية">${genderIcon(stu.gender)}</button>` : ""}${AVS.map(a => `<button type="button" data-av="${a}" class="${av(stu) === a ? "sel" : ""}" aria-pressed="${av(stu) === a}">${a}</button>`).join("")}</div>
     <p class="hint">تظهر بجانب اسمه في القائمة.</p></div></details>` : ""}
    <details class="card coll"><summary><h2 class="ih" style="margin:0">${I("auto")} المظهر</h2><span class="cs"><span class="pill active">${({ auto: "تلقائي", light: "فاتح", dark: "داكن" })[th]}</span><span class="chv" aria-hidden="true"></span></span></summary><div class="cb"><div class="thm" id="thm">${[["auto", "auto", "تلقائي"], ["light", "sun", "فاتح"], ["dark", "moon", "داكن"]].map(([k, ic, l]) => `<button type="button" class="${th === k ? "sel" : ""}" data-th="${k}" aria-pressed="${th === k}"><i>${I(ic, "lg")}</i>${l}</button>`).join("")}</div><p class="hint">«تلقائي» يتبع إعداد هاتفك أو حاسوبك.</p></div></details>
    <details class="card coll"><summary><h2 class="ih" style="margin:0">${I("users")} الطلاب في الحساب</h2><span class="cs"><span class="pill active">${students.length}</span><span class="chv" aria-hidden="true"></span></span></summary><div class="cb">
     <p class="sub" style="margin:0 0 8px">رقم الجوال: <b dir="ltr">${esc(me.phone)}</b></p>
-    <div class="list">${students.map(s => `<div class="st"><span class="av stav">${av(s) || esc(s.name.trim()[0] || "؟")}</span><span class="tx"><b>${esc(s.name)}</b><small>${gradeName(s.grade)} – الشعبة ${s.section} · ${esc(s.school)}</small></span><span class="sa"><span class="pill ${s.status}">${statusAr[s.status] || s.status}</span></span></div>`).join("") || '<p class="empty">لا يوجد طلاب في هذا الحساب بعد.</p>'}</div>
+    <div class="list">${students.map(s => `<div class="st"><span class="av stav${avCls(s)}">${avIn(s)}</span><span class="tx"><b>${esc(s.name)}</b><small>${gradeName(s.grade)} – الشعبة ${s.section} · ${esc(s.school)}</small></span><span class="sa"><span class="pill ${s.status}">${statusAr[s.status] || s.status}</span></span></div>`).join("") || '<p class="empty">لا يوجد طلاب في هذا الحساب بعد.</p>'}</div>
     <p class="hint ih">${I("lock", "sm")} بيانات الطالب مقفلة بعد التسجيل. لتصحيح أي بيان تواصل مع المعلم.</p>
     <button class="btn full ghost" id="add" type="button">+ إضافة طالب آخر</button></div></details>
    <details class="card coll" id="pwd"><summary><h2 class="ih" style="margin:0">${I("key")} تغيير كلمة المرور</h2><span class="cs"><span class="chv" aria-hidden="true"></span></span></summary><form class="cb" id="pf" novalidate>

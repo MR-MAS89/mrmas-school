@@ -39,9 +39,9 @@ export function genderIcon(k) {
   const id = "gc" + (++_gc), f = k === "f";
   return `<svg class="gico" viewBox="0 0 48 48" aria-hidden="true"><defs><clipPath id="${id}"><circle cx="24" cy="24" r="23.5"/></clipPath></defs><circle class="bgc" cx="24" cy="24" r="23.5"/><g clip-path="url(#${id})">
   <path class="tg st" d="${GP.gown}"/><path class="gl" d="M19.5 36v11M28.5 36v11"/>
-  ${f ? `<path class="hr st" d="${GP.hair}"/>` : `<circle class="st nf" cx="16.2" cy="28.2" r="1.8"/><circle class="st nf" cx="31.8" cy="28.2" r="1.8"/>`}
+  ${f ? `<path class="hr hrf st" d="${GP.hair}"/>` : `<circle class="st nf" cx="16.2" cy="28.2" r="1.8"/><circle class="st nf" cx="31.8" cy="28.2" r="1.8"/>`}
   <ellipse class="sk st" cx="24" cy="27.6" rx="7.6" ry="7.9"/>
-  <path class="hr st" d="${f ? GP.bangs : GP.mHair}"/>
+  <path class="hr${f ? " hrf" : ""} st" d="${f ? GP.bangs : GP.mHair}"/>
   <path class="st ft nf" d="M20.4 28.4a1.3 1.3 0 0 1 2.6 0M25 28.4a1.3 1.3 0 0 1 2.6 0M21.7 31.6c.7.8 1.4 1.2 2.3 1.2s1.6-.4 2.3-1.2"/>
   <path class="sk st" d="${GP.band}"/><path class="ti" d="${GP.band}"/><path class="sk st" d="${GP.board}"/><path class="ti" d="${GP.board}"/>
   <path class="gl" d="M41 10.6v8.4"/><rect class="gf" x="39.4" y="18.6" width="3.2" height="4.4" rx="1.2"/></g></svg>`;

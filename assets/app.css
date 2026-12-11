@@ -115,4 +115,4 @@ details.coll .pbar{background:#fff}
 .gsel button.on{border:2px solid var(--gold);background:var(--tint);box-shadow:0 0 0 3px rgba(200,148,15,.15)}
 .gico{width:60px;height:60px;flex:0 0 60px}
 .gico .bgc{fill:var(--gold);fill-opacity:.16}.gico .tg{fill:var(--gold);fill-opacity:.22}.gico .ti{fill:currentColor;fill-opacity:.14}.gico .sk{fill:var(--card)}.gico .nf{fill:none}
-.gico .hr{fill:currentColor;fill-opacity:.42}.gico .st{stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}.gico .ft{stroke-width:1.6}.gico .gl{fill:none;stroke:var(--gold);stroke-width:2.2;stroke-linecap:round}.gico .gf{fill:var(--gold)}
+.gico .hr{fill:currentColor;fill-opacity:.42}.gico .hrf{fill-opacity:.72}.gico .st{stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}.gico .ft{stroke-width:1.6}.gico .gl{fill:none;stroke:var(--gold);stroke-width:2.2;stroke-linecap:round}.gico .gf{fill:var(--gold)}
