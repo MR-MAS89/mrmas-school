@@ -14,19 +14,29 @@ css.textContent = `.mt-bar{position:fixed;left:50%;transform:translateX(-50%);bo
  .mt-bar .x{background:transparent;color:#fff;padding:5px 8px;opacity:.7}.mt-bar.ok{background:#1d7a43}
  .mt-bar span{white-space:nowrap}
  .mt-hide{opacity:0;pointer-events:none;transform:translate(-50%,20px)}
- @media print{.mt-bar{display:none!important}}`;
+ .mt-end{box-sizing:border-box;max-width:760px;margin:26px auto 6px;width:calc(100% - 28px);padding:14px 18px;border:1.5px solid #c8940f;border-radius:18px;background:#fff8e6;color:#0b2a5b;display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center;justify-content:center;font:700 16px Cairo,Tahoma,sans-serif;direction:rtl;text-align:center}
+ .mt-end[hidden]{display:none}
+ .mt-end button,.mt-end .mt-bk{font:inherit;border:0;border-radius:30px;padding:6px 18px;cursor:pointer;background:#c8940f;color:#1a1a1a;text-decoration:none;white-space:nowrap}
+ .mt-end .mt-bk{background:#0b2a5b;color:#fff}
+ .mt-end.ok{border-color:#1d7a43;background:#e2f4e8;color:#14532d}
+ @media (prefers-color-scheme:dark){.mt-end{background:#2a2410;color:#f3e7c4;border-color:#f0b92e}.mt-end .mt-bk{background:#eef2fb;color:#0b2a5b}.mt-end.ok{background:#12341f;color:#bfeccc;border-color:#7fd69c}}
+ @media print{.mt-bar,.mt-end{display:none!important}}`;
 document.head.appendChild(css);
 const bar = document.createElement("div"); bar.className = "mt-bar mt-hide"; document.body.appendChild(bar);
 const show = (html, cls) => { bar.innerHTML = html; bar.className = "mt-bar " + (cls || ""); };
+// بطاقة نهاية الدرس: داخل الصفحة نفسها (لا تطفو فوق المحتوى)، بعد المحتوى وقبل سطر الحقوق
+const endCard = document.createElement("div"); endCard.className = "mt-end"; endCard.hidden = true; endCard.setAttribute("role", "status");
+(function place() { const m = document.querySelector("main"), cp = document.querySelector(".mas-copy");
+  if (m) m.after(endCard); else if (cp) cp.before(endCard); else document.body.appendChild(endCard); })();
+const endShow = (html, cls) => { endCard.innerHTML = html; endCard.className = "mt-end " + (cls || ""); endCard.hidden = false; };
+const endHide = () => { endCard.hidden = true; };
 const hide = () => bar.classList.add("mt-hide");
 const pct = () => { const h = document.documentElement.scrollHeight - innerHeight; return h <= 0 ? 1 : Math.min(1, scrollY / h); };
 
 // الزائر والمعلم ومن لم يُختر له طالب: زر العودة وحده عند نهاية الصفحة
 function simpleEnd() {
   if (isQuizPage) return;
-  let on = false;
-  const chk = () => { const end = pct() >= 0.85; if (end && !on) { on = true; show(`<span>وصلت إلى نهاية الدرس</span>${BACK}`); } else if (!end && on) { on = false; hide(); } };
-  addEventListener("scroll", chk, { passive: true }); setTimeout(chk, 800);
+  endShow(`<span>وصلت إلى نهاية الدرس</span>${BACK}`);
 }
 
 // صفحات الاختبار: لا «أنهيت الدرس»؛ بعد ظهور النتيجة يظهر «العودة إلى الدرس»
@@ -38,13 +48,11 @@ function quizEnd() {
   const study = location.pathname.replace(/-quiz(\.html)?$/, "$1");
   if (study !== location.pathname) fetch(study, { method: "HEAD" }).then(r => { if (r.ok) href = study; }).catch(() => {});
   const chk = () => {
-    if (!res()) { if (on) { on = false; hide(); } return; }
+    if (!res()) { if (on) { on = false; endHide(); } return; }
     if (!fired) { fired = true; if (onQuizResult) onQuizResult(); }
-    const end = pct() >= 0.85;
-    if (end && !on) { on = true; show(`<span>انتهى الاختبار</span><a class="mt-bk" href="${href}">العودة إلى الدرس ←</a>`); }
-    else if (!end && on) { on = false; hide(); }
+    if (!on) { on = true; endShow(`<span>انتهى الاختبار</span><a class="mt-bk" href="${href}">العودة إلى الدرس ←</a>`); }
   };
-  addEventListener("scroll", chk, { passive: true }); setInterval(chk, 800);
+  setInterval(chk, 800);
 }
 if (isQuizPage) quizEnd();
 
@@ -94,15 +102,14 @@ async function run() {
   let isDone = done;
   function check() {
     if (isQuizPage) return;
-    if (mode === "resume") { if (pct() < 0.85) return; mode = "idle"; }
-    if (pct() >= 0.85) {
-      if (isDone) { if (mode !== "done") { mode = "done"; show(`<span>✔ أنجزت هذا الدرس</span>${BACK}`, "ok"); } }
-      else if (mode !== "fin") {
-        mode = "fin";
-        show(`<span>وصلت إلى نهاية الدرس</span><button type="button" id="mtf">✔ أنهيت الدرس</button>`);
-        bar.querySelector("#mtf").onclick = async () => { isDone = true; await save({ done: { [K]: serverTimestamp() }, pos: { [K]: 1 } }); mode = "done"; show(`<span>🎉 أحسنت! سُجّل إنجازك</span>${BACK}`, "ok"); };
-      }
-    } else if (mode === "fin" || mode === "done") { mode = "idle"; hide(); }
+    if (mode === "resume" && pct() >= 0.85) { hide(); mode = "idle"; }
+    if (endCard.dataset.st === (isDone ? "done" : "fin")) return;
+    endCard.dataset.st = isDone ? "done" : "fin";
+    if (isDone) endShow(`<span>✔ أنجزت هذا الدرس</span>${BACK}`, "ok");
+    else {
+      endShow(`<span>وصلت إلى نهاية الدرس</span><button type="button" id="mtf">✔ أنهيت الدرس</button>`);
+      endCard.querySelector("#mtf").onclick = async () => { isDone = true; endCard.dataset.st = "done"; await save({ done: { [K]: serverTimestamp() }, pos: { [K]: 1 } }); endShow(`<span>🎉 أحسنت! سُجّل إنجازك</span>${BACK}`, "ok"); };
+    }
   }
   setTimeout(check, 800);
 }
