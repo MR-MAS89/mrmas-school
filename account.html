@@ -3,16 +3,84 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>حسابي | MR.MAS</title>
+<title>حسابي | MAS School</title>
+<script>try{var t=localStorage.getItem("masTheme");if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
 <link rel="icon" type="image/png" href="favicon.png">
+<link rel="manifest" href="/manifest.webmanifest"><link rel="apple-touch-icon" href="/icons/apple-touch-icon.png"><meta name="apple-mobile-web-app-title" content="MAS School"><meta name="apple-mobile-web-app-capable" content="yes"><script src="/assets/pwa.js" defer></script>
 <meta name="theme-color" content="#07091a">
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="assets/app.css">
+<style>
+.bar .mnu{background:none;border:1.5px solid rgba(255,255,255,.3);color:#fff;border-radius:12px;width:40px;height:36px;font-size:20px;cursor:pointer;margin-inline-end:6px}
+.bar .lg{display:flex;align-items:center}
+.acc{display:flex;align-items:flex-start;max-width:1200px;margin:0 auto}
+.aside{position:sticky;top:0;align-self:flex-start;width:250px;flex-shrink:0;min-height:calc(100vh - 74px);background:var(--card);border-left:1px solid var(--line);padding:14px 10px;transition:width .2s}
+.aside .who{border:1px solid var(--line);border-radius:14px;padding:8px;margin-bottom:10px}
+.who .wt{font-size:12.5px;color:var(--mut);padding:0 6px 4px}
+.kid{display:flex;align-items:center;gap:10px;width:100%;font:inherit;background:none;border:0;border-radius:12px;padding:6px;cursor:pointer;color:var(--ink);text-align:right}
+.kid:hover{background:var(--tint)}.kid.cur{background:var(--tint);box-shadow:inset 0 0 0 2px var(--gold)}
+.kid .av{width:38px;height:38px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:21px;background:var(--tint);flex-shrink:0;font-weight:800}
+.kid.cur .av{background:var(--gold);color:#1a1a1a}
+.kid b{display:block;font-size:14.5px;line-height:1.4}.kid small{display:block;color:var(--mut);font-size:12px;line-height:1.4}
+.kid[disabled]{opacity:.6;cursor:default}
+.snav button,.snav a{display:flex;align-items:center;gap:10px;width:100%;font:inherit;font-weight:700;font-size:15px;color:var(--ink);background:none;border:0;border-radius:12px;padding:10px 12px;cursor:pointer;text-align:right;text-decoration:none}
+.snav button:hover,.snav a:hover{background:var(--tint)}
+.snav button.on{background:var(--ink);color:var(--bg)}
+.snav i{font-style:normal;width:26px;text-align:center;font-size:19px}
+.snav .bd{margin-inline-start:auto;min-width:22px;height:22px;border-radius:11px;background:#e5484d;color:#fff;font-size:12.5px;display:flex;align-items:center;justify-content:center;padding:0 6px;font-style:normal}
+.aside hr{border:0;border-top:1px solid var(--line);margin:10px 6px}
+.aside .inst{color:var(--gold)}
+body.mini .aside{width:76px}
+body.mini .aside .lb,body.mini .aside .who .wt,body.mini .kid span.tx{display:none}
+body.mini .snav button,body.mini .snav a{justify-content:center;padding:10px 0;position:relative}
+body.mini .snav .bd{position:absolute;top:2px;left:6px;margin:0;min-width:18px;height:18px;font-size:11px}
+body.mini .kid{justify-content:center}
+.accm{flex:1;min-width:0;padding:22px 22px 80px}
+.whom{display:none}
+.bnav{display:none}
+.cards4{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:16px}
+.kp{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 16px;text-decoration:none;color:inherit;display:block}
+.kp:hover{border-color:var(--gold)}
+.kp small{display:block;color:var(--mut);font-size:13px}.kp b{display:block;font-size:26px;line-height:1.5}.kp span{display:block;font-size:13px;color:var(--mut)}
+.kp .ring{height:8px;border-radius:4px;background:var(--tint);overflow:hidden;margin-top:6px}.kp .ring i{display:block;height:100%;background:linear-gradient(90deg,#c8940f,#e8c15a)}
+.sh{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:0 0 14px}
+.sh h1{margin:0}
+.opts{display:flex;gap:8px;flex-wrap:wrap}
+.opt{font:inherit;font-weight:700;border:1.5px solid var(--line);background:var(--card);color:var(--ink);border-radius:12px;padding:6px 16px;cursor:pointer}
+.opt.sel{border:2.5px solid var(--gold);background:var(--tint);padding:5px 15px}
+.opt.sel::before{content:"✓ "}
+.avs{display:grid;grid-template-columns:repeat(auto-fill,minmax(54px,1fr));gap:8px;max-width:460px}
+.avs button{font-size:26px;height:54px;border-radius:14px;border:1.5px solid var(--line);background:var(--card);cursor:pointer}
+.avs button.sel{border:3px solid var(--gold);background:var(--tint)}
+.qrow{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
+.qrow:last-child{border-bottom:0}.qrow b{flex:1}
+@media (max-width:900px){
+ .aside{display:none}.bar .mnu{display:none}
+ .accm{padding:14px 14px 96px}
+ .whom{display:flex;gap:8px;overflow-x:auto;margin:0 0 12px;padding-bottom:4px}
+ .whom .kid{width:auto;flex-shrink:0;border:1px solid var(--line);background:var(--card);padding:4px 10px 4px 6px}
+ .whom .kid .av{width:32px;height:32px;font-size:18px}
+ .bnav{display:flex;position:fixed;bottom:0;right:0;left:0;z-index:60;background:var(--card);border-top:1px solid var(--line);padding:6px 4px calc(6px + env(safe-area-inset-bottom));box-shadow:0 -6px 20px rgba(11,42,91,.08)}
+ .bnav button{flex:1;display:flex;flex-direction:column;align-items:center;gap:0;font:inherit;font-size:11.5px;font-weight:700;color:var(--mut);background:none;border:0;cursor:pointer;position:relative;padding:2px 0}
+ .bnav button i{font-style:normal;font-size:21px;line-height:1.3}
+ .bnav button.on{color:var(--ink)}.bnav button.on i{background:var(--tint);border-radius:12px;padding:0 14px}
+ .bnav .bd{position:absolute;top:0;left:calc(50% - 22px);min-width:17px;height:17px;border-radius:9px;background:#e5484d;color:#fff;font-size:11px;font-style:normal;display:flex;align-items:center;justify-content:center;padding:0 4px}
+}
+</style>
 </head>
 <body>
-<header class="bar"><div class="in"><a href="./"><img src="logo.png" alt="MR.MAS"></a><nav><a href="./#materials">المواد التعليمية</a><a href="admin/" id="toAdmin" hidden>لوحة التحكم</a><button id="out" type="button">خروج</button></nav></div></header>
+<header class="bar"><div class="in"><div class="lg"><button class="mnu" id="mnu" type="button" aria-label="إظهار القائمة أو طيّها">☰</button><a href="./"><img src="logo.png" alt="MR.MAS"></a></div><nav><a href="./#materials">المواد التعليمية</a><a href="admin/" id="toAdmin" hidden>لوحة التحكم</a><button id="out" type="button">خروج</button></nav></div></header>
 
-<main class="wrap narrow" id="main"><p class="loading">جارٍ التحميل…</p></main>
+<div class="acc">
+ <aside class="aside" id="side" aria-label="أقسام حسابي">
+  <div class="who" id="who"></div>
+  <nav class="snav" id="snav"></nav>
+  <hr>
+  <div class="snav"><button type="button" class="inst" data-install hidden><i>📲</i><span class="lb">ثبّت التطبيق</span></button></div>
+ </aside>
+ <main class="accm" id="main"><p class="loading">جارٍ التحميل…</p></main>
+</div>
+<nav class="bnav" id="bnav" aria-label="أقسام حسابي"></nav>
 
 <div class="modal" id="mod" hidden><form class="card" id="mf" novalidate>
  <h2 id="mt">إضافة طالب</h2>
@@ -21,27 +89,19 @@
  <p class="msg" id="mmsg" aria-live="polite"></p>
 </form></div>
 
-<div class="modal" id="pmod" hidden><form class="card" id="pf" novalidate>
- <h2>تغيير كلمة المرور</h2>
- <label for="p0">كلمة المرور الحالية</label><input id="p0" type="password" autocomplete="current-password">
- <label for="p1">كلمة المرور الجديدة</label><input id="p1" type="password" autocomplete="new-password">
- <label for="p2">تأكيد كلمة المرور الجديدة</label><input id="p2" type="password" autocomplete="new-password">
- <div class="row" style="margin-top:16px"><button class="btn gold" type="submit">حفظ</button><button class="btn ghost" type="button" id="px">إلغاء</button></div>
- <p class="msg" id="pmsg" aria-live="polite"></p>
-</form></div>
-
 <script type="module">
-import { auth, db, authReady, getSite, getMe, myStudents, activeSid, gradeName, errAr, esc, signOut, doc, setDoc, addDoc, updateDoc, collection, serverTimestamp, updatePassword, reauthenticateWithCredential, EmailAuthProvider } from "./assets/fb.js";
-import { getLessons, getProgress, progressOf, planStatus, fmtDay, trackable, mkey } from "./assets/fb.js";
+import { auth, db, authReady, getSite, getMe, myStudents, activeSid, gradeName, errAr, esc, signOut, doc, setDoc, addDoc, collection, serverTimestamp, updatePassword, reauthenticateWithCredential, EmailAuthProvider } from "./assets/fb.js";
+import { getLessons, getProgress, progressOf, planStatus, fmtDay, trackable, mkey, quizState } from "./assets/fb.js";
 import { getDocs, getDoc, query, where, finalScore, weighted, wMax, gradeLabel, MODES, toDate } from "./assets/fb.js";
 import { studentFieldsHTML, bindStudentFields, readStudentFields, setMsg, statusAr } from "./assets/ui.js";
 
 const $ = s => document.querySelector(s);
+const LS = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { return null; } };
 const user = await authReady();
 if (!user) { location.replace("login.html?next=account.html"); await new Promise(() => {}); }
 const [site, meDoc] = await Promise.all([getSite(), getMe(user.uid)]);
 let me = meDoc;
-if (!me) { // حساب أُنشئ ولم تُحفظ بياناته
+if (!me) {
   const phone = user.email.split("@")[0];
   await setDoc(doc(db, "users", user.uid), { phone, role: "family", status: "active", createdAt: serverTimestamp() });
   me = { phone, role: "family", status: "active" };
@@ -49,90 +109,87 @@ if (!me) { // حساب أُنشئ ولم تُحفظ بياناته
 if (me.role === "admin" || me.role === "teacher") $("#toAdmin").hidden = false;
 $("#out").onclick = async () => { await signOut(auth); activeSid.set(null); location.href = "./"; };
 
-let students = [];
-async function render() {
-  students = await myStudents(user.uid);
-  let cur = activeSid.get();
-  const actives = students.filter(s => s.status === "active");
-  if (!students.find(s => s.id === cur && s.status === "active")) { cur = actives.length === 1 ? actives[0].id : null; activeSid.set(cur); }
-  const welcome = new URLSearchParams(location.search).get("welcome");
-  $("#main").innerHTML = `
-   ${welcome ? `<div class="card" style="border-color:var(--gold)"><b>🎉 تم إنشاء الحساب بنجاح.</b>${site.autoApprove ? "" : "<br>سيُفعَّل حساب الطالب بعد موافقة المعلم."}</div>` : ""}
-   <h1>حسابي</h1>
-   <p class="sub">رقم الجوال: <b dir="ltr">${esc(me.phone)}</b></p>
-   <div class="card">
-    <h2>من يدرس الآن؟</h2>
-    ${students.length ? "" : '<p class="empty">لا يوجد طلاب في هذا الحساب بعد.</p>'}
-    <div class="list">${students.map(s => `
-     <div class="st ${s.id === cur ? "cur" : ""}">
-      <span class="av">${esc(s.name.trim()[0] || "؟")}</span>
-      <span class="tx"><b>${esc(s.name)}</b><small>${gradeName(s.grade)} – الشعبة ${s.section} · ${esc(s.school)}</small></span>
-      <span class="sa">${s.status === "active"
-        ? (s.id === cur ? '<span class="pill active">الطالب الحالي ✔</span>' : `<button class="btn sm" data-pick="${s.id}">اختيار</button>`)
-        : `<span class="pill ${s.status}">${statusAr[s.status] || s.status}</span>`}
-</span>
-     </div>`).join("")}</div>
-    <p class="hint">🔒 بيانات الطالب مقفلة بعد التسجيل. لتصحيح أي بيان تواصل مع المعلم.</p>
-    <button class="btn full ghost" id="add">+ إضافة طالب آخر</button>
-   </div>
-   ${cur ? `<a class="btn full gold" href="./#materials">متابعة إلى المواد التعليمية ←</a>
-   <div class="card" style="margin-top:16px" id="reps" hidden></div>
-   <details class="card coll" style="margin-top:16px" id="plan" hidden></details>
-   <div class="card" style="margin-top:16px"><h2>نتائج ${esc(students.find(s => s.id === cur).name.split(" ")[0])}</h2><div id="res"><p class="loading">جارٍ التحميل…</p></div></div>` : ""}
-   <p class="center" style="margin-top:20px"><a href="#" id="chpw">تغيير كلمة المرور</a></p>`;
-  document.querySelectorAll("[data-pick]").forEach(b => b.onclick = () => { activeSid.set(b.dataset.pick); render(); });
-  $("#add").onclick = () => openForm(null);
-  if (cur) loadReports(cur).catch(e => console.warn(e));
-  if (cur) loadPlan(students.find(s => s.id === cur)).catch(e => console.warn(e));
-  if (cur) loadResults(cur).catch(() => { $("#res").innerHTML = '<p class="empty">تعذّر تحميل النتائج.</p>'; });
-  $("#chpw").onclick = e => { e.preventDefault(); $("#pmod").hidden = false; };
+// ---------- القائمة ----------
+const SECS = [["overview", "🏠", "نظرة عامة", "الرئيسية"], ["results", "📊", "النتائج", "النتائج"], ["reports", "📄", "التقارير", "التقارير"], ["plan", "🗓️", "الخطة والإنجاز", "الخطة"], ["settings", "⚙️", "إعداداتي", "إعداداتي"]];
+const AVS = ["📚", "📖", "✏️", "🖊️", "📝", "📐", "📏", "🎓", "🏫", "🔬", "🧪", "🔭", "🌍", "🧮", "💡", "🧠", "🎨", "🏆"];
+const av = s => LS("masAv_" + s.id) || "";
+const wide = () => matchMedia("(min-width:901px)").matches;
+document.body.classList.toggle("mini", LS("masAccMini") === "1");
+$("#mnu").onclick = () => { const m = document.body.classList.toggle("mini"); LS("masAccMini", m ? "1" : "0"); };
+
+let students = [], cur = null, stu = null, sec = "overview", D = null, badges = {};
+const params = new URLSearchParams(location.search);
+function pickSec() { const h = location.hash.slice(1); return SECS.some(s => s[0] === h) ? h : (LS("masAccSec") || "overview"); }
+
+function navHTML(mobile) {
+  return SECS.map(([k, ic, lb, sh]) => { const n = badges[k] || 0, dis = !stu && k !== "settings";
+    return `<button type="button" data-sec="${k}" class="${sec === k ? "on" : ""}" ${dis ? "disabled style=\"opacity:.45\"" : ""} aria-current="${sec === k ? "page" : "false"}"><i>${ic}</i><span class="lb">${mobile ? sh : lb}</span>${n ? `<em class="bd">${n}</em>` : ""}</button>`; }).join("");
+}
+function kidsHTML() {
+  return students.map(s => { const ok = s.status === "active", a = av(s);
+    return `<button type="button" class="kid ${s.id === cur ? "cur" : ""}" data-kid="${s.id}" ${ok ? "" : "disabled"} title="${esc(s.name)}"><span class="av">${a ? a : esc(s.name.trim()[0] || "؟")}</span><span class="tx"><b>${esc(s.name.split(" ").slice(0, 2).join(" "))}</b><small>${ok ? gradeName(s.grade) + " – " + s.section : statusAr[s.status] || s.status}</small></span></button>`; }).join("");
+}
+function drawNav() {
+  $("#who").innerHTML = `<div class="wt">${students.length > 1 ? "الأبناء" : "الطالب"}</div>${kidsHTML() || '<p class="hint" style="margin:4px 6px">لا يوجد طلاب بعد.</p>'}`;
+  $("#snav").innerHTML = navHTML(false); $("#bnav").innerHTML = navHTML(true);
+}
+document.addEventListener("click", e => {
+  const b = e.target.closest("[data-sec]"); if (b && !b.disabled) { go(b.dataset.sec); return; }
+  const k = e.target.closest("[data-kid]"); if (k && !k.disabled && k.dataset.kid !== cur) { activeSid.set(k.dataset.kid); boot(); }
+});
+addEventListener("hashchange", () => { const h = location.hash.slice(1); if (h !== sec && SECS.some(s => s[0] === h)) go(h, true); });
+function go(k, fromHash) {
+  sec = k; LS("masAccSec", k);
+  if (!fromHash && location.hash.slice(1) !== k) history.replaceState(null, "", "#" + k);
+  drawNav(); drawMain(); scrollTo({ top: 0 });
 }
 
-async function loadReports(sid) {
-  const rs = (await getDocs(query(collection(db, "reports"), where("ownerUid", "==", user.uid), where("status", "==", "delivered")))).docs
-    .map(d => ({ id: d.id, ...d.data() })).filter(r => r.studentId === sid).sort((a, b) => (toDate(b.deliveredAt) || 0) - (toDate(a.deliveredAt) || 0));
-  if (!rs.length) return;
-  $("#reps").hidden = false;
-  $("#reps").innerHTML = `<h2>📄 تقارير الأداء</h2><div class="list">${rs.map(r => `<a class="st" href="report.html?id=${r.id}" style="text-decoration:none">
-    <span class="av" style="background:var(--gold);color:#1a1a1a">📄</span><span class="tx"><b>${esc(r.title)}</b><small>${esc(r.subject)} · ${fmtDay(r.from)} – ${fmtDay(r.to)}${r.note ? " · فيه ملاحظة من المعلم" : ""}</small></span>
-    <span class="sa">${r.data && r.data.overall && (r.parts || {}).official ? `<span class="pill active">${esc(r.data.overall.label)}</span>` : ""}<b>←</b></span></a>`).join("")}</div>`;
-}
-
-async function loadPlan(stu) {
-  const ls = await getLessons({ grade: stu.grade });
-  if (!ls.length) return;
-  const prog = (await getProgress(stu.id)) || {}, done = prog.done || {};
-  const subs = [...new Set(ls.map(l => l.subject))], now = new Date();
-  const term = ls.some(l => l.term == 2 && l.plannedFrom && toDate(l.plannedFrom) <= now) ? 2 : 1;
-  $("#plan").hidden = false;
-  const all = subs.map(sub => planStatus(ls.filter(l => l.subject === sub && (l.term || 1) == term)));
-  const tot = progressOf(ls, done), late = all.some(p => p.diff < 0);
-  $("#plan").innerHTML = `<summary><h2 style="margin:0">الخطة الفصلية والإنجاز</h2><span class="cs">${tot.total ? `<span class="pill active">إنجاز ${tot.pct}%</span>` : ""}<span class="pill ${late ? "blocked" : "active"}">${late ? "المنهاج متأخّر" : "المنهاج في الموعد"}</span><span class="chv" aria-hidden="true"></span></span></summary>
-   <div class="cb">` + subs.map(sub => {
-    const L = ls.filter(l => l.subject === sub && (l.term || 1) == term), ps = planStatus(L), pr = progressOf(ls.filter(l => l.subject === sub), done);
-    if (!L.length) return "";
-    return `<div style="margin-bottom:18px"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><h3 style="margin:0;font-size:17px">${esc(sub)} · الفصل ${term === 2 ? "الثاني" : "الأول"}</h3><span class="pill ${ps.cls}">المنهاج ${ps.label}</span></div>
-      <p class="hint" style="margin:8px 0 4px">تقدّم المنهاج: دُرِّس ${ps.taught} من ${ps.total} دروس</p>
-      <div class="pbar"><i style="width:${ps.pct}%"></i><b style="right:${ps.ppct}%"></b></div>
-      ${pr.total ? `<p class="hint" style="margin:10px 0 4px">إنجاز ${esc(stu.name.split(" ")[0])} في المواد: <b>${pr.pct}%</b> (${pr.done} من ${pr.total})</p><div class="pbar" style="height:10px"><i style="width:${pr.pct}%;background:linear-gradient(90deg,#c8940f,#e8c15a)"></i></div>` : ""}
-      <div class="tblw" style="margin-top:12px"><table class="tbl fit"><thead><tr><th>#</th><th>الدرس</th><th>الموعد</th><th>الحالة</th></tr></thead><tbody>
-      ${L.map((l, i) => { const mine = (l.materials || []).filter(trackable), ok = mine.length && mine.every(m => done[mkey(m.url)]);
-        const stt = l.taughtAt ? ["دُرِّس", "active"] : (l.plannedTo && toDate(l.plannedTo) < now ? ["لم يُدرَّس بعد", "pending"] : (l.plannedFrom && toDate(l.plannedFrom) <= now ? ["الآن", "pending"] : ["قادم", ""]));
-        return `<tr><td>${i + 1}</td><td><b>${esc(l.title)}</b>${ok ? ' <span class="pill active">✔ أنجزته</span>' : ""}</td><td><small>${l.plannedFrom ? fmtDay(l.plannedFrom) + " – " + fmtDay(l.plannedTo) : "—"}</small></td><td><span class="pill ${stt[1]}">${stt[0]}</span></td></tr>`; }).join("")}
-      </tbody></table></div></div>`;
-  }).join("") + "</div>";
-}
-
-async function loadResults(sid) {
-  const atts = (await getDocs(query(collection(db, "attempts"), where("ownerUid", "==", user.uid)))).docs.map(d => ({ id: d.id, ...d.data() })).filter(a => a.studentId === sid);
+// ---------- البيانات ----------
+async function loadAll(s) {
+  const [atts, qzAll, reps, ls, prog] = await Promise.all([
+    getDocs(query(collection(db, "attempts"), where("ownerUid", "==", user.uid))).then(r => r.docs.map(d => ({ id: d.id, ...d.data() })).filter(a => a.studentId === s.id)),
+    getDocs(collection(db, "quizzes")).then(r => r.docs.map(d => ({ id: d.id, ...d.data() }))).catch(() => []),
+    getDocs(query(collection(db, "reports"), where("ownerUid", "==", user.uid), where("status", "==", "delivered"))).then(r => r.docs.map(d => ({ id: d.id, ...d.data() })).filter(x => x.studentId === s.id)).catch(() => []),
+    getLessons({ grade: s.grade }).catch(() => []),
+    getProgress(s.id).catch(() => null)]);
   const by = {}; atts.forEach(a => (by[a.quizId] = by[a.quizId] || []).push(a));
-  const ids = Object.keys(by);
-  if (!ids.length) { $("#res").innerHTML = '<p class="empty">لا توجد نتائج بعد.</p>'; return; }
-  const qs = await Promise.all(ids.map(id => getDoc(doc(db, "quizzes", id)).then(d => d.exists() ? { id, ...d.data() } : null)));
-  const rows = qs.filter(Boolean).map(q => ({ q, fs: finalScore(by[q.id], q.scoreMode), n: by[q.id].filter(a => a.status === "submitted").length,
+  const qmap = Object.fromEntries(qzAll.map(q => [q.id, q]));
+  const rows = Object.keys(by).map(id => qmap[id]).filter(Boolean).map(q => ({ q, fs: finalScore(by[q.id], q.scoreMode), n: by[q.id].filter(a => a.status === "submitted").length,
     t: Math.max(...by[q.id].map(a => (toDate(a.submittedAt) || toDate(a.startedAt) || 0) - 0)) })).sort((a, b) => a.t - b.t);
-  const off = rows.filter(r => r.q.counted), tr = rows.filter(r => !r.q.counted).reverse();
-  $("#res").innerHTML = `
+  const openQ = qzAll.filter(q => q.type !== "manual" && q.grade == s.grade && q.url && quizState(q).open && !(by[q.id] || []).some(a => a.status === "submitted"));
+  reps.sort((a, b) => (toDate(b.deliveredAt) || 0) - (toDate(a.deliveredAt) || 0));
+  return { rows, openQ, reps, ls, done: (prog && prog.done) || {} };
+}
+function seenReps() { try { return JSON.parse(LS("masSeenRep") || "[]"); } catch (e) { return []; } }
+function calcBadges() {
+  badges = {};
+  if (!D) return;
+  badges.results = D.openQ.length;
+  const seen = seenReps(); badges.reports = D.reps.filter(r => !seen.includes(r.id)).length;
+}
+
+// ---------- الأقسام ----------
+const name1 = () => esc(stu.name.split(" ")[0]);
+const thisWeek = l => { const a = l.plannedFrom && toDate(l.plannedFrom), b = l.plannedTo && toDate(l.plannedTo), n = Date.now(); return !!(a && b && a <= n && n <= b); };
+function header(t, extra = "") { return `<div class="whom">${kidsHTML()}</div><div class="sh"><h1>${t}</h1>${extra}</div>`; }
+function secOverview() {
+  const tot = progressOf(D.ls, D.done), off = D.rows.filter(r => r.q.counted && r.fs), last = D.rows.filter(r => r.fs).slice(-1)[0];
+  const avg = off.length ? off.reduce((s, r) => s + r.fs.ratio, 0) / off.length : null;
+  const wk = D.ls.find(thisWeek);
+  const welcome = params.get("welcome") ? `<div class="card" style="border-color:var(--gold)"><b>🎉 تم إنشاء الحساب بنجاح.</b>${site.autoApprove ? "" : "<br>سيُفعَّل حساب الطالب بعد موافقة المعلم."}</div>` : "";
+  return header(`أهلًا ${name1()}`) + welcome + `
+   <div class="cards4">
+    <a class="kp" href="#plan"><small>نسبة الإنجاز في المواد</small><b dir="ltr" style="text-align:right">${tot.total ? tot.pct + "%" : "—"}</b><span>${tot.total ? `${tot.done} من ${tot.total} مادة` : "لا مواد بعد"}</span>${tot.total ? `<div class="ring"><i style="width:${tot.pct}%"></i></div>` : ""}</a>
+    <a class="kp" href="#results"><small>معدّل الاختبارات الرسمية</small><b dir="ltr" style="text-align:right">${avg !== null ? Math.round(avg * 100) + "%" : "—"}</b><span>${avg !== null ? esc(gradeLabel(avg, site.scale)) + " · " + off.length + " اختبار" : "لا اختبارات رسمية بعد"}</span></a>
+    <a class="kp" href="#results"><small>آخر اختبار</small><b style="font-size:19px;line-height:1.6">${last ? esc(last.q.title) : "—"}</b><span>${last ? `${last.fs.score} من ${last.fs.max} · ${esc(gradeLabel(last.fs.ratio, site.scale))}` : "لم يحلّ اختبارًا بعد"}</span></a>
+    <a class="kp" href="./#materials"><small>درس هذا الأسبوع</small><b style="font-size:19px;line-height:1.6">${wk ? esc(wk.title) : "—"}</b><span>${wk ? fmtDay(wk.plannedFrom) + " – " + fmtDay(wk.plannedTo) : "لا درس مخطّط هذا الأسبوع"}</span></a>
+   </div>
+   ${D.openQ.length ? `<div class="card"><h2>اختبارات مفتوحة لم تُحلّ بعد</h2>${D.openQ.map(q => `<div class="qrow"><b>${esc(q.title)}</b><a class="btn sm gold" href="${esc(q.url)}">ابدأ ←</a></div>`).join("")}</div>` : ""}
+   <a class="btn full gold" href="./#materials">متابعة إلى المواد التعليمية ←</a>`;
+}
+function secResults() {
+  const off = D.rows.filter(r => r.q.counted), tr = D.rows.filter(r => !r.q.counted).reverse();
+  return header(`نتائج ${name1()}`) + `<div class="card">
    <h3 style="margin:0 0 8px;font-size:17px">📋 النتائج الرسمية</h3>
    ${off.length ? `<div class="tblw"><table class="tbl fit"><thead><tr><th>الاختبار</th><th>الدرجة</th><th>التقدير</th><th>نوع الاختبار</th></tr></thead><tbody>
     ${off.map(r => `<tr><td><b>${esc(r.q.title)}</b></td>
@@ -141,12 +198,101 @@ async function loadResults(sid) {
       <td>${r.q.type === "manual" ? "ورقي" : "إلكتروني"}</td></tr>`).join("")}</tbody></table></div>` : '<p class="empty">لا توجد اختبارات رسمية بعد.</p>'}
    ${tr.length ? `<h3 style="margin:18px 0 8px;font-size:17px">✏️ الاختبارات التدريبية</h3><div class="list">${tr.map(r => `<div class="st"><span class="tx"><b>${esc(r.q.title)}</b>
      <small>${r.n} محاولة · المعتمد: ${MODES[r.q.scoreMode] || "الأعلى"}</small></span>
-     <span class="sa" style="flex-direction:column;align-items:flex-end;gap:0">${r.fs ? `<b style="font-size:18px">${r.fs.score} من ${r.fs.max}</b><small style="color:var(--mut)">${esc(gradeLabel(r.fs.ratio, site.scale))}</small>` : '<small style="color:var(--mut)">لم يُسلَّم</small>'}</span></div>`).join("")}</div>` : ""}`;
+     <span class="sa" style="flex-direction:column;align-items:flex-end;gap:0">${r.fs ? `<b style="font-size:18px">${r.fs.score} من ${r.fs.max}</b><small style="color:var(--mut)">${esc(gradeLabel(r.fs.ratio, site.scale))}</small>` : '<small style="color:var(--mut)">لم يُسلَّم</small>'}</span></div>`).join("")}</div>` : ""}
+  </div>
+  ${D.openQ.length ? `<div class="card"><h2>اختبارات مفتوحة لم تُحلّ بعد</h2>${D.openQ.map(q => `<div class="qrow"><b>${esc(q.title)}</b><a class="btn sm gold" href="${esc(q.url)}">ابدأ ←</a></div>`).join("")}</div>` : ""}`;
+}
+function secReports() {
+  const seen = seenReps();
+  const html = header("تقارير الأداء") + (D.reps.length ? `<div class="card"><div class="list">${D.reps.map(r => `<a class="st" href="report.html?id=${r.id}" style="text-decoration:none">
+    <span class="av" style="background:var(--gold);color:#1a1a1a">📄</span><span class="tx"><b>${esc(r.title)}${seen.includes(r.id) ? "" : ' <span class="pill pending">جديد</span>'}</b><small>${esc(r.subject)} · ${fmtDay(r.from)} – ${fmtDay(r.to)}${r.note ? " · فيه ملاحظة من المعلم" : ""}</small></span>
+    <span class="sa">${r.data && r.data.overall && (r.parts || {}).official ? `<span class="pill active">${esc(r.data.overall.label)}</span>` : ""}<b>←</b></span></a>`).join("")}</div></div>` : '<div class="card"><p class="empty">لا توجد تقارير بعد. يرسلها المعلم من لوحة التحكم.</p></div>');
+  LS("masSeenRep", JSON.stringify([...new Set([...seen, ...D.reps.map(r => r.id)])]));
+  setTimeout(() => { calcBadges(); drawNav(); }, 1500);
+  return html;
+}
+function secPlan() {
+  const ls = D.ls, done = D.done;
+  if (!ls.length) return header("الخطة والإنجاز") + '<div class="card"><p class="empty">لم تُضف دروس لهذا الصف بعد.</p></div>';
+  const subs = [...new Set(ls.map(l => l.subject))], now = new Date();
+  const term = ls.some(l => l.term == 2 && l.plannedFrom && toDate(l.plannedFrom) <= now) ? 2 : 1;
+  return header("الخطة والإنجاز") + subs.map(sub => {
+    const L = ls.filter(l => l.subject === sub && (l.term || 1) == term), ps = planStatus(L), pr = progressOf(ls.filter(l => l.subject === sub), done);
+    if (!L.length) return "";
+    return `<div class="card"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><h3 style="margin:0;font-size:17px">${esc(sub)} · الفصل ${term === 2 ? "الثاني" : "الأول"}</h3><span class="pill ${ps.cls}">المنهاج ${ps.label}</span></div>
+      <p class="hint" style="margin:8px 0 4px">تقدّم المنهاج: دُرِّس ${ps.taught} من ${ps.total} دروس</p>
+      <div class="pbar"><i style="width:${ps.pct}%"></i><b style="right:${ps.ppct}%"></b></div>
+      ${pr.total ? `<p class="hint" style="margin:10px 0 4px">إنجاز ${name1()} في المواد: <b>${pr.pct}%</b> (${pr.done} من ${pr.total})</p><div class="pbar" style="height:10px"><i style="width:${pr.pct}%;background:linear-gradient(90deg,#c8940f,#e8c15a)"></i></div>` : ""}
+      <div class="tblw" style="margin-top:12px"><table class="tbl fit"><thead><tr><th>#</th><th>الدرس</th><th>الموعد</th><th>الحالة</th></tr></thead><tbody>
+      ${L.map((l, i) => { const mine = (l.materials || []).filter(trackable), ok = mine.length && mine.every(m => done[mkey(m.url)]);
+        const stt = l.taughtAt ? ["دُرِّس", "active"] : (l.plannedTo && toDate(l.plannedTo) < now ? ["لم يُدرَّس بعد", "pending"] : (l.plannedFrom && toDate(l.plannedFrom) <= now ? ["الآن", "pending"] : ["قادم", ""]));
+        return `<tr><td>${i + 1}</td><td><b>${esc(l.title)}</b>${ok ? ' <span class="pill active">✔ أنجزته</span>' : ""}</td><td><small>${l.plannedFrom ? fmtDay(l.plannedFrom) + " – " + fmtDay(l.plannedTo) : "—"}</small></td><td><span class="pill ${stt[1]}">${stt[0]}</span></td></tr>`; }).join("")}
+      </tbody></table></div></div>`;
+  }).join("");
+}
+function secSettings() {
+  const th = LS("masTheme") || "auto";
+  return header("إعداداتي") + `
+   ${stu ? `<div class="card"><h2>الصورة الرمزية لـ${name1()}</h2><div class="avs" id="avs">${AVS.map(a => `<button type="button" data-av="${a}" class="${av(stu) === a ? "sel" : ""}" aria-pressed="${av(stu) === a}">${a}</button>`).join("")}</div>
+    <p class="hint">تظهر بجانب اسمه في القائمة.</p></div>` : ""}
+   <div class="card"><h2>المظهر</h2><div class="opts" id="thm">${[["auto", "تلقائي (حسب الجهاز)"], ["light", "فاتح"], ["dark", "داكن"]].map(([k, l]) => `<button type="button" class="opt ${th === k ? "sel" : ""}" data-th="${k}" aria-pressed="${th === k}">${l}</button>`).join("")}</div></div>
+   <div class="card"><h2>الطلاب في الحساب</h2>
+    <p class="sub" style="margin:0 0 8px">رقم الجوال: <b dir="ltr">${esc(me.phone)}</b></p>
+    <div class="list">${students.map(s => `<div class="st"><span class="av">${av(s) || esc(s.name.trim()[0] || "؟")}</span><span class="tx"><b>${esc(s.name)}</b><small>${gradeName(s.grade)} – الشعبة ${s.section} · ${esc(s.school)}</small></span><span class="sa"><span class="pill ${s.status}">${statusAr[s.status] || s.status}</span></span></div>`).join("") || '<p class="empty">لا يوجد طلاب في هذا الحساب بعد.</p>'}</div>
+    <p class="hint">🔒 بيانات الطالب مقفلة بعد التسجيل. لتصحيح أي بيان تواصل مع المعلم.</p>
+    <button class="btn full ghost" id="add" type="button">+ إضافة طالب آخر</button></div>
+   <form class="card" id="pf" novalidate><h2>تغيير كلمة المرور</h2>
+    <label for="p0">كلمة المرور الحالية</label><input id="p0" type="password" autocomplete="current-password">
+    <label for="p1">كلمة المرور الجديدة</label><input id="p1" type="password" autocomplete="new-password">
+    <label for="p2">تأكيد كلمة المرور الجديدة</label><input id="p2" type="password" autocomplete="new-password">
+    <div class="row" style="margin-top:16px"><button class="btn gold" type="submit">حفظ</button></div>
+    <p class="msg" id="pmsg" aria-live="polite"></p></form>
+   <div class="card"><h2>تطبيق MAS School</h2><p class="hint" style="margin-top:0">ثبّت الموقع على شاشة هاتفك ليفتح كتطبيق بضغطة واحدة.</p><button class="btn gold" type="button" data-install hidden>📲 ثبّت التطبيق</button><p class="hint" id="instd" hidden>✔ التطبيق مثبّت على هذا الجهاز.</p></div>`;
+}
+function bindSettings() {
+  const a = $("#avs"); if (a) a.onclick = e => { const b = e.target.closest("[data-av]"); if (!b) return; LS("masAv_" + stu.id, b.dataset.av); drawNav(); drawMain(); };
+  $("#thm").onclick = e => { const b = e.target.closest("[data-th]"); if (!b) return; const k = b.dataset.th;
+    if (k === "auto") { try { localStorage.removeItem("masTheme"); } catch (er) {} delete document.documentElement.dataset.theme; } else { LS("masTheme", k); document.documentElement.dataset.theme = k; }
+    drawMain(); };
+  $("#add").onclick = () => openForm();
+  $("#pf").onsubmit = async e => {
+    e.preventDefault(); const m = $("#pmsg"), p0 = $("#p0").value, p1 = $("#p1").value;
+    if (p1.length < 6) return setMsg(m, "كلمة المرور الجديدة قصيرة: 6 أحرف أو أرقام على الأقل.");
+    if (p1 !== $("#p2").value) return setMsg(m, "كلمتا المرور غير متطابقتين.");
+    try { await reauthenticateWithCredential(user, EmailAuthProvider.credential(user.email, p0)); await updatePassword(user, p1); setMsg(m, "تم تغيير كلمة المرور ✔", true); $("#pf").reset(); }
+    catch (er) { setMsg(m, errAr(er)); }
+  };
+  if (window.MASInstallSync) window.MASInstallSync();
+  if (matchMedia("(display-mode: standalone)").matches || navigator.standalone) $("#instd").hidden = false;
+}
+function secNoStudent() {
+  return `<div class="whom">${kidsHTML()}</div><h1>حسابي</h1><div class="card"><h2>لا يوجد طالب مفعَّل</h2>
+   <p>${students.length ? "حساب الطالب بانتظار موافقة المعلم، وستظهر أقسام الحساب بعد التفعيل." : "أضف بيانات الطالب لتبدأ."}</p>
+   <button class="btn gold" type="button" id="add2">+ إضافة طالب</button></div>`;
+}
+function drawMain() {
+  const m = $("#main");
+  if (!stu && sec !== "settings") { m.innerHTML = secNoStudent(); $("#add2").onclick = () => openForm(); return; }
+  if (sec === "settings") { m.innerHTML = secSettings(); bindSettings(); return; }
+  if (!D) { m.innerHTML = header("…") + '<p class="loading">جارٍ التحميل…</p>'; return; }
+  m.innerHTML = ({ overview: secOverview, results: secResults, reports: secReports, plan: secPlan })[sec]();
 }
 
-let editing = null;
-function openForm(s) {
-  editing = s;
+async function boot() {
+  students = await myStudents(user.uid);
+  cur = activeSid.get();
+  const actives = students.filter(s => s.status === "active");
+  if (!actives.find(s => s.id === cur)) { cur = actives.length ? actives[0].id : null; activeSid.set(cur); }
+  stu = students.find(s => s.id === cur) || null;
+  sec = stu ? pickSec() : (students.length ? "overview" : "overview");
+  D = null; badges = {}; drawNav(); drawMain();
+  if (!stu) return;
+  try { D = await loadAll(stu); } catch (e) { console.warn(e); D = { rows: [], openQ: [], reps: [], ls: [], done: {} }; }
+  calcBadges(); drawNav(); drawMain();
+}
+
+// ---------- إضافة طالب ----------
+function openForm() {
   $("#mt").textContent = "إضافة طالب";
   $("#mfields").innerHTML = studentFieldsHTML(site, "m_", {}) + '<p class="hint">⚠️ تأكد من صحة البيانات، فلا يمكن تعديلها بعد الحفظ إلا عن طريق المعلم.</p>';
   bindStudentFields($("#mf"), "m_"); setMsg($("#mmsg"), "");
@@ -155,35 +301,18 @@ function openForm(s) {
 $("#mx").onclick = () => $("#mod").hidden = true;
 $("#mf").onsubmit = async e => {
   e.preventDefault(); const m = $("#mmsg"), btn = e.submitter;
-  let st; try {
-    st = readStudentFields($("#mf"), "m_");
-  } catch (er) { return setMsg(m, er.message); }
+  let st; try { st = readStudentFields($("#mf"), "m_"); } catch (er) { return setMsg(m, er.message); }
   btn.disabled = true;
   try {
-    {
-      if (students.length >= 10) throw new Error("الحد الأقصى 10 طلاب في الحساب الواحد.");
-      const r = await addDoc(collection(db, "students"), { ...st, ownerUid: user.uid, phone: me.phone, status: site.autoApprove ? "active" : "pending", createdAt: serverTimestamp() });
-      if (site.autoApprove) activeSid.set(r.id);
-    }
-    $("#mod").hidden = true; render();
+    if (students.length >= 10) throw new Error("الحد الأقصى 10 طلاب في الحساب الواحد.");
+    const r = await addDoc(collection(db, "students"), { ...st, ownerUid: user.uid, phone: me.phone, status: site.autoApprove ? "active" : "pending", createdAt: serverTimestamp() });
+    if (site.autoApprove) activeSid.set(r.id);
+    $("#mod").hidden = true; boot();
   } catch (er) { setMsg(m, er.code ? errAr(er) : er.message); }
   btn.disabled = false;
 };
 
-$("#px").onclick = () => $("#pmod").hidden = true;
-$("#pf").onsubmit = async e => {
-  e.preventDefault(); const m = $("#pmsg");
-  const p0 = $("#p0").value, p1 = $("#p1").value;
-  if (p1.length < 6) return setMsg(m, "كلمة المرور الجديدة قصيرة: 6 أحرف أو أرقام على الأقل.");
-  if (p1 !== $("#p2").value) return setMsg(m, "كلمتا المرور غير متطابقتين.");
-  try {
-    await reauthenticateWithCredential(user, EmailAuthProvider.credential(user.email, p0));
-    await updatePassword(user, p1);
-    setMsg(m, "تم تغيير كلمة المرور ✔", true); $("#pf").reset();
-  } catch (er) { setMsg(m, errAr(er)); }
-};
-
-render().catch(er => { $("#main").innerHTML = `<p class="msg err">${esc(errAr(er))}</p>`; });
+boot().catch(er => { $("#main").innerHTML = `<p class="msg err">${esc(errAr(er))}</p>`; });
 </script>
 </body>
 </html>

@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
-<meta charset="utf-8">
+<meta charset="utf-8"><script>try{var t=localStorage.getItem("masTheme");if(t)document.documentElement.dataset.theme=t}catch(e){}</script><link rel="manifest" href="/manifest.webmanifest"><link rel="apple-touch-icon" href="/icons/apple-touch-icon.png"><meta name="apple-mobile-web-app-title" content="MAS School"><meta name="apple-mobile-web-app-capable" content="yes"><script src="/assets/pwa.js" defer></script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>المعلم محمد السلاخي | MR.MAS</title>
 <meta name="description" content="الموقع الرسمي للمعلم محمد السلاخي – معلم اللغة العربية، ومواده التعليمية واختباراته التفاعلية.">
@@ -18,7 +18,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
 :root{--drbg:#e8eef9;--drln:#c3cfe6;--bg:#f6f8fc;--card:#fff;--ink:#0b2a5b;--mut:#51607d;--gold:#c8940f;--line:#d6dcea;--cy:#2ee6ff;--mg:#ff3fd8;--dark:#07091a}
-@media (prefers-color-scheme:dark){:root{--drbg:#1b2d57;--drln:#33477a;--bg:#0b1428;--card:#13203d;--ink:#eef2fb;--mut:#a9b6d3;--gold:#f0b92e;--line:#2b3b60}}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--drbg:#1b2d57;--drln:#33477a;--bg:#0b1428;--card:#13203d;--ink:#eef2fb;--mut:#a9b6d3;--gold:#f0b92e;--line:#2b3b60}}:root[data-theme=dark]{--drbg:#1b2d57;--drln:#33477a;--bg:#0b1428;--card:#13203d;--ink:#eef2fb;--mut:#a9b6d3;--gold:#f0b92e;--line:#2b3b60}
 *{box-sizing:border-box}
 html{scroll-behavior:smooth}
 body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.9 Cairo,Tahoma,"Segoe UI",sans-serif}
@@ -101,7 +101,7 @@ h2::before{content:"";width:8px;height:32px;border-radius:4px;background:linear-
 .dr.hl{outline:3px solid var(--gold);outline-offset:3px;border-radius:16px;transition:outline-color 1s}
 .mhd{display:flex;align-items:center;gap:12px;margin:4px 0 8px}.mhd h3{margin:0}
 .mic{flex:0 0 52px;height:52px;border-radius:14px;background:#fff3cf;display:grid;place-items:center;font-size:30px;line-height:1}
-@media (prefers-color-scheme:dark){.mic{background:#3a3115}}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .mic{background:#3a3115}}:root[data-theme=dark] .mic{background:#3a3115}
 
 /* الهوايات */
 .hob{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
@@ -163,7 +163,7 @@ footer .logo{height:120px;margin:0 auto 10px}
 [hidden]{display:none!important}
 .topr{display:flex;align-items:center;gap:18px}
 .acct{display:inline-flex;align-items:center;gap:6px;color:#fff;text-decoration:none;font-weight:700;font-size:15px;border:1.5px solid rgba(255,255,255,.35);border-radius:30px;padding:4px 14px;transition:.2s;max-width:190px}
-.acct span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.acct.inst{background:rgba(240,185,46,.15);border-color:#f0b92e;color:#f0b92e;font:inherit;font-weight:700;font-size:15px;cursor:pointer}.acct[hidden]{display:none}.acct span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .acct svg{width:18px;height:18px;flex:0 0 18px;fill:none;stroke:currentColor;stroke-width:2}
 .acct:hover{border-color:var(--cy);color:var(--cy)}
 .lock{background:var(--card);border:1.5px dashed var(--gold);border-radius:18px;padding:26px;text-align:center}
@@ -209,7 +209,7 @@ footer .logo{height:120px;margin:0 auto 10px}
  <div class="wrap">
   <div class="top">
    <img class="logo" src="logo.png" alt="شعار MR.MAS">
-   <div class="topr"><a class="acct" id="acct" href="login.html"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21v-1a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v1"/></svg><span>تسجيل الدخول</span></a></div>
+   <div class="topr"><button class="acct inst" type="button" data-install hidden><svg viewBox="0 0 24 24"><rect x="6" y="2" width="12" height="20" rx="3"/><path d="M12 7v7M9 11l3 3 3-3"/></svg><span>ثبّت التطبيق</span></button><a class="acct" id="acct" href="login.html"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21v-1a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v1"/></svg><span>تسجيل الدخول</span></a></div>
   </div>
   <div class="hgrid">
    <div>
