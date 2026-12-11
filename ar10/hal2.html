@@ -1,0 +1,389 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style><link rel="icon" type="image/png" href="/favicon.png"><style>html{overflow-x:clip}</style><meta name="theme-color" content="#07091a"><style>
+.tag.tip{cursor:pointer;border:0;font:inherit;font-size:15px;font-weight:600;background:var(--tag);color:var(--tagx);border-radius:8px;padding:0 10px;text-decoration:underline dotted;text-underline-offset:5px}
+.tag.tip:hover,.tag.tip:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.tipov{position:fixed;inset:0;z-index:9990;background:rgba(7,9,26,.55);display:grid;place-items:center;padding:16px;animation:tipf .15s}
+.tipbx{background:var(--card);color:var(--ink);border:2px solid var(--gold);border-radius:18px;max-width:400px;width:100%;max-height:88vh;overflow:auto;padding:18px 20px;box-shadow:0 16px 50px rgba(0,0,0,.35);animation:tipu .2s}
+.tipbx h4{margin:0 0 8px;font-size:20px;color:var(--gold)}
+.tipbx .df{margin:0 0 10px;font-size:17px;line-height:2}
+.tipbx .ky{margin:0 0 10px;font-size:15px;line-height:1.9;background:var(--bg);border-radius:10px;padding:6px 10px}
+.tipbx .lg{margin:0 0 10px;font-size:13px;color:var(--mut)}
+.tipbx .ex{margin:0 0 14px;font-size:15px;color:var(--mut);border-right:3px solid var(--line);padding-right:10px;line-height:1.8}
+.tipbx .g{background:#e2f4e8;color:#13693a;font-weight:800;border-radius:6px;padding:0 5px}
+.tipbx .r{background:#fde4e1;color:#c0261b;font-weight:800;border-radius:6px;padding:0 5px;text-decoration:underline wavy;text-underline-offset:4px}
+.tipbx b{color:var(--gold)}
+:root[data-theme="dark"] .tipbx .g{background:#12402a;color:#7fe0a3}:root[data-theme="dark"] .tipbx .r{background:#4a1a17;color:#ff9a90}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .tipbx .g{background:#12402a;color:#7fe0a3}:root:not([data-theme="light"]) .tipbx .r{background:#4a1a17;color:#ff9a90}}
+.tipbx button{display:block;width:100%;font:inherit;font-weight:700;font-size:16px;padding:8px;border:0;border-radius:30px;background:var(--gold);color:#1a1a1a;cursor:pointer}
+@keyframes tipf{from{opacity:0}}@keyframes tipu{from{transform:translateY(12px);opacity:0}}
+</style>
+<style>
+.pdfbar{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin:6px 0 14px}.pdfend{margin:22px 0 10px;padding:14px;border:1.5px dashed var(--gold);border-radius:14px;background:var(--card)}.pdfend p{width:100%;text-align:center;margin:0 0 4px;font-weight:700;color:var(--ink)}
+.pdfb{font:inherit;font-weight:700;font-size:15px;border:1.5px solid var(--gold);background:var(--card);color:var(--ink);border-radius:30px;padding:6px 18px;cursor:pointer}
+.pdfb:hover{background:var(--gold);color:#1a1a1a}
+.pon{display:none}.pfin{display:none}.meas{position:absolute;right:-99999px;top:0;width:690px;visibility:hidden;font-size:14px;line-height:1.7}.meas .pdl{padding:3px 0}.meas .pdl h4{font-size:14px;margin:0}.meas .pdl p{font-size:13px;margin:2px 0}.meas .pfin{display:flex!important}.vgrid{display:none}
+.qrimg{width:92px;height:92px;flex:0 0 92px}
+.pqr{align-items:center;justify-content:center;gap:14px;margin-top:8px;font-size:13px;text-align:right}
+.pft{align-items:center;gap:16px;border-top:2px solid var(--gold);margin-top:18px;padding-top:12px;font-size:13px;line-height:1.9}
+.pdl{border-bottom:1px dashed var(--line);padding:6px 0;break-inside:avoid}.pdl h4{margin:0;font-size:15px;color:var(--gold)}.pdl p{margin:2px 0}
+.pdl .g{background:#e2f4e8;color:#13693a;font-weight:800;border-radius:5px;padding:0 4px}.pdl .r{background:#fde4e1;color:#c0261b;font-weight:800;border-radius:5px;padding:0 4px;text-decoration:underline wavy}
+@page{size:A4;margin:9mm 9mm 19mm;@bottom-left{content:url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9Ii00IC00IDM3IDM3IiBzaGFwZS1yZW5kZXJpbmc9ImNyaXNwRWRnZXMiPjxyZWN0IHg9Ii00IiB5PSItNCIgd2lkdGg9IjM3IiBoZWlnaHQ9IjM3IiBmaWxsPSIjZmZmIi8+PHBhdGggZmlsbD0iIzAwMCIgZD0iTTAgMGgxdjFoLTF6TTEgMGgxdjFoLTF6TTIgMGgxdjFoLTF6TTMgMGgxdjFoLTF6TTQgMGgxdjFoLTF6TTUgMGgxdjFoLTF6TTYgMGgxdjFoLTF6TTggMGgxdjFoLTF6TTEwIDBoMXYxaC0xek0xMSAwaDF2MWgtMXpNMTIgMGgxdjFoLTF6TTE1IDBoMXYxaC0xek0xNiAwaDF2MWgtMXpNMTkgMGgxdjFoLTF6TTIwIDBoMXYxaC0xek0yMiAwaDF2MWgtMXpNMjMgMGgxdjFoLTF6TTI0IDBoMXYxaC0xek0yNSAwaDF2MWgtMXpNMjYgMGgxdjFoLTF6TTI3IDBoMXYxaC0xek0yOCAwaDF2MWgtMXpNMCAxaDF2MWgtMXpNNiAxaDF2MWgtMXpNOCAxaDF2MWgtMXpNMTEgMWgxdjFoLTF6TTE0IDFoMXYxaC0xek0xNSAxaDF2MWgtMXpNMjIgMWgxdjFoLTF6TTI4IDFoMXYxaC0xek0wIDJoMXYxaC0xek0yIDJoMXYxaC0xek0zIDJoMXYxaC0xek00IDJoMXYxaC0xek02IDJoMXYxaC0xek05IDJoMXYxaC0xek0xMCAyaDF2MWgtMXpNMTEgMmgxdjFoLTF6TTEzIDJoMXYxaC0xek0xNCAyaDF2MWgtMXpNMTUgMmgxdjFoLTF6TTE5IDJoMXYxaC0xek0yMiAyaDF2MWgtMXpNMjQgMmgxdjFoLTF6TTI1IDJoMXYxaC0xek0yNiAyaDF2MWgtMXpNMjggMmgxdjFoLTF6TTAgM2gxdjFoLTF6TTIgM2gxdjFoLTF6TTMgM2gxdjFoLTF6TTQgM2gxdjFoLTF6TTYgM2gxdjFoLTF6TTggM2gxdjFoLTF6TTkgM2gxdjFoLTF6TTEyIDNoMXYxaC0xek0xNyAzaDF2MWgtMXpNMTggM2gxdjFoLTF6TTIyIDNoMXYxaC0xek0yNCAzaDF2MWgtMXpNMjUgM2gxdjFoLTF6TTI2IDNoMXYxaC0xek0yOCAzaDF2MWgtMXpNMCA0aDF2MWgtMXpNMiA0aDF2MWgtMXpNMyA0aDF2MWgtMXpNNCA0aDF2MWgtMXpNNiA0aDF2MWgtMXpNOSA0aDF2MWgtMXpNMTIgNGgxdjFoLTF6TTEzIDRoMXYxaC0xek0xNyA0aDF2MWgtMXpNMTggNGgxdjFoLTF6TTE5IDRoMXYxaC0xek0yMiA0aDF2MWgtMXpNMjQgNGgxdjFoLTF6TTI1IDRoMXYxaC0xek0yNiA0aDF2MWgtMXpNMjggNGgxdjFoLTF6TTAgNWgxdjFoLTF6TTYgNWgxdjFoLTF6TTExIDVoMXYxaC0xek0xNCA1aDF2MWgtMXpNMTYgNWgxdjFoLTF6TTE5IDVoMXYxaC0xek0yMCA1aDF2MWgtMXpNMjIgNWgxdjFoLTF6TTI4IDVoMXYxaC0xek0wIDZoMXYxaC0xek0xIDZoMXYxaC0xek0yIDZoMXYxaC0xek0zIDZoMXYxaC0xek00IDZoMXYxaC0xek01IDZoMXYxaC0xek02IDZoMXYxaC0xek04IDZoMXYxaC0xek0xMCA2aDF2MWgtMXpNMTIgNmgxdjFoLTF6TTE0IDZoMXYxaC0xek0xNiA2aDF2MWgtMXpNMTggNmgxdjFoLTF6TTIwIDZoMXYxaC0xek0yMiA2aDF2MWgtMXpNMjMgNmgxdjFoLTF6TTI0IDZoMXYxaC0xek0yNSA2aDF2MWgtMXpNMjYgNmgxdjFoLTF6TTI3IDZoMXYxaC0xek0yOCA2aDF2MWgtMXpNOCA3aDF2MWgtMXpNOSA3aDF2MWgtMXpNMTAgN2gxdjFoLTF6TTEzIDdoMXYxaC0xek0xNCA3aDF2MWgtMXpNMTYgN2gxdjFoLTF6TTE3IDdoMXYxaC0xek0xOCA3aDF2MWgtMXpNMTkgN2gxdjFoLTF6TTAgOGgxdjFoLTF6TTIgOGgxdjFoLTF6TTMgOGgxdjFoLTF6TTUgOGgxdjFoLTF6TTYgOGgxdjFoLTF6TTcgOGgxdjFoLTF6TTEyIDhoMXYxaC0xek0xMyA4aDF2MWgtMXpNMTQgOGgxdjFoLTF6TTE1IDhoMXYxaC0xek0xNiA4aDF2MWgtMXpNMTcgOGgxdjFoLTF6TTIyIDhoMXYxaC0xek0yNSA4aDF2MWgtMXpNMjcgOGgxdjFoLTF6TTI4IDhoMXYxaC0xek0wIDloMXYxaC0xek0xIDloMXYxaC0xek0zIDloMXYxaC0xek01IDloMXYxaC0xek03IDloMXYxaC0xek0xMCA5aDF2MWgtMXpNMTYgOWgxdjFoLTF6TTE5IDloMXYxaC0xek0yMiA5aDF2MWgtMXpNMjMgOWgxdjFoLTF6TTI0IDloMXYxaC0xek0yOCA5aDF2MWgtMXpNMCAxMGgxdjFoLTF6TTEgMTBoMXYxaC0xek0zIDEwaDF2MWgtMXpNNCAxMGgxdjFoLTF6TTUgMTBoMXYxaC0xek02IDEwaDF2MWgtMXpNNyAxMGgxdjFoLTF6TTkgMTBoMXYxaC0xek0xMSAxMGgxdjFoLTF6TTEyIDEwaDF2MWgtMXpNMTQgMTBoMXYxaC0xek0xNiAxMGgxdjFoLTF6TTE3IDEwaDF2MWgtMXpNMjAgMTBoMXYxaC0xek0yNiAxMGgxdjFoLTF6TTI3IDEwaDF2MWgtMXpNMyAxMWgxdjFoLTF6TTUgMTFoMXYxaC0xek04IDExaDF2MWgtMXpNOSAxMWgxdjFoLTF6TTEwIDExaDF2MWgtMXpNMTEgMTFoMXYxaC0xek0xMiAxMWgxdjFoLTF6TTEzIDExaDF2MWgtMXpNMTQgMTFoMXYxaC0xek0xOSAxMWgxdjFoLTF6TTIwIDExaDF2MWgtMXpNMjEgMTFoMXYxaC0xek0yOCAxMWgxdjFoLTF6TTAgMTJoMXYxaC0xek0xIDEyaDF2MWgtMXpNMiAxMmgxdjFoLTF6TTUgMTJoMXYxaC0xek02IDEyaDF2MWgtMXpNNyAxMmgxdjFoLTF6TTEwIDEyaDF2MWgtMXpNMTcgMTJoMXYxaC0xek0xOCAxMmgxdjFoLTF6TTE5IDEyaDF2MWgtMXpNMjEgMTJoMXYxaC0xek0yNSAxMmgxdjFoLTF6TTI2IDEyaDF2MWgtMXpNMCAxM2gxdjFoLTF6TTIgMTNoMXYxaC0xek0zIDEzaDF2MWgtMXpNOSAxM2gxdjFoLTF6TTEwIDEzaDF2MWgtMXpNMTIgMTNoMXYxaC0xek0xMyAxM2gxdjFoLTF6TTE1IDEzaDF2MWgtMXpNMTYgMTNoMXYxaC0xek0xOSAxM2gxdjFoLTF6TTIyIDEzaDF2MWgtMXpNMjYgMTNoMXYxaC0xek0yNyAxM2gxdjFoLTF6TTI4IDEzaDF2MWgtMXpNMiAxNGgxdjFoLTF6TTYgMTRoMXYxaC0xek0xMCAxNGgxdjFoLTF6TTEyIDE0aDF2MWgtMXpNMTQgMTRoMXYxaC0xek0xNiAxNGgxdjFoLTF6TTE3IDE0aDF2MWgtMXpNMTggMTRoMXYxaC0xek0xOSAxNGgxdjFoLTF6TTIwIDE0aDF2MWgtMXpNMjEgMTRoMXYxaC0xek0yMyAxNGgxdjFoLTF6TTI2IDE0aDF2MWgtMXpNMjcgMTRoMXYxaC0xek0yOCAxNGgxdjFoLTF6TTAgMTVoMXYxaC0xek0zIDE1aDF2MWgtMXpNNyAxNWgxdjFoLTF6TTkgMTVoMXYxaC0xek0xMiAxNWgxdjFoLTF6TTEzIDE1aDF2MWgtMXpNMTUgMTVoMXYxaC0xek0xNiAxNWgxdjFoLTF6TTE5IDE1aDF2MWgtMXpNMjAgMTVoMXYxaC0xek0yMSAxNWgxdjFoLTF6TTIyIDE1aDF2MWgtMXpNMjMgMTVoMXYxaC0xek0yNyAxNWgxdjFoLTF6TTEgMTZoMXYxaC0xek0yIDE2aDF2MWgtMXpNMyAxNmgxdjFoLTF6TTQgMTZoMXYxaC0xek02IDE2aDF2MWgtMXpNOSAxNmgxdjFoLTF6TTExIDE2aDF2MWgtMXpNMTYgMTZoMXYxaC0xek0xOCAxNmgxdjFoLTF6TTE5IDE2aDF2MWgtMXpNMjAgMTZoMXYxaC0xek0yMSAxNmgxdjFoLTF6TTIzIDE2aDF2MWgtMXpNMjQgMTZoMXYxaC0xek0yNSAxNmgxdjFoLTF6TTI3IDE2aDF2MWgtMXpNNCAxN2gxdjFoLTF6TTUgMTdoMXYxaC0xek05IDE3aDF2MWgtMXpNMTAgMTdoMXYxaC0xek0xMSAxN2gxdjFoLTF6TTEyIDE3aDF2MWgtMXpNMTMgMTdoMXYxaC0xek0xNSAxN2gxdjFoLTF6TTE3IDE3aDF2MWgtMXpNMjAgMTdoMXYxaC0xek0yMSAxN2gxdjFoLTF6TTIzIDE3aDF2MWgtMXpNMjUgMTdoMXYxaC0xek0yNiAxN2gxdjFoLTF6TTI3IDE3aDF2MWgtMXpNMCAxOGgxdjFoLTF6TTIgMThoMXYxaC0xek0zIDE4aDF2MWgtMXpNNiAxOGgxdjFoLTF6TTcgMThoMXYxaC0xek05IDE4aDF2MWgtMXpNMTAgMThoMXYxaC0xek0xMSAxOGgxdjFoLTF6TTEyIDE4aDF2MWgtMXpNMTUgMThoMXYxaC0xek0xOCAxOGgxdjFoLTF6TTIwIDE4aDF2MWgtMXpNMjEgMThoMXYxaC0xek0yNiAxOGgxdjFoLTF6TTIgMTloMXYxaC0xek00IDE5aDF2MWgtMXpNNSAxOWgxdjFoLTF6TTkgMTloMXYxaC0xek0xMSAxOWgxdjFoLTF6TTEyIDE5aDF2MWgtMXpNMTcgMTloMXYxaC0xek0xOSAxOWgxdjFoLTF6TTIxIDE5aDF2MWgtMXpNMjIgMTloMXYxaC0xek0yMyAxOWgxdjFoLTF6TTI2IDE5aDF2MWgtMXpNMSAyMGgxdjFoLTF6TTIgMjBoMXYxaC0xek0zIDIwaDF2MWgtMXpNNiAyMGgxdjFoLTF6TTEwIDIwaDF2MWgtMXpNMTEgMjBoMXYxaC0xek0xMiAyMGgxdjFoLTF6TTEzIDIwaDF2MWgtMXpNMTUgMjBoMXYxaC0xek0xNiAyMGgxdjFoLTF6TTE3IDIwaDF2MWgtMXpNMTggMjBoMXYxaC0xek0yMCAyMGgxdjFoLTF6TTIxIDIwaDF2MWgtMXpNMjIgMjBoMXYxaC0xek0yMyAyMGgxdjFoLTF6TTI0IDIwaDF2MWgtMXpNMjUgMjBoMXYxaC0xek0yNiAyMGgxdjFoLTF6TTggMjFoMXYxaC0xek0xMSAyMWgxdjFoLTF6TTEyIDIxaDF2MWgtMXpNMTMgMjFoMXYxaC0xek0xNCAyMWgxdjFoLTF6TTE2IDIxaDF2MWgtMXpNMTggMjFoMXYxaC0xek0yMCAyMWgxdjFoLTF6TTI0IDIxaDF2MWgtMXpNMjUgMjFoMXYxaC0xek0yNiAyMWgxdjFoLTF6TTI3IDIxaDF2MWgtMXpNMjggMjFoMXYxaC0xek0wIDIyaDF2MWgtMXpNMSAyMmgxdjFoLTF6TTIgMjJoMXYxaC0xek0zIDIyaDF2MWgtMXpNNCAyMmgxdjFoLTF6TTUgMjJoMXYxaC0xek02IDIyaDF2MWgtMXpNOCAyMmgxdjFoLTF6TTkgMjJoMXYxaC0xek0xMCAyMmgxdjFoLTF6TTEyIDIyaDF2MWgtMXpNMTMgMjJoMXYxaC0xek0xNyAyMmgxdjFoLTF6TTE5IDIyaDF2MWgtMXpNMjAgMjJoMXYxaC0xek0yMiAyMmgxdjFoLTF6TTI0IDIyaDF2MWgtMXpNMjUgMjJoMXYxaC0xek0yNyAyMmgxdjFoLTF6TTAgMjNoMXYxaC0xek02IDIzaDF2MWgtMXpNOCAyM2gxdjFoLTF6TTkgMjNoMXYxaC0xek0xMCAyM2gxdjFoLTF6TTE1IDIzaDF2MWgtMXpNMTggMjNoMXYxaC0xek0yMCAyM2gxdjFoLTF6TTI0IDIzaDF2MWgtMXpNMjUgMjNoMXYxaC0xek0yNyAyM2gxdjFoLTF6TTAgMjRoMXYxaC0xek0yIDI0aDF2MWgtMXpNMyAyNGgxdjFoLTF6TTQgMjRoMXYxaC0xek02IDI0aDF2MWgtMXpNOSAyNGgxdjFoLTF6TTExIDI0aDF2MWgtMXpNMTIgMjRoMXYxaC0xek0xNCAyNGgxdjFoLTF6TTE3IDI0aDF2MWgtMXpNMjAgMjRoMXYxaC0xek0yMSAyNGgxdjFoLTF6TTIyIDI0aDF2MWgtMXpNMjMgMjRoMXYxaC0xek0yNCAyNGgxdjFoLTF6TTI2IDI0aDF2MWgtMXpNMjcgMjRoMXYxaC0xek0wIDI1aDF2MWgtMXpNMiAyNWgxdjFoLTF6TTMgMjVoMXYxaC0xek00IDI1aDF2MWgtMXpNNiAyNWgxdjFoLTF6TTggMjVoMXYxaC0xek05IDI1aDF2MWgtMXpNMTAgMjVoMXYxaC0xek0xMSAyNWgxdjFoLTF6TTE0IDI1aDF2MWgtMXpNMTUgMjVoMXYxaC0xek0yMCAyNWgxdjFoLTF6TTIxIDI1aDF2MWgtMXpNMjQgMjVoMXYxaC0xek0yNSAyNWgxdjFoLTF6TTI4IDI1aDF2MWgtMXpNMCAyNmgxdjFoLTF6TTIgMjZoMXYxaC0xek0zIDI2aDF2MWgtMXpNNCAyNmgxdjFoLTF6TTYgMjZoMXYxaC0xek04IDI2aDF2MWgtMXpNMTAgMjZoMXYxaC0xek0xMSAyNmgxdjFoLTF6TTEyIDI2aDF2MWgtMXpNMTQgMjZoMXYxaC0xek0xNiAyNmgxdjFoLTF6TTE4IDI2aDF2MWgtMXpNMTkgMjZoMXYxaC0xek0yMCAyNmgxdjFoLTF6TTIzIDI2aDF2MWgtMXpNMjYgMjZoMXYxaC0xek0yOCAyNmgxdjFoLTF6TTAgMjdoMXYxaC0xek02IDI3aDF2MWgtMXpNOSAyN2gxdjFoLTF6TTEzIDI3aDF2MWgtMXpNMTggMjdoMXYxaC0xek0yMCAyN2gxdjFoLTF6TTIxIDI3aDF2MWgtMXpNMjMgMjdoMXYxaC0xek0yNCAyN2gxdjFoLTF6TTI1IDI3aDF2MWgtMXpNMjcgMjdoMXYxaC0xek0wIDI4aDF2MWgtMXpNMSAyOGgxdjFoLTF6TTIgMjhoMXYxaC0xek0zIDI4aDF2MWgtMXpNNCAyOGgxdjFoLTF6TTUgMjhoMXYxaC0xek02IDI4aDF2MWgtMXpNOCAyOGgxdjFoLTF6TTkgMjhoMXYxaC0xek0xMCAyOGgxdjFoLTF6TTE0IDI4aDF2MWgtMXpNMTYgMjhoMXYxaC0xek0xOSAyOGgxdjFoLTF6TTIwIDI4aDF2MWgtMXpNMjEgMjhoMXYxaC0xek0yMiAyOGgxdjFoLTF6TTI0IDI4aDF2MWgtMXpNMjcgMjhoMXYxaC0xeiIvPjwvc3ZnPg==");width:15mm;height:15mm;vertical-align:middle}@bottom-center{content:counter(page) " / " counter(pages);font-size:9pt;color:#51607d}@bottom-right{content:"mrmas.school/ar10/hal2.html";font-size:8.5pt;color:#51607d}}
+@media print{
+ :root,:root[data-theme],:root:not([data-theme="light"]){--bg:#fff;--card:#fff;--ink:#0b2a5b;--mut:#51607d;--gold:#b07f08;--line:#c9d2e3;--soft:#fff6dc;--th:#0b2a5b;--thx:#fff;--row:#f3f6fb;--tag:#e9eef9;--tagx:#0b2a5b;color-scheme:light}
+ *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+ html,body{background:#fff!important}
+ .mm-bar,#nv,#pg,.pdfbar,.srch,.mt-bar,.mq-bn,.tipov,.tm,#oa,#ca{display:none!important}
+ .sec .bar:empty{display:none}
+ .pon{display:flex!important}#pdef.pon{display:block!important}
+ .tag.tip{text-decoration:none;padding:0 8px}
+ .sec{break-inside:auto;box-shadow:none!important}
+ h2,h3{break-after:avoid}tr,.pr,.qa,.pdl{break-inside:avoid}
+ a{color:inherit;text-decoration:none}
+ body.p-noans details.qa .ans{display:none!important}
+ body{font-size:14px!important;line-height:1.7}
+ .wrap{max-width:none!important;padding:0!important}
+ .hero{padding:4px 0 6px!important;margin:0!important}.hero .logo{width:auto;height:74px!important}.hero h1{font-size:22px!important;margin:2px 0!important}.hero p{margin:0!important}
+ .sec{padding:10px 12px!important;margin:8px 0!important;border-radius:10px!important}
+ .sec h2{font-size:18px!important;margin:0 0 6px!important}.sec h3{font-size:15.5px!important;margin:8px 0 4px!important}
+ .sec p,.sec li{line-height:1.7!important;margin-block:3px!important}
+ td,th{padding:4px 8px!important;font-size:13px!important;line-height:1.6!important}
+ .tag{font-size:12.5px!important}
+ details.qa{margin:6px 0!important}details.qa summary{padding:5px 10px!important;font-size:14px!important}details.qa .ans{padding:4px 12px!important;font-size:13.5px!important}
+ .note,.tip{padding:6px 10px!important;margin:6px 0!important}
+ .pdl{padding:3px 0}.pdl h4{font-size:14px}.pdl p{font-size:13px}
+ #s4 .tw.vt{display:none!important}
+ footer.pft,footer.ft{display:none!important}
+ .pend{break-inside:avoid;page-break-inside:avoid}.pfin{display:flex!important}
+ .vgrid{display:block!important;column-gap:14px;margin:8px 0 14px}
+ .vgrid.c3{column-count:3}.vgrid.c2{column-count:2;column-rule:1px solid var(--line)}
+ .vgrid .vi{break-inside:avoid;border-bottom:1px dashed var(--line);padding:3px 2px;font-size:13px;line-height:1.7}
+ .vgrid .vi b{color:var(--ink)}.vgrid .vi span{color:var(--mut)}.vgrid .vi i{display:block;font-style:normal;color:var(--mut);font-size:12px}
+ body.p-noans details.qa summary::after{content:"  ………………………………………………"; color:#999}
+}
+</style>
+</head><body><div class="mm-bar" dir="rtl" style="all:initial;display:block;box-sizing:border-box;width:100vw;max-width:100vw;margin-inline:calc(50% - 50vw);align-self:stretch;flex:0 0 auto;background:#07091a;font-family:Cairo,Tahoma,sans-serif;position:relative;z-index:40"><div style="max-width:1040px;margin:0 auto;padding:6px 14px;display:flex;align-items:center;justify-content:space-between;gap:10px"><a href="/" aria-label="الرئيسية – MR.MAS" style="display:flex;align-items:center"><img src="/logo.png" alt="MR.MAS" style="height:42px;width:auto;display:block"></a><a href="/#materials" style="color:#fff;text-decoration:none;font:600 14px/1.6 Cairo,Tahoma,sans-serif;border:1.5px solid #2ee6ff;border-radius:20px;padding:3px 14px">الرئيسية ←</a></div></div>
+<title>مادة تعليمية: الحال (2) | MR.MAS</title>
+
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;800&display=swap" rel="stylesheet">
+<style>:root{--bg:#f6f8fc;--card:#fff;--ink:#0b2a5b;--mut:#51607d;--gold:#c8940f;--line:#d6dcea;--soft:#fff3cf;--th:#0b2a5b;--thx:#fff;--row:#f1f4fb;--tag:#e6ecfa;--tagx:#0b2a5b}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0b1428;--card:#13203d;--ink:#eef2fb;--mut:#a9b6d3;--gold:#f0b92e;--line:#2b3b60;--soft:#3a3115;--th:#2d5bb8;--thx:#fff;--row:#172648;--tag:#24365f;--tagx:#ffd36b;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0b1428;--card:#13203d;--ink:#eef2fb;--mut:#a9b6d3;--gold:#f0b92e;--line:#2b3b60;--soft:#3a3115;--th:#2d5bb8;--thx:#fff;--row:#172648;--tag:#24365f;--tagx:#ffd36b;color-scheme:dark}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.9 Cairo,Tahoma,"Segoe UI",sans-serif;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+#pg{position:fixed;top:env(safe-area-inset-top,0px);right:0;left:0;height:4px;z-index:30;pointer-events:none}
+#pg::after{content:"";display:block;height:100%;width:var(--p,0%);margin-right:0;margin-left:auto;background:var(--gold);transition:width .15s}
+.wrap{max-width:860px;margin:0 auto;padding-block:18px 50px}
+.hero{text-align:center;padding:6px 0 12px}
+.logo{display:block;width:200px;max-width:60%;margin:0 auto 4px}
+h1{font-size:30px;font-weight:800;margin:6px 0;text-wrap:balance}
+.sub{color:var(--mut);margin:0}.by{color:var(--gold);font-weight:600;margin:2px 0 0}
+#nv{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;display:flex;gap:8px;overflow-x:auto;padding:8px 2px;margin:8px 0 14px;background:var(--bg);border-bottom:1px solid var(--line);scrollbar-width:thin}
+#nv a{flex:0 0 auto;text-decoration:none;color:var(--ink);font-size:15px;font-weight:600;padding:3px 14px;border:2px solid var(--line);border-radius:20px}
+#nv a.on{background:var(--gold);border-color:var(--gold);color:#1a1a1a}
+.sec{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px 20px;margin:0 0 16px;scroll-margin-top:70px;min-width:0}
+h2{font-size:23px;font-weight:800;margin:0 0 6px;display:flex;align-items:center;gap:10px}
+.no{display:inline-grid;place-items:center;min-width:34px;height:34px;border-radius:50%;background:var(--gold);color:#1a1a1a;font-size:17px}
+h3{font-size:19px;margin:18px 0 6px;color:var(--ink)}h4{font-size:17px;margin:14px 0 4px;color:var(--mut)}
+.lead,.mut{color:var(--mut);margin:2px 0 10px}
+p{margin:8px 0}
+.note{background:var(--soft);border-right:5px solid var(--gold);border-radius:12px;padding:8px 16px;margin:14px 0;color:var(--ink)}
+.tw{overflow-x:auto;margin:10px 0;border:1px solid var(--line);border-radius:10px}
+table{border-collapse:collapse;width:100%;font-size:16px;line-height:1.8}
+th{background:var(--th);color:var(--thx);text-align:right;padding:8px 12px;font-weight:600;white-space:nowrap}
+td{padding:8px 12px;border-top:1px solid var(--line);vertical-align:top}
+tbody tr:nth-child(even){background:var(--row)}
+.tag{display:inline-block;background:var(--tag);color:var(--tagx);border-radius:8px;padding:0 10px;font-size:15px;font-weight:600}
+.qa{border:2px solid var(--line);border-radius:12px;margin:8px 0;background:var(--bg)}
+.qa summary{cursor:pointer;padding:10px 14px;font-weight:600;list-style:none}
+.qa summary::-webkit-details-marker{display:none}
+.qa summary::before{content:"◂";color:var(--gold);margin-left:8px;display:inline-block;transition:transform .2s}
+.qa[open] summary::before{transform:rotate(-90deg)}
+.qa[open]{border-color:var(--gold)}
+.ans{padding:2px 16px 12px;border-top:1px dashed var(--line)}
+.ans ul,.tick{margin:6px 0;padding-right:22px}
+.tick li{margin:4px 0}
+.bar{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 10px}
+.btn{font:inherit;font-weight:600;border:0;border-radius:10px;padding:6px 18px;background:var(--ink);color:var(--bg);cursor:pointer}
+.btn.l{background:transparent;color:var(--ink);border:2px solid var(--line)}
+.srch{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:6px 0 4px}
+.srch label{font-weight:600}
+input[type=search]{flex:1 1 200px;font:inherit;padding:8px 14px;border:2px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);min-width:0}
+input:focus,button:focus-visible,summary:focus-visible,a:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.ft{text-align:center;color:var(--gold);font-weight:800;font-size:21px;padding:14px 10px}
+[hidden]{display:none!important}
+@media (max-width:640px){
+ body{font-size:16px}h1{font-size:25px}.sec{padding:14px}
+ .tw{border:0;overflow:visible}
+ table,thead,tbody,tr,td{display:block;width:100%}
+ thead{display:none}
+ tr{border:1px solid var(--line);border-radius:10px;margin:8px 0;padding:4px 0;background:var(--bg)!important}
+ td{border:0;padding:3px 12px}
+ td::before{content:attr(data-l);display:block;width:fit-content;font-size:13px;font-weight:700;background:var(--th);color:var(--thx);border-radius:6px;padding:1px 10px;margin:2px 0 4px}td[data-l=""]::before{display:none}
+}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important}}
+
+.pairs{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin:10px 0}
+.pr{display:flex;align-items:center;justify-content:center;gap:10px;border:1px solid var(--line);border-radius:10px;background:var(--row);padding:4px 10px;min-width:0}
+.pr b{color:var(--ink)}.pr .ar{color:var(--gold);font-weight:800}
+
+.lab td:first-child{font-weight:700;width:150px}
+td:first-child .tag{white-space:nowrap}
+td[data-l=""]::before{display:none}
+@media (max-width:640px){.lab td:first-child{width:100%;color:var(--gold)}}
+
+td,.lead,.mut,.sub,.ans,.pr span,.note,.srch label{font-weight:500}
+td b,.note b,.pr b{font-weight:800}
+td::before{font-weight:800}
+.tag,#nv a{font-weight:600}
+.num{counter-reset:n;list-style:none;padding-right:0;margin:6px 0}.num li{counter-increment:n;margin:6px 0;padding-right:36px;position:relative}.num li::before{content:counter(n,arabic-indic);position:absolute;right:0;top:4px;width:26px;height:26px;border-radius:50%;background:var(--gold);color:#1a1a1a;font-weight:800;font-size:14px;display:grid;place-items:center;line-height:1}.plain{margin:6px 0;padding-right:22px}.plain li{margin:4px 0}.rk{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:6px 0 10px}.rk span{background:var(--row);border:1px solid var(--line);border-radius:10px;padding:4px 8px;text-align:center;font-weight:600;line-height:1.6}.rk i{display:block;font-style:normal;font-size:12.5px;color:var(--gold);font-weight:800}@media (max-width:640px){.rk{grid-template-columns:repeat(2,minmax(0,1fr))}}@media print{.sec h4{break-after:avoid;page-break-after:avoid}.rk span{padding:1px 6px;font-size:13px}.num li{margin:3px 0}}
+
+.exs{margin:6px 0;padding-right:24px}.exs li{margin:8px 0;line-height:2}
+.dgm{display:grid;grid-template-columns:1fr auto 1fr;gap:10px;align-items:center;margin:10px 0 16px}
+.dgm i{display:block;font-style:normal;font-size:13px;font-weight:800}.dgm b{font-size:18px}
+.dbox,.dlink,.dw{border-radius:14px;padding:10px;text-align:center;border:2px solid}
+.c1{border-color:#2f6fd6;background:#e8f0fd;color:#1b4fa3}.c2{border-color:#c8940f;background:#fff3cf;color:#7a5600;border-radius:30px}
+.c3{border-color:#1d8a4e;background:#e2f4e8;color:#13693a}.c4{border-color:#8a3fc2;background:#f3e8fb;color:#6a2a99}
+.dw{grid-column:1/-1;position:relative}.dw small{display:block;font-size:12.5px;opacity:.85}
+.dw::before{content:"";position:absolute;top:-12px;right:16%;left:16%;height:10px;border:2px dashed #8a3fc2;border-bottom:0;border-radius:10px 10px 0 0}
+:root[data-theme="dark"] .c1,:root[data-theme="dark"] .c2,:root[data-theme="dark"] .c3,:root[data-theme="dark"] .c4{background:transparent;color:var(--ink)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .c1,:root:not([data-theme="light"]) .c2,:root:not([data-theme="light"]) .c3,:root:not([data-theme="light"]) .c4{background:transparent;color:var(--ink)}}
+.lgd{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 10px}.lgd span{border-radius:20px;padding:0 12px;font-weight:700;font-size:14px;border:2px solid}
+.k0{border:2px dashed var(--line);color:var(--mut)}.k1{border-color:#2f6fd6;background:#e8f0fd;color:#1b4fa3}.k2{border-color:#c8940f;background:#fff3cf;color:#7a5600}
+.k3{border-color:#1d8a4e;background:#e2f4e8;color:#13693a}.k4{border-color:#8a3fc2;background:#f3e8fb;color:#6a2a99}
+.anr{border:1px solid var(--line);border-radius:14px;padding:10px 12px;margin:10px 0;background:var(--card)}
+.segs{display:flex;flex-wrap:wrap;gap:8px;align-items:flex-start;margin:4px 0 8px}
+.seg{font:inherit;font-size:17px;font-weight:600;cursor:pointer;border-radius:12px;padding:4px 12px;background:var(--bg);line-height:1.6}
+.seg small{display:block;font-size:11.5px;font-weight:800;min-height:16px}
+.acts2{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.fb{font-weight:700;font-size:15px;line-height:1.8}.fb.ok,.fb.no{display:block;flex:1 1 100%;min-width:0;height:auto;border-radius:10px;place-items:normal;padding:6px 12px;margin:6px 0 0;font-size:15px}.fb:empty{display:none!important}.fb.ok{background:#e2f4e8;color:#13693a}.fb.no{background:#fff3cf;color:#8a1c1c}:root[data-theme="dark"] .fb.ok{background:#12402a;color:#7fe0a3}:root[data-theme="dark"] .fb.no{background:#3a3115;color:#ffd36b}@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .fb.ok{background:#12402a;color:#7fe0a3}:root:not([data-theme="light"]) .fb.no{background:#3a3115;color:#ffd36b}}
+.bsel{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:8px 0}
+.bsel label{font-size:13px;font-weight:800;display:block}.bsel select{width:100%;font:inherit;padding:6px;border-radius:10px;border:2px solid var(--line);background:var(--bg);color:var(--ink)}
+.bout{font-size:22px;font-weight:700;text-align:center;padding:12px;border:2px dashed var(--gold);border-radius:14px;margin:8px 0;line-height:2}
+.bout span{border-radius:8px;padding:0 6px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}.chip2{font:inherit;font-size:18px;font-weight:700;cursor:pointer;border:2px solid var(--line);border-radius:20px;padding:2px 16px;background:var(--bg);color:var(--ink)}
+.chip2.on{border-color:var(--gold);background:var(--soft)}
+.bins{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.bin{font:inherit;cursor:pointer;min-height:110px;border:2px dashed var(--line);border-radius:14px;background:var(--card);color:var(--ink);padding:8px;text-align:center;vertical-align:top}
+.bin b{display:block;font-size:17px;margin-bottom:6px}.bin span{display:inline-block;margin:3px;border-radius:14px;padding:0 10px;font-weight:700}
+.bin span.ok{background:#e2f4e8;color:#13693a}
+.fcs{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:10px}
+.fcd{font:inherit;cursor:pointer;min-height:120px;border-radius:16px;border:2px solid var(--gold);background:var(--card);color:var(--ink);padding:12px;perspective:600px}
+.fcd .f,.fcd .b{display:block}.fcd .b{display:none;font-size:15px;line-height:1.8}.fcd .f{font-size:20px;font-weight:800;color:var(--gold)}
+.fcd.fl .f{display:none}.fcd.fl .b{display:block}.fcd.fl{background:var(--soft)}
+@media (max-width:640px){.bsel{grid-template-columns:repeat(2,minmax(0,1fr))}.dgm b{font-size:16px}}
+@media print{.noprint{display:none!important}}
+
+u.hl{text-decoration:underline 2px var(--gold);text-underline-offset:6px;font-weight:700}
+.dgm2{display:grid;grid-template-columns:1fr auto 1fr;gap:10px;align-items:center;margin:10px 0 16px}
+.dgm2 .dbox{border-radius:14px;padding:10px;text-align:center;border:2px solid}.dgm2 i{display:block;font-style:normal;font-size:13px;font-weight:800}
+.dgm2 b{font-size:19px;display:block}.dgm2 small{display:block;font-size:12.5px;opacity:.85}
+.dq{font-weight:800;color:var(--gold);font-size:15px;text-align:center}
+.opts{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0}.opt{font:inherit;font-size:15px;font-weight:700;cursor:pointer;border:2px solid var(--line);border-radius:12px;padding:4px 12px;background:var(--bg);color:var(--ink)}
+.opt.ok{border-color:#1d8a4e;background:#e2f4e8;color:#13693a}.opt.no{border-color:#b3261e;background:#fde4e1;color:#8a1c1c}
+.snt{font-size:20px;font-weight:600;margin:4px 0 6px;line-height:2}
+.w2{display:inline-block;cursor:pointer;border-radius:8px;padding:0 6px;border:2px dashed transparent}.w2:hover{border-color:var(--line)}
+.w2.h{background:#e2f4e8;color:#13693a;border-color:#1d8a4e}.w2.s{background:#e8f0fd;color:#1b4fa3;border-color:#2f6fd6}
+.step{font-size:13.5px;font-weight:800;color:var(--mut);margin:2px 0}
+@media (max-width:640px){.dgm2{grid-template-columns:1fr}.dq{transform:rotate(-90deg)}}
+
+.dgm3{text-align:center;font-size:21px;font-weight:700;line-height:2.6;margin:10px 0 14px;padding:10px;border:2px dashed var(--gold);border-radius:14px}
+.dgm3 span{display:inline-block;border-radius:10px;padding:0 8px;line-height:1.5;vertical-align:top}
+.dgm3 small{display:block;font-size:11.5px;font-weight:800}
+.dgm3 p{font-size:14px;margin:4px 0 0;color:var(--mut)}
+.w2.r{background:#f3e8fb;color:#6a2a99;border-color:#8a3fc2}
+</style>
+<div id="pg"></div>
+<div class="wrap" dir="rtl" lang="ar">
+<header class="hero"><img class="logo" alt="شعار MR.MAS" src="/logo.png"><h1>درس «الحال (2)»</h1><p class="sub">مادة تعليمية · اللغة العربية · الصف العاشر</p><p class="by">إعداد: أ. محمد السلاخي</p><div class="pqr pon"><svg class="qrimg" role="img" aria-label="رمز QR لرابط الدرس" xmlns="http://www.w3.org/2000/svg" viewBox="-4 -4 37 37" shape-rendering="crispEdges"><rect x="-4" y="-4" width="37" height="37" fill="#fff"/><path fill="#000" d="M0 0h1v1h-1zM1 0h1v1h-1zM2 0h1v1h-1zM3 0h1v1h-1zM4 0h1v1h-1zM5 0h1v1h-1zM6 0h1v1h-1zM8 0h1v1h-1zM10 0h1v1h-1zM11 0h1v1h-1zM12 0h1v1h-1zM15 0h1v1h-1zM16 0h1v1h-1zM19 0h1v1h-1zM20 0h1v1h-1zM22 0h1v1h-1zM23 0h1v1h-1zM24 0h1v1h-1zM25 0h1v1h-1zM26 0h1v1h-1zM27 0h1v1h-1zM28 0h1v1h-1zM0 1h1v1h-1zM6 1h1v1h-1zM8 1h1v1h-1zM11 1h1v1h-1zM14 1h1v1h-1zM15 1h1v1h-1zM22 1h1v1h-1zM28 1h1v1h-1zM0 2h1v1h-1zM2 2h1v1h-1zM3 2h1v1h-1zM4 2h1v1h-1zM6 2h1v1h-1zM9 2h1v1h-1zM10 2h1v1h-1zM11 2h1v1h-1zM13 2h1v1h-1zM14 2h1v1h-1zM15 2h1v1h-1zM19 2h1v1h-1zM22 2h1v1h-1zM24 2h1v1h-1zM25 2h1v1h-1zM26 2h1v1h-1zM28 2h1v1h-1zM0 3h1v1h-1zM2 3h1v1h-1zM3 3h1v1h-1zM4 3h1v1h-1zM6 3h1v1h-1zM8 3h1v1h-1zM9 3h1v1h-1zM12 3h1v1h-1zM17 3h1v1h-1zM18 3h1v1h-1zM22 3h1v1h-1zM24 3h1v1h-1zM25 3h1v1h-1zM26 3h1v1h-1zM28 3h1v1h-1zM0 4h1v1h-1zM2 4h1v1h-1zM3 4h1v1h-1zM4 4h1v1h-1zM6 4h1v1h-1zM9 4h1v1h-1zM12 4h1v1h-1zM13 4h1v1h-1zM17 4h1v1h-1zM18 4h1v1h-1zM19 4h1v1h-1zM22 4h1v1h-1zM24 4h1v1h-1zM25 4h1v1h-1zM26 4h1v1h-1zM28 4h1v1h-1zM0 5h1v1h-1zM6 5h1v1h-1zM11 5h1v1h-1zM14 5h1v1h-1zM16 5h1v1h-1zM19 5h1v1h-1zM20 5h1v1h-1zM22 5h1v1h-1zM28 5h1v1h-1zM0 6h1v1h-1zM1 6h1v1h-1zM2 6h1v1h-1zM3 6h1v1h-1zM4 6h1v1h-1zM5 6h1v1h-1zM6 6h1v1h-1zM8 6h1v1h-1zM10 6h1v1h-1zM12 6h1v1h-1zM14 6h1v1h-1zM16 6h1v1h-1zM18 6h1v1h-1zM20 6h1v1h-1zM22 6h1v1h-1zM23 6h1v1h-1zM24 6h1v1h-1zM25 6h1v1h-1zM26 6h1v1h-1zM27 6h1v1h-1zM28 6h1v1h-1zM8 7h1v1h-1zM9 7h1v1h-1zM10 7h1v1h-1zM13 7h1v1h-1zM14 7h1v1h-1zM16 7h1v1h-1zM17 7h1v1h-1zM18 7h1v1h-1zM19 7h1v1h-1zM0 8h1v1h-1zM2 8h1v1h-1zM3 8h1v1h-1zM5 8h1v1h-1zM6 8h1v1h-1zM7 8h1v1h-1zM12 8h1v1h-1zM13 8h1v1h-1zM14 8h1v1h-1zM15 8h1v1h-1zM16 8h1v1h-1zM17 8h1v1h-1zM22 8h1v1h-1zM25 8h1v1h-1zM27 8h1v1h-1zM28 8h1v1h-1zM0 9h1v1h-1zM1 9h1v1h-1zM3 9h1v1h-1zM5 9h1v1h-1zM7 9h1v1h-1zM10 9h1v1h-1zM16 9h1v1h-1zM19 9h1v1h-1zM22 9h1v1h-1zM23 9h1v1h-1zM24 9h1v1h-1zM28 9h1v1h-1zM0 10h1v1h-1zM1 10h1v1h-1zM3 10h1v1h-1zM4 10h1v1h-1zM5 10h1v1h-1zM6 10h1v1h-1zM7 10h1v1h-1zM9 10h1v1h-1zM11 10h1v1h-1zM12 10h1v1h-1zM14 10h1v1h-1zM16 10h1v1h-1zM17 10h1v1h-1zM20 10h1v1h-1zM26 10h1v1h-1zM27 10h1v1h-1zM3 11h1v1h-1zM5 11h1v1h-1zM8 11h1v1h-1zM9 11h1v1h-1zM10 11h1v1h-1zM11 11h1v1h-1zM12 11h1v1h-1zM13 11h1v1h-1zM14 11h1v1h-1zM19 11h1v1h-1zM20 11h1v1h-1zM21 11h1v1h-1zM28 11h1v1h-1zM0 12h1v1h-1zM1 12h1v1h-1zM2 12h1v1h-1zM5 12h1v1h-1zM6 12h1v1h-1zM7 12h1v1h-1zM10 12h1v1h-1zM17 12h1v1h-1zM18 12h1v1h-1zM19 12h1v1h-1zM21 12h1v1h-1zM25 12h1v1h-1zM26 12h1v1h-1zM0 13h1v1h-1zM2 13h1v1h-1zM3 13h1v1h-1zM9 13h1v1h-1zM10 13h1v1h-1zM12 13h1v1h-1zM13 13h1v1h-1zM15 13h1v1h-1zM16 13h1v1h-1zM19 13h1v1h-1zM22 13h1v1h-1zM26 13h1v1h-1zM27 13h1v1h-1zM28 13h1v1h-1zM2 14h1v1h-1zM6 14h1v1h-1zM10 14h1v1h-1zM12 14h1v1h-1zM14 14h1v1h-1zM16 14h1v1h-1zM17 14h1v1h-1zM18 14h1v1h-1zM19 14h1v1h-1zM20 14h1v1h-1zM21 14h1v1h-1zM23 14h1v1h-1zM26 14h1v1h-1zM27 14h1v1h-1zM28 14h1v1h-1zM0 15h1v1h-1zM3 15h1v1h-1zM7 15h1v1h-1zM9 15h1v1h-1zM12 15h1v1h-1zM13 15h1v1h-1zM15 15h1v1h-1zM16 15h1v1h-1zM19 15h1v1h-1zM20 15h1v1h-1zM21 15h1v1h-1zM22 15h1v1h-1zM23 15h1v1h-1zM27 15h1v1h-1zM1 16h1v1h-1zM2 16h1v1h-1zM3 16h1v1h-1zM4 16h1v1h-1zM6 16h1v1h-1zM9 16h1v1h-1zM11 16h1v1h-1zM16 16h1v1h-1zM18 16h1v1h-1zM19 16h1v1h-1zM20 16h1v1h-1zM21 16h1v1h-1zM23 16h1v1h-1zM24 16h1v1h-1zM25 16h1v1h-1zM27 16h1v1h-1zM4 17h1v1h-1zM5 17h1v1h-1zM9 17h1v1h-1zM10 17h1v1h-1zM11 17h1v1h-1zM12 17h1v1h-1zM13 17h1v1h-1zM15 17h1v1h-1zM17 17h1v1h-1zM20 17h1v1h-1zM21 17h1v1h-1zM23 17h1v1h-1zM25 17h1v1h-1zM26 17h1v1h-1zM27 17h1v1h-1zM0 18h1v1h-1zM2 18h1v1h-1zM3 18h1v1h-1zM6 18h1v1h-1zM7 18h1v1h-1zM9 18h1v1h-1zM10 18h1v1h-1zM11 18h1v1h-1zM12 18h1v1h-1zM15 18h1v1h-1zM18 18h1v1h-1zM20 18h1v1h-1zM21 18h1v1h-1zM26 18h1v1h-1zM2 19h1v1h-1zM4 19h1v1h-1zM5 19h1v1h-1zM9 19h1v1h-1zM11 19h1v1h-1zM12 19h1v1h-1zM17 19h1v1h-1zM19 19h1v1h-1zM21 19h1v1h-1zM22 19h1v1h-1zM23 19h1v1h-1zM26 19h1v1h-1zM1 20h1v1h-1zM2 20h1v1h-1zM3 20h1v1h-1zM6 20h1v1h-1zM10 20h1v1h-1zM11 20h1v1h-1zM12 20h1v1h-1zM13 20h1v1h-1zM15 20h1v1h-1zM16 20h1v1h-1zM17 20h1v1h-1zM18 20h1v1h-1zM20 20h1v1h-1zM21 20h1v1h-1zM22 20h1v1h-1zM23 20h1v1h-1zM24 20h1v1h-1zM25 20h1v1h-1zM26 20h1v1h-1zM8 21h1v1h-1zM11 21h1v1h-1zM12 21h1v1h-1zM13 21h1v1h-1zM14 21h1v1h-1zM16 21h1v1h-1zM18 21h1v1h-1zM20 21h1v1h-1zM24 21h1v1h-1zM25 21h1v1h-1zM26 21h1v1h-1zM27 21h1v1h-1zM28 21h1v1h-1zM0 22h1v1h-1zM1 22h1v1h-1zM2 22h1v1h-1zM3 22h1v1h-1zM4 22h1v1h-1zM5 22h1v1h-1zM6 22h1v1h-1zM8 22h1v1h-1zM9 22h1v1h-1zM10 22h1v1h-1zM12 22h1v1h-1zM13 22h1v1h-1zM17 22h1v1h-1zM19 22h1v1h-1zM20 22h1v1h-1zM22 22h1v1h-1zM24 22h1v1h-1zM25 22h1v1h-1zM27 22h1v1h-1zM0 23h1v1h-1zM6 23h1v1h-1zM8 23h1v1h-1zM9 23h1v1h-1zM10 23h1v1h-1zM15 23h1v1h-1zM18 23h1v1h-1zM20 23h1v1h-1zM24 23h1v1h-1zM25 23h1v1h-1zM27 23h1v1h-1zM0 24h1v1h-1zM2 24h1v1h-1zM3 24h1v1h-1zM4 24h1v1h-1zM6 24h1v1h-1zM9 24h1v1h-1zM11 24h1v1h-1zM12 24h1v1h-1zM14 24h1v1h-1zM17 24h1v1h-1zM20 24h1v1h-1zM21 24h1v1h-1zM22 24h1v1h-1zM23 24h1v1h-1zM24 24h1v1h-1zM26 24h1v1h-1zM27 24h1v1h-1zM0 25h1v1h-1zM2 25h1v1h-1zM3 25h1v1h-1zM4 25h1v1h-1zM6 25h1v1h-1zM8 25h1v1h-1zM9 25h1v1h-1zM10 25h1v1h-1zM11 25h1v1h-1zM14 25h1v1h-1zM15 25h1v1h-1zM20 25h1v1h-1zM21 25h1v1h-1zM24 25h1v1h-1zM25 25h1v1h-1zM28 25h1v1h-1zM0 26h1v1h-1zM2 26h1v1h-1zM3 26h1v1h-1zM4 26h1v1h-1zM6 26h1v1h-1zM8 26h1v1h-1zM10 26h1v1h-1zM11 26h1v1h-1zM12 26h1v1h-1zM14 26h1v1h-1zM16 26h1v1h-1zM18 26h1v1h-1zM19 26h1v1h-1zM20 26h1v1h-1zM23 26h1v1h-1zM26 26h1v1h-1zM28 26h1v1h-1zM0 27h1v1h-1zM6 27h1v1h-1zM9 27h1v1h-1zM13 27h1v1h-1zM18 27h1v1h-1zM20 27h1v1h-1zM21 27h1v1h-1zM23 27h1v1h-1zM24 27h1v1h-1zM25 27h1v1h-1zM27 27h1v1h-1zM0 28h1v1h-1zM1 28h1v1h-1zM2 28h1v1h-1zM3 28h1v1h-1zM4 28h1v1h-1zM5 28h1v1h-1zM6 28h1v1h-1zM8 28h1v1h-1zM9 28h1v1h-1zM10 28h1v1h-1zM14 28h1v1h-1zM16 28h1v1h-1zM19 28h1v1h-1zM20 28h1v1h-1zM21 28h1v1h-1zM22 28h1v1h-1zM24 28h1v1h-1zM27 28h1v1h-1z"/></svg><span>امسح الرمز لفتح الدرس على الموقع<br><b dir="ltr">mrmas.school/ar10/hal2.html</b></span></div></header>
+<nav id="nv" aria-label="أقسام المادة"><a href="#s1">الأمثلة</a><a href="#s2">نناقش ونلاحظ</a><a href="#s3">نستنتج</a><a href="#s4">نموذج إعراب</a><a href="#s5">التدريبات</a><a href="#s6">أنشطة تفاعلية</a></nav>
+<main><section id="s1" class="sec"><h2><span class="no">١</span>نقرأ الأمثلة</h2><ol class="exs"><li>ضمّخ الأبرارُ ترابَ القدس الطهورِ بدمائهم الزكيّة <u class="hl">وهم منافحون</u> عنها الغزاةَ العابرين.</li><li>شاهدتُ فرقةَ الكشّافة في المدرسة <u class="hl">ترفعُ العلمَ</u>.</li><li>رأيتُ الهلالَ <u class="hl">بين السحاب</u>.</li><li>قال تعالى: ﴿الحمدُ لله الذي وهب لي <u class="hl">على الكِبَر</u> إسماعيلَ وإسحاق إنّ ربي لسميعُ الدعاء﴾ (إبراهيم: 39)</li><li>حضر محمدٌ <u class="hl">مبتسمًا</u> <u class="hl">مبكّرًا</u> <u class="hl">راكبًا</u>.</li></ol></section><section id="s2" class="sec"><h2><span class="no">٢</span>نناقش ونلاحظ</h2><p class=lead>حاول أن تجيب بنفسك قبل أن تفتح الإجابة.</p><div class="bar"><button type="button" class="btn" id="oa">افتح كل الإجابات</button><button type="button" class="btn l" id="ca">أغلق الكل</button></div><details class="qa"><summary>1. كيف ضمّخ الأبرارُ ترابَ القدس الطهورِ بدمائهم الزكيّة؟</summary><div class="ans"><b>وهم منافحون</b> عنها.</div></details><details class="qa"><summary>2. كيف شاهدتَ فرقةَ الكشّافة في المدرسة؟</summary><div class="ans"><b>ترفعُ العلمَ</b>.</div></details><details class="qa"><summary>3. كيف رأيتَ الهلالَ؟</summary><div class="ans"><b>بين السحاب</b>.</div></details><details class="qa"><summary>4. كيف وهب الله تعالى سيدنا إبراهيم إسماعيلَ وإسحاقَ؟</summary><div class="ans"><b>على الكِبَر</b>.</div></details><div class="note"><p>ما تحته خطوط في الأمثلة الأربعة الأولى يصلح كلٌّ منه جوابًا عن سؤال بـ«كيف؟»؛ فجملة (وهم منافحون) تبيّن هيئة الأبرار، وجملة (ترفعُ العلمَ) تبيّن هيئة الكشّافة، وشبه الجملة (بين السحاب) تبيّن هيئة الهلال، وشبه الجملة (على الكِبَر) تبيّن هيئة صاحب الحال سيدنا إبراهيم.</p><p>جملة (وهم منافحون) مكوّنة من <b>الواو</b>، وهي رابط وتُسمّى واو الحال، و<b>الضمير المنفصل</b> (هم) في محل رفع مبتدأ، و(منافحون) خبر المبتدأ، والجملة الاسمية في محل نصب حال.</p><p>وجملة (ترفعُ العلمَ) جملة فعلية من فعل وفاعل ومفعول به، و<b>الضمير المستتر</b> فيها (تقديره هي) هو الرابط، والجملة الفعلية في محل نصب حال، وصاحب الحال (فرقة الكشّافة).</p><p>وفي المثال الثالث نجد ظرفًا هو (بين)، ومضافًا إليه هو (السحاب)، فـ(بين السحاب) شبه جملة ظرفية في محل نصب حال. وفي المثال الرابع شبه الجملة (على الكِبَر) من حرف جر واسم مجرور، والجار والمجرور في محل نصب حال.</p><p>وفي المثال الخامس الحال المفردة (مبتسمًا)، وجاءت الكلمتان (مبكّرًا) و(راكبًا) حالين آخرين لصاحب الحال نفسه (محمد).</p></div></section><section id="s3" class="sec"><h2><span class="no">٣</span>نستنتج</h2><h3>أنواع الحال</h3><div class="tw "><table><thead><tr><th>النوع</th><th>مثال</th></tr></thead><tbody><tr><td data-l="النوع"><b>مفردة</b></td><td data-l="مثال">حضرَ محمدٌ <b>مبتسمًا</b></td></tr><tr><td data-l="النوع"><b>جملة اسمية</b></td><td data-l="مثال">خرجتُ من المنزل <b>والمطرُ نازلٌ</b></td></tr><tr><td data-l="النوع"><b>جملة فعلية</b></td><td data-l="مثال">أقبلَ الطالبُ <b>يرفعُ العلمَ</b></td></tr><tr><td data-l="النوع"><b>شبه جملة ظرفية</b></td><td data-l="مثال">تجوّلَ السائحُ <b>بين الأماكن الأثرية</b></td></tr><tr><td data-l="النوع"><b>شبه جملة (جار ومجرور)</b></td><td data-l="مثال">رأيتُ العصفورَ <b>في القفص</b></td></tr></tbody></table></div><h3>الرابط في جملة الحال</h3><div class="note">يُشترط في الجملة الواقعة حالًا أن تشتمل على <b>رابط</b> يربطها بصاحبها.</div><div class="dgm3" aria-label="مخطط جملة الحال"><span class="k1">رجعَ المسافرُ<small>صاحب الحال</small></span> <span>إلى أهله</span> <span class="k2">وَ<small>واو الحال (رابط)</small></span><span class="k4">هو<small>ضمير (رابط)</small></span> <span class="k3">مُتعَبٌ<small>خبر</small></span><p>الجملة الاسمية (وهو متعب) في محل نصب حال</p></div><div class="tw "><table><thead><tr><th>الرابط</th><th>مثال</th></tr></thead><tbody><tr><td data-l="الرابط"><b>الواو</b> (واو الحال)</td><td data-l="مثال">قدمَ أحمدُ إلى المسجد <b>و</b>الإمامُ قائمٌ</td></tr><tr><td data-l="الرابط"><b>الضمير</b> الذي يطابق صاحب الحال في النوع والعدد</td><td data-l="مثال">نظرتُ إلى البلدة شوارعُ<b>ها</b> واسعةٌ</td></tr><tr><td data-l="الرابط"><b>الواو والضمير</b> معًا</td><td data-l="مثال">داهمَ الجيشُ المنزلَ <b>و</b>أهلُ<b>ه</b> غائبون</td></tr></tbody></table></div><h3>المصطلحات</h3><div class="tw "><table><thead><tr><th>المصطلح</th><th>تعريفه</th><th>مثال</th></tr></thead><tbody><tr><td data-l="المصطلح"><span class="tag">الحال الجملة</span></td><td data-l="تعريفه">جملة اسمية أو فعلية في محل نصب حال، تشتمل على رابط</td><td data-l="مثال">أقبلَ الطالبُ يرفعُ العلمَ</td></tr><tr><td data-l="المصطلح"><span class="tag">الرابط</span></td><td data-l="تعريفه">ما يربط جملة الحال بصاحبها: الواو، أو الضمير، أو هما معًا</td><td data-l="مثال">داهمَ الجيشُ المنزلَ وأهلُه غائبون</td></tr><tr><td data-l="المصطلح"><span class="tag">الحال شبه الجملة</span></td><td data-l="تعريفه">ظرف ومضاف إليه، أو جار ومجرور، في محل نصب حال</td><td data-l="مثال">رأيتُ العصفورَ في القفص</td></tr><tr><td data-l="المصطلح"><span class="tag">تعدد الحال</span></td><td data-l="تعريفه">أن يأتي أكثر من حال لصاحب واحد</td><td data-l="مثال">رجعَ الجيشُ منتصرًا ظافرًا</td></tr></tbody></table></div></section><section id="s4" class="sec"><h2><span class="no">٤</span>نموذج إعراب</h2><details class="qa"><summary>رجعَ المسافرُ إلى أهله وهو متعبٌ.</summary><div class="ans"><p><b>الواو:</b> واو الحال، حرف مبني على الفتح، لا محل له من الإعراب.</p><p><b>هو:</b> ضمير منفصل مبني على الفتح، في محل رفع مبتدأ.</p><p><b>متعبٌ:</b> خبر مرفوع، وعلامة رفعه الضمة الظاهرة على آخره.</p><p>والجملة الاسمية من المبتدأ والخبر <b>في محل نصب حال</b>.</p></div></details></section><section id="s5" class="sec"><h2><span class="no">٥</span>حلّ التدريبات: نُعرب ما تحته خطوط</h2><details class="qa"><summary>1. قال تعالى: ﴿وتحسبهم أيقاظًا وهم رقود ونقلّبهم ذات اليمين وذات الشمال وكلبُهم باسطٌ ذراعيه بالوصيد﴾ (الكهف: 18) — «وهم رقود»</summary><div class="ans"><p><b>الواو:</b> واو الحال، حرف مبني على الفتح، لا محل له من الإعراب.</p><p><b>هم:</b> ضمير منفصل مبني على السكون، في محل رفع مبتدأ.</p><p><b>رقودٌ:</b> خبر مرفوع، وعلامة رفعه الضمة الظاهرة على آخره.</p><p>والجملة الاسمية <b>في محل نصب حال</b>، والرابط الواو والضمير.</p></div></details><details class="qa"><summary>الآية نفسها — «بالوصيد»</summary><div class="ans"><p><b>الباء:</b> حرف جر مبني على الكسر، لا محل له من الإعراب. <b>الوصيد:</b> اسم مجرور، وعلامة جره الكسرة الظاهرة على آخره.</p><p>والجار والمجرور متعلقان بـ«باسط»، <b>وليسا حالًا</b>؛ لأنهما يبيّنان مكان البسط، لا هيئة الكلب.</p></div></details><details class="qa"><summary>2. زرنا الأسرى، فوجدناهم أقوياءَ صابرين — «أقوياءَ»</summary><div class="ans"><p><b>أقوياءَ:</b> حال منصوبة، وعلامة نصبها الفتحة الظاهرة على آخرها، وصاحبها الضمير «هم».</p><p>و«صابرين» حال ثانية منصوبة بالياء لأنها جمع مذكر سالم؛ فتعددت الحال وصاحبها واحد.</p></div></details></section><section id="s6" class="sec noprint"><h2><span class="no">٦</span>أنشطة تفاعلية</h2><p class=lead>تدرّب بنفسك، وستصلك الملاحظة فورًا.</p><h3>أ) حلّل الحال</h3><p class="mut">حدّد نوع الحال، ثم عيّن الرابط إن كانت جملة.</p><div id="an2"></div><h3>ب) أعرب الحال</h3><p class="mut">أجب عن سؤالين في كل جملة.</p><div id="ir2"></div><h3>ج) بطاقات المراجعة</h3><p class="mut">اضغط على البطاقة لتقلبها.</p><div id="fc" class="fcs"></div></section><div class="pdfbar pdfend"><p>حمّل الدرس ملفًا لتذاكره أو تطبعه:</p><button type="button" class="pdfb" data-a="0">🖨️ PDF بدون الإجابات</button><button type="button" class="pdfb" data-a="1">🖨️ PDF مع الإجابات</button></div><section class="sec pon" id="pdef"></section>
+<footer class="pft pon"><svg class="qrimg" role="img" aria-label="رمز QR لرابط الدرس" xmlns="http://www.w3.org/2000/svg" viewBox="-4 -4 37 37" shape-rendering="crispEdges"><rect x="-4" y="-4" width="37" height="37" fill="#fff"/><path fill="#000" d="M0 0h1v1h-1zM1 0h1v1h-1zM2 0h1v1h-1zM3 0h1v1h-1zM4 0h1v1h-1zM5 0h1v1h-1zM6 0h1v1h-1zM8 0h1v1h-1zM10 0h1v1h-1zM11 0h1v1h-1zM12 0h1v1h-1zM15 0h1v1h-1zM16 0h1v1h-1zM19 0h1v1h-1zM20 0h1v1h-1zM22 0h1v1h-1zM23 0h1v1h-1zM24 0h1v1h-1zM25 0h1v1h-1zM26 0h1v1h-1zM27 0h1v1h-1zM28 0h1v1h-1zM0 1h1v1h-1zM6 1h1v1h-1zM8 1h1v1h-1zM11 1h1v1h-1zM14 1h1v1h-1zM15 1h1v1h-1zM22 1h1v1h-1zM28 1h1v1h-1zM0 2h1v1h-1zM2 2h1v1h-1zM3 2h1v1h-1zM4 2h1v1h-1zM6 2h1v1h-1zM9 2h1v1h-1zM10 2h1v1h-1zM11 2h1v1h-1zM13 2h1v1h-1zM14 2h1v1h-1zM15 2h1v1h-1zM19 2h1v1h-1zM22 2h1v1h-1zM24 2h1v1h-1zM25 2h1v1h-1zM26 2h1v1h-1zM28 2h1v1h-1zM0 3h1v1h-1zM2 3h1v1h-1zM3 3h1v1h-1zM4 3h1v1h-1zM6 3h1v1h-1zM8 3h1v1h-1zM9 3h1v1h-1zM12 3h1v1h-1zM17 3h1v1h-1zM18 3h1v1h-1zM22 3h1v1h-1zM24 3h1v1h-1zM25 3h1v1h-1zM26 3h1v1h-1zM28 3h1v1h-1zM0 4h1v1h-1zM2 4h1v1h-1zM3 4h1v1h-1zM4 4h1v1h-1zM6 4h1v1h-1zM9 4h1v1h-1zM12 4h1v1h-1zM13 4h1v1h-1zM17 4h1v1h-1zM18 4h1v1h-1zM19 4h1v1h-1zM22 4h1v1h-1zM24 4h1v1h-1zM25 4h1v1h-1zM26 4h1v1h-1zM28 4h1v1h-1zM0 5h1v1h-1zM6 5h1v1h-1zM11 5h1v1h-1zM14 5h1v1h-1zM16 5h1v1h-1zM19 5h1v1h-1zM20 5h1v1h-1zM22 5h1v1h-1zM28 5h1v1h-1zM0 6h1v1h-1zM1 6h1v1h-1zM2 6h1v1h-1zM3 6h1v1h-1zM4 6h1v1h-1zM5 6h1v1h-1zM6 6h1v1h-1zM8 6h1v1h-1zM10 6h1v1h-1zM12 6h1v1h-1zM14 6h1v1h-1zM16 6h1v1h-1zM18 6h1v1h-1zM20 6h1v1h-1zM22 6h1v1h-1zM23 6h1v1h-1zM24 6h1v1h-1zM25 6h1v1h-1zM26 6h1v1h-1zM27 6h1v1h-1zM28 6h1v1h-1zM8 7h1v1h-1zM9 7h1v1h-1zM10 7h1v1h-1zM13 7h1v1h-1zM14 7h1v1h-1zM16 7h1v1h-1zM17 7h1v1h-1zM18 7h1v1h-1zM19 7h1v1h-1zM0 8h1v1h-1zM2 8h1v1h-1zM3 8h1v1h-1zM5 8h1v1h-1zM6 8h1v1h-1zM7 8h1v1h-1zM12 8h1v1h-1zM13 8h1v1h-1zM14 8h1v1h-1zM15 8h1v1h-1zM16 8h1v1h-1zM17 8h1v1h-1zM22 8h1v1h-1zM25 8h1v1h-1zM27 8h1v1h-1zM28 8h1v1h-1zM0 9h1v1h-1zM1 9h1v1h-1zM3 9h1v1h-1zM5 9h1v1h-1zM7 9h1v1h-1zM10 9h1v1h-1zM16 9h1v1h-1zM19 9h1v1h-1zM22 9h1v1h-1zM23 9h1v1h-1zM24 9h1v1h-1zM28 9h1v1h-1zM0 10h1v1h-1zM1 10h1v1h-1zM3 10h1v1h-1zM4 10h1v1h-1zM5 10h1v1h-1zM6 10h1v1h-1zM7 10h1v1h-1zM9 10h1v1h-1zM11 10h1v1h-1zM12 10h1v1h-1zM14 10h1v1h-1zM16 10h1v1h-1zM17 10h1v1h-1zM20 10h1v1h-1zM26 10h1v1h-1zM27 10h1v1h-1zM3 11h1v1h-1zM5 11h1v1h-1zM8 11h1v1h-1zM9 11h1v1h-1zM10 11h1v1h-1zM11 11h1v1h-1zM12 11h1v1h-1zM13 11h1v1h-1zM14 11h1v1h-1zM19 11h1v1h-1zM20 11h1v1h-1zM21 11h1v1h-1zM28 11h1v1h-1zM0 12h1v1h-1zM1 12h1v1h-1zM2 12h1v1h-1zM5 12h1v1h-1zM6 12h1v1h-1zM7 12h1v1h-1zM10 12h1v1h-1zM17 12h1v1h-1zM18 12h1v1h-1zM19 12h1v1h-1zM21 12h1v1h-1zM25 12h1v1h-1zM26 12h1v1h-1zM0 13h1v1h-1zM2 13h1v1h-1zM3 13h1v1h-1zM9 13h1v1h-1zM10 13h1v1h-1zM12 13h1v1h-1zM13 13h1v1h-1zM15 13h1v1h-1zM16 13h1v1h-1zM19 13h1v1h-1zM22 13h1v1h-1zM26 13h1v1h-1zM27 13h1v1h-1zM28 13h1v1h-1zM2 14h1v1h-1zM6 14h1v1h-1zM10 14h1v1h-1zM12 14h1v1h-1zM14 14h1v1h-1zM16 14h1v1h-1zM17 14h1v1h-1zM18 14h1v1h-1zM19 14h1v1h-1zM20 14h1v1h-1zM21 14h1v1h-1zM23 14h1v1h-1zM26 14h1v1h-1zM27 14h1v1h-1zM28 14h1v1h-1zM0 15h1v1h-1zM3 15h1v1h-1zM7 15h1v1h-1zM9 15h1v1h-1zM12 15h1v1h-1zM13 15h1v1h-1zM15 15h1v1h-1zM16 15h1v1h-1zM19 15h1v1h-1zM20 15h1v1h-1zM21 15h1v1h-1zM22 15h1v1h-1zM23 15h1v1h-1zM27 15h1v1h-1zM1 16h1v1h-1zM2 16h1v1h-1zM3 16h1v1h-1zM4 16h1v1h-1zM6 16h1v1h-1zM9 16h1v1h-1zM11 16h1v1h-1zM16 16h1v1h-1zM18 16h1v1h-1zM19 16h1v1h-1zM20 16h1v1h-1zM21 16h1v1h-1zM23 16h1v1h-1zM24 16h1v1h-1zM25 16h1v1h-1zM27 16h1v1h-1zM4 17h1v1h-1zM5 17h1v1h-1zM9 17h1v1h-1zM10 17h1v1h-1zM11 17h1v1h-1zM12 17h1v1h-1zM13 17h1v1h-1zM15 17h1v1h-1zM17 17h1v1h-1zM20 17h1v1h-1zM21 17h1v1h-1zM23 17h1v1h-1zM25 17h1v1h-1zM26 17h1v1h-1zM27 17h1v1h-1zM0 18h1v1h-1zM2 18h1v1h-1zM3 18h1v1h-1zM6 18h1v1h-1zM7 18h1v1h-1zM9 18h1v1h-1zM10 18h1v1h-1zM11 18h1v1h-1zM12 18h1v1h-1zM15 18h1v1h-1zM18 18h1v1h-1zM20 18h1v1h-1zM21 18h1v1h-1zM26 18h1v1h-1zM2 19h1v1h-1zM4 19h1v1h-1zM5 19h1v1h-1zM9 19h1v1h-1zM11 19h1v1h-1zM12 19h1v1h-1zM17 19h1v1h-1zM19 19h1v1h-1zM21 19h1v1h-1zM22 19h1v1h-1zM23 19h1v1h-1zM26 19h1v1h-1zM1 20h1v1h-1zM2 20h1v1h-1zM3 20h1v1h-1zM6 20h1v1h-1zM10 20h1v1h-1zM11 20h1v1h-1zM12 20h1v1h-1zM13 20h1v1h-1zM15 20h1v1h-1zM16 20h1v1h-1zM17 20h1v1h-1zM18 20h1v1h-1zM20 20h1v1h-1zM21 20h1v1h-1zM22 20h1v1h-1zM23 20h1v1h-1zM24 20h1v1h-1zM25 20h1v1h-1zM26 20h1v1h-1zM8 21h1v1h-1zM11 21h1v1h-1zM12 21h1v1h-1zM13 21h1v1h-1zM14 21h1v1h-1zM16 21h1v1h-1zM18 21h1v1h-1zM20 21h1v1h-1zM24 21h1v1h-1zM25 21h1v1h-1zM26 21h1v1h-1zM27 21h1v1h-1zM28 21h1v1h-1zM0 22h1v1h-1zM1 22h1v1h-1zM2 22h1v1h-1zM3 22h1v1h-1zM4 22h1v1h-1zM5 22h1v1h-1zM6 22h1v1h-1zM8 22h1v1h-1zM9 22h1v1h-1zM10 22h1v1h-1zM12 22h1v1h-1zM13 22h1v1h-1zM17 22h1v1h-1zM19 22h1v1h-1zM20 22h1v1h-1zM22 22h1v1h-1zM24 22h1v1h-1zM25 22h1v1h-1zM27 22h1v1h-1zM0 23h1v1h-1zM6 23h1v1h-1zM8 23h1v1h-1zM9 23h1v1h-1zM10 23h1v1h-1zM15 23h1v1h-1zM18 23h1v1h-1zM20 23h1v1h-1zM24 23h1v1h-1zM25 23h1v1h-1zM27 23h1v1h-1zM0 24h1v1h-1zM2 24h1v1h-1zM3 24h1v1h-1zM4 24h1v1h-1zM6 24h1v1h-1zM9 24h1v1h-1zM11 24h1v1h-1zM12 24h1v1h-1zM14 24h1v1h-1zM17 24h1v1h-1zM20 24h1v1h-1zM21 24h1v1h-1zM22 24h1v1h-1zM23 24h1v1h-1zM24 24h1v1h-1zM26 24h1v1h-1zM27 24h1v1h-1zM0 25h1v1h-1zM2 25h1v1h-1zM3 25h1v1h-1zM4 25h1v1h-1zM6 25h1v1h-1zM8 25h1v1h-1zM9 25h1v1h-1zM10 25h1v1h-1zM11 25h1v1h-1zM14 25h1v1h-1zM15 25h1v1h-1zM20 25h1v1h-1zM21 25h1v1h-1zM24 25h1v1h-1zM25 25h1v1h-1zM28 25h1v1h-1zM0 26h1v1h-1zM2 26h1v1h-1zM3 26h1v1h-1zM4 26h1v1h-1zM6 26h1v1h-1zM8 26h1v1h-1zM10 26h1v1h-1zM11 26h1v1h-1zM12 26h1v1h-1zM14 26h1v1h-1zM16 26h1v1h-1zM18 26h1v1h-1zM19 26h1v1h-1zM20 26h1v1h-1zM23 26h1v1h-1zM26 26h1v1h-1zM28 26h1v1h-1zM0 27h1v1h-1zM6 27h1v1h-1zM9 27h1v1h-1zM13 27h1v1h-1zM18 27h1v1h-1zM20 27h1v1h-1zM21 27h1v1h-1zM23 27h1v1h-1zM24 27h1v1h-1zM25 27h1v1h-1zM27 27h1v1h-1zM0 28h1v1h-1zM1 28h1v1h-1zM2 28h1v1h-1zM3 28h1v1h-1zM4 28h1v1h-1zM5 28h1v1h-1zM6 28h1v1h-1zM8 28h1v1h-1zM9 28h1v1h-1zM10 28h1v1h-1zM14 28h1v1h-1zM16 28h1v1h-1zM19 28h1v1h-1zM20 28h1v1h-1zM21 28h1v1h-1zM22 28h1v1h-1zM24 28h1v1h-1zM27 28h1v1h-1z"/></svg><div><b>درس «الحال (2)» – اللغة العربية – الصف العاشر</b><br>تابع الدرس واختباره على الموقع: <b dir="ltr">https://mrmas.school/ar10/hal2.html</b><br>© المعلم محمد السلاخي – MR.MAS</div></footer>
+</main>
+<footer class="ft">أ. محمد السلاخي – MR.MAS</footer>
+</div>
+<script>(function(){
+var d=document;
+function all(a,b){return Array.prototype.slice.call((b||d).querySelectorAll(a))}
+all('.qa').length;
+var oa=d.getElementById('oa'),ca=d.getElementById('ca');
+if(oa)oa.onclick=function(){all('.qa').forEach(function(x){x.open=true})};
+if(ca)ca.onclick=function(){all('.qa').forEach(function(x){x.open=false})};
+var vs=d.getElementById('vs'),vc=d.getElementById('vc');
+function filt(){var q=(vs.value||'').trim().replace(/[ً-ْـ]/g,''),n=0,t=0;
+ all('table.vt tbody tr,.vt tbody tr').forEach(function(r){t++;var s=r.textContent.replace(/[ً-ْـ]/g,'');var m=!q||s.indexOf(q)>-1;r.hidden=!m;if(m)n++});
+ vc.textContent=q?('النتائج: '+n):''}
+if(vs)vs.addEventListener('input',filt);
+var links=all('#nv a'),secs=links.map(function(a){return d.querySelector(a.getAttribute('href'))});
+function upd(){var y=window.scrollY+110,cur=0;secs.forEach(function(s,i){if(s&&s.offsetTop<=y)cur=i});
+ links.forEach(function(a,i){a.classList.toggle('on',i===cur)});
+ var h=d.documentElement.scrollHeight-window.innerHeight,p=h>0?Math.min(100,window.scrollY/h*100):0;
+ d.getElementById('pg').style.setProperty('--p',p+'%')}
+window.addEventListener('scroll',upd,{passive:true});upd();
+})();
+</script>
+
+
+<script>
+(function () {
+  var G = function (t) { return '<span class="g">' + t + '</span>'; }, R = function (t) { return '<span class="r">' + t + '</span>'; };
+  var LEG = '<span class="g">مذكور</span> · <span class="r">محذوف</span>';
+  var DEF = {
+    "الحال الجملة": { d: "جملة " + G("اسمية") + " أو " + G("فعلية") + " تبيّن هيئة صاحب الحال، وتُعرب كلها " + G("في محل نصب حال") + "، ويُشترط أن تشتمل على رابط.", k: "🔑 أقبلَ الطالبُ " + G("يرفعُ العلمَ") + " ← الرابط الضمير المستتر (هو)." },
+    "الرابط": { d: "ما يربط جملة الحال بصاحبها: " + G("الواو") + "، أو " + G("الضمير") + " الذي يطابق صاحب الحال، أو " + G("هما معًا") + ".", k: "🔑 داهمَ الجيشُ المنزلَ " + G("و") + "أهلُ" + G("ه") + " غائبون." },
+    "الحال شبه الجملة": { d: G("ظرف ومضاف إليه") + "، أو " + G("جار ومجرور") + "، في محل نصب حال.", k: "🔑 رأيتُ العصفورَ " + G("في القفص") + "." },
+    "تعدد الحال": { d: "أن يأتي <b>أكثر من حال</b> لصاحب واحد.", k: "🔑 رجعَ الجيشُ " + G("منتصرًا") + " " + G("ظافرًا") + "." },
+    "تشبيه": { d: "عقد مقارنة بين طرفين يشتركان في صفة واحدة باستخدام أداة. أركانه أربعة: " + G("المشبّه") + "، و" + G("المشبّه به") + " (طرفا التشبيه، ولا يجوز حذف أيٍّ منهما)، و" + G("أداة التشبيه") + "، و" + G("وجه الشبه") + ".", k: "🔑 مثال: " + G("الكلمة الطيبة") + " " + G("كـ") + G("الشجرة الطيبة") + " في " + G("الرسوخ والثبات") + ". والأداة: حرف (الكاف، كأنّ) أو اسم (مثل، شبه) أو فعل (يشبه، يحاكي).", lg: 1 },
+    "مقابلة": { d: "أن يُؤتى بمعنيين أو أكثر، ثم يُؤتى بما يقابلها <b>على الترتيب</b>.", k: "🔑 مثال: «فمن تبعني فإنه مني» تقابلها «ومن عصاني فإنك غفور رحيم». وأثرها: توضيح المعنى بالموازنة بين الحالين." },
+    "الاستفهام": { d: "طلب العلم بشيء لم يكن معلومًا، وقد يخرج عن معناه الحقيقي إلى أغراض تُفهم من السياق، مثل: <b>التقرير، والتعجيب، والتشويق</b>.", k: "🔑 من أدواته: الهمزة، هل، كيف، متى، أين، مَن، ما." },
+    "النداء": { d: "طلب إقبال المنادى بحرف من حروف النداء، وقد تُحذف الأداة، وقد يخرج إلى أغراض مثل <b>الدعاء والتضرع</b>.", k: "🔑 مثال: «ربِّ اجعل هذا البلد آمنًا» ← الأصل: يا ربِّ." },
+    "الأمر": { d: "طلب الفعل على وجه الإلزام، وقد يخرج عن معناه الحقيقي إلى أغراض تُفهم من السياق، مثل: <b>الدعاء، والتهديد، والنصح</b>.", k: "🔑 «ربنا اغفر لي» أمر غرضه الدعاء، و«قل تمتعوا» أمر غرضه التهديد." },
+    "النهي": { d: "طلب الكفّ عن الفعل بـ«لا» الناهية مع الفعل المضارع، وقد يخرج إلى أغراض مثل <b>التهديد، والنصح، والتسلية</b>.", k: "🔑 مثال: «ولا تحسبنّ الله غافلًا»." },
+    "التوكيد": { d: "تقوية المعنى وتثبيته في نفس السامع، ومن أدواته: <b>إنّ، وأنّ، واللام المزحلقة، وقد، ونونا التوكيد</b>.", k: "🔑 مثال: «إنّ الإنسانَ لَظلومٌ» ← توكيد بـ«إنّ» واللام." },
+    "الشرط": { d: "ربط جملتين: الأولى <b>فعل الشرط</b>، والثانية <b>جوابه</b>، فيتحقق الجواب بتحقق الشرط.", k: "🔑 من أدواته: إن، مَن، ما، إذا، لو، كلما. مثال: «وإن تعدّوا نعمة الله لا تحصوها»." },
+    "الترجي": { d: "طلب أمر محبوب ممكن الحصول، وأداته <b>«لعلّ»</b>.", k: "🔑 مثال: «لعلهم يتذكرون»." },
+    "الذم بـ«بئس»": { d: "«بئس» فعل ماضٍ جامد يدل على <b>الذم</b>، ويليه فاعله ثم المخصوص بالذم.", k: "🔑 مثال: «وبئس القرارُ» ← ذمّ للمستقر في جهنم." },
+    "صيغة المبالغة": { d: "اسم مشتق يدل على ما يدل عليه اسم الفاعل، مع <b>المبالغة والكثرة</b> في الحدث.", k: "🔑 من أوزانها: فعّال (كفّار)، فعول (ظلوم، غفور)، فعيل (سميع، رحيم)، مِفعال، فَعِل." },
+    "استعارة مكنية": { d: "تشبيه ذُكر فيه " + G("المشبّه") + "، و" + R("حُذف المشبّه به") + "، وذُكر شيء من صفاته أو أفعاله يدلّ عليه.", k: "🔑 ابحث عن فعل أو صفة لا تناسب المشبّه؛ فهي العلامة التي تدلّ على المشبّه به المحذوف.", lg: 1 },
+    "استعارة تصريحية": { d: "تشبيه " + R("حُذف فيه المشبّه") + "، وصُرِّح بـ" + G("المشبّه به") + ".", k: "🔑 الكلمة المذكورة لا يُقصد معناها الحقيقي، بل يُقصد بها شيء آخر يشبهها.", lg: 1 },
+    "صورة استعارية": { d: "تشبيه " + R("حُذف أحد طرفيه") + ": فإذا بقي " + G("المشبّه") + " فهي استعارة مكنية، وإذا بقي " + G("المشبّه به") + " فهي استعارة تصريحية.", lg: 1 },
+    "تشبيه بليغ": { d: "تشبيه بقي فيه الطرفان: " + G("المشبّه") + " و" + G("المشبّه به") + "، و" + R("حُذفت الأداة ووجه الشبه") + ".", k: "🔑 مثال: " + G("العلمُ") + " " + G("نورٌ") + " ← أصلها: العلم كالنور في الهداية.", lg: 1 },
+    "كناية": { d: "لفظ يُطلق ويُراد به لازم معناه، مع جواز إرادة المعنى الحقيقي؛ <b>أي أننا نقصد من اللفظ دلالته لا معناه المباشر</b>.", k: "🔑 مثال: «فلانٌ نظيفُ اليد» دلالتها: أنه أمين لا يسرق." },
+    "مبالغة": { d: "وصف الشيء بأكبر مما هو عليه في الواقع؛ لتقوية المعنى وتأكيده في نفس القارئ." },
+    "طباق": { d: "الجمع في الكلام بين الكلمة و<b>ضدّها</b>.", k: "🔑 مثال: الليل / النهار، يضحك / يبكي. وأثره: يوضّح المعنى ويقوّيه بالتضاد." },
+    "جناس ناقص": { d: "كلمتان <b>متشابهتان في النطق</b>، مختلفتان في المعنى وفي حرف أو أكثر.", k: "🔑 مثال: يصولون / يجولون. وأثره: يعطي الكلام نغمة موسيقية تجذب الانتباه." },
+    "سجع": { d: "اتفاق أواخر الجمل (الفواصل) في <b>الحرف الأخير</b>.", k: "🔑 أثره: إيقاع موسيقي جميل يجعل العبارة سهلة الحفظ." },
+    "النفي": { d: "أسلوب يُنكر وقوع الفعل أو ثبوت الحكم.", k: "🔑 من أدواته: لم، لن، لا، ما، ليس." },
+    "القصر بـ«إنما»": { d: "تخصيص شيء بشيء وحصره فيه. و«إنما» من أدواته، و<b>المقصور عليه هو ما يأتي في آخر الجملة</b>.", k: "🔑 مثال: «إنما الأعمالُ بالنيات» ← حصر قبول الأعمال في النيات." },
+    "الشرط بـ«كلما»": { d: "«كلما» أداة شرط غير جازمة تفيد <b>التكرار</b>: يتكرر الجواب كلما تكرر الشرط.", k: "🔑 مثال: كلما قرأتُ ازددتُ علمًا." },
+    "التوكيد بـ«لقد»": { d: "«لقد» = لام التوكيد + «قد» التي تفيد التحقيق، وتدخل على الفعل الماضي فتؤكد وقوعه.", k: "🔑 مثال: لقد نجح المجتهد." },
+    "التوكيد بـ«أنّ» وضمير الفصل": { d: "«أنّ» حرف توكيد. وضمير الفصل (هو، هي، هم…) يأتي بين المبتدأ والخبر أو ما أصلهما، فيؤكد الكلام ويحصر الخبر في المبتدأ.", k: "🔑 مثال: العلمُ هو السلاح." },
+    "أسلوب المفاجأة (إذا الفجائية)": { d: "«إذا» الفجائية تدل على حدوث أمر <b>مفاجئ</b>، وتأتي غالبًا بعد الفاء ويليها جملة اسمية.", k: "🔑 مثال: خرجتُ فإذا المطرُ ينهمر." },
+    "الجملة الاعتراضية الدعائية": { d: "جملة تأتي بين جزأين متلازمين من الكلام لغرض <b>الدعاء</b>، وتُكتب غالبًا بين شرطتين، ولا محل لها من الإعراب.", k: "🔑 مثال: كان عمرُ -رضي الله عنه- عادلًا." },
+    "أسلوب الأمر (الوصية)": { d: "الأمر طلب الفعل، وقد يخرج عن معناه الحقيقي إلى معانٍ تُفهم من السياق، مثل: النصح، والدعاء، و<b>الوصية</b>." },
+    "أفعل التفضيل": { d: "اسم على وزن <b>«أفعل»</b> يدل على أن شيئين اشتركا في صفة، وزاد أحدهما على الآخر فيها.", k: "🔑 مثال: العلمُ أنفعُ من المال." },
+    "اسم الفاعل": { d: "اسم مشتق يدل على <b>من قام بالفعل</b>.", k: "🔑 من الثلاثي على وزن «فاعل»: كتب ← كاتب. ومن غير الثلاثي: ميم مضمومة مكان حرف المضارعة وكسر ما قبل الآخر: يُجاهِد ← مُجاهِد." },
+    "اسم المفعول": { d: "اسم مشتق يدل على <b>من وقع عليه الفعل</b>.", k: "🔑 من الثلاثي على وزن «مفعول»: كُتب ← مكتوب. ومن غير الثلاثي: ميم مضمومة مكان حرف المضارعة وفتح ما قبل الآخر: يُمهَّد ← مُمهَّد." },
+    "الصفة المشبهة": { d: "اسم مشتق يدل على <b>صفة ثابتة</b> في صاحبها، ويُصاغ من الفعل الثلاثي اللازم.", k: "🔑 من أوزانها: فعيل (كريم)، فَعِل (فَرِح)، فَعْلان (عطشان)، أفعل (أخضر)." },
+    "اسم الفعل": { d: "كلمة تدل على <b>معنى الفعل وزمنه</b>، ولا تقبل علاماته.", k: "🔑 ماضٍ: هيهات (بَعُد)، سرعان (سَرُع). مضارع: أُفٍّ (أتضجّر). أمر: صَهْ (اسكت)." }
+  };
+  window.__DEF = DEF;
+  document.querySelectorAll("td[data-l='الأسلوب'] .tag, td[data-l='النوع'] .tag, td[data-l='المصطلح'] .tag").forEach(function (t) {
+    var k = t.textContent.trim(); if (!DEF[k]) return;
+    var b = document.createElement("button"); b.type = "button"; b.className = "tag tip"; b.textContent = k;
+    b.setAttribute("aria-label", "شرح " + k);
+    var row = t.closest("tr"), cells = row ? [].slice.call(row.querySelectorAll("td")) : [], td = t.closest("td");
+    var ph = row && (row.querySelector("td[data-l='العبارة من الدرس']") || row.querySelector("td[data-l='مثال']") || cells.filter(function (c) { return c !== td; })[0]);
+    b.onclick = function () { show(k, ph ? ph.textContent.trim() : ""); };
+    t.replaceWith(b);
+  });
+  function show(k, ex) {
+    var D = DEF[k], ov = document.createElement("div"); ov.className = "tipov"; ov.dir = "rtl";
+    ov.innerHTML = '<div class="tipbx" role="dialog" aria-modal="true"><h4></h4><p class="df">' + D.d + '</p>' + (D.lg ? '<p class="lg">' + LEG + '</p>' : "") + (D.k ? '<p class="ky">' + D.k + '</p>' : "") + (ex ? '<p class="ex"></p>' : "") + '<button type="button">فهمت ✔</button></div>';
+    ov.querySelector("h4").textContent = k;
+    if (ex) ov.querySelector(".ex").textContent = "في الدرس: " + ex;
+    var btn = ov.querySelector("button"), last = document.activeElement;
+    function close() { ov.remove(); if (last) last.focus(); }
+    btn.onclick = close;
+    ov.addEventListener("keydown", function (e) { if (e.key === "Escape") close(); });
+    document.body.appendChild(ov); btn.focus();
+  }
+})();
+</script>
+
+<script>
+(function(){
+ var bs=document.querySelectorAll(".pdfb"),saved=[];
+ function prep(withAns){
+  document.body.classList.toggle("p-noans",!withAns);
+  saved=[].map.call(document.querySelectorAll("details"),function(d){return [d,d.open]});
+  document.querySelectorAll("details").forEach(function(d){d.open=withAns||!d.classList.contains("qa")});
+  grids();
+  var box=document.getElementById("pdef"),D=window.__DEF||{};
+  var keys=[];document.querySelectorAll(".tag.tip").forEach(function(t){var k=t.textContent.trim();if(D[k]&&keys.indexOf(k)<0)keys.push(k)});
+  // الخاتمة (الرمز والرابط) تقع في الثلث الأخير من الصفحة الأخيرة:
+  // تُجمع مع آخر التعريفات في كتلة لا تنقسم، ارتفاعها نحو ثلثي الصفحة أو أكثر
+  var one=function(k){return '<div class="pdl"><h4>'+k+'</h4><p>'+D[k].d+'</p>'+(D[k].k?'<p>'+D[k].k+'</p>':'')+'</div>'};
+  var ft=document.querySelector("footer.pft"),fh=ft?'<div class="pft pfin">'+ft.innerHTML+'</div>':"";
+  var head=keys.length?'<h2>ملحق: تعريفات الأساليب</h2>':"",items=keys.map(one);
+  var PAGE=1017,TARGET=PAGE*0.70,MAXH=PAGE*0.92;
+  var m=document.createElement("div");m.className="meas";document.body.appendChild(m);
+  var hgt=function(html){m.innerHTML=html;return m.offsetHeight};
+  var n=0;while(n<items.length&&hgt(items.slice(items.length-n).join("")+fh)<TARGET)n++;
+  while(n>0&&hgt(items.slice(items.length-n).join("")+fh)>MAXH)n--;
+  var withHead=n>=items.length&&hgt(head+items.join("")+fh)<=MAXH,H0=withHead?hgt(head+items.join("")+fh):0;
+  m.remove();
+  box.style.breakBefore="";box.innerHTML=withHead?'<div class="pend">'+head+items.join("")+fh+'</div>':head+items.slice(0,items.length-n).join("")+'<div class="pend">'+items.slice(items.length-n).join("")+fh+'</div>';if(withHead&&H0<TARGET){box.style.breakBefore="page";var pf=box.querySelector(".pfin");if(pf)pf.style.marginTop=Math.round(TARGET-H0)+"px"}
+ }
+ function grids(){
+  document.querySelectorAll("#s4 .tw.vt").forEach(function(w){
+   if(w.nextElementSibling&&w.nextElementSibling.classList.contains("vgrid"))return;
+   var rows=[].slice.call(w.querySelectorAll("tbody tr")),three=rows[0]&&rows[0].children.length>2;
+   var g=document.createElement("div");g.className="vgrid "+(three?"c2":"c3");
+   g.innerHTML=rows.map(function(r){var c=r.children;return '<div class="vi"><b>'+c[0].textContent.trim()+'</b>: <span>'+c[1].textContent.trim()+'</span>'+(three&&c[2]?'<i>'+c[2].textContent.trim()+'</i>':'')+'</div>'}).join("");
+   w.after(g);
+  });
+ }
+ window.addEventListener("beforeprint",grids);
+ function restore(){document.body.classList.remove("p-noans");saved.forEach(function(x){x[0].open=x[1]});saved=[]}
+ bs.forEach(function(b){b.onclick=function(){prep(b.dataset.a==="1");setTimeout(function(){window.print()},60)}});
+ window.addEventListener("afterprint",restore);
+})();
+</script>
+
+<script>
+(function(){
+var TY=["حال مفردة","جملة اسمية","جملة فعلية","شبه جملة ظرفية","جار ومجرور"];
+// t: نوع الحال، r: مواضع الرابط الظاهر، h: تقدير الضمير المستتر، m: مواضع الأحوال عند التعدد
+var AN=[
+ {w:["عاد","الحجاجُ","وَ|","هم","فرحون"],t:1,r:[2,3],rl:"الواو والضمير «هم» معًا"},
+ {w:["دخل","المعلمُ","الصفَّ","يبتسمُ"],t:2,r:[],h:"هو"},
+ {w:["خرجتُ","من","البيت","وَ|","الشمسُ","مشرقةٌ"],t:1,r:[3],rl:"واو الحال"},
+ {w:["أقبلت","الأمُّ","تحملُ","الطعامَ"],t:2,r:[],h:"هي"},
+ {w:["نظرتُ","إلى","الحديقةِ","أزهارُها","متفتحةٌ"],t:1,r:[3],rl:"الضمير «ها» في «أزهارها» العائد على الحديقة"},
+ {w:["شاهدتُ","الطائرَ","فوقَ","الشجرة"],t:3},
+ {w:["رأيتُ","السفينةَ","في","البحر"],t:4},
+ {w:["عاد","اللاعبُ","فائزًا","مسرورًا"],t:0,m:[2,3]}
+];
+var HP=["هو","هي","هم"];
+var an=document.getElementById("an2");
+var txt=function(w){return w.replace("|","")};
+if(an)AN.forEach(function(s){var d=document.createElement("div");d.className="anr";var st=0,sel=[],hp=null;
+ var words=function(){return s.w.map(function(x,k){return '<span class="w2" role="button" tabindex="0" data-k="'+k+'">'+txt(x)+'</span>'+(x.indexOf("|")>-1?"":" ")}).join("")};
+ d.innerHTML='<div class="snt">'+words().replace(/ $/,"")+'.</div><p class="step">١- ما نوع الحال؟</p><div class="opts t1">'+TY.map(function(t,i){return '<button type="button" class="opt" data-i="'+i+'">'+t+'</button>'}).join("")+'</div><div class="s2" hidden><p class="step"></p><div class="opts hp" hidden>'+HP.map(function(p){return '<button type="button" class="opt" data-p="'+p+'">ضمير مستتر تقديره '+p+'</button>'}).join("")+'</div><button type="button" class="btn">تحقّق</button></div><p class="fb" aria-live="polite"></p>';
+ var fb=d.querySelector(".fb"),s2=d.querySelector(".s2"),stp=s2.querySelector(".step");
+ d.querySelectorAll(".t1 .opt").forEach(function(b){b.onclick=function(){if(st>0)return;var i=+b.dataset.i;d.querySelectorAll(".t1 .opt").forEach(function(x){x.classList.remove("ok","no")});
+  if(i!==s.t){b.classList.add("no");fb.className="fb no";fb.textContent=["تأمّل: هل الحال هنا جملة أو شبه جملة أم كلمة واحدة؟","ابحث: هل تبدأ الحال باسم (مبتدأ وخبر)؟","ابحث: هل تبدأ الحال بفعل؟","هل في الحال ظرف مثل (فوق، بين، تحت) بعده مضاف إليه؟","هل في الحال حرف جر بعده اسم مجرور؟"][s.t];return}
+  b.classList.add("ok");st=1;
+  if(s.t===1||s.t===2){s2.hidden=false;stp.textContent="٢- اضغط على الرابط في الجملة"+(s.h?"، أو اختر الضمير المستتر":"")+"، ثم اضغط «تحقّق».";d.querySelector(".hp").hidden=false;fb.className="fb ok";fb.textContent="صحيح ✔ نوع الحال: "+TY[s.t]+"."}
+  else if(s.m){s2.hidden=false;stp.textContent="٢- في هذه الجملة أكثر من حال: اضغط على الأحوال كلها، ثم «تحقّق».";fb.className="fb ok";fb.textContent="صحيح ✔ الحال مفردة."}
+  else{fb.className="fb ok";fb.textContent="صحيح ✔ "+TY[s.t]+" في محل نصب حال.";st=2}}});
+ d.querySelectorAll(".w2").forEach(function(w){w.onclick=function(){if(st!==1)return;var k=+w.dataset.k,i=sel.indexOf(k);if(i>-1){sel.splice(i,1);w.classList.remove("r")}else{sel.push(k);w.classList.add("r")}fb.textContent="";fb.className="fb"}});
+ d.querySelectorAll(".hp .opt").forEach(function(b){b.onclick=function(){if(st!==1)return;hp=hp===b.dataset.p?null:b.dataset.p;d.querySelectorAll(".hp .opt").forEach(function(x){x.classList.toggle("ok",x.dataset.p===hp)})}});
+ s2.querySelector(".btn").onclick=function(){var need=s.m||s.r||[],same=need.length===sel.length&&need.every(function(k){return sel.indexOf(k)>-1});
+  if(s.m){if(same){fb.className="fb ok";fb.textContent="أحسنت ✔ تعددت الحال («"+s.m.map(function(k){return txt(s.w[k])}).join("» و«")+"») وصاحبها واحد («"+txt(s.w[1])+"»).";st=2}else{fb.className="fb no";fb.textContent="اسأل «كيف عاد اللاعب؟»: كم كلمة تجيب عن السؤال؟"}return}
+  var okH=(s.h||null)===hp;
+  if(same&&okH){fb.className="fb ok";fb.textContent="أحسنت ✔ الرابط: "+(s.h?"الضمير المستتر في الفعل وتقديره «"+s.h+"»":s.rl)+".";st=2}
+  else{fb.className="fb no";fb.textContent=s.h?"لا يظهر الرابط في الجملة؛ ابحث عن الضمير المستتر في الفعل، ومن يعود عليه؟":"تذكّر: الرابط قد يكون الواو، أو ضميرًا يعود على صاحب الحال، أو كليهما."}};
+ an.appendChild(d)});
+
+// ب) أعرب الحال: سؤالان لكل جملة
+var IR=[
+ {s:"رجع الجنودُ وهم منتصرون",q:[["إعراب الواو:",["واو الحال، حرف مبني على الفتح لا محل له من الإعراب","حرف عطف مبني على الفتح لا محل له من الإعراب","واو الجماعة، ضمير متصل في محل رفع فاعل","حرف جر مبني على الفتح لا محل له من الإعراب"],0],["إعراب جملة «وهم منتصرون»:",["جملة اسمية في محل نصب حال","جملة اسمية في محل رفع خبر","جملة فعلية في محل نصب حال","جملة اسمية لا محل لها من الإعراب"],0]]},
+ {s:"أقبلت الطالبةُ تحملُ كتابًا",q:[["الرابط في جملة الحال:",["الضمير المستتر في «تحمل» وتقديره هي","الضمير المستتر في «تحمل» وتقديره هو","واو الحال قبل الفعل «تحمل» مباشرة","الضمير المتصل في كلمة «كتابًا»"],0],["إعراب جملة «تحمل كتابًا»:",["جملة فعلية في محل نصب حال","جملة فعلية في محل رفع نعت","جملة اسمية في محل نصب حال","جملة فعلية لا محل لها من الإعراب"],0]]},
+ {s:"رأيتُ النجومَ بين الغيوم",q:[["إعراب «بين»:",["ظرف مكان منصوب، وهو مضاف","اسم مجرور وعلامة جره الكسرة","حرف جر مبني لا محل له","مفعول به منصوب وعلامة نصبه الفتحة"],0],["إعراب «بين الغيوم»:",["شبه جملة ظرفية في محل نصب حال","جار ومجرور في محل نصب حال","شبه جملة ظرفية في محل رفع خبر","مفعول به ثانٍ منصوب وعلامة نصبه الفتحة"],0]]}
+];
+var ir=document.getElementById("ir2");
+function shuf(a){return a.map(function(x,i){return [Math.random(),i]}).sort(function(x,y){return x[0]-y[0]}).map(function(x){return x[1]})}
+if(ir)IR.forEach(function(r){var d=document.createElement("div");d.className="anr";
+ d.innerHTML='<div class="snt">'+r.s+'.</div>'+r.q.map(function(q,j){var o=shuf(q[1]);return '<p class="step">'+(j+1)+'- '+q[0]+'</p><div class="opts" data-j="'+j+'">'+o.map(function(i){return '<button type="button" class="opt" data-i="'+i+'">'+q[1][i]+'</button>'}).join("")+'</div><p class="fb" data-f="'+j+'"></p>'}).join("");
+ d.querySelectorAll(".opts").forEach(function(g){var j=+g.dataset.j,f=d.querySelector('[data-f="'+j+'"]');g.querySelectorAll(".opt").forEach(function(b){b.onclick=function(){g.querySelectorAll(".opt").forEach(function(x){x.classList.remove("ok","no")});
+  if(+b.dataset.i===r.q[j][2]){b.classList.add("ok");f.className="fb ok";f.textContent="صحيح ✔"}else{b.classList.add("no");f.className="fb no";f.textContent="راجع النموذج الإعرابي في القسم الرابع، ثم حاول مرة أخرى."}}})});
+ ir.appendChild(d)});
+
+var FC=[["أنواع الحال","مفردة، وجملة (اسمية أو فعلية)، وشبه جملة (ظرفية أو جار ومجرور)."],["الرابط","ما يربط جملة الحال بصاحبها: الواو، أو الضمير، أو هما معًا."],["واو الحال","حرف مبني على الفتح لا محل له من الإعراب، يربط جملة الحال بصاحبها."],["إعراب جملة الحال","تُعرب الجملة كلها: في محل نصب حال."],["الحال شبه الجملة","ظرف ومضاف إليه، أو جار ومجرور، في محل نصب حال."],["تعدد الحال","يجوز أن يأتي أكثر من حال لصاحب واحد: رجع الجيش منتصرًا ظافرًا."]];
+var fc=document.getElementById("fc");
+if(fc){fc.innerHTML=FC.map(function(c){return '<button type="button" class="fcd" aria-label="بطاقة: '+c[0]+'"><span class="f">'+c[0]+'</span><span class="b">'+c[1]+'</span></button>'}).join("");
+ fc.querySelectorAll(".fcd").forEach(function(b){b.onclick=function(){b.classList.toggle("fl")}})}
+})();
+</script>
+<script type="module" src="../assets/gate.js"></script>
+<script type="module" src="../assets/track.js"></script>
+</body></html>
