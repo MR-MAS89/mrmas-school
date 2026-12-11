@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8"><link rel="manifest" href="/manifest.webmanifest"><link rel="apple-touch-icon" href="/icons/apple-touch-icon.png"><meta name="apple-mobile-web-app-title" content="MAS School"><meta name="apple-mobile-web-app-capable" content="yes"><script src="/assets/pwa.js" defer></script>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>اختبار درس الكتابة العروضية – الصف العاشر | MR.MAS</title>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f6f8fc;--card:#fff;--ink:#0b2a5b;--mut:#51607d;--gold:#c8940f;--line:#d6dcea;--ok:#12803c;--no:#b3261e;--sel:#fff3cf;--qc:#8a1c3a;--pc:#0b2a5b;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0b1428;--card:#13203d;--ink:#eef2fb;--mut:#a9b6d3;--gold:#f0b92e;--line:#2b3b60;--ok:#4cd07d;--no:#ff8a80;--sel:#3a3115;--qc:#ffd36b;--pc:#b9d2ff;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0b1428;--card:#13203d;--ink:#eef2fb;--mut:#a9b6d3;--gold:#f0b92e;--line:#2b3b60;--ok:#4cd07d;--no:#ff8a80;--sel:#3a3115;--qc:#ffd36b;--pc:#b9d2ff;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.9 Cairo,Tahoma,"Segoe UI",sans-serif}
+main{max-width:760px;margin:0 auto;padding:18px 14px 60px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:22px}
+.logo{display:block;width:210px;max-width:60%;margin:0 auto 6px}
+h1{font-size:26px;font-weight:800;text-align:center;margin:6px 0}
+.sub{text-align:center;color:var(--mut);margin:0 0 16px}
+input[type=text]{width:100%;font:inherit;padding:11px 14px;border:2px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink)}
+input:focus,button:focus-visible,select:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.btn{font:inherit;font-weight:600;border:0;border-radius:10px;padding:10px 22px;background:var(--ink);color:var(--bg);cursor:pointer}
+.btn.g{background:var(--gold);color:#1a1a1a}.btn.l{background:transparent;color:var(--ink);border:2px solid var(--line)}
+.btn:disabled{opacity:.4;cursor:default}
+.bar{height:8px;background:var(--line);border-radius:8px;overflow:hidden;margin:6px 0 18px}.bar i{display:block;height:100%;background:var(--gold);transition:width .3s}
+.top{display:flex;justify-content:space-between;color:var(--pc);font-size:10px}
+.q{font-size:20px;font-weight:600;margin:0 0 14px;color:var(--qc)}.ch{background:var(--gold);color:#1a1a1a;border-radius:8px;padding:1px 9px;font-size:14px}
+.o,.c{display:block;width:100%;text-align:right;font:inherit;padding:10px 14px;margin:8px 0;border:2px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);cursor:pointer}
+.on{border-color:var(--gold)!important;background:var(--sel)!important;color:#1a1a1a!important}
+.sent{font-size:22px;line-height:2.4}.w{display:inline-block;padding:0 8px;margin:0 2px;border-radius:8px;border:2px dashed transparent;cursor:pointer}.w:hover{border-color:var(--line)}
+.row{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:8px 0;padding:8px 10px;border:1px solid var(--line);border-radius:10px}.row b{flex:1 1 170px}
+.row .c{display:inline-block;width:auto;margin:0;padding:4px 12px}
+select{font:inherit;padding:6px;border-radius:8px;border:2px solid var(--line);background:var(--bg);color:var(--ink);max-width:100%}
+.chip{display:inline-block;font:inherit;font-size:19px;margin:4px;padding:3px 14px;border-radius:20px;border:2px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+.bl{display:inline-block;min-width:90px;border-bottom:3px solid var(--gold);text-align:center;margin:0 4px;font-size:22px;cursor:pointer;background:none;border-top:0;border-left:0;border-right:0;color:var(--ink);font-family:inherit}
+.nav{display:flex;justify-content:space-between;margin-top:20px}
+.score{font-size:52px;font-weight:800;text-align:center;color:var(--gold);line-height:1.2}
+.ax{margin:10px 0}.ax .bar{margin:2px 0}
+.rv{border-top:1px solid var(--line);padding:10px 0;font-size:16px}.mk{display:inline-block;font-size:14px;font-weight:600;border-radius:8px;padding:0 8px;background:var(--bg);color:var(--mut)}.mk.ok{color:var(--ok)}.mk.no{color:var(--no)}.ok{color:var(--ok)}.no{color:var(--no)}
+textarea{width:100%;height:150px;font:inherit;background:var(--bg);color:var(--ink);border:2px solid var(--line);border-radius:10px}
+.note{background:var(--sel);color:var(--ink);border-right:5px solid var(--gold);border-radius:12px;padding:4px 18px;margin:16px 0}.note h2{margin:8px 0 2px;font-size:20px}
+.map{display:flex;flex-wrap:wrap;gap:4px}.map button{min-width:25px;height:25px;border-radius:50%;font:inherit;font-size:10px;font-weight:600;line-height:1;border:2px solid var(--pc);background:var(--bg);color:var(--pc);cursor:pointer;padding:0}.map .s2{background:var(--pc);color:var(--bg);border-color:var(--pc)}#s1 .bar{height:5px;margin:4px 0 10px}.map .s1{border-style:dashed;border-color:var(--gold)}.map .nm{border-color:var(--no);color:var(--no)}.map .cu{outline:2px solid var(--gold);outline-offset:1px}
+[hidden]{display:none!important}
+</style><link rel="icon" type="image/png" href="/favicon.png"><style>html{overflow-x:clip}</style><meta name="theme-color" content="#07091a"></head><body><div class="mm-bar" dir="rtl" style="all:initial;display:block;box-sizing:border-box;width:100vw;max-width:100vw;margin-inline:calc(50% - 50vw);align-self:stretch;flex:0 0 auto;background:#07091a;font-family:Cairo,Tahoma,sans-serif;position:relative;z-index:40"><div style="max-width:1040px;margin:0 auto;padding:6px 14px;display:flex;align-items:center;justify-content:space-between;gap:10px"><a href="/" aria-label="الرئيسية – MR.MAS" style="display:flex;align-items:center"><img src="/logo.png" alt="MR.MAS" style="height:42px;width:auto;display:block"></a><a href="/#materials" style="color:#fff;text-decoration:none;font:600 14px/1.6 Cairo,Tahoma,sans-serif;border:1.5px solid #2ee6ff;border-radius:20px;padding:3px 14px">الرئيسية ←</a></div></div><main>
+<section id="s0" class="card" hidden>
+<img class="logo" alt="شعار MR.MAS" src="/logo.png">
+<h1>اختبار درس الكتابة العروضية</h1><p class="sub">اللغة العربية – الصف العاشر – إعداد المعلم محمد السلاخي</p>
+<p>٢٠ سؤالًا بأنواع مختلفة. يمكنك طلب تلميح لأي سؤال، ويُخصم ربع علامة عن كل تلميح تستخدمه. ستظهر نتيجتك وتحليل أدائك في النهاية.</p>
+<div id="idf"><label for="nm"><b>اكتب اسمك الكامل:</b></label><input id="nm" type="text" autocomplete="off"><label for="sc" style="display:block;margin-top:10px"><b>الشعبة:</b></label><input id="sc" type="text" autocomplete="off" placeholder="مثال: العاشر / 2"></div>
+<p id="err" class="no" hidden>الاسم والشعبة مطلوبان قبل البدء.</p>
+<p style="text-align:center;margin-top:18px"><button class="btn g" onclick="go()">ابدأ الاختبار</button></p>
+</section>
+<section id="s1" class="card" hidden>
+<div class="top"><span id="qn"></span><span id="who"></span></div><div class="bar"><i id="pb"></i></div>
+<div id="map" class="map" role="navigation" aria-label="خريطة الأسئلة"></div><p id="sx" class="sub" style="text-align:right;margin:6px 0 2px;font-size:11.5px;color:var(--pc)"></p><p id="wn" class="no" role="alert" hidden></p><p class="sub" style="text-align:right;font-size:10px;margin:0 0 12px">الدائرة المملوءة: مجاب. المتقطعة: إجابة ناقصة. الفارغة: لم يُجَب. الحلقة الذهبية: السؤال الحالي.</p><div id="qa"></div>
+<div class="nav"><button class="btn l" id="pv" onclick="mv(-1)">السابق</button><button class="btn" id="nx" onclick="mv(1)">التالي</button></div>
+</section>
+<section id="s2" class="card" hidden></section>
+<p id="ld" class="sub" style="margin-top:30px">جارٍ التحميل…</p>
+</main>
+<script>
+const AX=["تذكّر","فهم","تطبيق","تحليل"];
+const Q=[
+{x:0,t:"mc",q:"واضع علم العروض:",o:["الخليل بن أحمد الفراهيدي","الأخفش الأوسط سعيد بن مسعدة","أبو الأسود الدؤلي","سيبويه عمرو بن عثمان"],h:"عالم بصري من أئمة اللغة في القرن الثاني الهجري."},
+{x:0,t:"tf",q:"حصر الخليل أوزان الشعر العربي في ستة عشر بحرًا.",a:false,h:"كم بحرًا وضع الخليل؟ ومن زاد البحر الأخير؟"},
+{x:0,t:"mt",q:"طابِق كل عبارة بما يناسبها:",m:[["البحر الذي زاده الأخفش","المتدارك"],["عدد البحور عند الخليل","خمسة عشر"],["بلد الخليل، ومن أسمائها العروض","عُمان"],["القاعدة العامة للكتابة العروضية","ما يُنطق يُكتب وما لا يُنطق لا يُكتب"]],p:["المتدارك","خمسة عشر","عُمان","ما يُنطق يُكتب وما لا يُنطق لا يُكتب"],h:"راجع مقدمة علم العروض."},
+{x:0,t:"mc",q:"من آراء الرواة في سبب تسمية علم العروض:",o:["لأن الشعر يُعرض عليه ليُعرف صحيحه","لأن الخليل عرضه على علماء البصرة","لأنه يعرض معاني الشعر وأغراضه","لأنه وُضع في عروض القصيدة"],h:"به يُعرف صحيح الشعر من مكسوره."},
+{x:1,t:"mc",q:"تُكتب النون في «سَماءٌ ← سَماءُنْ» لأنّ:",o:["التنوين يُنطق نونًا ساكنة","النون من أصل الكلمة","آخر الشطر تُشبع حركته","همزة الكلمة تُكتب نونًا"],h:"ماذا تسمع في آخر الكلمة المنوّنة؟"},
+{x:1,t:"mt",q:"طابِق كل تغيير بضابطه:",m:[["قَمَرٌ ← قَمَرُنْ","التنوين"],["شَدَّ ← شَدْدَ","الحرف المشدّد"],["هؤلاءِ ← هاؤُلاءِ","ألف أسماء الإشارة"],["كَتَبوا ← كَتَبو","ألف واو الجماعة"]],p:["التنوين","الحرف المشدّد","ألف أسماء الإشارة","ألف واو الجماعة"],h:"حدّد في كل مثال ما زِيد أو ما حُذف."},
+{x:1,t:"mc",q:"حُذفت الهمزة في «أَكَلَ الطَّعامَ ← أَكَلَطْ طَعامَ» لأنها:",o:["همزة وصل في درج الكلام","همزة قطع في أول الكلمة","همزة متطرفة في آخر الكلمة","همزة لا تُكتب في الإملاء"],h:"هل تنطق الهمزة حين تصل الكلمتين؟"},
+{x:1,t:"mc",q:"لم تُكتب اللام في «طَلَعَتِ الشَّمْسُ ← طَلَعَتِشْ شَمْسُ» لأنها:",o:["لام شمسية لا تُنطق","لام قمرية تُنطق ساكنة","لام زائدة في آخر الفعل","لام حرف جر لا يُكتب"],h:"انطق الكلمة: هل تسمع اللام أم يتضاعف الحرف بعدها؟"},
+{x:2,t:"mc",q:"الكتابة العروضية لـ«صَديقٌ وَفِيٌّ»:",o:["صَديقُنْ وَفِيْيُنْ","صَديقُنْ وَفِيُّنْ","صَديقٌ وَفِيْيُنْ","صَديقُو وَفِيْيُو"],h:"في العبارة تنوينان وحرف مشدّد."},
+{x:2,t:"mc",q:"الكتابة العروضية لـ«هذا الكِتابُ»:",o:["هاذَلْ كِتابُ","هذَلْ كِتابُ","هاذا الْكِتابُ","هاذَكْ كِتابُ"],h:"ألف اسم الإشارة تُكتب، وما لا يُنطق قبل الساكن يُحذف."},
+{x:2,t:"fb",q:"أكمل بالنقر:",s:"إِنَّ الصِّدْقَ ← _ _",b:["إِنْنَصْ","صِدْقَ","إِنَّ","الصِّدْقَ","إِنْنَلْ"],a:["إِنْنَصْ","صِدْقَ"],h:"المشدّد يُفكّ، واللام الشمسية لا تُكتب."},
+{x:2,t:"ck",q:"انقر على الكلمة التي أُشبعت فيها حركة هاء الضمير:",w:"أَكْرَمْتُهو فِلْ مَدْرَسَتي",a:[0],h:"ابحث عن هاء الضمير وبعدها حرف مدّ."},
+{x:2,t:"mc",q:"الكتابة العروضية لـ«لكِنَّكَ»:",o:["لاكِنْنَكَ","لكِنْنَكَ","لاكِنَّكَ","لاكِنَكَ"],h:"ألف «لكنّ» تُكتب، والمشدّد يُفكّ."},
+{x:2,t:"fb",q:"أكمل بالنقر:",s:"عَمْرٌو كَريمٌ ← _ _",b:["عَمْرُنْ","كَريمُنْ","عَمْرُو","كَريمٌ","عَمْرٌ"],a:["عَمْرُنْ","كَريمُنْ"],h:"واو عمرو تُحذف، والتنوين يُكتب نونًا."},
+{x:2,t:"ck",q:"انقر على الكلمة التي فُكّ فيها حرف مشدّد:",w:"يُحِبْبُلْ عِلْمَ وَأَهْلَهو",a:[0],h:"ابحث عن حرفين متماثلين متتاليين أولهما ساكن."},
+{x:2,t:"mc",q:"الكتابة العروضية لصدر بيت المتنبي: «وَما الدَّهْرُ إِلّا مِنْ رُواةِ قَصائِدي»",o:["وَمَدْ دَهْرُ إِلْلا مِنْ رُواةِ قَصائِدي","وَمَا الدْدَهْرُ إِلْلا مِنْ رُواةِ قَصائِدي","وَمَدْ دَهْرُ إِلّا مِنْ رُواةِ قَصائِدِ","وَمَلْ دَهْرُ إِلْلا مِنْ رُواةِ قَصائِدي"],h:"انطق «وما الدهر» متصلة، وفُكّ تشديد «إلّا»."},
+{x:3,t:"ck",q:"في كتابة زميلك العروضية كلمة واحدة خطأ، انقر عليها:",w:"أَلْعِلْمُ يَرْفَعُ بَيْتًا لا عِمادَ لَهو",a:[2],h:"ابحث عن كلمة منوّنة لم تُكتب نونها."},
+{x:3,t:"mc",q:"أي الكتابات العروضية الآتية صحيحة؟",o:["قالوا لَنا ← قالو لَنا","الشَّمْسُ ← أَلْشَمْسُ","مُدَرِّسٌ ← مُدَرِسُنْ","هذِهِ ← هذِهِ"],h:"طبّق القاعدة العامة على كل خيار."},
+{x:3,t:"mc",q:"كتب طالب «جاءَ الرَّجُلُ» هكذا: «جاءَلْ رَجُلُ». ما خطؤه؟",o:["أبقى اللام الشمسية، والصواب «جاءَرْ رَجُلُ»","حذف همزة الوصل، والصواب «جاءَ الْرَجُلُ»","لم يُشبع آخر الكلمة، والصواب «رَجُلو»","لم يكتب الألف، والصواب «جاءالْ رَجُلُ»"],h:"هل تُنطق اللام في «الرَّجُل»؟"},
+{x:3,t:"mc",q:"بقيت اللام في «القَمَرُ ← أَلْقَمَرُ»، وحُذفت في «النّورُ ← أَنْنورُ»، لأنّ:",o:["الأولى قمرية تُنطق، والثانية شمسية لا تُنطق","الأولى في أول الكلام، والثانية في درجه","الأولى أصلية، والثانية زائدة","الأولى بعدها متحرك، والثانية بعدها ساكن"],h:"انطق الكلمتين وانتبه للّام."},
+];
+const $=s=>document.querySelector(s),sh=a=>{let r;do r=[...a].sort(()=>Math.random()-.5);while(r.length>1&&r.join()==a.join());return r};
+let cur=0,A=[],name="",sec="",H=[];
+const E=()=>window.MRMAS&&["student","guest","preview"].includes(MRMAS.mode);
+function go(){if(E()&&MRMAS.student){name=MRMAS.student.name;sec=MRMAS.student.section||""}else{name=$("#nm").value.trim();sec=$("#sc").value.trim();if(!name||!sec){$("#err").hidden=false;(name?$("#sc"):$("#nm")).focus();return}}
+Q.forEach(q=>{if(q.t=="mc")q._s=sh(q.o);if(q.t=="od")q._s=sh(q.w);if(q.t=="fb")q._s=sh(q.b);if(q.t=="mt"&&q.x!=6)q.m=sh(q.m)});
+H=Q.map(()=>false);A=Q.map(q=>q.t=="ck"||q.t=="od"?[]:q.t=="fb"?q.a.map(()=>-1):q.t=="mt"?q.m.map(()=>null):null);
+$("#s0").hidden=true;$("#ld").hidden=true;$("#s1").hidden=false;$("#who").textContent=name+(sec?" – "+sec:"");cur=0;draw()}
+// الربط بنظام الموقع: يبدأ الاختبار مباشرة بعد شاشة البدء العامة، أو تظهر شاشة الاسم إن لم يكن الاختبار مسجّلًا في النظام
+let started=false;function onMode(m){if(started)return;if(["student","guest","preview"].includes(m)){started=true;go()}else if(m=="free"){started=true;$("#ld").hidden=true;$("#s0").hidden=false}}
+addEventListener("mrmas:mode",e=>onMode(e.detail));setTimeout(()=>{if(window.MRMAS&&MRMAS.mode!="loading")onMode(MRMAS.mode)},0);setTimeout(()=>{if(!started){started=true;$("#ld").hidden=true;$("#s0").hidden=false}},8000);
+window.mrmasCollect=()=>fin(true,true);
+const wd=q=>q.w.split?q.w.split(" "):q.w;
+function draw(){const q=Q[cur],a=A[cur];let h=`<p class="q">${q.c?'<b class="ch">سؤال خارجي</b> ':""}${q.q}</p>`;
+if(q.t=="mc")h+=q._s.map((o,k)=>`<button class="o ${a===o?"on":""}" onclick="A[cur]=Q[cur]._s[${k}];draw()">${o}</button>`).join("");
+if(q.t=="tf")h+=[true,false].map(v=>`<button class="o ${a===v?"on":""}" onclick="A[cur]=${v};draw()">${v?"صح":"خطأ"}</button>`).join("");
+if(q.t=="ck")h+=`<div class="sent">`+wd(q).map((w,k)=>`<span class="w ${a.includes(k)?"on":""}" role="button" tabindex="0" onclick="tg(${k})" onkeydown="if(event.key=='Enter')tg(${k})">${w}</span>`).join(" ")+`</div>`;
+if(q.t=="mt")h+=q.m.map((m,j)=>`<div class="row"><b>${m[0]}</b>`+(q.p.length<=4?q.p.map(o=>`<button class="c ${a[j]===o?"on":""}" onclick="A[cur][${j}]=Q[cur].p[${q.p.indexOf(o)}];draw()">${o}</button>`).join(""):`<select aria-label="${m[0]}" onchange="A[cur][${j}]=Q[cur].p[this.selectedIndex-1]||null;draw()"><option>اختر…</option>${q.p.map(o=>`<option ${a[j]===o?"selected":""}>${o}</option>`).join("")}</select>`)+`</div>`).join("");
+if(q.t=="od"){h+=`<div class="sent" style="min-height:64px;border-bottom:3px solid var(--gold)">`+a.map((i,k)=>`<button class="chip" onclick="A[cur].splice(${k},1);draw()">${q._s[i]}</button>`).join("")+`</div><div>`+q._s.map((w,i)=>a.includes(i)?"":`<button class="chip" onclick="A[cur].push(${i});draw()">${w}</button>`).join("")+`</div>`}
+if(q.t=="fb"){let n=0;h+=`<div class="sent">`+q.s.split("_").map((s,k,r)=>s+(k<r.length-1?`<button class="bl" onclick="A[cur][${k}]=-1;draw()" aria-label="فراغ ${k+1}">${a[k]>=0?q._s[a[k]]:"＿＿"}</button>`:"")).join("")+`</div><div>`+q._s.map((w,i)=>a.includes(i)?"":`<button class="chip" onclick="fl(${i})">${w}</button>`).join("")+`</div>`;}
+h+=q.h?(H[cur]?`<div class="note" style="margin:14px 0 0;padding:6px 14px"><b>تلميح:</b> ${q.h}</div>`:`<p><button class="btn l" onclick="H[cur]=true;draw()">تلميح (يخصم ربع علامة)</button></p>`):"";
+$("#qa").innerHTML=h;
+$("#qn").textContent=`السؤال ${cur+1} من ${Q.length}`;mp();$("#pb").style.width=(cur+1)/Q.length*100+"%";$("#pv").disabled=!cur;$("#nx").textContent=cur==Q.length-1?"إنهاء وعرض النتيجة":"التالي"}
+function tg(k){const a=A[cur];a.includes(k)?a.splice(a.indexOf(k),1):a.push(k);draw()}
+function fl(i){const k=A[cur].indexOf(-1);if(k>=0){A[cur][k]=i;draw()}}
+function mv(d){if(cur+d>=Q.length)return fin();cur+=d;draw();scrollTo(0,0)}
+function sc(q,a){if(q.t=="mc")return a===q.o[0]?1:0;if(q.t=="tf")return a===q.a?1:0;
+if(q.t=="ck"){const h=a.filter(x=>q.a.includes(x)).length;return Math.max(0,(h-(a.length-h))/q.a.length)}
+if(q.t=="mt")return q.m.filter((m,j)=>a[j]===m[1]).length/q.m.length;
+if(q.t=="od")return a.map(i=>q._s[i]).join(" ")==q.w.join(" ")?1:0;
+return q.a.filter((x,j)=>a[j]>=0&&q._s[a[j]]===x).length/q.a.length}
+function key(q){if(q.t=="mc")return q.o[0];if(q.t=="tf")return q.a?"صح":"خطأ";if(q.t=="ck")return q.a.map(i=>wd(q)[i]).join("، ");
+if(q.t=="mt")return q.m.map(m=>m[0]+" ← "+m[1]).join(" | ");if(q.t=="od")return q.w.join(" ");return q.a.join(" + ")}
+function qs(i){const q=Q[i],a=A[i];if(q.t=="mc"||q.t=="tf")return a===null?0:2;if(q.t=="ck")return a.length?2:0;
+if(q.t=="mt"){const n=a.filter(x=>x).length;return n==0?0:n==a.length?2:1}
+if(q.t=="od")return a.length==0?0:a.length==q.w.length?2:1;
+const n=a.filter(x=>x>=0).length;return n==0?0:n==a.length?2:1}
+let bad=new Set();
+function mp(){const s=Q.map((q,i)=>qs(i)),left=s.filter(v=>v<2).length;
+$("#map").innerHTML=s.map((v,i)=>`<button class="s${v} ${i==cur?"cu":""} ${bad.has(i)&&v<2?"nm":""}" onclick="cur=${i};draw();scrollTo(0,0)" aria-label="سؤال ${i+1}: ${["بلا إجابة","إجابة ناقصة","مجاب"][v]}">${i+1}</button>`).join("");
+$("#sx").textContent=`أجبت عن ${Q.length-left} من ${Q.length}`+(left?` – بقي ${left} سؤال قبل أن تتمكن من التسليم`:" – أحسنت، يمكنك التسليم الآن");
+if(!left)$("#wn").hidden=true}
+let done=false;
+function fin(force,timer){if(done)return null;const un=Q.map((q,i)=>i).filter(i=>qs(i)<2);if(un.length&&!force){bad=new Set(un);$("#wn").hidden=false;$("#wn").textContent="لا يمكن تسليم الإجابات قبل إكمال جميع الأسئلة. الأسئلة غير المكتملة: "+un.map(i=>i+1).join("، ");cur=un[0];draw();scrollTo(0,0);return}
+const raw=Q.map((q,i)=>sc(q,A[i])),S=raw.map((v,i)=>H[i]?Math.max(0,v-.25):v),nh=H.filter(Boolean).length,M=Q.map(()=>true),main=S.reduce((s,v,i)=>s+(M[i]?v:0),0),nM=M.filter(Boolean).length,bon=S.reduce((s,v,i)=>s+(M[i]?0:v),0),nB=Q.length-nM,p=Math.round(main/nM*100);
+const g=window.MRMAS&&MRMAS.label?MRMAS.label(main/nM):(p>=90?"ممتاز":p>=80?"جيد جدًا":p>=70?"جيد":p>=50?"مقبول":"ضعيف");done=true;
+const sv=E()&&MRMAS.mode=="student",rvOk=!(E()&&MRMAS.reveal=="score");
+const ax=AX.map((n,x)=>{const ix=Q.map((q,i)=>i).filter(i=>Q[i].x==x&&M[i]);const v=ix.reduce((s,i)=>s+S[i],0);return[n,v,ix.length]});
+let t=`${name} – الشعبة: ${sec}\nنتيجة اختبار الكتابة العروضية: ${(+main.toFixed(2))} من ${nM} (${p}%) – ${g}\nالتلميحات المستخدمة: ${nh}\n`+ax.map(a=>`${a[0]}: ${(+a[1].toFixed(2))}/${a[2]}`).join("\n");
+const PA=["راجع مقدمة علم العروض: واضعه، والبحور، والبواعث، وسبب التسمية.","راجع جدولي الضوابط في «نستنتج»، واضغط على كل ضابط لتقرأ شرحه.","أعد أنشطة «اكتشف التغيير» و«حوّل الكلمة»، واقرأ كل كلمة بصوت مسموع قبل أن تكتبها.","أعد نشاط «صحّح كتابة زميلك»، وطبّق القاعدة العامة على كل كلمة: ما يُنطق يُكتب، وما لا يُنطق لا يُكتب."];
+const rt=ax.map(a=>a[1]/a[2]),w=rt.indexOf(Math.min(...rt)),wr=rt[w];
+const wq=Q.map((q,i)=>i).filter(i=>Q[i].x==w&&S[i]<.999).map(i=>i+1).join("، ");
+const pathHtml=wr>=.9?`<div class="note"><h2>مسارك المقترح</h2><p>أداؤك ممتاز في جميع المحاور. ثبّت مستواك بكتابة أبيات تحفظها كتابة عروضية، ثم راجعها بالقاعدة العامة.</p></div>`:`<div class="note"><h2>مسارك المقترح</h2><p><b>أضعف محور عندك: ${AX[w]}</b> (${Math.round(wr*100)}%)${wq?` – الأسئلة التي تحتاج مراجعة: ${wq}`:""}</p><p>${PA[w]}</p><p>${wr<.5?"أعد دراسة هذا الجزء من الدرس كاملًا في الكتاب، ثم أعد الاختبار.":"أعد حل أسئلتك الخاطئة في هذا المحور فقط، ثم راجع المحور الذي يليه في الضعف."}</p></div>`;
+const msg=`<div class="note"><h2>رسالة من معلمك</h2><p>أبنائي الطلاب الأعزاء، السلام عليكم ورحمة الله وبركاته.</p><p>هذا الاختبار ليس حكمًا عليكم، بل مرآة تريكم أين وصلتم وإلى أين تستطيعون الوصول. كل سؤال أخطأتم فيه درس صغير يقرّبكم من الإتقان، وكل سؤال أصبتموه دليل على أنكم قادرون.</p><p>تذكّروا أن العربية لغة القرآن وهوية أمتنا، ومن أتقنها امتلك مفتاح الفهم وقوة البيان. والكتابة العروضية أول مفتاح لعلم العروض؛ فاكتب ما تسمع، تفهم موسيقا الشعر.</p><p>لا تقارنوا أنفسكم بغيركم، بل بأنفسكم بالأمس. فمن جدّ وجد، والخطوة الصغيرة التي تتكرر كل يوم تصنع فرقًا كبيرًا.</p><p>أنا أؤمن بكم، وأفخر بكل واحد منكم.</p><p>مع خالص تحياتي ودعائي لكم بالتوفيق والنجاح،<br><b>معلمكم: محمد السلاخي</b></p></div>`;
+$("#s1").hidden=true;const r=$("#s2");r.hidden=false;
+r.innerHTML=`<img class="logo" alt="" src="/logo.png"><h1>${name}</h1><p class="sub" style="margin:0">${E()?sec:"الشعبة: "+sec}</p><div class="score">${+main.toFixed(2)} <span style="font-size:26px">من</span> ${nM}</div><p class="sub">${p}% – ${g}${nh?` – استخدمت ${nh} من التلميحات (خُصم ${nh*.25} علامة)`:""}</p><div class="note" style="text-align:center;font-size:19px;padding:14px 18px;border:2px solid var(--gold)"><b>لنتذكر:</b> ما يُنطق يُكتب، وما لا يُنطق لا يُكتب.<br><b>أ. محمد السلاخي</b></div><h2>أداؤك حسب المحاور</h2>`+
+ax.map(a=>`<div class="ax"><span>${a[0]}: ${(+a[1].toFixed(2))} من ${a[2]}</span><div class="bar"><i style="width:${a[1]/a[2]*100}%"></i></div></div>`).join("")+
+`<p style="text-align:center;display:flex;flex-wrap:wrap;gap:10px;justify-content:center;align-items:center">${sv?'<span class="ok"><b>✔ حُفظت نتيجتك في حسابك، ويراها معلمك.</b></span>':'<button class="btn g" onclick="cp()">نسخ النتيجة لإرسالها للمعلم</button>'} <a class="btn l" href="${location.pathname.replace('-quiz','')}" style="text-decoration:none;display:inline-block">العودة إلى الدرس</a></p><textarea id="ta" hidden readonly></textarea>${pathHtml}${rvOk?"<h2>مراجعة الإجابات</h2>":'<p class="sub">ستظهر الإجابات الصحيحة بعد أن يتيحها المعلم.</p>'}`+(rvOk?
+Q.map((q,i)=>{const s=S[i],c=s>=.999?"ok":s>0?"":"no";return`<div class="rv"><b class="${c}">${s>=.999?"✔":s>0?"◐":"✘"} ${i+1}${q.c?" (سؤال خارجي)":""}.</b> ${q.q} ${q.s?q.s.replace(/_/g,"…"):""}<br><span class="mk ${c}">علامتك: ${+s.toFixed(2)} من 1${H[i]?" – خُصم ربع علامة لاستخدام التلميح":""}${!H[i]&&s>0&&s<.999?" – إجابة صحيحة جزئيًا":H[i]&&raw[i]>0&&raw[i]<.999?"، والإجابة صحيحة جزئيًا":""}</span><br><span class="sub" style="text-align:right;margin:0">الإجابة الصحيحة: ${key(q)}</span></div>`}).join(""):"");
+r.dataset.t=t;scrollTo(0,0);
+const res={score:+main.toFixed(2),max:nM,answers:Object.fromEntries(Q.map((q,i)=>["q"+(i+1),{ok:S[i]>=.999,s:+S[i].toFixed(2),h:H[i]}]))};
+if(!timer&&window.MRMAS)MRMAS.finish(res);return res}
+function cp(){const t=$("#s2").dataset.t,ta=$("#ta");ta.hidden=false;ta.value=t;ta.select();try{navigator.clipboard.writeText(t)}catch(e){}}
+</script>
+<script type="module" src="../assets/gate.js"></script>
+<script type="module" src="../assets/quiz.js" data-quiz="ar10-kitaba"></script>
+<script type="module" src="../assets/track.js"></script>
+</body></html>
