@@ -17,8 +17,8 @@ const API_KEY = "AIzaSyCQ8WOWlO5MUNhOR9Kuqp1jbsqrEoH9iY0";
 function doPost(e) {
   try {
     const req = JSON.parse(e.postData.contents || "{}");
-    const out = setPassword_(req);
-    return json_({ ok: true, ...out });
+    setPassword_(req);
+    return json_({ ok: true });
   } catch (err) {
     return json_({ ok: false, error: String(err.message || err) });
   }
@@ -26,13 +26,13 @@ function doPost(e) {
 function doGet() { return json_({ ok: true, service: "mrmas-password" }); }
 
 function setPassword_(req) {
-  const { idToken, studentId, password } = req;
+  const idToken = req.idToken, studentId = req.studentId, password = req.password;
   if (!idToken) throw new Error("سجّل الدخول أولًا.");
   if (!studentId) throw new Error("الطالب غير محدد.");
   if (typeof password !== "string" || password.length < 6 || password.length > 64) throw new Error("كلمة السر من 6 إلى 64 حرفًا.");
 
   // 1) هوية المنفّذ من رمز الدخول
-  const look = fetchJson_("https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=" + API_KEY, { idToken });
+  const look = fetchJson_("https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=" + API_KEY, { idToken: idToken });
   const caller = look.users && look.users[0] && look.users[0].localId;
   if (!caller) throw new Error("انتهت الجلسة، سجّل الدخول من جديد.");
 
@@ -49,7 +49,7 @@ function setPassword_(req) {
   if (!st.ownerUid) throw new Error("لا يوجد حساب مرتبط بهذا الطالب.");
 
   // 3) تغيير كلمة السر وتسجيل العملية
-  fetchJson_("https://identitytoolkit.googleapis.com/v1/projects/" + PROJECT + "/accounts:update", { localId: st.ownerUid, password }, token);
+  fetchJson_("https://identitytoolkit.googleapis.com/v1/projects/" + PROJECT + "/accounts:update", { localId: st.ownerUid, password: password }, token);
   fetchJson_("https://firestore.googleapis.com/v1/projects/" + PROJECT + "/databases/(default)/documents/audit",
     { fields: { action: { stringValue: "setPassword" }, by: { stringValue: caller }, target: { stringValue: st.ownerUid }, studentId: { stringValue: studentId }, at: { timestampValue: new Date().toISOString() } } }, token);
   return {};
