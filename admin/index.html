@@ -72,6 +72,12 @@ body.sopen #main{margin-right:240px}
  .tbl.cards td[data-l]::before{min-width:0}
  .tbl.cards .acts{flex-wrap:wrap}
 }
+.pwbox{margin-top:12px;border:1px solid var(--line);border-radius:12px;padding:8px 12px}.pwbox summary{cursor:pointer;font-weight:700}
+.mhead{display:flex;align-items:center;gap:8px;margin-bottom:6px}.mhead b{flex:1}
+.mhd{cursor:grab;font-size:20px;line-height:1;color:var(--mut);padding:2px 6px;border-radius:8px;user-select:none;letter-spacing:-3px}.mhd:hover{background:var(--tint);color:var(--gold)}
+.morder{display:flex;gap:4px}.mcard.drag{opacity:.45}.mcard.over{outline:2px dashed var(--gold);outline-offset:2px}
+.morder .mv{font-size:15px;padding:6px 10px;border:1px solid var(--line);border-radius:8px}
+@media (min-width:761px){.morder{display:none}}@media (max-width:760px){.mhd{display:none}}
 .nmi{display:inline-flex;align-items:center;gap:8px}.nmi .gico{width:30px;height:30px;flex:0 0 30px}
 .secp{display:flex;flex-wrap:wrap;gap:6px;margin:2px 0}
 .secp button{font:inherit;font-weight:700;min-width:42px;height:38px;padding:0 12px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);border-radius:10px;cursor:pointer}
@@ -95,6 +101,7 @@ import { app, auth, db, firebaseConfig, authReady, getSite, getMe, GRADES, grade
   initializeApp, getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut,
   doc, getDoc, setDoc, updateDoc, deleteDoc, collection, query, where, getDocs, serverTimestamp } from "../assets/fb.js";
 import { setMsg, statusAr, genderHTML, bindGender, validId, genderIcon } from "../assets/ui.js";
+import { getFunctions, httpsCallable } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-functions.js";
 import { buildReport, aiPromptStudent, REPORT_PARTS, fmtDayY } from "../assets/fb.js";
 import { getLessons, KINDS, planStatus, progressOf, fmtDay, addDoc, compressImage, mediaSrc, newId, imageUrl, dayKey } from "../assets/fb.js";
 import { MODES, quizState, finalScore, weighted, wMax, countLabel, gradeLabel, DEFAULT_SCALE, toDate, fmtDate, r2, minAr } from "../assets/fb.js";
@@ -296,7 +303,11 @@ function editStudent(s) {
    <div><label>الشعبة</label><select id="e_sec">${Array.from({ length: sec }, (_, i) => `<option ${s.section == i + 1 ? "selected" : ""}>${i + 1}</option>`).join("")}</select></div></div>
    <label>المدرسة</label><input id="e_sch" value="${esc(s.school)}">
    ${genderHTML("e_", s.gender)}
-   <label for="e_idNo">رقم الهوية (اختياري)</label><input id="e_idNo" inputmode="numeric" maxlength="9" dir="ltr" value="${esc(s.idNo || "")}">`, async () => {
+   <label for="e_idNo">رقم الهوية (اختياري)</label><input id="e_idNo" inputmode="numeric" maxlength="9" dir="ltr" value="${esc(s.idNo || "")}">
+   <details class="pwbox"><summary>🔑 تغيير كلمة سر الحساب</summary>
+    <p class="hint" style="margin-top:6px">تتغيّر كلمة سر حساب الجوال <b dir="ltr">${esc(s.phone || "")}</b>، فتشمل كل الطلاب المسجّلين فيه. أبلغ صاحب الحساب بها.</p>
+    <div class="addrow"><input id="e_pw" type="text" dir="ltr" autocomplete="off" minlength="6" maxlength="64" placeholder="كلمة السر الجديدة (6 أحرف فأكثر)"><button type="button" class="btn sm gold" id="e_pwb">تعيين</button><button type="button" class="btn sm" id="e_pwg" title="اقتراح كلمة سر">🎲</button></div>
+    <p class="msg" id="e_pwm" aria-live="polite"></p></details>`, async () => {
     const name = $("#e_name").value.trim(), school = $("#e_sch").value.trim(), gender = $("#e_gender").value, idNo = $("#e_idNo").value.replace(/\D/g, "");
     if (!name || !school) throw new Error("أكمل البيانات.");
     if (gender !== "m" && gender !== "f") throw new Error("اختر الجنس: طالب أو طالبة.");
@@ -308,6 +319,21 @@ function editStudent(s) {
     await loadStudents(); show();
   });
   bindGender(document, "e_");
+  $("#e_pwg").onclick = () => { $("#e_pw").value = String(Math.floor(100000 + Math.random() * 900000)); };
+  $("#e_pwb").onclick = async () => {
+    const pw = $("#e_pw").value.trim(), m = $("#e_pwm"), b = $("#e_pwb");
+    if (pw.length < 6) return setMsg(m, "كلمة السر 6 أحرف فأكثر.");
+    if (!confirm(`تغيير كلمة سر الحساب ${s.phone || ""} إلى: ${pw} ؟`)) return;
+    b.disabled = true; setMsg(m, "جارٍ التغيير…", "ok");
+    try {
+      await httpsCallable(getFunctions(app, "europe-west1"), "setUserPassword")({ studentId: s.id, password: pw });
+      setMsg(m, "تم تغيير كلمة السر ✔ أبلغ صاحب الحساب بها.", "ok");
+    } catch (er) {
+      const c = String(er.code || "");
+      setMsg(m, c.includes("not-found") && !String(er.message || "").includes("الطالب") ? "خدمة تغيير كلمة السر لم تُفعَّل بعد (تحتاج نشر الدالة السحابية)." : c.includes("permission") ? "لا تملك صلاحية تغيير كلمة السر." : (er.message && /[\u0600-\u06FF]/.test(er.message) ? er.message : "تعذّر التغيير، حاول مرة أخرى."));
+    }
+    b.disabled = false;
+  };
 }
 function exportCSV() {
   const head = ["الاسم", "الجنس", "الصف", "الشعبة", "المدرسة", "الجوال", "رقم الهوية", "الحالة"];
@@ -482,7 +508,8 @@ async function lessonForm(l, v) {
     vLessons(v);
   });
   const drawM = () => {
-    $("#l_m").innerHTML = mats.length ? mats.map((m, i) => `<div class="card" style="padding:12px;margin-bottom:10px;box-shadow:none">
+    $("#l_m").innerHTML = mats.length ? mats.map((m, i) => `<div class="card mcard" data-mc="${i}" style="padding:12px;margin-bottom:10px;box-shadow:none">
+      <div class="mhead"><span class="mhd" data-mh="${i}" title="اسحب لتغيير الترتيب" aria-hidden="true">⋮⋮</span><b>المادة ${i + 1}</b>${mats.length > 1 ? `<span class="morder"><button type="button" class="mv" data-mup="${i}" ${i ? "" : "disabled"} aria-label="تقديم المادة">▲</button><button type="button" class="mv" data-mdn="${i}" ${i < mats.length - 1 ? "" : "disabled"} aria-label="تأخير المادة">▼</button></span>` : ""}</div>
       <div class="row"><div><label>النوع</label><select data-mk="${i}">${Object.entries(KINDS).map(([k, t]) => `<option value="${k}" ${m.kind === k ? "selected" : ""}>${t}</option>`).join("")}</select></div>
       <div><label>العنوان</label><input data-mt="${i}" value="${esc(m.title || "")}"></div></div>
       ${m.kind === "quiz" && qz.length ? `<label>اختبار من النظام (اختياري)</label><select data-mq="${i}"><option value="">—</option>${qz.map(q => `<option value="${esc(q.page)}" ${q.page && q.page === m.url ? "selected" : ""}>${esc(q.title)}</option>`).join("")}</select>` : ""}
@@ -502,6 +529,19 @@ async function lessonForm(l, v) {
     on("data-md", (e, i) => e.oninput = () => mats[i].desc = e.value);
     on("data-mq", (e, i) => e.onchange = () => { if (e.value) { mats[i].url = e.value; drawM(); } });
     on("data-mr", (e, i) => e.onclick = () => { mats.splice(i, 1); drawM(); });
+    // ترتيب المواد: أسهم على الجوال، وسحب وإفلات على الحاسوب
+    const mvM = (a, b) => { if (b < 0 || b >= mats.length || a === b) return; const [x] = mats.splice(a, 1); mats.splice(b, 0, x); drawM(); };
+    on("data-mup", (e, i) => e.onclick = () => mvM(i, i - 1));
+    on("data-mdn", (e, i) => e.onclick = () => mvM(i, i + 1));
+    let dragI = -1;
+    on("data-mh", (e, i) => { const c = e.closest(".mcard"); e.onmousedown = () => c.draggable = true; });
+    on("data-mc", (c, i) => {
+      c.ondragstart = ev => { dragI = i; c.classList.add("drag"); ev.dataTransfer.effectAllowed = "move"; try { ev.dataTransfer.setData("text/plain", String(i)); } catch (er) {} };
+      c.ondragend = () => { c.draggable = false; c.classList.remove("drag"); document.querySelectorAll(".mcard.over").forEach(x => x.classList.remove("over")); };
+      c.ondragover = ev => { if (dragI < 0) return; ev.preventDefault(); c.classList.add("over"); };
+      c.ondragleave = () => c.classList.remove("over");
+      c.ondrop = ev => { ev.preventDefault(); const a = dragI; dragI = -1; mvM(a, i); };
+    });
     const ik = e => e.split(":").map(Number);
     document.querySelectorAll("#l_m img[data-src]").forEach(im => mediaSrc(im.dataset.src).then(u => im.src = u).catch(() => {}));
     document.querySelectorAll("#l_m [data-gc]").forEach(e => e.oninput = () => { const [i, k] = ik(e.dataset.gc); mats[i].images[k].cap = e.value; });
