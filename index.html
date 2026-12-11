@@ -365,7 +365,7 @@ qm.onclick=function(e){if(e.target===qm||e.target.classList.contains('qx'))qm.hi
 document.addEventListener('keydown',function(e){if(e.key==='Escape')qm.hidden=true});
 </script>
 <script type="module">
-import { authReady, getSite, getMe, myStudents, activeSid, getLessons, getProgress, progressOf, trackable, mkey, KINDS, GRADES, esc, mediaSrc, toDate } from "./assets/fb.js";
+import { authReady, getSite, getMe, myStudents, activeSid, getLessons, getProgress, progressOf, trackable, mkey, KINDS, GRADES, esc, mediaSrc, toDate, countVisit } from "./assets/fb.js";
 // درس هذا الأسبوع: اليوم يقع في الفترة المخططة للدرس
 const thisWeek = l => { const a = l.plannedFrom && toDate(l.plannedFrom), b = l.plannedTo && toDate(l.plannedTo), n = Date.now(); return !!(a && b && a <= n && n <= b); };
 const lock = document.getElementById("lock"), acct = document.getElementById("acct"), sec = document.getElementById("materials");
@@ -382,6 +382,7 @@ if (user) {
     acct.querySelector("span").textContent = st ? st.name.split(" ")[0] : "حسابي";
   }
 }
+if (!staff) countVisit();
 const sets = () => [...sec.querySelectorAll(".gset")];
 function showLock(title, text, btns) {
   sets().forEach(x => x.hidden = true);

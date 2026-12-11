@@ -143,6 +143,15 @@ service cloud.firestore {
       allow delete: if canManageQuiz(resource.data);
     }
 
+    // عداد الزوار: أي زائر يزيد العدد واحدًا فقط، والقراءة للمدير والمعلمين
+    match /visits/{day} {
+      allow read: if isAdmin() || isTeacher();
+      allow create: if day.matches('^(total|[0-9]{4}-[0-9]{2}-[0-9]{2})$')
+        && request.resource.data.keys().hasOnly(['count']) && request.resource.data.count == 1;
+      allow update: if request.resource.data.keys().hasOnly(['count']) && request.resource.data.count == resource.data.count + 1;
+      allow delete: if false;
+    }
+
     // كل ما عدا ذلك مغلق
     match /{document=**} {
       allow read, write: if false;

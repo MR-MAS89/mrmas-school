@@ -1,7 +1,7 @@
 // اتصال الموقع بـ Firebase + أدوات مشتركة – MR.MAS
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut, updatePassword, reauthenticateWithCredential, EmailAuthProvider } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import { getFirestore, doc, getDoc, setDoc, updateDoc, addDoc, deleteDoc, collection, query, where, getDocs, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import { getFirestore, doc, getDoc, setDoc, updateDoc, addDoc, deleteDoc, collection, query, where, getDocs, serverTimestamp, increment } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 export const firebaseConfig = {
   apiKey: "AIzaSyCQ8WOWlO5MUNhOR9Kuqp1jbsqrEoH9iY0",
@@ -122,6 +122,17 @@ export function gradeLabel(ratio, scale) {
 }
 export const minAr = n => n == 1 ? "دقيقة واحدة" : n == 2 ? "دقيقتان" : (n >= 3 && n <= 10 ? n + " دقائق" : n + " دقيقة");
 export const outOf = (a, b) => `${a} من ${b}`;
+
+/* ===== عداد الزوار ===== */
+// يُحسب الزائر مرة واحدة في اليوم من كل جهاز، ولا يُخزَّن عنه أي شيء سوى زيادة العدد
+export const dayKey = (d = new Date()) => d.toLocaleDateString("en-CA");
+export async function countVisit() {
+  try {
+    const k = dayKey(); if (localStorage.getItem("mrmasV") === k) return;
+    localStorage.setItem("mrmasV", k);
+    await Promise.all([setDoc(doc(db, "visits", k), { count: increment(1) }, { merge: true }), setDoc(doc(db, "visits", "total"), { count: increment(1) }, { merge: true })]);
+  } catch (e) {}
+}
 
 /* ===== الدروس والإنجاز ===== */
 export const KINDS = { study: "📘 المادة التعليمية", images: "🖼️ صور", quiz: "📝 الاختبار", link: "🔗 رابط" };

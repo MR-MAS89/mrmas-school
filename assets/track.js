@@ -1,6 +1,6 @@
 // متابعة الطالب في صفحات الدروس: حفظ موضع القراءة، والمتابعة من حيث توقف، وزر «أنهيت الدرس»،
 // وزر «العودة إلى مواد الدرس» في نهاية الصفحة (يفتح الدرس نفسه في الصفحة الرئيسية)
-import { db, authReady, getMe, myStudents, activeSid, doc, setDoc, serverTimestamp, getProgress, mkey, pageKey } from "./fb.js";
+import { db, authReady, getMe, myStudents, activeSid, doc, setDoc, serverTimestamp, getProgress, mkey, pageKey, countVisit } from "./fb.js";
 
 const ROOT = new URL("../", import.meta.url).href;
 const BACK = `<a class="mt-bk" href="${ROOT}?open=${encodeURIComponent(pageKey(location.pathname))}#materials">العودة إلى مواد الدرس ←</a>`;
@@ -49,12 +49,13 @@ function quizEnd() {
 if (isQuizPage) quizEnd();
 
 const user = await authReady();
-if (!user) simpleEnd();
+if (!user) { simpleEnd(); countVisit(); }
 else run().catch(e => { console.error(e); simpleEnd(); });
 
 async function run() {
   const me = await getMe(user.uid).catch(() => null);
   if (me && (me.role === "admin" || me.role === "teacher")) return simpleEnd();
+  countVisit();
   const list = await myStudents(user.uid);
   const stu = list.find(s => s.id === activeSid.get() && s.status === "active") || (list.filter(s => s.status === "active").length === 1 ? list.find(s => s.status === "active") : null);
   if (!stu) return simpleEnd();
