@@ -8,7 +8,7 @@
 <link rel="icon" type="image/png" href="favicon.png">
 <link rel="manifest" href="/manifest.webmanifest"><link rel="apple-touch-icon" href="/icons/apple-touch-icon.png"><meta name="apple-mobile-web-app-title" content="MAS School"><meta name="apple-mobile-web-app-capable" content="yes"><script src="/assets/pwa.js" defer></script>
 <meta name="theme-color" content="#07091a">
-<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="assets/app.css">
 <style>
 .bar .mnu{background:none;border:1.5px solid rgba(255,255,255,.3);color:#fff;border-radius:12px;width:40px;height:36px;font-size:20px;cursor:pointer;margin-inline-end:6px}
@@ -19,8 +19,8 @@
 .who .wt{font-size:12.5px;color:var(--mut);padding:0 6px 4px}
 .kid{display:flex;align-items:center;gap:10px;width:100%;font:inherit;background:none;border:0;border-radius:12px;padding:6px;cursor:pointer;color:var(--ink);text-align:right}
 .kid:hover{background:var(--tint)}.kid.cur{background:var(--tint);box-shadow:inset 0 0 0 2px var(--gold)}
-.kid .av{width:38px;height:38px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:21px;background:var(--tint);flex-shrink:0;font-weight:800}
-.kid.cur .av{background:var(--gold);color:#1a1a1a}
+.kid .av,.stav{width:40px;height:40px;border-radius:11px;display:flex;align-items:center;justify-content:center;font-size:22px;background:linear-gradient(135deg,#f5d06a,#e0a91c);color:#1a1a1a;flex-shrink:0;font-weight:800;box-shadow:inset 0 0 0 1.5px rgba(160,110,0,.35)}
+.kid.cur .av{box-shadow:inset 0 0 0 2px #8a5d00}
 .kid b{display:block;font-size:14.5px;line-height:1.4}.kid small{display:block;color:var(--mut);font-size:12px;line-height:1.4}
 .kid[disabled]{opacity:.6;cursor:default}
 .snav button,.snav a{display:flex;align-items:center;gap:10px;width:100%;font:inherit;font-weight:700;font-size:15px;color:var(--ink);background:none;border:0;border-radius:12px;padding:10px 12px;cursor:pointer;text-align:right;text-decoration:none}
@@ -59,7 +59,7 @@ body.mini .kid{justify-content:center}
  .accm{padding:14px 14px 96px}
  .whom{display:flex;gap:8px;overflow-x:auto;margin:0 0 12px;padding-bottom:4px}
  .whom .kid{width:auto;flex-shrink:0;border:1px solid var(--line);background:var(--card);padding:4px 10px 4px 6px}
- .whom .kid .av{width:32px;height:32px;font-size:18px}
+ .whom .kid .av{width:34px;height:34px;font-size:19px;border-radius:9px}
  .bnav{display:flex;position:fixed;bottom:0;right:0;left:0;z-index:60;background:var(--card);border-top:1px solid var(--line);padding:6px 4px calc(6px + env(safe-area-inset-bottom));box-shadow:0 -6px 20px rgba(11,42,91,.08)}
  .bnav button{flex:1;display:flex;flex-direction:column;align-items:center;gap:0;font:inherit;font-size:11.5px;font-weight:700;color:var(--mut);background:none;border:0;cursor:pointer;position:relative;padding:2px 0}
  .bnav button i{font-style:normal;font-size:21px;line-height:1.3}
@@ -238,7 +238,7 @@ function secSettings() {
    <div class="card"><h2>المظهر</h2><div class="opts" id="thm">${[["auto", "تلقائي (حسب الجهاز)"], ["light", "فاتح"], ["dark", "داكن"]].map(([k, l]) => `<button type="button" class="opt ${th === k ? "sel" : ""}" data-th="${k}" aria-pressed="${th === k}">${l}</button>`).join("")}</div></div>
    <div class="card"><h2>الطلاب في الحساب</h2>
     <p class="sub" style="margin:0 0 8px">رقم الجوال: <b dir="ltr">${esc(me.phone)}</b></p>
-    <div class="list">${students.map(s => `<div class="st"><span class="av">${av(s) || esc(s.name.trim()[0] || "؟")}</span><span class="tx"><b>${esc(s.name)}</b><small>${gradeName(s.grade)} – الشعبة ${s.section} · ${esc(s.school)}</small></span><span class="sa"><span class="pill ${s.status}">${statusAr[s.status] || s.status}</span></span></div>`).join("") || '<p class="empty">لا يوجد طلاب في هذا الحساب بعد.</p>'}</div>
+    <div class="list">${students.map(s => `<div class="st"><span class="av stav">${av(s) || esc(s.name.trim()[0] || "؟")}</span><span class="tx"><b>${esc(s.name)}</b><small>${gradeName(s.grade)} – الشعبة ${s.section} · ${esc(s.school)}</small></span><span class="sa"><span class="pill ${s.status}">${statusAr[s.status] || s.status}</span></span></div>`).join("") || '<p class="empty">لا يوجد طلاب في هذا الحساب بعد.</p>'}</div>
     <p class="hint">🔒 بيانات الطالب مقفلة بعد التسجيل. لتصحيح أي بيان تواصل مع المعلم.</p>
     <button class="btn full ghost" id="add" type="button">+ إضافة طالب آخر</button></div>
    <form class="card" id="pf" novalidate><h2>تغيير كلمة المرور</h2>
