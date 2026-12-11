@@ -28,12 +28,27 @@ export function bindStudentFields(root, p) {
   s.onchange = () => { o.hidden = s.value !== "__other"; if (!o.hidden) o.focus(); };
   bindGender(root, p);
 }
-// الجنس: زرّان بأيقونتين خطّيتين
-const GI = { m: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.6"/><path d="M4.5 21c.8-3.3 3.8-5.5 7.5-5.5s6.7 2.2 7.5 5.5"/></svg>',
-  f: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.6"/><path d="M8.4 8c0 4-1 6-2.4 7.5M15.6 8c0 4 1 6 2.4 7.5"/><path d="M4.5 21c.8-3.3 3.8-5.5 7.5-5.5s6.7 2.2 7.5 5.5"/></svg>' };
+// الجنس: زرّان بأيقونتي «شارة دائرية» (خرّيج بقبعة التخرّج)، الأيقونة فوق النص
+let _gc = 0;
+const GP = {
+  gown: "M9.5 47c0-7.4 6.5-11.8 14.5-11.8S38.5 39.6 38.5 47z", band: "M14.2 14.6v5c0 1.6 4.4 3 9.8 3s9.8-1.4 9.8-3v-5z", board: "M24 3.5 42.5 10.4 24 17.3 5.5 10.4z",
+  hair: "M14.2 20h19.6v15.6c-1.4.6-2.9.8-4.4.6V30H18.6v6.2c-1.5.2-3 0-4.4-.6z", bangs: "M16.4 24.3c3.7.9 6.7-.8 7.6-2.9.9 2.1 3.9 3.8 7.6 2.9v-3.1H16.4z",
+  mHair: "M16.5 21.4h15v2.4c-2.4.8-5.1.6-7.5-.9-2.4 1.5-5.1 1.7-7.5.9z"
+};
+export function genderIcon(k) {
+  const id = "gc" + (++_gc), f = k === "f";
+  return `<svg class="gico" viewBox="0 0 48 48" aria-hidden="true"><defs><clipPath id="${id}"><circle cx="24" cy="24" r="23.5"/></clipPath></defs><circle class="bgc" cx="24" cy="24" r="23.5"/><g clip-path="url(#${id})">
+  <path class="tg st" d="${GP.gown}"/><path class="gl" d="M19.5 36v11M28.5 36v11"/>
+  ${f ? `<path class="hr st" d="${GP.hair}"/>` : `<circle class="st nf" cx="16.2" cy="28.2" r="1.8"/><circle class="st nf" cx="31.8" cy="28.2" r="1.8"/>`}
+  <ellipse class="sk st" cx="24" cy="27.6" rx="7.6" ry="7.9"/>
+  <path class="hr st" d="${f ? GP.bangs : GP.mHair}"/>
+  <path class="st ft nf" d="M20.4 28.4a1.3 1.3 0 0 1 2.6 0M25 28.4a1.3 1.3 0 0 1 2.6 0M21.7 31.6c.7.8 1.4 1.2 2.3 1.2s1.6-.4 2.3-1.2"/>
+  <path class="sk st" d="${GP.band}"/><path class="ti" d="${GP.band}"/><path class="sk st" d="${GP.board}"/><path class="ti" d="${GP.board}"/>
+  <path class="gl" d="M41 10.6v8.4"/><rect class="gf" x="39.4" y="18.6" width="3.2" height="4.4" rx="1.2"/></g></svg>`;
+}
 export function genderHTML(p, val) {
   return `<label>الجنس <span class="req" aria-hidden="true">*</span></label>
-  <div class="gsel" role="radiogroup" aria-label="الجنس" data-gp="${p}">${[["m", "طالب"], ["f", "طالبة"]].map(([k, t]) => `<button type="button" role="radio" data-g="${k}" aria-checked="${val === k}" class="${val === k ? "on" : ""}">${GI[k]}<span>${t}</span></button>`).join("")}</div>
+  <div class="gsel" role="radiogroup" aria-label="الجنس" data-gp="${p}">${[["m", "طالب"], ["f", "طالبة"]].map(([k, t]) => `<button type="button" role="radio" data-g="${k}" aria-checked="${val === k}" class="${val === k ? "on" : ""}">${genderIcon(k)}<span>${t}</span></button>`).join("")}</div>
   <input type="hidden" id="${p}gender" value="${esc(val || "")}">`;
 }
 export function bindGender(root, p) {

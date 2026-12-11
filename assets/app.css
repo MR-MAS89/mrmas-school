@@ -110,8 +110,9 @@ details.coll .pbar{background:#fff}
 
 .req{color:var(--no)}
 .gsel{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:2px 0 6px}
-.gsel button{display:flex;align-items:center;justify-content:center;gap:10px;font:inherit;font-weight:700;font-size:16px;height:52px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);border-radius:14px;cursor:pointer;transition:.15s}
-.gsel button svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.gsel button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;font:inherit;font-weight:700;font-size:16px;padding:12px 0 10px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);border-radius:16px;cursor:pointer;transition:.15s}
 .gsel button:hover{border-color:var(--gold)}
 .gsel button.on{border:2px solid var(--gold);background:var(--tint);box-shadow:0 0 0 3px rgba(200,148,15,.15)}
-.gsel button.on svg{color:var(--gold)}
+.gico{width:60px;height:60px;flex:0 0 60px}
+.gico .bgc{fill:var(--gold);fill-opacity:.16}.gico .tg{fill:var(--gold);fill-opacity:.22}.gico .ti{fill:currentColor;fill-opacity:.14}.gico .sk{fill:var(--card)}.gico .nf{fill:none}
+.gico .hr{fill:currentColor;fill-opacity:.42}.gico .st{stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}.gico .ft{stroke-width:1.6}.gico .gl{fill:none;stroke:var(--gold);stroke-width:2.2;stroke-linecap:round}.gico .gf{fill:var(--gold)}
