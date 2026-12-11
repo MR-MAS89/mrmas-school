@@ -50,7 +50,7 @@
 
 <script type="module">
 import { auth, db, getSite, normPhone, phoneEmail, errAr, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut, doc, setDoc, addDoc, collection, serverTimestamp, getMe, activeSid } from "./assets/fb.js";
-import { studentFieldsHTML, bindStudentFields, readStudentFields, setMsg } from "./assets/ui.js";
+import { studentFieldsHTML, bindStudentFields, readStudentFields, setMsg, saveStudentId } from "./assets/ui.js";
 
 const $ = s => document.querySelector(s);
 let next = new URLSearchParams(location.search).get("next");
@@ -98,7 +98,9 @@ $("#fup").onsubmit = async e => {
   try {
     const c = await createUserWithEmailAndPassword(auth, phoneEmail(ph), pw);
     await setDoc(doc(db, "users", c.user.uid), { phone: ph, role: "family", status: "active", createdAt: serverTimestamp() });
-    const r = await addDoc(collection(db, "students"), { ...st, ownerUid: c.user.uid, phone: ph, status: site.autoApprove ? "active" : "pending", createdAt: serverTimestamp() });
+    const { idNo, ...sd } = st;
+    const r = await addDoc(collection(db, "students"), { ...sd, ownerUid: c.user.uid, phone: ph, status: site.autoApprove ? "active" : "pending", createdAt: serverTimestamp() });
+    await saveStudentId(r.id, c.user.uid, sd.grade, idNo).catch(() => {});
     activeSid.set(r.id);
     location.href = "account.html?welcome=1";
   } catch (er) { setMsg(m, errAr(er)); btn.disabled = false; }

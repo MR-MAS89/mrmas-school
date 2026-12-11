@@ -56,6 +56,20 @@ function quizEnd() {
 }
 if (isQuizPage) quizEnd();
 
+// مخاطبة الطالبة بصيغة المؤنث في عبارات الاختبار العامة (لا تُمسّ نصوص الأسئلة)
+const FEM = [[/أحسنت، يمكنك التسليم الآن/g, "أحسنتِ، يمكنكِ التسليم الآن"], [/أحسنت(?!ِ)/g, "أحسنتِ"], [/أداؤك(?!ِ)/g, "أداؤكِ"], [/عندك(?!ِ)(?=[:\s])/g, "عندكِ"],
+  [/نتيجتك في حسابك، ويراها معلمك/g, "نتيجتكِ في حسابكِ، ويراها معلمكِ"], [/علامتك(?!ِ)/g, "علامتكِ"], [/مسارك المقترح/g, "مساركِ المقترح"], [/رسالة من معلمك(?!ِ)/g, "رسالة من معلمكِ"],
+  [/استخدمت(?!ِ) /g, "استخدمتِ "], [/أعد حل أسئلتك الخاطئة/g, "أعيدي حل أسئلتكِ الخاطئة"], [/لم تسلّمه بعد/g, "لم تسلّميه بعد"], [/ابدأ الحل/g, "ابدئي الحل"], [/ابدأ الاختبار/g, "ابدئي الاختبار"]];
+function feminize() {
+  if (!isQuizPage) return;
+  const fix = root => {
+    const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT); let n;
+    while ((n = w.nextNode())) { if (n.parentElement && n.parentElement.closest("#s1,.q")) continue; let t = n.nodeValue, o = t; FEM.forEach(([r, v]) => t = t.replace(r, v)); if (t !== o) n.nodeValue = t; }
+  };
+  fix(document.body);
+  let busy = false; new MutationObserver(() => { if (busy) return; busy = true; requestAnimationFrame(() => { fix(document.body); busy = false; }); }).observe(document.body, { childList: true, subtree: true, characterData: true });
+}
+
 const user = await authReady();
 if (!user) { simpleEnd(); countVisit(); }
 else run().catch(e => { console.error(e); simpleEnd(); });
@@ -66,7 +80,9 @@ async function run() {
   countVisit();
   const list = await myStudents(user.uid);
   const stu = list.find(s => s.id === activeSid.get() && s.status === "active") || (list.filter(s => s.status === "active").length === 1 ? list.find(s => s.status === "active") : null);
+  const F = stu && stu.gender === "f", g = (m, f) => (F ? f : m); // مخاطبة الطالبة بصيغة المؤنث
   if (!stu) return simpleEnd();
+  if (F) feminize();
   const K = mkey(location.pathname), P = await getProgress(stu.id) || {};
   const ref = doc(db, "progress", stu.id);
   const save = data => setDoc(ref, { ownerUid: user.uid, grade: stu.grade, updatedAt: serverTimestamp(), ...data }, { merge: true }).catch(e => console.warn(e));
@@ -77,7 +93,7 @@ async function run() {
   let mode = "idle";
   if (pos > 0.08 && pos < 0.95 && !done) {
     mode = "resume";
-    show(`<span>📍 تابع من حيث توقفت؟</span><button type="button" id="mtgo">تابع</button><button type="button" class="x" id="mtx" aria-label="إغلاق">✕</button>`);
+    show(`<span>📍 ${g("تابع من حيث توقفت؟", "تابعي من حيث توقفتِ؟")}</span><button type="button" id="mtgo">${g("تابع", "تابعي")}</button><button type="button" class="x" id="mtx" aria-label="إغلاق">✕</button>`);
     bar.querySelector("#mtgo").onclick = () => { scrollTo({ top: pos * (document.documentElement.scrollHeight - innerHeight), behavior: "smooth" }); hide(); mode = "idle"; };
     bar.querySelector("#mtx").onclick = () => { hide(); mode = "idle"; };
     setTimeout(() => { if (mode === "resume") { hide(); mode = "idle"; } }, 12000);
@@ -105,10 +121,10 @@ async function run() {
     if (mode === "resume" && pct() >= 0.85) { hide(); mode = "idle"; }
     if (endCard.dataset.st === (isDone ? "done" : "fin")) return;
     endCard.dataset.st = isDone ? "done" : "fin";
-    if (isDone) endShow(`<span>✔ أنجزت هذا الدرس</span>${BACK}`, "ok");
+    if (isDone) endShow(`<span>✔ ${g("أنجزت", "أنجزتِ")} هذا الدرس</span>${BACK}`, "ok");
     else {
-      endShow(`<span>وصلت إلى نهاية الدرس</span><button type="button" id="mtf">✔ أنهيت الدرس</button>`);
-      endCard.querySelector("#mtf").onclick = async () => { isDone = true; endCard.dataset.st = "done"; await save({ done: { [K]: serverTimestamp() }, pos: { [K]: 1 } }); endShow(`<span>🎉 أحسنت! سُجّل إنجازك</span>${BACK}`, "ok"); };
+      endShow(`<span>${g("وصلت", "وصلتِ")} إلى نهاية الدرس</span><button type="button" id="mtf">✔ ${g("أنهيت", "أنهيتُ")} الدرس</button>`);
+      endCard.querySelector("#mtf").onclick = async () => { isDone = true; endCard.dataset.st = "done"; await save({ done: { [K]: serverTimestamp() }, pos: { [K]: 1 } }); endShow(`<span>🎉 ${g("أحسنت", "أحسنتِ")}! سُجّل إنجازك</span>${BACK}`, "ok"); };
     }
   }
   setTimeout(check, 800);

@@ -30,7 +30,7 @@ a{color:inherit}
 .hero::before,.hero::after{content:"";position:absolute;border-radius:50%;filter:blur(90px);opacity:.35;pointer-events:none}
 .hero::before{width:340px;height:340px;background:var(--cy);top:-120px;left:-100px}
 .hero::after{width:300px;height:300px;background:var(--mg);bottom:-140px;right:-80px}
-.top{display:flex;justify-content:space-between;align-items:center;position:relative;z-index:1}
+.top{display:flex;justify-content:space-between;align-items:center;position:relative;z-index:40}
 .brand{font-weight:800;font-size:22px;letter-spacing:1px}
 .brand b{color:var(--cy)}.brand i{font-style:normal;color:var(--mg)}
 .menu{display:flex;gap:18px;font-size:15px;font-weight:600}
@@ -218,7 +218,7 @@ footer .logo{height:120px;margin:0 auto 10px}
  <div class="wrap">
   <div class="top">
    <img class="logo" src="logo.png" alt="شعار MR.MAS">
-   <div class="topr"><button class="acct inst" type="button" data-install hidden><svg viewBox="0 0 24 24"><rect x="6" y="2" width="12" height="20" rx="3"/><path d="M12 7v7M9 11l3 3 3-3"/></svg><span>ثبّت التطبيق</span></button><a class="acct" id="acct" href="login.html"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21v-1a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v1"/></svg><span>تسجيل الدخول</span></a></div>
+   <div class="topr"><button class="acct inst" type="button" data-install hidden><svg viewBox="0 0 24 24"><rect x="6" y="2" width="12" height="20" rx="3"/><path d="M12 7v7M9 11l3 3 3-3"/></svg><span>ثبّت التطبيق</span></button><span data-bell hidden></span><a class="acct" id="acct" href="login.html"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21v-1a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v1"/></svg><span>تسجيل الدخول</span></a></div>
   </div>
   <div class="hgrid">
    <div>
@@ -374,6 +374,8 @@ qm.onclick=function(e){if(e.target===qm||e.target.classList.contains('qx'))qm.hi
 document.addEventListener('keydown',function(e){if(e.key==='Escape')qm.hidden=true});
 </script>
 <script type="module">
+import { start as notifyStart } from "./assets/notify.js";
+import { completeProfiles } from "./assets/ui.js";
 import { authReady, getSite, getMe, myStudents, activeSid, getLessons, getProgress, progressOf, trackable, mkey, KINDS, GRADES, esc, mediaSrc, toDate, countVisit } from "./assets/fb.js";
 // درس هذا الأسبوع: اليوم يقع في الفترة المخططة للدرس
 const thisWeek = l => { const a = l.plannedFrom && toDate(l.plannedFrom), b = l.plannedTo && toDate(l.plannedTo), n = Date.now(); return !!(a && b && a <= n && n <= b); };
@@ -387,7 +389,8 @@ if (user) {
   if (staff) { acct.href = "admin/"; acct.querySelector("span").textContent = "لوحة التحكم"; }
   else {
     acct.href = "account.html";
-    try { const list = await myStudents(user.uid); st = list.find(s => s.id === activeSid.get() && s.status === "active") || (list.filter(s => s.status === "active").length === 1 ? list.find(s => s.status === "active") : null); } catch (e) {}
+    try { const list = await myStudents(user.uid); st = list.find(s => s.id === activeSid.get() && s.status === "active") || (list.filter(s => s.status === "active").length === 1 ? list.find(s => s.status === "active") : null); completeProfiles(list, user.uid); } catch (e) {}
+    if (st) notifyStart(st);
     acct.querySelector("span").textContent = st ? st.name.split(" ")[0] : "حسابي";
   }
 }

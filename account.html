@@ -92,7 +92,7 @@ body.mini .kid{justify-content:center}
 </style>
 </head>
 <body>
-<header class="bar"><div class="in"><div class="lg"><button class="mnu" id="mnu" type="button" aria-label="إظهار القائمة أو طيّها">☰</button><a href="./"><img src="logo.png" alt="MR.MAS"></a></div><nav><a href="./#materials">المواد التعليمية</a><a href="admin/" id="toAdmin" hidden>لوحة التحكم</a><button id="out" type="button">خروج</button></nav></div></header>
+<header class="bar"><div class="in"><div class="lg"><button class="mnu" id="mnu" type="button" aria-label="إظهار القائمة أو طيّها">☰</button><a href="./"><img src="logo.png" alt="MR.MAS"></a></div><nav><a href="./#materials">المواد التعليمية</a><a href="admin/" id="toAdmin" hidden>لوحة التحكم</a><span data-bell hidden></span><button id="out" type="button">خروج</button></nav></div></header>
 
 <div class="acc">
  <aside class="aside" id="side" aria-label="أقسام حسابي">
@@ -116,7 +116,8 @@ body.mini .kid{justify-content:center}
 import { auth, db, authReady, getSite, getMe, myStudents, activeSid, gradeName, errAr, esc, signOut, doc, setDoc, addDoc, collection, serverTimestamp, updatePassword, reauthenticateWithCredential, EmailAuthProvider } from "./assets/fb.js";
 import { getLessons, getProgress, progressOf, planStatus, fmtDay, trackable, mkey, quizState } from "./assets/fb.js";
 import { getDocs, getDoc, query, where, finalScore, weighted, wMax, gradeLabel, MODES, toDate } from "./assets/fb.js";
-import { studentFieldsHTML, bindStudentFields, readStudentFields, setMsg, statusAr } from "./assets/ui.js";
+import "./assets/notify.js";
+import { studentFieldsHTML, bindStudentFields, readStudentFields, setMsg, statusAr, saveStudentId, completeProfiles, gtx } from "./assets/ui.js";
 
 const $ = s => document.querySelector(s);
 const LS = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { return null; } };
@@ -202,7 +203,8 @@ async function loadAll(s) {
   const by = {}; atts.forEach(a => (by[a.quizId] = by[a.quizId] || []).push(a));
   const qmap = Object.fromEntries(qzAll.map(q => [q.id, q]));
   const qHref = q => { const u = q.page || q.url || ""; return !u ? "" : /^https?:|^\//.test(u) ? u : "./" + u; };
-  const rows = qzAll.filter(q => q.grade == s.grade && (by[q.id] || q.visible !== false)).map(q => { const A = by[q.id] || [];
+  const forSec = q => !Array.isArray(q.sections) || !q.sections.length || q.sections.map(Number).includes(Number(s.section));
+  const rows = qzAll.filter(q => q.grade == s.grade && (by[q.id] || (q.visible !== false && forSec(q)))).map(q => { const A = by[q.id] || [];
     return { q, A, href: q.type !== "manual" ? qHref(q) : "", open: q.type !== "manual" && quizState(q).open, fs: A.length ? finalScore(A, q.scoreMode) : null, n: A.filter(a => a.status === "submitted").length,
       t: A.length ? Math.max(...A.map(a => (toDate(a.submittedAt) || toDate(a.startedAt) || 0) - 0)) : ((toDate(q.openAt) || toDate(q.createdAt) || 0) - 0) }; }).sort((a, b) => a.t - b.t);
   const openQ = rows.filter(r => r.open && r.href && !r.n).map(r => ({ ...r.q, href: r.href }));
@@ -230,7 +232,7 @@ function secOverview() {
    <div class="cards4">
     <a class="kp" href="#plan"><small class="ih">${I("target", "sm")} نسبة الإنجاز في المواد</small><b dir="ltr" style="text-align:right">${tot.total ? tot.pct + "%" : "—"}</b><span>${tot.total ? `${tot.done} من ${tot.total} مادة` : "لا مواد بعد"}</span>${tot.total ? `<div class="ring"><i style="width:${tot.pct}%"></i></div>` : ""}</a>
     <a class="kp" href="#results"><small class="ih">${I("chart", "sm")} معدّل الاختبارات الرسمية</small><b dir="ltr" style="text-align:right">${avg !== null ? Math.round(avg * 100) + "%" : "—"}</b><span>${avg !== null ? esc(gradeLabel(avg, site.scale)) + " · " + off.length + " اختبار" : "لا اختبارات رسمية بعد"}</span></a>
-    <a class="kp" href="#results"><small class="ih">${I("check", "sm")} آخر اختبار</small><b style="font-size:19px;line-height:1.6">${last ? esc(last.q.title) : "—"}</b><span>${last ? `${last.fs.score} من ${last.fs.max} · ${esc(gradeLabel(last.fs.ratio, site.scale))}` : "لم يحلّ اختبارًا بعد"}</span></a>
+    <a class="kp" href="#results"><small class="ih">${I("check", "sm")} آخر اختبار</small><b style="font-size:19px;line-height:1.6">${last ? esc(last.q.title) : "—"}</b><span>${last ? `${last.fs.score} من ${last.fs.max} · ${esc(gradeLabel(last.fs.ratio, site.scale))}` : gtx(stu, "لم يحلّ اختبارًا بعد", "لم تحلّ اختبارًا بعد")}</span></a>
     <a class="kp" href="./#materials"><small class="ih">${I("cal", "sm")} درس هذا الأسبوع</small><b style="font-size:19px;line-height:1.6">${wk ? esc(wk.title) : "—"}</b><span>${wk ? fmtDay(wk.plannedFrom) + " – " + fmtDay(wk.plannedTo) : "لا درس مخطّط هذا الأسبوع"}</span></a>
    </div>
    ${D.openQ.length ? `<div class="card"><h2>اختبارات مفتوحة لم تُحلّ بعد</h2>${D.openQ.map(q => `<div class="qrow"><b>${esc(q.title)}</b><a class="btn sm gold" href="${esc(q.href)}">ابدأ ←</a></div>`).join("")}</div>` : ""}
@@ -378,6 +380,8 @@ async function boot() {
   stu = students.find(s => s.id === cur) || null;
   sec = stu ? pickSec() : (students.length ? "overview" : "overview");
   D = null; badges = {}; drawNav(); drawMain();
+  completeProfiles(students, user.uid);
+  if (window.MASNotify && stu) MASNotify.start(stu);
   if (!stu) return;
   try { D = await loadAll(stu); } catch (e) { console.warn(e); D = { rows: [], openQ: [], reps: [], ls: [], done: {} }; }
   calcBadges(); drawNav(); drawMain();
@@ -397,7 +401,9 @@ $("#mf").onsubmit = async e => {
   btn.disabled = true;
   try {
     if (students.length >= 10) throw new Error("الحد الأقصى 10 طلاب في الحساب الواحد.");
-    const r = await addDoc(collection(db, "students"), { ...st, ownerUid: user.uid, phone: me.phone, status: site.autoApprove ? "active" : "pending", createdAt: serverTimestamp() });
+    const { idNo, ...sd } = st;
+    const r = await addDoc(collection(db, "students"), { ...sd, ownerUid: user.uid, phone: me.phone, status: site.autoApprove ? "active" : "pending", createdAt: serverTimestamp() });
+    await saveStudentId(r.id, user.uid, sd.grade, idNo).catch(() => {});
     if (site.autoApprove) activeSid.set(r.id);
     $("#mod").hidden = true; boot();
   } catch (er) { setMsg(m, er.code ? errAr(er) : er.message); }

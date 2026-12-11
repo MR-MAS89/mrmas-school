@@ -48,11 +48,36 @@ service cloud.firestore {
       allow create: if signedIn() && siteExists()
         && request.resource.data.ownerUid == request.auth.uid
         && validStudent(request.resource.data)
+        && request.resource.data.gender in ['m', 'f']
         && request.resource.data.status == (site().autoApprove == true ? 'active' : 'pending');
       allow update: if (isAdmin() && validStudent(request.resource.data))
         || (teachesGrade(resource.data.grade) && changed().hasOnly(['status', 'updatedAt'])
-            && request.resource.data.status in ['active', 'pending', 'blocked']);
+            && request.resource.data.status in ['active', 'pending', 'blocked'])
+        // صاحب الحساب يُكمل جنس الطالب مرة واحدة إن لم يكن مسجّلًا
+        || (signedIn() && resource.data.ownerUid == request.auth.uid && !('gender' in resource.data)
+            && changed().hasOnly(['gender']) && request.resource.data.gender in ['m', 'f']);
       allow delete: if isAdmin();
+    }
+
+    // رقم هوية الطالب: سجل منفصل يراه صاحب الحساب والمدير ومعلمو الصف فقط
+    match /studentIds/{sid} {
+      allow read: if signedIn() && (resource.data.ownerUid == request.auth.uid || isAdmin() || teachesGrade(resource.data.grade));
+      allow create, update: if signedIn()
+        && request.resource.data.keys().hasOnly(['ownerUid', 'grade', 'idNo', 'updatedAt'])
+        && request.resource.data.idNo is string && request.resource.data.idNo.matches('^[0-9]{9}$')
+        && (isAdmin() || (request.resource.data.ownerUid == request.auth.uid
+            && get(/databases/$(database)/documents/students/$(sid)).data.ownerUid == request.auth.uid
+            && request.resource.data.grade == get(/databases/$(database)/documents/students/$(sid)).data.grade));
+      allow delete: if isAdmin() || (signedIn() && resource.data.ownerUid == request.auth.uid);
+    }
+
+    // التنبيهات التلقائية: ينشئها المدير أو معلم الصف عند نشر مادة أو جدولة اختبار، ويقرؤها المسجّلون (يُفرز عند الطالب بالصف والمادة والشعبة)
+    match /notices/{nid} {
+      allow read: if signedIn();
+      allow create: if (isAdmin() || teachesGrade(request.resource.data.grade))
+        && request.resource.data.keys().hasOnly(['grade', 'subject', 'sections', 'kind', 'title', 'text', 'url', 'ref', 'at', 'createdAt', 'by'])
+        && request.resource.data.grade is int && request.resource.data.kind in ['material', 'shown', 'quiz'];
+      allow delete: if isAdmin() || teachesGrade(resource.data.grade);
     }
 
     // الاختبارات: إعداداتها مقروءة للجميع، ويديرها المدير ومعلم المادة والصف
