@@ -6,7 +6,7 @@
   var standalone = function () { return matchMedia("(display-mode: standalone)").matches || navigator.standalone === true; };
   var ios = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
   var can = function () { return !standalone() && (evt || ios); };
-  function sync() { document.querySelectorAll("[data-install]").forEach(function (b) { b.hidden = !can(); }); }
+  function sync() { document.querySelectorAll("[data-install]").forEach(function (b) { b.hidden = !can(); }); document.querySelectorAll("[data-install-card]").forEach(function (c) { c.hidden = !can() && !standalone(); }); }
   window.MASInstallSync = sync;
   addEventListener("beforeinstallprompt", function (e) { e.preventDefault(); evt = e; sync(); remind(); });
   addEventListener("appinstalled", function () { evt = null; sync(); hideBar(); });
