@@ -1,6 +1,6 @@
 // عامل خدمة MAS School — توفير الباقة: لا تحميل مسبق لأي ملف.
 // تُحفظ الصفحة أو الملف فقط عند فتحه، وتُعرض النسخة المحفوظة إن انقطع الاتصال.
-const V = "mas-v2";
+const V = "mas-v3";
 const OFFLINE = `<!DOCTYPE html><html lang="ar" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>لا يوجد اتصال | MAS School</title><link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <body style="margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#FFFFFF;font-family:Cairo,Tahoma,sans-serif;color:#0b2a5b;text-align:center;padding:20px">
 <div><img src="/icons/icon-192.png" alt="" style="width:110px;border-radius:24px;box-shadow:0 4px 16px rgba(11,42,91,.15)"><h1 style="font-size:22px">لا يوجد اتصال بالإنترنت</h1>
