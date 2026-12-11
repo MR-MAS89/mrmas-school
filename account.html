@@ -155,9 +155,11 @@ async function loadAll(s) {
     getProgress(s.id).catch(() => null)]);
   const by = {}; atts.forEach(a => (by[a.quizId] = by[a.quizId] || []).push(a));
   const qmap = Object.fromEntries(qzAll.map(q => [q.id, q]));
-  const rows = Object.keys(by).map(id => qmap[id]).filter(Boolean).map(q => ({ q, fs: finalScore(by[q.id], q.scoreMode), n: by[q.id].filter(a => a.status === "submitted").length,
-    t: Math.max(...by[q.id].map(a => (toDate(a.submittedAt) || toDate(a.startedAt) || 0) - 0)) })).sort((a, b) => a.t - b.t);
-  const openQ = qzAll.filter(q => q.type !== "manual" && q.grade == s.grade && q.url && quizState(q).open && !(by[q.id] || []).some(a => a.status === "submitted"));
+  const qHref = q => { const u = q.page || q.url || ""; return !u ? "" : /^https?:|^\//.test(u) ? u : "./" + u; };
+  const rows = qzAll.filter(q => q.grade == s.grade && (by[q.id] || q.visible !== false)).map(q => { const A = by[q.id] || [];
+    return { q, href: q.type !== "manual" ? qHref(q) : "", open: q.type !== "manual" && quizState(q).open, fs: A.length ? finalScore(A, q.scoreMode) : null, n: A.filter(a => a.status === "submitted").length,
+      t: A.length ? Math.max(...A.map(a => (toDate(a.submittedAt) || toDate(a.startedAt) || 0) - 0)) : ((toDate(q.openAt) || toDate(q.createdAt) || 0) - 0) }; }).sort((a, b) => a.t - b.t);
+  const openQ = rows.filter(r => r.open && r.href && !r.n).map(r => ({ ...r.q, href: r.href }));
   reps.sort((a, b) => (toDate(b.deliveredAt) || 0) - (toDate(a.deliveredAt) || 0));
   return { rows, openQ, reps, ls, done: (prog && prog.done) || {} };
 }
@@ -174,7 +176,7 @@ const name1 = () => esc(stu.name.split(" ")[0]);
 const thisWeek = l => { const a = l.plannedFrom && toDate(l.plannedFrom), b = l.plannedTo && toDate(l.plannedTo), n = Date.now(); return !!(a && b && a <= n && n <= b); };
 function header(t, extra = "") { return `<div class="whom">${kidsHTML()}</div><div class="sh"><h1>${t}</h1>${extra}</div>`; }
 function secOverview() {
-  const tot = progressOf(D.ls, D.done), off = D.rows.filter(r => r.q.counted && r.fs), last = D.rows.filter(r => r.fs).slice(-1)[0];
+  const tot = progressOf(D.ls, D.done), off = D.rows.filter(r => r.q.counted && r.fs), last = D.rows.filter(r => r.fs && r.n).slice(-1)[0];
   const avg = off.length ? off.reduce((s, r) => s + r.fs.ratio, 0) / off.length : null;
   const wk = D.ls.find(thisWeek);
   const welcome = params.get("welcome") ? `<div class="card" style="border-color:var(--gold)"><b>🎉 تم إنشاء الحساب بنجاح.</b>${site.autoApprove ? "" : "<br>سيُفعَّل حساب الطالب بعد موافقة المعلم."}</div>` : "";
@@ -185,23 +187,24 @@ function secOverview() {
     <a class="kp" href="#results"><small>آخر اختبار</small><b style="font-size:19px;line-height:1.6">${last ? esc(last.q.title) : "—"}</b><span>${last ? `${last.fs.score} من ${last.fs.max} · ${esc(gradeLabel(last.fs.ratio, site.scale))}` : "لم يحلّ اختبارًا بعد"}</span></a>
     <a class="kp" href="./#materials"><small>درس هذا الأسبوع</small><b style="font-size:19px;line-height:1.6">${wk ? esc(wk.title) : "—"}</b><span>${wk ? fmtDay(wk.plannedFrom) + " – " + fmtDay(wk.plannedTo) : "لا درس مخطّط هذا الأسبوع"}</span></a>
    </div>
-   ${D.openQ.length ? `<div class="card"><h2>اختبارات مفتوحة لم تُحلّ بعد</h2>${D.openQ.map(q => `<div class="qrow"><b>${esc(q.title)}</b><a class="btn sm gold" href="${esc(q.url)}">ابدأ ←</a></div>`).join("")}</div>` : ""}
+   ${D.openQ.length ? `<div class="card"><h2>اختبارات مفتوحة لم تُحلّ بعد</h2>${D.openQ.map(q => `<div class="qrow"><b>${esc(q.title)}</b><a class="btn sm gold" href="${esc(q.href)}">ابدأ ←</a></div>`).join("")}</div>` : ""}
    <a class="btn full gold" href="./#materials">متابعة إلى المواد التعليمية ←</a>`;
 }
+function qTitle(r) { return r.href ? `<a class="lnk" href="${esc(r.href)}"><b>${esc(r.q.title)}</b> <span aria-hidden="true">←</span></a>` : `<b>${esc(r.q.title)}</b>`; }
+function notSub(r) { return `<span class="pill ${r.open ? "pending" : "blocked"}">لم يُسلَّم</span>${r.open && r.href ? ` <a class="btn sm gold" href="${esc(r.href)}" style="margin-inline-start:6px">ابدأ ←</a>` : ""}`; }
 function secResults() {
   const off = D.rows.filter(r => r.q.counted), tr = D.rows.filter(r => !r.q.counted).reverse();
   return header(`نتائج ${name1()}`) + `<div class="card">
    <h3 style="margin:0 0 8px;font-size:17px">📋 النتائج الرسمية</h3>
    ${off.length ? `<div class="tblw"><table class="tbl fit"><thead><tr><th>الاختبار</th><th>الدرجة</th><th>التقدير</th><th>نوع الاختبار</th></tr></thead><tbody>
-    ${off.map(r => `<tr><td><b>${esc(r.q.title)}</b></td>
-      <td>${r.fs ? `<b>${weighted(r.fs, r.q)}</b> من ${wMax(r.q, r.fs)}` : '<span style="color:var(--mut)">لم يُسلَّم</span>'}</td>
-      <td>${r.fs ? `<span class="pill ${r.fs.ratio >= .5 ? "active" : "blocked"}">${esc(gradeLabel(r.fs.ratio, site.scale))}</span>` : "—"}</td>
-      <td>${r.q.type === "manual" ? "ورقي" : "إلكتروني"}</td></tr>`).join("")}</tbody></table></div>` : '<p class="empty">لا توجد اختبارات رسمية بعد.</p>'}
-   ${tr.length ? `<h3 style="margin:18px 0 8px;font-size:17px">✏️ الاختبارات التدريبية</h3><div class="list">${tr.map(r => `<div class="st"><span class="tx"><b>${esc(r.q.title)}</b>
-     <small>${r.n} محاولة · المعتمد: ${MODES[r.q.scoreMode] || "الأعلى"}</small></span>
-     <span class="sa" style="flex-direction:column;align-items:flex-end;gap:0">${r.fs ? `<b style="font-size:18px">${r.fs.score} من ${r.fs.max}</b><small style="color:var(--mut)">${esc(gradeLabel(r.fs.ratio, site.scale))}</small>` : '<small style="color:var(--mut)">لم يُسلَّم</small>'}</span></div>`).join("")}</div>` : ""}
-  </div>
-  ${D.openQ.length ? `<div class="card"><h2>اختبارات مفتوحة لم تُحلّ بعد</h2>${D.openQ.map(q => `<div class="qrow"><b>${esc(q.title)}</b><a class="btn sm gold" href="${esc(q.url)}">ابدأ ←</a></div>`).join("")}</div>` : ""}`;
+    ${off.map(r => { const ok = r.fs && r.n; return `<tr><td>${qTitle(r)}</td>
+      <td>${ok ? `<b>${weighted(r.fs, r.q)}</b> من ${wMax(r.q, r.fs)}` : notSub(r)}</td>
+      <td>${ok ? `<span class="pill ${r.fs.ratio >= .5 ? "active" : "blocked"}">${esc(gradeLabel(r.fs.ratio, site.scale))}</span>` : "—"}</td>
+      <td>${r.q.type === "manual" ? "ورقي" : "إلكتروني"}</td></tr>`; }).join("")}</tbody></table></div>` : '<p class="empty">لا توجد اختبارات رسمية بعد.</p>'}
+   ${tr.length ? `<h3 style="margin:18px 0 8px;font-size:17px">✏️ الاختبارات التدريبية</h3><div class="list">${tr.map(r => { const ok = r.fs && r.n; return `<div class="st"><span class="tx">${qTitle(r)}
+     <small>${r.n ? `${r.n} محاولة · المعتمد: ${MODES[r.q.scoreMode] || "الأعلى"}` : "لم يحلّه بعد"}</small></span>
+     <span class="sa" style="flex-direction:column;align-items:flex-end;gap:2px">${ok ? `<b style="font-size:18px">${r.fs.score} من ${r.fs.max}</b><small style="color:var(--mut)">${esc(gradeLabel(r.fs.ratio, site.scale))}</small>` : `<span style="display:flex;align-items:center;gap:4px">${notSub(r)}</span>`}</span></div>`; }).join("")}</div>` : ""}
+  </div>`;
 }
 function secReports() {
   const seen = seenReps();
@@ -236,27 +239,27 @@ function secPlan() {
 function secSettings() {
   const th = LS("masTheme") || "auto";
   return header("إعداداتي") + `
-   ${stu ? `<div class="card"><h2>الصورة الرمزية لـ${name1()}</h2><div class="avs" id="avs">${AVS.map(a => `<button type="button" data-av="${a}" class="${av(stu) === a ? "sel" : ""}" aria-pressed="${av(stu) === a}">${a}</button>`).join("")}</div>
-    <p class="hint">تظهر بجانب اسمه في القائمة.</p></div>` : ""}
-   <div class="card"><h2>المظهر</h2><div class="opts" id="thm">${[["auto", "تلقائي (حسب الجهاز)"], ["light", "فاتح"], ["dark", "داكن"]].map(([k, l]) => `<button type="button" class="opt ${th === k ? "sel" : ""}" data-th="${k}" aria-pressed="${th === k}">${l}</button>`).join("")}</div></div>
+   ${stu ? `<details class="card coll"><summary><h2 style="margin:0">الصورة الرمزية لـ${name1()}</h2><span class="cs"><span class="stav" style="width:34px;height:34px;font-size:19px;border-radius:9px">${av(stu) || esc(stu.name.trim()[0])}</span><span class="chv" aria-hidden="true"></span></span></summary><div class="cb"><div class="avs" id="avs">${AVS.map(a => `<button type="button" data-av="${a}" class="${av(stu) === a ? "sel" : ""}" aria-pressed="${av(stu) === a}">${a}</button>`).join("")}</div>
+    <p class="hint">تظهر بجانب اسمه في القائمة.</p></div></details>` : ""}
+   <details class="card coll"><summary><h2 style="margin:0">المظهر</h2><span class="cs"><span class="pill active">${({ auto: "تلقائي", light: "فاتح", dark: "داكن" })[th]}</span><span class="chv" aria-hidden="true"></span></span></summary><div class="cb"><div class="opts" id="thm">${[["auto", "تلقائي (حسب الجهاز)"], ["light", "فاتح"], ["dark", "داكن"]].map(([k, l]) => `<button type="button" class="opt ${th === k ? "sel" : ""}" data-th="${k}" aria-pressed="${th === k}">${l}</button>`).join("")}</div></div></details>
    <div class="card"><h2>الطلاب في الحساب</h2>
     <p class="sub" style="margin:0 0 8px">رقم الجوال: <b dir="ltr">${esc(me.phone)}</b></p>
     <div class="list">${students.map(s => `<div class="st"><span class="av stav">${av(s) || esc(s.name.trim()[0] || "؟")}</span><span class="tx"><b>${esc(s.name)}</b><small>${gradeName(s.grade)} – الشعبة ${s.section} · ${esc(s.school)}</small></span><span class="sa"><span class="pill ${s.status}">${statusAr[s.status] || s.status}</span></span></div>`).join("") || '<p class="empty">لا يوجد طلاب في هذا الحساب بعد.</p>'}</div>
     <p class="hint">🔒 بيانات الطالب مقفلة بعد التسجيل. لتصحيح أي بيان تواصل مع المعلم.</p>
     <button class="btn full ghost" id="add" type="button">+ إضافة طالب آخر</button></div>
-   <form class="card" id="pf" novalidate><h2>تغيير كلمة المرور</h2>
+   <details class="card coll" id="pwd"><summary><h2 style="margin:0">تغيير كلمة المرور</h2><span class="cs"><span class="chv" aria-hidden="true"></span></span></summary><form class="cb" id="pf" novalidate>
     <label for="p0">كلمة المرور الحالية</label><input id="p0" type="password" autocomplete="current-password">
     <label for="p1">كلمة المرور الجديدة</label><input id="p1" type="password" autocomplete="new-password">
     <label for="p2">تأكيد كلمة المرور الجديدة</label><input id="p2" type="password" autocomplete="new-password">
     <div class="row" style="margin-top:16px"><button class="btn gold" type="submit">حفظ</button></div>
-    <p class="msg" id="pmsg" aria-live="polite"></p></form>
+    <p class="msg" id="pmsg" aria-live="polite"></p></form></details>
    <div class="card"><h2>تطبيق MAS School</h2><p class="hint" style="margin-top:0">ثبّت الموقع على شاشة هاتفك ليفتح كتطبيق بضغطة واحدة.</p><button class="btn gold" type="button" data-install hidden>📲 ثبّت التطبيق</button><p class="hint" id="instd" hidden>✔ التطبيق مثبّت على هذا الجهاز.</p></div>`;
 }
 function bindSettings() {
-  const a = $("#avs"); if (a) a.onclick = e => { const b = e.target.closest("[data-av]"); if (!b) return; LS("masAv_" + stu.id, b.dataset.av); drawNav(); drawMain(); };
+  const a = $("#avs"); if (a) a.onclick = e => { const b = e.target.closest("[data-av]"); if (!b) return; LS("masAv_" + stu.id, b.dataset.av); drawNav(); drawMain(); $("#avs").closest("details").open = true; };
   $("#thm").onclick = e => { const b = e.target.closest("[data-th]"); if (!b) return; const k = b.dataset.th;
     if (k === "auto") { try { localStorage.removeItem("masTheme"); } catch (er) {} delete document.documentElement.dataset.theme; } else { LS("masTheme", k); document.documentElement.dataset.theme = k; }
-    drawMain(); };
+    drawMain(); $("#thm").closest("details").open = true; };
   $("#add").onclick = () => openForm();
   $("#pf").onsubmit = async e => {
     e.preventDefault(); const m = $("#pmsg"), p0 = $("#p0").value, p1 = $("#p1").value;
