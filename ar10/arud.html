@@ -220,6 +220,12 @@ main{zoom:var(--z,1)}
 .dlc b{font-size:15.5px}.dlc small{font-size:12.5px;color:var(--mut);font-weight:600}
 @media (max-width:560px){.dlg.n3,.dlg.n2{grid-template-columns:1fr}.dlc.pdfb{flex-direction:row;justify-content:flex-start;text-align:right;gap:10px}.dlc small{margin-inline-start:auto}}
 .sumx{display:none}
+.meas.pm{width:726px;font-size:14px;line-height:1.7}
+.meas.pm .hero{padding:4px 0 6px;margin:0;text-align:center}.meas.pm .hero .logo{width:auto;height:74px}.meas.pm .hero h1{font-size:22px;margin:2px 0}.meas.pm .hero p{margin:0}
+.meas.pm .sec{padding:10px 12px;margin:8px 0;border:1px solid transparent}
+.meas.pm .sec h2{font-size:18px;margin:0 0 6px}.meas.pm .sec h3{font-size:15.5px;margin:8px 0 4px}
+.meas.pm .sec p,.meas.pm .sec li{line-height:1.7;margin-block:3px}
+.meas.pm td,.meas.pm th{padding:4px 8px;font-size:13px;line-height:1.6}.meas.pm .tag{font-size:12.5px}
 @media print{
  .dlx{display:none!important}
  body:not(.p-sum) .sumx{display:none!important}
@@ -232,6 +238,7 @@ main{zoom:var(--z,1)}
 .sumx .sumv{border:1px solid var(--line);border-radius:10px;padding:6px 10px;margin:6px 0;break-inside:avoid}
 .sumx .sumv p{margin:0 0 3px}
 @media print{.sumx .sy{min-width:26px;padding:1px 4px}.sumx .sy b{font-size:14px}.sumx .sy i{font-size:13px}.sumx .sg{gap:3px;margin:2px 0}.sumx h3{margin:6px 0 3px!important}}
+.meas.pm .sumx .sy{min-width:26px;padding:1px 4px}.meas.pm .sumx .sy b{font-size:14px}.meas.pm .sumx .sy i{font-size:13px}.meas.pm .sumx .sg{gap:3px;margin:2px 0}.meas.pm .sumx h3{margin:6px 0 3px}
 .vs{display:flex;flex-direction:column;gap:2px;font-size:19px;font-weight:600;line-height:2}
 .poet{display:block;color:var(--mut);font-size:13px;margin-top:2px}
 ol.exs li{margin-bottom:10px}
@@ -397,11 +404,14 @@ window.addEventListener('scroll',upd,{passive:true});upd();
   var box=document.getElementById("pdef"),sx=document.querySelector(".sumx");
   var ft=document.querySelector("footer.pft"),fh=ft?'<div class="pft pfin">'+ft.innerHTML+'</div>':"";
   var PAGE=1017,TARGET=PAGE*0.70;
-  var m=document.createElement("div");m.className="meas";document.body.appendChild(m);
-  m.innerHTML='<div class="sec sumx" style="display:block">'+sx.innerHTML+'</div>';var H=m.offsetHeight+150;
-  m.innerHTML=fh;var FH=m.offsetHeight;m.remove();
-  var pos=H%PAGE,mt=0;box.style.breakBefore="";
-  if(pos+FH>PAGE*0.97){box.style.breakBefore="page";mt=TARGET}else if(pos<TARGET)mt=TARGET-pos;
+  // قياس بأنماط الطباعة نفسها (عرض الصفحة وأحجام الخط) لتقدير موضع نهاية التلخيص في صفحته الأخيرة
+  var m=document.createElement("div");m.className="meas pm";document.body.appendChild(m);
+  var hero=document.querySelector(".hero");
+  m.innerHTML=(hero?'<div class="hero">'+hero.innerHTML+'</div>':'')+'<div class="sec sumx" style="display:block">'+sx.innerHTML+'</div>';var H=m.offsetHeight;
+  m.innerHTML='<div class="pft pfin" style="display:flex">'+(ft?ft.innerHTML:"")+'</div>';var FH=m.offsetHeight+20;m.remove();
+  // لا فاصل صفحة قسري أبدًا: إن لم تتّسع المساحة يلي التذييلُ المحتوى مباشرة؛ وإن اتّسعت نزل إلى الثلث الأخير
+  var pos=H%PAGE,mt=0,room=PAGE*0.95-FH-pos;box.style.breakBefore="";
+  if(room>0&&pos<TARGET)mt=Math.max(0,Math.min(TARGET-pos,room-30));
   box.innerHTML='<div class="pend">'+fh+'</div>';var pf=box.querySelector(".pfin");if(pf)pf.style.marginTop=Math.round(mt)+"px";
  }
  function grids(){
