@@ -411,7 +411,8 @@ window.addEventListener('scroll',upd,{passive:true});upd();
   m.innerHTML='<div class="pft pfin" style="display:flex">'+(ft?ft.innerHTML:"")+'</div>';var FH=m.offsetHeight+20;m.remove();
   // لا فاصل صفحة قسري أبدًا: إن لم تتّسع المساحة يلي التذييلُ المحتوى مباشرة؛ وإن اتّسعت نزل إلى الثلث الأخير
   var pos=H%PAGE,mt=0,room=PAGE*0.95-FH-pos;box.style.breakBefore="";
-  if(room>0&&pos<TARGET)mt=Math.max(0,Math.min(TARGET-pos,room-30));
+  // الوضع الافتراضي: التذييل بعد الكلام مباشرة؛ و«third» ينزله إلى الثلث الأخير إن اتّسعت الصفحة
+  if(window.SUMFOOT==="third"&&room>0&&pos<TARGET)mt=Math.max(0,Math.min(TARGET-pos,room-30));
   box.innerHTML='<div class="pend">'+fh+'</div>';var pf=box.querySelector(".pfin");if(pf)pf.style.marginTop=Math.round(mt)+"px";
  }
  function grids(){
