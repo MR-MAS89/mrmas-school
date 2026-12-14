@@ -4,7 +4,7 @@ export const $ = s => document.querySelector(s);
 export const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 export const sy = s => esc(s).replace(/_/g, '<span class="u">_</span>');
 export const shuf = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
-export const fmt = n => String(Math.round(n * 10) / 10);
+export const fmt = n => String(Math.round(n * 100) / 100);
 export const ptsAr = n => n === 1 ? "نقطة" : n === 2 ? "نقطتان" : n + " نقاط";
 
 export const CSS = `
