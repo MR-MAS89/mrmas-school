@@ -260,6 +260,7 @@ const show = id => ["vLoad", "vDeny", "vSupJ", "vSet", "vSched", "vLobby", "vPla
 let user, me, code, L = {}, P = {}, ref, unP, unA, W, T, ansMap = {}, rep = [], spinning = false, qEnded = false, forceOk = false, ROLE = "host", VC = null, supKey = "";
 const PT = l => (L.pts || PTS)[l];
 const SEEN = new Set(), SUPN = {};
+let lastTalk = "";
 function supNames() { const n = (L.sups || []).map(u => SUPN[u] || "مشرف"); const t = n.length ? "👁️ المشرفون: " + n.join("، ") : ""; ["#supNames"].forEach(id => { const e = $(id); if (e) e.textContent = t; }); }
 
 /* ---------- الدخول ---------- */
@@ -367,7 +368,12 @@ function chatOn() {
   $("#chatCard").classList.remove("hide");
   CH = mountChat($("#chatCard"), { code, role: ROLE, uid: user.uid, name: ROLE === "host" ? (me && me.name ? me.name : "المعلم") : (me && me.name) || "مشرف", getL: () => L, AV });
 }
-function chatPlace() { const c = $("#chatCard"); if (!c) return; const dst = !$("#vLobby").classList.contains("hide") ? $("#vLobby .lobby") : $("#pls2") ? $("#pls2").closest(".card").parentElement : null; if (dst && c.parentElement !== dst) dst.appendChild(c); }
+// بطاقتا الصوت والدردشة تظهران في غرفة الانتظار وأثناء اللعب (للمعلم والمشرفين)
+function chatPlace() {
+  const vc = $("#vcCard"), ch = $("#chatCard"); vc.classList.toggle("hide", !L.voice);
+  if (!$("#vLobby").classList.contains("hide")) { const d = $("#vLobby .lobby"); [vc, ch].forEach(c => { if (c && c.parentElement !== d) d.appendChild(c); }); }
+  else { const row = $("#pause").parentElement; [vc, ch].forEach(c => { if (c && c.nextElementSibling !== row && c !== row) row.parentElement.insertBefore(c, row); }); }
+}
 $("#invites").onclick = e => { const b = e.target.closest("[data-inv]"); if (b) enterSup(b.dataset.inv); };
 $("#jGo").onclick = async () => {
   const c = $("#jCode").value.trim(), k = $("#jKey").value.trim(); $("#jErr").textContent = "";
@@ -675,6 +681,7 @@ function afterLive() {
   if (ROLE === "host" && L.status === "lobby" && !$("#vSched").classList.contains("hide")) { lobby(); return; }
   if (ROLE === "host") supNames();
   if (CH) CH.refresh();
+  const tk = JSON.stringify(L.talk || []); if (tk !== lastTalk) { lastTalk = tk; if (VC && ROLE === "host") VC.refresh(); drawPlayers(); }
   if (ROLE === "host") { if (VC) VC.refresh(); if (["wheel", "spin", "ready", "question", "reveal"].includes(L.status)) pauseUi(); return; }
   supRender(false);
 }
@@ -697,7 +704,9 @@ function supRender(first) {
 }
 
 /* ---------- الصوت المباشر ---------- */
-async function setTalk(pid, on) { await updateDoc(ref, { talk: on ? arrayUnion(pid) : arrayRemove(pid) }); if (on && P[pid] && P[pid].hand) updateDoc(doc(db, "live", code, "players", pid), { hand: false }).catch(() => {}); }
+async function setTalk(pid, on) {
+  const t = new Set(L.talk || []); on ? t.add(pid) : t.delete(pid); L.talk = [...t]; if (VC) VC.refresh(); drawPlayers();
+  await updateDoc(ref, { talk: on ? arrayUnion(pid) : arrayRemove(pid) }).catch(() => {}); if (on && P[pid] && P[pid].hand) updateDoc(doc(db, "live", code, "players", pid), { hand: false }).catch(() => {}); }
 function drawHands(a) {
   if (!L.voice) return; const h = a.filter(p => p.hand && !(L.talk || []).includes(p.id)), t = a.filter(p => (L.talk || []).includes(p.id));
   $("#hands").innerHTML = h.map(p => `<div class="hand"><span>✋ ${esc(p.name)} يطلب الحديث</span>${ROLE === "host" ? `<button class="btn mini" data-mic="${p.id}">افتح المايك</button>` : ""}</div>`).join("")

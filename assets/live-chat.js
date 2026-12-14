@@ -49,6 +49,7 @@ function css() {
 body.proj .rxfly{font-size:3.6rem}
 .chfab{position:fixed;bottom:calc(16px + env(safe-area-inset-bottom,0px));inset-inline-start:14px;z-index:55;width:58px;height:58px;border-radius:50%;border:0;background:var(--pr);color:#fff;font-size:1.6rem;box-shadow:0 10px 24px rgba(0,0,0,.25);cursor:pointer}
 .chfab i{position:absolute;top:-4px;inset-inline-end:-4px;min-width:22px;height:22px;border-radius:11px;background:var(--no);color:#fff;font:800 12px/22px Cairo,sans-serif;font-style:normal;padding:0 5px}
+.chsheet[hidden]{display:none!important}
 .chsheet{position:fixed;inset-inline:10px;bottom:calc(84px + env(safe-area-inset-bottom,0px));z-index:56;max-width:440px;margin-inline-end:auto;background:var(--card);border:1px solid var(--bd);border-radius:20px;box-shadow:0 18px 44px rgba(0,0,0,.28);padding:12px}
 @media (prefers-reduced-motion:reduce){.chx .m,.rxfly{animation:none}}`;
   document.head.appendChild(st);

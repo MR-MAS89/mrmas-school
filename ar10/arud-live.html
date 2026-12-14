@@ -169,12 +169,14 @@ async function join() {
 let VC = null, CHAT = null;
 $("#vOn").onclick = async () => {
   $("#vOn").disabled = true; $("#vState").textContent = "جارٍ الاتصال…";
-  try { VC = await joinVoice(code, { pid: stu.id, uid: user.uid, name: stu.name, role: "student", onState: (x, i) => { $("#vState").textContent = vText(x, i); $("#vRetry").classList.toggle("hide", x === "connected" || x === "connecting"); } });
+  try { VC = await joinVoice(code, { pid: stu.id, uid: user.uid, name: stu.name, role: "student", onState: (x, i) => { $("#vState").textContent = vText(x, i); $("#vRetry").classList.toggle("hide", x === "connected" || x === "connecting"); },
+      blocked: () => { $("#vRetry").textContent = "🔊 اضغط لسماع الصوت"; $("#vRetry").classList.remove("hide"); } });
+    document.addEventListener("click", () => VC && VC.unmute(), { capture: true });
     $("#vOn").classList.add("hide"); $("#vHand").classList.remove("hide"); voiceUi();
   } catch (e) { $("#vOn").disabled = false; $("#vState").textContent = e.name === "NotAllowedError" ? "اسمح للمتصفح باستخدام المايك" : "تعذّر تشغيل الصوت"; }
 };
 const vText = (s, i) => s === "connected" ? `متصل ✔ ${i && i.path === "relay" ? "(عبر الخادم)" : i && i.path === "direct" ? "(مباشر)" : ""}` : s === "failed" ? "تعذّر الاتصال – يُعاد المحاولة…" + (i && !i.turn ? " (خادم الصوت غير مضبوط)" : "") : s === "disconnected" ? "انقطع – يُعاد الاتصال…" : "جارٍ الاتصال…";
-$("#vRetry").onclick = () => { if (VC) { VC.retry(); VC.unmute(); } };
+$("#vRetry").onclick = () => { if (!VC) return; if ($("#vRetry").textContent.includes("لسماع")) { VC.unmute(); $("#vRetry").textContent = "🔄 إعادة الاتصال"; $("#vRetry").classList.add("hide"); } else { VC.retry(); VC.unmute(); } };
 $("#micT").onclick = async () => {
   const b = $("#micT"), bar = $("#micBar"), m = $("#micMsg"); b.disabled = true; bar.classList.remove("hide"); m.classList.remove("hide"); m.textContent = "ستسمع نغمة قصيرة الآن، ثم تكلّم ليتحرك الشريط…";
   try { const mx = await micTest(v => bar.firstElementChild.style.width = (v * 100) + "%"); m.textContent = mx > .06 ? "✔ المايك يعمل. إن سمعت النغمة فالسماعة تعمل أيضًا (تأكد أن الجوال ليس على الصامت)." : "⚠️ لم يلتقط المايك صوتًا. تأكد من السماح للمايك ومن عدم تغطيته."; }
