@@ -81,12 +81,15 @@ body.proj .chip{font-size:2.4rem}body.proj .bx{height:70px;min-width:70px;font-s
 </div>
 
 <section id="vLoad" class="card center"><p>جارٍ التحميل…</p></section>
-<section id="vDeny" class="card center hide"><h2>هذه الصفحة للمعلم</h2><p class="mu" id="denyMsg"></p><a class="btn" href="/login.html?next=ar10/arud-live-host.html">تسجيل الدخول</a></section>
+<section id="vDeny" class="card center hide"><h2>هذه الصفحة للمعلم والمشرفين</h2><p class="mu" id="denyMsg"></p>
+  <div class="row c"><a class="btn" id="loginH" href="/login.html?next=ar10/arud-live-host.html">تسجيل الدخول</a><button class="btn sec" id="asGuest">الدخول كمشرف ضيف</button></div>
+  <p class="mu" style="margin:10px 0 0">المشرف الضيف لا يحتاج حسابًا: يكفيه اسمه ورمز المسابقة ورمز المشرفين من المعلم.</p></section>
 
 <section id="vSupJ" class="card center hide">
   <h2>الدخول كمشرف على مسابقة</h2>
   <div id="invites" class="row c"></div>
-  <p class="mu">أو اكتب رمز المسابقة ورمز المشرفين:</p>
+  <p class="mu" id="jHint">أو اكتب رمز المسابقة ورمز المشرفين:</p>
+  <div class="row c hide" id="guestRow"><input id="jName" maxlength="40" autocomplete="name" placeholder="اسمك كما سيظهر للمعلم" style="width:min(100%,330px);text-align:center"></div>
   <div class="row c"><input id="jCode" inputmode="numeric" maxlength="4" placeholder="رمز المسابقة" style="width:160px;text-align:center"><input id="jKey" inputmode="numeric" maxlength="6" placeholder="رمز المشرفين" style="width:160px;text-align:center"></div>
   <div class="err" id="jErr"></div>
   <div class="row c"><button class="btn ac" id="jGo">دخول كمشرف</button><span id="newWrap" class="hide"><button class="btn sec" id="newGame">إنشاء مسابقة جديدة</button></span></div>
@@ -228,7 +231,8 @@ body.proj .chip{font-size:2.4rem}body.proj .bx{height:70px;min-width:70px;font-s
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <script type="module">
-import { db, authReady, getMe, doc, getDoc, setDoc, updateDoc, collection, query, where, getDocs, serverTimestamp } from "../assets/fb.js";
+import { signInAnonymously } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import { db, auth, authReady, getMe, doc, getDoc, setDoc, updateDoc, collection, query, where, getDocs, serverTimestamp } from "../assets/fb.js";
 import { onSnapshot, writeBatch, arrayUnion, arrayRemove } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { hostVoice, joinVoice } from "../assets/live-voice.js";
 import { BANK } from "../assets/arud-bank.js";
@@ -239,23 +243,40 @@ const QUIZ_ID = "ar10-arud-live", GRADE = 10;
 const show = id => ["vLoad", "vDeny", "vSupJ", "vSet", "vSched", "vLobby", "vPlay", "vEnd"].forEach(v => $("#" + v).classList.toggle("hide", v !== id));
 let user, me, code, L = {}, P = {}, ref, unP, unA, W, T, ansMap = {}, rep = [], spinning = false, qEnded = false, forceOk = false, ROLE = "host", VC = null, supKey = "";
 const PT = l => (L.pts || PTS)[l];
-const SEEN = new Set();
+const SEEN = new Set(), SUPN = {};
+function supNames() { const n = (L.sups || []).map(u => SUPN[u] || "مشرف"); const t = n.length ? "👁️ المشرفون: " + n.join("، ") : ""; ["#supNames"].forEach(id => { const e = $(id); if (e) e.textContent = t; }); }
 
 /* ---------- الدخول ---------- */
 user = await authReady();
 me = user ? await getMe(user.uid).catch(() => null) : null;
 const canHost = !!me && (me.role === "admin" || (me.role === "teacher" && (me.grades || []).includes(GRADE)));
-if (!user) { $("#denyMsg").textContent = "سجّل الدخول بحساب المعلم أو المشرف."; show("vDeny"); }
+const GUEST = () => !user || user.isAnonymous;
+const U0 = new URL(location.href);
+if (!user) {
+  $("#loginH").href = "/login.html?next=" + encodeURIComponent("ar10/arud-live-host.html" + U0.search);
+  if (U0.searchParams.get("sup")) guestView(); else { $("#denyMsg").textContent = "سجّل الدخول بحساب المعلم، أو ادخل كمشرف ضيف."; show("vDeny"); }
+}
 else {
   for (let i = 1; i <= 12; i++) $("#sSec").insertAdjacentHTML("beforeend", `<option value="${i}">العاشر ${i}</option>`);
   let inv = []; try { inv = (await getDocs(query(collection(db, "live"), where("sups", "array-contains", user.uid)))).docs.filter(d => !["closed", "end"].includes(d.data().status)); } catch (e) {}
   $("#invites").innerHTML = inv.map(d => `<button class="btn" data-inv="${d.id}">انضم مشرفًا للمسابقة ${d.id}</button>`).join("");
   $("#newWrap").classList.toggle("hide", !canHost);
   const U = new URL(location.href), sc = (U.searchParams.get("sup") || "").replace(/\D/g, ""), sk = (U.searchParams.get("k") || "").replace(/\D/g, "");
-  if (sc) { show("vSupJ"); $("#jCode").value = sc; $("#jKey").value = sk; if (sc.length === 4 && sk.length === 6) $("#jGo").click(); }
+  if (sc) { show("vSupJ"); $("#jCode").value = sc; $("#jKey").value = sk; if (sc.length === 4 && sk.length === 6 && !user.isAnonymous) $("#jGo").click(); }
   else if (inv.length || !canHost) show("vSupJ"); else { show("vSet"); loadTeachers(); }
   if (canHost) loadMine();
+  if (user.isAnonymous) guestView(true);
 }
+function guestView(keep) {
+  show("vSupJ"); $("#guestRow").classList.remove("hide"); $("#newWrap").classList.add("hide");
+  try { $("#jName").value = localStorage.getItem("mrmasGuestName") || ""; } catch (e) {}
+  if (user && $("#jName").value) me = { name: $("#jName").value + " (ضيف)", guest: true };
+  const sc = (U0.searchParams.get("sup") || "").replace(/\D/g, ""), sk = (U0.searchParams.get("k") || "").replace(/\D/g, "");
+  if (sc && !$("#jCode").value) { $("#jCode").value = sc; $("#jKey").value = sk; }
+  $("#jHint").textContent = "اكتب اسمك ورمز المسابقة ورمز المشرفين:";
+  if (!keep || !$("#jName").value) setTimeout(() => $("#jName").focus(), 50);
+}
+$("#asGuest").onclick = () => guestView();
 async function loadTeachers() {
   try { const t = (await getDocs(query(collection(db, "users"), where("role", "in", ["teacher", "admin"])))).docs.filter(d => d.id !== user.uid && d.data().status !== "disabled");
     $("#supList").innerHTML = t.map(d => `<label class="pp" style="cursor:pointer"><input type="checkbox" value="${d.id}" style="min-height:0;width:18px;height:18px"> ${esc(d.data().name || d.data().phone || "معلم")}</label>`).join("") || '<span class="mu">لا يوجد معلمون آخرون في الموقع.</span>';
@@ -280,7 +301,8 @@ async function resume(c) {
   hostListen(); if (L.status === "scheduled") sched(); else lobby();
 }
 function hostListen() {
-  onSnapshot(collection(db, "live", code, "supReq"), s => s.forEach(d => { const r = d.data(); if (!(L.sups || []).includes(r.uid)) updateDoc(ref, { sups: arrayUnion(r.uid) }).catch(() => {}); }));
+  document.querySelectorAll("#supList input").forEach(x => SUPN[x.value] = x.parentElement.textContent.trim());
+  onSnapshot(collection(db, "live", code, "supReq"), s => { s.forEach(d => { const r = d.data(); SUPN[r.uid] = r.name; if (!(L.sups || []).includes(r.uid)) updateDoc(ref, { sups: arrayUnion(r.uid) }).catch(() => {}); }); supNames(); });
   listen();
 }
 $("#newGame").onclick = () => { show("vSet"); loadTeachers(); };
@@ -288,6 +310,16 @@ $("#invites").onclick = e => { const b = e.target.closest("[data-inv]"); if (b) 
 $("#jGo").onclick = async () => {
   const c = $("#jCode").value.trim(), k = $("#jKey").value.trim(); $("#jErr").textContent = "";
   if (!/^\d{4}$/.test(c) || !/^\d{6}$/.test(k)) { $("#jErr").textContent = "رمز المسابقة 4 أرقام، ورمز المشرفين 6 أرقام."; return; }
+  if (GUEST()) {
+    const nm = $("#jName").value.trim().replace(/\s+/g, " ");
+    if (nm.length < 3) { $("#jErr").textContent = "اكتب اسمك (3 أحرف على الأقل)."; $("#jName").focus(); return; }
+    try { localStorage.setItem("mrmasGuestName", nm); } catch (e) {}
+    me = { name: nm + " (ضيف)", guest: true };
+    if (!user) { $("#jGo").disabled = true; $("#jErr").textContent = "جارٍ الدخول…";
+      try { user = (await signInAnonymously(auth)).user; }
+      catch (e) { $("#jGo").disabled = false; $("#jErr").textContent = e.code === "auth/operation-not-allowed" || e.code === "auth/admin-restricted-operation" ? "دخول الضيوف غير مفعّل بعد في إعدادات الموقع. أخبر المعلم." : "تعذّر الدخول: " + (e.code || e.message); return; }
+      $("#jGo").disabled = false; }
+  }
   try { await setDoc(doc(db, "live", c, "supReq", user.uid), { uid: user.uid, name: me && me.name || user.phoneNumber || "مشرف", k, at: serverTimestamp() });
     $("#jErr").textContent = "تم إرسال الطلب، جارٍ الدخول…";
     for (let i = 0; i < 20; i++) { await new Promise(r => setTimeout(r, 700)); const d = await getDoc(doc(db, "live", c)); if (d.exists() && (d.data().sups || []).includes(user.uid)) return enterSup(c); }
@@ -525,6 +557,7 @@ let supKeyState = "";
 function afterLive() {
   if (L.status === "scheduled" || L.status === "cancelled") { if (!$("#vSched").classList.contains("hide")) schedInfo(); else if (ROLE === "sup") sched(); return; }
   if (ROLE === "host" && L.status === "lobby" && !$("#vSched").classList.contains("hide")) { lobby(); return; }
+  if (ROLE === "host") supNames();
   if (ROLE === "host") { if (VC) VC.refresh(); if (["wheel", "spin", "ready", "question", "reveal"].includes(L.status)) pauseUi(); return; }
   supRender(false);
 }
@@ -601,7 +634,7 @@ function shareText(kind) {
   const o = location.origin, w = L.startMs ? fdt(L.startMs) : "الآن";
   return kind === "stu"
     ? `🏆 مسابقة مباشرة: ${L.title}\n📅 الموعد: ${w}\n🔢 رمز الدخول: ${code}\n🔗 ${o}/ar10/arud-live.html?c=${code}\nادخل قبل الموعد بدقائق، ولا تنسَ تأكيد الحضور من الموقع.`
-    : `دعوة للإشراف على ${L.title}\n📅 الموعد: ${w}\nرمز المسابقة: ${code}\nرمز المشرفين: ${supKey}\nادخل مباشرة من هذا الرابط (بحساب معلم في الموقع):\n${o}/ar10/arud-live-host.html?sup=${code}&k=${supKey}`;
+    : `دعوة للإشراف على ${L.title}\n📅 الموعد: ${w}\nرمز المسابقة: ${code}\nرمز المشرفين: ${supKey}\nادخل من هذا الرابط، ثم سجّل الدخول بحسابك أو اختر «الدخول كمشرف ضيف» واكتب اسمك (لا يلزم حساب):\n${o}/ar10/arud-live-host.html?sup=${code}&k=${supKey}`;
 }
 document.addEventListener("click", async e => {
   const b = e.target.closest("[data-share]"); if (!b) return; const [k, how] = b.dataset.share.split("-"), t = shareText(k);

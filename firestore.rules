@@ -4,7 +4,9 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    function signedIn() { return request.auth != null; }
+    // حساب حقيقي (ليس دخول ضيف). الدخول كضيف مسموح فقط للإشراف على المسابقة المباشرة
+    function signedIn() { return request.auth != null && request.auth.token.firebase.sign_in_provider != 'anonymous'; }
+    function anyAuth() { return request.auth != null; }
     function siteExists() { return exists(/databases/$(database)/documents/settings/site); }
     function site() { return get(/databases/$(database)/documents/settings/site).data; }
     function hasMe() { return signedIn() && exists(/databases/$(database)/documents/users/$(request.auth.uid)); }
@@ -181,7 +183,7 @@ service cloud.firestore {
     // المسابقة المباشرة (المقاطع الصوتية وغيرها): ينشئها المعلم برمز من 4 أرقام، ويدخلها طلاب الصف بحساباتهم
     function liveDoc(code) { return get(/databases/$(database)/documents/live/$(code)).data; }
     function isLiveHost(code) { return signedIn() && liveDoc(code).hostUid == request.auth.uid; }
-    function isLiveSup(code) { return signedIn() && request.auth.uid in liveDoc(code).get('sups', []); }
+    function isLiveSup(code) { return anyAuth() && request.auth.uid in liveDoc(code).get('sups', []); }
     function liveJoinOk(code, sid, d) {
       let st = get(/databases/$(database)/documents/students/$(sid)).data;
       let L = liveDoc(code);
@@ -204,7 +206,7 @@ service cloud.firestore {
       allow read: if true;
       allow create: if code.matches('^[0-9]{4}$') && request.resource.data.hostUid == request.auth.uid
         && (isAdmin() || teachesGrade(request.resource.data.grade));
-      allow update: if signedIn() && ((resource.data.hostUid == request.auth.uid && request.resource.data.hostUid == request.auth.uid)
+      allow update: if anyAuth() && ((resource.data.hostUid == request.auth.uid && request.resource.data.hostUid == request.auth.uid)
         || (request.auth.uid in resource.data.get('sups', []) && changed().hasOnly(['paused'])));
       allow delete: if signedIn() && (resource.data.hostUid == request.auth.uid || isAdmin());
 
@@ -222,13 +224,13 @@ service cloud.firestore {
       match /secret/{d} { allow read, write: if isLiveHost(code); }
       match /supReq/{uid} {
         allow read, delete: if isLiveHost(code);
-        allow create: if signedIn() && uid == request.auth.uid && request.resource.data.uid == request.auth.uid
+        allow create: if anyAuth() && uid == request.auth.uid && request.resource.data.uid == request.auth.uid
           && request.resource.data.k == get(/databases/$(database)/documents/live/$(code)/secret/main).data.k;
       }
       // إشارات الصوت المباشر
       match /rtc/{pid} {
-        allow read: if signedIn() && (resource == null || resource.data.uid == request.auth.uid || isLiveHost(code));
-        allow create, update: if signedIn() && liveDoc(code).get('voice', false) == true && (
+        allow read: if anyAuth() && (resource == null || resource.data.uid == request.auth.uid || isLiveHost(code));
+        allow create, update: if anyAuth() && liveDoc(code).get('voice', false) == true && (
           ((resource == null || resource.data.uid == request.auth.uid) && request.resource.data.uid == request.auth.uid && request.resource.data.answer == null
             && request.resource.data.keys().hasOnly(['pid', 'uid', 'name', 'role', 'offer', 'answer', 't']))
           || (isLiveHost(code) && resource != null && changed().hasOnly(['answer'])));

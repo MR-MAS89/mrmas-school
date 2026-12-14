@@ -53,8 +53,10 @@ export async function getSite(force) {
   return _site;
 }
 
+// دخول الضيف (المشرف بلا حساب) يخص صفحة إدارة المسابقة فقط؛ في باقي الصفحات يُعامَل كزائر ويُخرَج
 export function authReady() {
-  return new Promise(res => { const u = onAuthStateChanged(auth, x => { u(); res(x); }); });
+  return new Promise(res => { const u = onAuthStateChanged(auth, x => {
+    u(); if (x && x.isAnonymous && !/arud-live-host/.test(location.pathname)) { signOut(auth).catch(() => {}); return res(null); } res(x); }); });
 }
 
 export async function getMe(uid) {
