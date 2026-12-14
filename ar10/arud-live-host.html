@@ -252,7 +252,7 @@ import { onSnapshot, writeBatch, arrayUnion, arrayRemove, deleteDoc } from "http
 import { hostVoice, joinVoice, micTest } from "../assets/live-voice.js";
 import { mountChat } from "../assets/live-chat.js";
 import { BANK } from "../assets/arud-bank.js";
-import { addCss, $, esc, sy, shuf, fmt, ptsAr, LV, PTS, snd, unlockAudio, good, bad, fanfare, ding, party, CUP, HUB, wheel, timer, TIMER_HTML, renderQ, isRight, rightText, pickQs, AV, lbRow, teamRows, sndBtn, countdown } from "../assets/arud-game.js";
+import { addCss, $, esc, sy, shuf, fmt, ptsAr, LV, PTS, snd, unlockAudio, good, bad, fanfare, ding, party, CUP, HUB, wheel, timer, TIMER_HTML, renderQ, isRight, rightText, pickQs, AV, lbRow, teamRows, sndBtn, countdown, celebrate } from "../assets/arud-game.js";
 addCss();
 const BY = Object.fromEntries(BANK.map(q => [q.id, q]));
 const QUIZ_ID = "ar10-arud-live", GRADE = 10;
@@ -644,7 +644,7 @@ function endView(live) {
     const grp = [[], [], []]; pl.forEach((p, i) => { if (pod[i] <= 2) grp[Math.min(pod[i], 2)].push(p); });
     $("#pod").innerHTML = [1, 0, 2].map(k => grp[k].length ? `<div class="pl p${k + 1}">${k === 0 ? '<div class="row c" style="gap:4px">' + grp[0].map(() => CUP).join("") + '</div><b style="color:var(--ac)">' + (grp[0].length > 1 ? "تعادل على المركز الأول" : "الفائز") + "</b>" : ""}<div class="row c" style="gap:4px">${grp[k].map(p => AV(p, k ? "l" : "xl")).join("")}</div><div class="nm">${grp[k].map(p => esc(p.name)).join("<br>")}</div><div class="sc">${fmt(grp[k][0].score)} نقطة</div><div class="st">${k + 1}</div></div>` : "").join("");
   }
-  if (live) { fanfare(); [0, 700, 1400, 2200].forEach(d => setTimeout(party, d)); }
+  if (live) { celebrate(true); [0, 700, 1400, 2200, 3200].forEach(d => setTimeout(party, d)); }
   if (!Object.keys(P).length) setTimeout(report, 1200); else report();
 }
 let csvRows = [];

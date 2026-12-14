@@ -147,6 +147,27 @@ const seq = (n, gap, ty, v) => n.forEach((f, i) => setTimeout(() => tone(f[0], f
 export const good = () => seq([[523, .14], [659, .14], [784, .14], [1047, .4]], 110, "triangle", .2);
 export const bad = () => seq([[392, .3], [370, .3], [349, .3], [294, .7]], 280, "sawtooth", .07);
 export const fanfare = () => { seq([[523, .18], [523, .18], [523, .18], [659, .5], [587, .18], [659, .18], [784, .9]], 170, "triangle", .2); setTimeout(() => seq([[262, 1.2], [330, 1.2], [392, 1.4]], 0, "sine", .08), 1050); };
+// تصفيق جمهور وصفير احتفال (مولَّد بالكامل بلا ملفات صوت)
+export function applause(dur = 4.5, vol = .55) {
+  if (!snd.on) return; try {
+    ac(); const t0 = AC.currentTime + .05, sr = AC.sampleRate, n = Math.floor(sr * .06), buf = AC.createBuffer(1, n, sr), x = buf.getChannelData(0);
+    for (let i = 0; i < n; i++) x[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 4);
+    const bus = AC.createGain(); bus.gain.setValueAtTime(.0001, t0); bus.gain.exponentialRampToValueAtTime(vol, t0 + .7); bus.gain.setValueAtTime(vol, t0 + dur - 1.6); bus.gain.exponentialRampToValueAtTime(.0001, t0 + dur); bus.connect(OUT);
+    const N = Math.floor(dur * 40);
+    for (let k = 0; k < N; k++) {
+      const s = AC.createBufferSource(), f = AC.createBiquadFilter(), g = AC.createGain(); s.buffer = buf; s.playbackRate.value = .7 + Math.random() * .8;
+      f.type = "bandpass"; f.frequency.value = 800 + Math.random() * 2000; f.Q.value = .7 + Math.random(); g.gain.value = .35 + Math.random() * .65;
+      s.connect(f); f.connect(g);
+      if (AC.createStereoPanner) { const p = AC.createStereoPanner(); p.pan.value = Math.random() * 1.6 - .8; g.connect(p); p.connect(bus); } else g.connect(bus);
+      s.start(t0 + Math.random() * (dur - .3));
+    }
+    [0.5, 1.4, 2.3].forEach(d => { if (Math.random() < .85) { const o = AC.createOscillator(), g = AC.createGain(), t = t0 + d + Math.random() * .4; o.type = "sine";
+      o.frequency.setValueAtTime(1500, t); o.frequency.exponentialRampToValueAtTime(2600, t + .18); o.frequency.exponentialRampToValueAtTime(2200, t + .45);
+      g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.07, t + .05); g.gain.exponentialRampToValueAtTime(.0001, t + .5); o.connect(g); g.connect(OUT); o.start(t); o.stop(t + .55); } });
+  } catch (e) {}
+}
+// إعلان النتيجة: لحن الفوز + تصفيق
+export const celebrate = (big = true) => { if (big) fanfare(); setTimeout(() => applause(big ? 5 : 3.5, big ? .55 : .4), big ? 250 : 0); };
 export const ding = () => tone(880, .25, "triangle", .25);
 export const tick = () => tone(900, .04, "square", .04);
 const RISE = [392, 440, 494, 523, 587, 659, 698, 784, 880, 988];
