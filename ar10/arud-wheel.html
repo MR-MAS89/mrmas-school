@@ -295,7 +295,7 @@ function stopTimer(){if(tmr){clearInterval(tmr);tmr=null}}
 function drawT(){$('tms').textContent=tl;$('tmc').style.strokeDashoffset=(169.6*(1-tl/30)).toFixed(1);$('tm').classList.toggle('mid',tl<=20&&tl>10);$('tm').classList.toggle('low',tl<=10)}
 function timeUp(){if(stage!=='ask'&&stage!=='steal')return;$('qerr').textContent='';lock();bad();$('fb').innerHTML='';judge(false,true)}
 /* setup */
-function names(){$('stl').style.display=nT===1?'none':'';var h='';for(var i=0;i<nT;i++){h+='<input maxlength="20" id="tn'+i+'" value="'+(teams[i]&&teams.length===nT?esc(teams[i].n):(nT===1?'':'الفريق '+(i+1)))+'" placeholder="'+(nT===1?'اكتب اسمك':'')+'" aria-label="'+(nT===1?'اسم اللاعب':'اسم الفريق '+(i+1))+'">'}$('names').innerHTML=h}
+function names(){$('stl').style.display=nT===1?'none':'';var h='';for(var i=0;i<nT;i++){h+='<input maxlength="20" id="tn'+i+'" value="'+(teams[i]&&teams.length===nT?esc(teams[i].n):(nT===1?'المتسابق':'الفريق '+['الأول','الثاني','الثالث','الرابع'][i]))+'" placeholder="'+(nT===1?'اكتب اسمك':'اكتب اسم الفريق')+'" onfocus="this.select()" aria-label="'+(nT===1?'اسم اللاعب':'اسم الفريق '+(i+1))+'">'}$('names').innerHTML=h}
 $('cnt').addEventListener('click',function(e){var b=e.target.closest('[data-n]');if(!b)return;nT=+b.dataset.n;[].forEach.call($('cnt').children,function(x){x.classList.toggle('on',x===b)});names()});
 var REC={};
 function isSite(){return !!(window.MRMAS&&['student','guest'].indexOf(MRMAS.mode)>=0)}
