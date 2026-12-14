@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><link rel="manifest" href="/manifest.webmanifest"><link rel="apple-touch-icon" href="/icons/apple-touch-icon.png"><meta name="apple-mobile-web-app-title" content="MAS School"><meta name="apple-mobile-web-app-capable" content="yes"><script src="/assets/pwa.js" defer></script>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>شاشة المعلم – المسابقة المباشرة – المقاطع الصوتية</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap">
+<style>
+.top{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px}
+.set{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px}
+.set label{display:flex;flex-direction:column;gap:4px;font-weight:700}
+.set label.ck{flex-direction:row;align-items:center;gap:8px;font-weight:600}
+.set label.ck input{width:22px;height:22px;min-height:0}
+.code{font-size:clamp(3.5rem,14vw,7rem);font-weight:800;letter-spacing:.2em;color:var(--ac);line-height:1;direction:ltr;text-align:center}
+.lobby{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);gap:12px}
+@media (max-width:800px){.lobby{grid-template-columns:minmax(0,1fr)}}
+.pls{display:flex;flex-wrap:wrap;gap:8px}
+.pp{display:inline-flex;align-items:center;gap:6px;border:2px solid var(--bd);border-radius:99px;padding:3px 6px 3px 12px;font-weight:700;background:var(--card);cursor:pointer}
+.pp.on{border-color:var(--ok);background:var(--eb)}.pp.off{opacity:.6}.pp.away{border-color:var(--m);background:var(--mb)}
+.pp .x{border:0;background:var(--hb);color:var(--no);border-radius:50%;width:26px;height:26px;font-weight:800;cursor:pointer;line-height:1}
+.pp i{font-style:normal;font-size:.8rem;color:var(--mu)}
+.teams{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}
+.tbox{border:2px dashed var(--bd);border-radius:14px;padding:8px}.tbox h3{margin:0 0 6px;font-size:1.05rem}
+.play{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:12px;align-items:start}
+@media (max-width:900px){.play{grid-template-columns:minmax(0,1fr)}}
+.qh{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.stat{font-size:1.6rem;font-weight:800;color:var(--pr)}
+.ready{font-size:clamp(2.5rem,10vw,5rem);font-weight:800;color:var(--ac);text-align:center;margin:30px 0}
+table.rep{border-collapse:collapse;width:100%;font-size:.95rem}table.rep th,table.rep td{border:1px solid var(--bd);padding:4px 6px;text-align:center}
+.scroll{overflow-x:auto}
+.mini{font-size:.9rem;padding:6px 12px;min-height:36px}
+</style>
+</head>
+<body>
+<main>
+<div class="top">
+  <img class="logo" src="/logo.png" alt="MR.MAS" style="width:clamp(80px,13vw,120px)">
+  <div class="row">
+    <button class="btn sec mini" id="snd">الصوت: يعمل</button>
+    <button class="btn sec mini" id="fs">ملء الشاشة</button>
+  </div>
+</div>
+
+<section id="vLoad" class="card center"><p>جارٍ التحميل…</p></section>
+<section id="vDeny" class="card center hide"><h2>هذه الصفحة للمعلم</h2><p class="mu" id="denyMsg"></p><a class="btn" href="/login.html?next=ar10/arud-live-host.html">تسجيل الدخول</a></section>
+
+<section id="vSet" class="card hide">
+  <h1>المسابقة المباشرة – المقاطع الصوتية</h1>
+  <p class="mu" style="margin:4px 0 14px">اختر الإعدادات، ثم أنشئ المسابقة ليظهر رمز الدخول للطلاب.</p>
+  <div class="set">
+    <label>الشعبة<select id="sSec"><option value="0">كل الشعب</option></select></label>
+    <label>المشاركون<select id="sGen"><option value="all">الطلاب والطالبات</option><option value="m">الطلاب (ذكور) فقط</option><option value="f">الطالبات (إناث) فقط</option></select></label>
+    <label>الحد الأقصى للمتسابقين<input id="sMax" type="number" min="2" max="80" value="40"></label>
+    <label>عدد الأسئلة (الجولات)<input id="sRounds" type="number" min="3" max="15" value="5"></label>
+    <label>وقت السؤال<select id="sTime"><option value="20">20 ثانية</option><option value="30" selected>30 ثانية</option><option value="45">45 ثانية</option><option value="60">60 ثانية</option></select></label>
+    <label>طريقة اللعب<select id="sMode"><option value="solo">كل طالب لنفسه</option><option value="teams">فرق</option></select></label>
+    <label id="lTeams" class="hide">عدد الفرق<select id="sTeams"><option>2</option><option>3</option><option>4</option></select></label>
+    <label class="ck"><input type="checkbox" id="sSpeed" checked> مكافأة السرعة (حتى نصف نقاط السؤال)</label>
+    <label class="ck"><input type="checkbox" id="sStreak" checked> نقطة إضافية لكل 3 إجابات صحيحة متتالية</label>
+    <label class="ck"><input type="checkbox" id="sTop" checked> إظهار أول 5 فقط في لوحة الترتيب</label>
+  </div>
+  <p class="mu" style="margin:12px 0 0">توزيع المستويات تلقائي: نحو 40% سهل و40% متوسط و20% متقدم. النقاط: سهل 1، متوسط 2، متقدم 3.</p>
+  <div class="err" id="setErr"></div>
+  <div class="row c"><button class="btn ac" id="create" style="font-size:1.2rem;padding:12px 36px">إنشاء المسابقة</button></div>
+</section>
+
+<section id="vLobby" class="hide">
+  <div class="lobby">
+    <div class="card center">
+      <p style="margin:0;font-weight:700">ادخلوا من جوالاتكم إلى</p>
+      <p style="margin:0 0 6px;font-weight:800;direction:ltr;color:var(--pr)">mrmas.school/ar10/arud-live.html</p>
+      <p style="margin:0" class="mu">واكتبوا الرمز</p>
+      <div class="code" id="code"></div>
+      <div id="qr" style="display:flex;justify-content:center;margin:10px 0"></div>
+      <p class="mu" id="setSum" style="margin:0"></p>
+    </div>
+    <div class="card">
+      <div class="row" style="justify-content:space-between"><h2 style="margin:0">المتسابقون</h2><span class="stat" id="cnt">0</span></div>
+      <p class="mu" style="margin:0 0 8px">الأخضر: ضغط «أنا حاضر». الرمادي: دخل ولم يؤكد بعد. اضغط × لإخراج متسابق.</p>
+      <div id="tArea"></div>
+      <div class="pls" id="pls"></div>
+      <div class="err" id="lobErr"></div>
+      <div class="row c" style="margin-top:10px">
+        <button class="btn sec hide" id="dist">وزّع الحاضرين على الفرق</button>
+        <button class="btn ac" id="start" style="font-size:1.2rem;padding:12px 36px">ابدأ المسابقة</button>
+        <button class="btn no hide" id="force">ابدأ على أي حال</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="vPlay" class="hide">
+  <div class="play">
+    <div>
+      <div id="pWheel" class="card center">
+        <div class="row c" style="justify-content:space-between"><b id="rLbl"></b><span class="mu" id="lLbl"></span></div>
+        <div class="wheel"><div class="pin"></div><canvas id="cv" width="1000" height="1000"></canvas><button class="hub" id="hub" aria-label="أدر العجلة"></button></div>
+        <div class="row c" style="margin-top:10px"><button class="btn ac" id="spin" style="font-size:1.2rem;padding:12px 40px">أدِر العجلة</button></div>
+      </div>
+      <div id="pReady" class="card hide"><div class="ready">استعدوا!</div><p class="center mu" id="ackLbl"></p></div>
+      <div id="pQ" class="card hide">
+        <div class="qh"><span class="tag" id="qLv"></span><b id="qNo"></b><span id="tmBox"></span></div>
+        <div class="qt" id="qT"></div>
+        <div id="qBody"></div>
+        <div class="msg st" id="qStat"></div>
+        <div id="qRev"></div>
+        <div class="row c" style="margin-top:12px">
+          <button class="btn sec" id="endQ">إنهاء السؤال الآن</button>
+          <button class="btn no" id="skip">تخطي السؤال</button>
+          <button class="btn ac hide" id="next">السؤال التالي</button>
+        </div>
+      </div>
+    </div>
+    <div>
+      <div class="card"><h2 id="bTitle">الترتيب</h2><div class="lb" id="board"></div></div>
+      <div class="card">
+        <div class="row" style="justify-content:space-between"><h2 style="margin:0">المتسابقون</h2><span class="mu" id="pcnt"></span></div>
+        <div class="pls" id="pls2" style="margin-top:8px"></div>
+      </div>
+      <div class="row c"><button class="btn sec" id="pause">إيقاف مؤقت</button><button class="btn no" id="stop">إنهاء المسابقة</button></div>
+    </div>
+  </div>
+</section>
+
+<section id="vEnd" class="hide">
+  <div class="card center">
+    <img class="logo" src="/logo.png" alt="MR.MAS" style="margin:0 auto">
+    <h1>النتيجة النهائية</h1>
+    <div class="pod" id="pod"></div>
+    <p style="font-weight:700;color:var(--pr)">مع تمنياتي لكم بالتفوق<br>أ. محمد السلاخي</p>
+  </div>
+  <div class="card">
+    <h2>تقرير المسابقة</h2>
+    <p class="mu" style="margin:0 0 8px" id="repSum"></p>
+    <div class="scroll"><table class="rep" id="rep"></table></div>
+    <h2 style="margin-top:14px">نسبة النجاح في كل سؤال</h2>
+    <div class="lb" id="qRate"></div>
+    <div class="row c" style="margin-top:12px">
+      <button class="btn sec" id="csv">تنزيل التقرير (Excel/CSV)</button>
+      <button class="btn ac" id="again">جولة جديدة بنفس الطلاب</button>
+      <button class="btn sec" id="close">إغلاق المسابقة</button>
+    </div>
+  </div>
+</section>
+</main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script type="module">
+import { db, authReady, getMe, doc, getDoc, setDoc, updateDoc, collection, query, where, getDocs, serverTimestamp } from "../assets/fb.js";
+import { onSnapshot, writeBatch } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import { BANK } from "../assets/arud-bank.js";
+import { addCss, $, esc, sy, shuf, fmt, ptsAr, LV, PTS, snd, unlockAudio, good, bad, fanfare, ding, party, CUP, HUB, wheel, timer, TIMER_HTML, renderQ, isRight, rightText, pickQs } from "../assets/arud-game.js";
+addCss();
+const BY = Object.fromEntries(BANK.map(q => [q.id, q]));
+const QUIZ_ID = "ar10-arud-live", GRADE = 10;
+const show = id => ["vLoad", "vDeny", "vSet", "vLobby", "vPlay", "vEnd"].forEach(v => $("#" + v).classList.toggle("hide", v !== id));
+let user, me, code, L = {}, P = {}, ref, unP, unA, W, T, ansMap = {}, rep = [], spinning = false, qEnded = false, forceOk = false;
+
+/* ---------- الدخول ---------- */
+user = await authReady();
+me = user ? await getMe(user.uid).catch(() => null) : null;
+if (!me || !(me.role === "admin" || (me.role === "teacher" && (me.grades || []).includes(GRADE)))) {
+  $("#denyMsg").textContent = user ? "حسابك ليس حساب معلم للصف العاشر." : "سجّل الدخول بحساب المعلم."; show("vDeny");
+} else {
+  for (let i = 1; i <= 12; i++) $("#sSec").insertAdjacentHTML("beforeend", `<option value="${i}">العاشر ${i}</option>`);
+  show("vSet");
+}
+$("#sMode").onchange = () => $("#lTeams").classList.toggle("hide", $("#sMode").value !== "teams");
+$("#snd").onclick = () => { snd.on = !snd.on; $("#snd").textContent = "الصوت: " + (snd.on ? "يعمل" : "متوقف"); };
+$("#fs").onclick = () => { try { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen(); } catch (e) {} };
+const teamNames = n => ["الفريق الأول", "الفريق الثاني", "الفريق الثالث", "الفريق الرابع"].slice(0, n);
+
+/* ---------- إنشاء المسابقة ---------- */
+$("#create").onclick = async () => {
+  unlockAudio();
+  const rounds = Math.max(3, Math.min(15, +$("#sRounds").value || 5)), maxP = Math.max(2, Math.min(80, +$("#sMax").value || 40));
+  const mode = $("#sMode").value, nT = +$("#sTeams").value, speed = $("#sSpeed").checked, streak = $("#sStreak").checked;
+  $("#create").disabled = true; $("#setErr").textContent = "";
+  try {
+    for (let i = 0; i < 20; i++) { const c = String(1000 + Math.floor(Math.random() * 9000)); const s = await getDoc(doc(db, "live", c)); if (!s.exists()) { code = c; break; } }
+    if (!code) throw new Error("تعذّر توليد رمز، حاول مرة أخرى.");
+    const qids = pickQs(BANK, rounds, "mrmasArudLiveSeen");
+    L = { hostUid: user.uid, grade: GRADE, subject: me.subject || "arabic", title: "المسابقة المباشرة – المقاطع الصوتية", quizId: QUIZ_ID,
+      section: +$("#sSec").value, gender: $("#sGen").value, maxPlayers: maxP, rounds, qTime: +$("#sTime").value, mode, teams: mode === "teams" ? teamNames(nT) : [],
+      speed, streak, top5: $("#sTop").checked, status: "lobby", paused: false, full: false, game: 1, round: -1, qids, left: qids.map((_, i) => i), pick: -1, spinK: -1,
+      maxScore: qids.reduce((a, id) => a + PTS[BY[id].l] * (speed ? 1.5 : 1), 0) + (streak ? Math.floor(rounds / 3) : 0),
+      board: [], teamScores: [], rv: null, createdAt: serverTimestamp() };
+    ref = doc(db, "live", code); await setDoc(ref, L);
+    listen(); lobby();
+  } catch (e) { $("#setErr").textContent = "تعذّر إنشاء المسابقة: " + (e.code === "permission-denied" ? "لم تُحدَّث قواعد قاعدة البيانات بعد (انظر التعليمات)." : e.message); $("#create").disabled = false; }
+};
+function listen() {
+  onSnapshot(ref, s => { if (s.exists()) L = { ...L, ...s.data() }; });
+  unP = onSnapshot(collection(db, "live", code, "players"), s => { P = {}; s.forEach(d => P[d.id] = { id: d.id, ...d.data() }); drawPlayers(); });
+}
+const active = () => Object.values(P).filter(p => !p.kicked && p.game === L.game);
+const present = () => active().filter(p => p.present);
+
+/* ---------- غرفة الانتظار ---------- */
+function lobby() {
+  show("vLobby"); $("#code").textContent = code;
+  $("#qr").innerHTML = ""; try { new QRCode($("#qr"), { text: location.origin + "/ar10/arud-live.html?c=" + code, width: 150, height: 150 }); } catch (e) {}
+  const g = { all: "الطلاب والطالبات", m: "الطلاب فقط", f: "الطالبات فقط" }[L.gender];
+  $("#setSum").textContent = `${L.rounds} أسئلة · ${L.qTime} ثانية للسؤال · ${L.section ? "شعبة " + L.section : "كل الشعب"} · ${g} · ${L.mode === "teams" ? L.teams.length + " فرق" : "فردي"}`;
+  $("#dist").classList.toggle("hide", L.mode !== "teams"); drawPlayers();
+}
+function chip(p, inPlay) {
+  const st = p.present ? (inPlay && L.status !== "lobby" && L.round >= 0 && p.ack !== L.round && L.status === "ready" ? "away" : "on") : "off";
+  return `<span class="pp ${st}" data-sid="${p.id}" title="${L.mode === "teams" && !inPlay ? "اضغط لنقله إلى فريق آخر" : ""}">${esc(p.name)}${p.gender === "f" ? " <i>♀</i>" : ""}${p.section ? ` <i>${p.section}</i>` : ""}<button class="x" data-kick="${p.id}" aria-label="إخراج ${esc(p.name)}">×</button></span>`;
+}
+function drawPlayers() {
+  const a = active(), pr = a.filter(p => p.present);
+  if (L.status === "lobby" && L.full !== (a.length >= L.maxPlayers) && ref) updateDoc(ref, { full: a.length >= L.maxPlayers }).catch(() => {});
+  $("#cnt").textContent = `${pr.length} حاضر / ${a.length}`;
+  if (L.mode === "teams" && L.status !== "lobby" && ref) pr.filter(p => p.team < 0 && !p._as).forEach(p => { p._as = 1; const c = L.teams.map((_, i) => pr.filter(x => x.team === i).length), i = c.indexOf(Math.min(...c)); updateDoc(doc(db, "live", code, "players", p.id), { team: i }).catch(() => {}); });
+  if (L.mode === "teams") {
+    $("#tArea").innerHTML = '<div class="teams">' + L.teams.map((t, i) => `<div class="tbox"><h3>${esc(t)} (${a.filter(p => p.team === i && p.present).length})</h3><div class="pls">${a.filter(p => p.team === i).map(p => chip(p)).join("") || '<span class="mu">لا أحد بعد</span>'}</div></div>`).join("") + "</div>" + (a.some(p => p.team < 0) ? '<p class="mu" style="margin:8px 0 4px">لم يُوزَّعوا بعد:</p>' : "");
+    $("#pls").innerHTML = a.filter(p => p.team < 0).map(p => chip(p)).join("");
+  } else $("#pls").innerHTML = a.map(p => chip(p)).join("") || '<span class="mu">ننتظر دخول المتسابقين…</span>';
+  $("#pls2").innerHTML = a.map(p => chip(p, true)).join("");
+  const acked = a.filter(p => p.ack === L.round).length;
+  $("#pcnt").textContent = `${pr.length} حاضر`; if (L.status === "ready") $("#ackLbl").textContent = `جاهز الآن: ${acked} من ${pr.length}`;
+  if (L.status === "question") qStat();
+}
+document.addEventListener("click", async e => {
+  const k = e.target.closest("[data-kick]");
+  if (k) { e.stopPropagation(); const p = P[k.dataset.kick]; if (p && confirm(`إخراج ${p.name} من المسابقة؟`)) await updateDoc(doc(db, "live", code, "players", p.id), { kicked: true }); return; }
+  const c = e.target.closest("#vLobby .pp");
+  if (c && L.mode === "teams") { const p = P[c.dataset.sid]; await updateDoc(doc(db, "live", code, "players", p.id), { team: (p.team + 1) % L.teams.length }); }
+});
+$("#dist").onclick = async () => {
+  const pr = shuf(present()).sort((x, y) => (x.gender || "").localeCompare(y.gender || "")), b = writeBatch(db);
+  pr.forEach((p, i) => b.update(doc(db, "live", code, "players", p.id), { team: i % L.teams.length })); await b.commit();
+};
+async function begin() {
+  const pr = present(); if (L.mode === "teams") { const b = writeBatch(db), cnt = L.teams.map((_, i) => pr.filter(p => p.team === i).length);
+    pr.filter(p => p.team < 0).forEach(p => { const i = cnt.indexOf(Math.min(...cnt)); cnt[i]++; b.update(doc(db, "live", code, "players", p.id), { team: i }); }); await b.commit(); }
+  await updateDoc(ref, { status: "wheel", round: 0, full: true }); L.status = "wheel"; L.round = 0; play();
+}
+$("#start").onclick = async () => {
+  unlockAudio(); const pr = present(); $("#lobErr").textContent = ""; $("#force").classList.add("hide");
+  if (!pr.length) { $("#lobErr").textContent = "لا يوجد أي متسابق حاضر بعد."; return; }
+  if (L.mode === "teams") { const empty = L.teams.filter((t, i) => !pr.some(p => p.team === i)); const un = pr.filter(p => p.team < 0).length;
+    if (empty.length && !(un && empty.length <= un)) { $("#lobErr").textContent = "لا يوجد حاضرون في: " + empty.join("، ") + ". وزّع الحاضرين أو انتظر حضورهم."; $("#force").classList.remove("hide"); return; } }
+  const off = active().length - pr.length; if (off && !forceOk) { $("#lobErr").textContent = `${off} متسابق دخل ولم يضغط «أنا حاضر». لن يشارك إلا إذا أكد حضوره قبل البدء.`; $("#force").classList.remove("hide"); forceOk = true; return; }
+  begin();
+};
+$("#force").onclick = () => begin();
+
+/* ---------- اللعب ---------- */
+function play() {
+  show("vPlay"); $("#hub").innerHTML = HUB + "<span>أدِر</span>";
+  if (!W) W = wheel($("#cv")); wheelView();
+}
+function wheelView() {
+  $("#pWheel").classList.remove("hide"); $("#pReady").classList.add("hide"); $("#pQ").classList.add("hide");
+  W.set(L.left.map(i => ({ n: i + 1, l: BY[L.qids[i]].l })));
+  $("#rLbl").textContent = `الجولة ${L.round + 1} من ${L.rounds}`; $("#lLbl").textContent = `متبقٍ ${L.left.length} أسئلة`;
+  $("#spin").disabled = false; $("#hub").disabled = false; drawBoard();
+}
+async function doSpin() {
+  if (spinning || L.paused) return; spinning = true; $("#spin").disabled = true; $("#hub").disabled = true;
+  const k = Math.floor(Math.random() * L.left.length), pick = L.left[k];
+  await updateDoc(ref, { status: "spin", spinK: k, pick, rv: null });
+  W.spin(k, 4800, async () => {
+    spinning = false; ding();
+    await updateDoc(ref, { status: "ready" }); L.status = "ready";
+    $("#pWheel").classList.add("hide"); $("#pReady").classList.remove("hide"); drawPlayers();
+    setTimeout(() => startQ(pick), 3000);
+  });
+}
+$("#spin").onclick = doSpin; $("#hub").onclick = doSpin;
+async function startQ(pick) {
+  const q = BY[L.qids[pick]]; ansMap = {}; qEnded = false;
+  await updateDoc(ref, { status: "question", startedAt: serverTimestamp() }); L.status = "question";
+  $("#pReady").classList.add("hide"); $("#pQ").classList.remove("hide");
+  $("#qLv").textContent = LV[q.l] + " – " + ptsAr(PTS[q.l]); $("#qLv").className = "tag l" + q.l; $("#qNo").textContent = `السؤال ${pick + 1}`;
+  $("#qT").textContent = q.q; $("#tmBox").innerHTML = TIMER_HTML; renderQ($("#qBody"), q.t === "ord" ? { ...q, p: q.a } : q).lock(); $("#qRev").innerHTML = "";
+  ["endQ", "skip"].forEach(i => $("#" + i).classList.remove("hide")); $("#next").classList.add("hide");
+  T = timer(L.qTime, () => endQ(false)); T.start();
+  if (unA) unA();
+  unA = onSnapshot(query(collection(db, "live", code, "answers"), where("game", "==", L.game), where("round", "==", L.round)), s => {
+    s.forEach(d => ansMap[d.data().sid] = d.data()); qStat();
+    const pr = present(); if (!qEnded && pr.length && pr.every(p => ansMap[p.id])) endQ(false);
+  });
+  qStat();
+}
+function qStat() { const pr = present(), n = pr.filter(p => ansMap[p.id]).length; $("#qStat").innerHTML = `أجاب <b>${n}</b> من <b>${pr.length}</b>` + (n < pr.length ? ` · لم يُجب بعد: ${pr.filter(p => !ansMap[p.id]).map(p => esc(p.name)).join("، ")}` : " · أجاب الجميع ✔"); }
+$("#endQ").onclick = () => endQ(false);
+$("#skip").onclick = () => { if (confirm("تخطي هذا السؤال دون احتساب نقاط؟")) endQ(true); };
+async function endQ(skipped) {
+  if (qEnded) return; qEnded = true; T && T.stop(); ["endQ", "skip"].forEach(i => $("#" + i).classList.add("hide"));
+  $("#qStat").innerHTML = "جارٍ التصحيح…";
+  await new Promise(r => setTimeout(r, 2500));
+  try { (await getDocs(query(collection(db, "live", code, "answers"), where("game", "==", L.game), where("round", "==", L.round)))).forEach(d => ansMap[d.data().sid] = d.data()); } catch (e) {}
+  if (unA) { unA(); unA = null; }
+  const pick = L.pick, q = BY[L.qids[pick]], pts = PTS[q.l], t0 = L.startedAt && L.startedAt.toMillis ? L.startedAt.toMillis() : Date.now();
+  const res = {}, b = writeBatch(db), pl = active();
+  let okN = 0, aN = 0;
+  pl.forEach(p => {
+    const a = ansMap[p.id], ok = !skipped && !!a && isRight(q, a.ans); let gain = 0, st = p.streak || 0, fire = false;
+    if (a) aN++;
+    if (!skipped && p.present) {
+      if (ok) { okN++; const dt = a.at && a.at.toMillis ? (a.at.toMillis() - t0) / 1000 : L.qTime; gain = pts + (L.speed ? Math.round(pts * .5 * Math.max(0, 1 - dt / L.qTime) * 10) / 10 : 0); st++; if (L.streak && st % 3 === 0) { gain += 1; fire = true; } }
+      else st = 0;
+    }
+    p.score = Math.round(((p.score || 0) + gain) * 10) / 10; p.streak = st;
+    res[p.id] = { ok, gain, ans: a ? a.ans : null };
+    p._last = { round: L.round, ok, gain, fire, skipped: !!skipped, answered: !!a };
+  });
+  const sorted = pl.filter(p => p.present).sort((x, y) => y.score - x.score); let rk = 0, prev = null;
+  sorted.forEach((p, i) => { if (p.score !== prev) { rk = i + 1; prev = p.score; } p.rank = rk; });
+  pl.forEach(p => b.update(doc(db, "live", code, "players", p.id), { score: p.score, streak: p.streak, last: p._last, rank: p.rank || null, of: sorted.length }));
+  await b.commit();
+  rep.push({ round: L.round, qid: q.id, skipped: !!skipped, res });
+  const left = L.left.filter(i => i !== pick), board = sorted.slice(0, L.top5 ? 5 : 50).map(p => ({ n: p.name, s: p.score, f: p.gender === "f" }));
+  const teamScores = L.mode === "teams" ? L.teams.map((t, i) => { const m = sorted.filter(p => p.team === i); return { n: t, s: m.length ? Math.round(m.reduce((a, p) => a + p.score, 0) / m.length * 10) / 10 : 0, c: m.length }; }) : [];
+  const rv = { txt: rightText(q), e: q.e, ok: okN, n: aN, total: sorted.length, skipped: !!skipped };
+  await updateDoc(ref, { status: "reveal", left, board, teamScores, rv }); L.left = left; L.board = board; L.teamScores = teamScores;
+  $("#qStat").innerHTML = skipped ? "تم تخطي السؤال." : `أجاب ${aN} من ${sorted.length} · الإجابات الصحيحة: <b>${okN}</b> (${sorted.length ? Math.round(okN / sorted.length * 100) : 0}%)`;
+  $("#qRev").innerHTML = skipped ? "" : `<div class="msg ok"><b>الإجابة الصحيحة:</b> ${rv.txt}<br>${sy(q.e)}</div>`;
+  if (!skipped) { okN ? (good(), party()) : bad(); }
+  $("#next").textContent = L.round + 1 < L.rounds ? "السؤال التالي" : "عرض النتيجة النهائية"; $("#next").classList.remove("hide"); drawBoard();
+}
+$("#next").onclick = async () => {
+  if (L.round + 1 < L.rounds) { L.round++; await updateDoc(ref, { status: "wheel", round: L.round }); L.status = "wheel"; wheelView(); }
+  else finish();
+};
+function drawBoard() {
+  if (L.mode === "teams") { $("#bTitle").textContent = "ترتيب الفرق (متوسط النقاط)"; $("#board").innerHTML = (L.teamScores && L.teamScores.length ? [...L.teamScores].sort((a, b) => b.s - a.s) : L.teams.map(n => ({ n, s: 0 }))).map(t => `<div><span>${esc(t.n)}</span><span>${fmt(t.s)}</span></div>`).join(""); }
+  else { $("#bTitle").textContent = L.top5 ? "الترتيب – أول 5" : "الترتيب"; $("#board").innerHTML = (L.board || []).map((p, i) => `<div><span>${i + 1}. ${esc(p.n)}</span><span>${fmt(p.s)}</span></div>`).join("") || '<span class="mu">يظهر بعد أول سؤال</span>'; }
+}
+$("#pause").onclick = async () => { const v = !L.paused; await updateDoc(ref, { paused: v }); L.paused = v; $("#pause").textContent = v ? "استئناف" : "إيقاف مؤقت"; $("#spin").disabled = v || spinning; $("#next").disabled = v; };
+$("#stop").onclick = () => { if (confirm("إنهاء المسابقة الآن وعرض النتيجة؟")) { T && T.stop(); finish(); } };
+
+/* ---------- الختام ---------- */
+async function finish() {
+  const pl = present().sort((a, b) => b.score - a.score);
+  let pod = [], k = 0, prev = null; pl.forEach((p, i) => { if (p.score !== prev) { k = i; prev = p.score; } pod.push(k); });
+  const board = pl.map(p => ({ n: p.name, s: p.score, f: p.gender === "f" }));
+  await updateDoc(ref, { status: "end", board: board.slice(0, 50), paused: false });
+  show("vEnd");
+  if (L.mode === "teams") {
+    const ts = [...(L.teamScores || [])].sort((a, b) => b.s - a.s), top = ts.length ? ts[0].s : 0;
+    $("#pod").innerHTML = [1, 0, 2].map(i => ts[i] ? `<div class="pl p${i + 1}">${ts[i].s === top ? CUP + '<b style="color:var(--ac)">الفائز</b>' : ""}<div class="nm">${esc(ts[i].n)}</div><div class="sc">${fmt(ts[i].s)}</div><div class="st">${i + 1}</div></div>` : "").join("");
+  } else {
+    const grp = [[], [], []]; pl.forEach((p, i) => { if (pod[i] <= 2) grp[Math.min(pod[i], 2)].push(p); });
+    $("#pod").innerHTML = [1, 0, 2].map(k => grp[k].length ? `<div class="pl p${k + 1}">${k === 0 ? '<div class="row c" style="gap:4px">' + grp[0].map(() => CUP).join("") + '</div><b style="color:var(--ac)">' + (grp[0].length > 1 ? "تعادل على المركز الأول" : "الفائز") + "</b>" : ""}<div class="nm">${grp[k].map(p => esc(p.name)).join("<br>")}</div><div class="sc">${fmt(grp[k][0].score)} نقطة</div><div class="st">${k + 1}</div></div>` : "").join("");
+  }
+  fanfare(); [0, 700, 1400, 2200].forEach(d => setTimeout(party, d));
+  report();
+}
+let csvRows = [];
+function report() {
+  const pl = active().filter(p => p.present).sort((a, b) => b.score - a.score);
+  const hd = ["المتسابق", "الشعبة", ...(L.mode === "teams" ? ["الفريق"] : []), ...rep.map(r => "س" + (L.qids.indexOf(r.qid) + 1)), "النقاط", "الترتيب"];
+  csvRows = [hd];
+  $("#rep").innerHTML = "<tr>" + hd.map(h => `<th>${esc(h)}</th>`).join("") + "</tr>" + pl.map(p => { const cells = [p.name, p.section || "", ...(L.mode === "teams" ? [L.teams[p.team] || ""] : []), ...rep.map(r => r.skipped ? "تخطٍ" : r.res[p.id] && r.res[p.id].ok ? "✔ " + fmt(r.res[p.id].gain) : r.res[p.id] && r.res[p.id].ans != null ? "✘" : "—"), fmt(p.score), p.rank || ""]; csvRows.push(cells); return "<tr>" + cells.map(c => `<td>${esc(c)}</td>`).join("") + "</tr>"; }).join("");
+  $("#repSum").textContent = `${pl.length} متسابق · ${rep.length} أسئلة · ✔ صحيح (مع النقاط) · ✘ خطأ · — لم يُجب`;
+  $("#qRate").innerHTML = rep.filter(r => !r.skipped).map(r => { const q = BY[r.qid], v = Object.values(r.res), ok = v.filter(x => x.ok).length, p = pl.length ? Math.round(ok / pl.length * 100) : 0; return { q, p, n: L.qids.indexOf(r.qid) + 1 }; }).sort((a, b) => a.p - b.p)
+    .map(x => `<div><span>س${x.n} (${LV[x.q.l]}): ${esc(x.q.q)} ${x.q.w ? "«" + esc(x.q.w) + "»" : ""}</span><span>${x.p}%</span></div>`).join("");
+}
+$("#csv").onclick = () => { const t = "﻿" + csvRows.map(r => r.map(c => '"' + String(c).replace(/"/g, '""') + '"').join(",")).join("\n"), a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([t], { type: "text/csv" })); a.download = `مسابقة-المقاطع-${code}.csv`; a.click(); };
+$("#again").onclick = async () => {
+  const qids = pickQs(BANK, L.rounds, "mrmasArudLiveSeen"), g = L.game + 1, b = writeBatch(db);
+  active().forEach(p => b.update(doc(db, "live", code, "players", p.id), { game: g, score: 0, streak: 0, last: null, rank: null, ack: -1 }));
+  await b.commit();
+  L = { ...L, game: g, qids, left: qids.map((_, i) => i), round: -1, pick: -1, board: [], teamScores: [], rv: null, status: "lobby",
+    maxScore: qids.reduce((a, id) => a + PTS[BY[id].l] * (L.speed ? 1.5 : 1), 0) + (L.streak ? Math.floor(L.rounds / 3) : 0) };
+  await updateDoc(ref, { game: g, qids, left: L.left, round: -1, pick: -1, board: [], teamScores: [], rv: null, status: "lobby", maxScore: L.maxScore });
+  rep = []; forceOk = false; lobby();
+};
+$("#close").onclick = async () => { await updateDoc(ref, { status: "closed" }); location.reload(); };
+</script>
+</body>
+</html>

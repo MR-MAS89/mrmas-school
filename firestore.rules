@@ -177,6 +177,56 @@ service cloud.firestore {
       allow delete: if false;
     }
 
+    // المسابقة المباشرة (المقاطع الصوتية وغيرها): ينشئها المعلم برمز من 4 أرقام، ويدخلها طلاب الصف بحساباتهم
+    function liveDoc(code) { return get(/databases/$(database)/documents/live/$(code)).data; }
+    function isLiveHost(code) { return signedIn() && liveDoc(code).hostUid == request.auth.uid; }
+    function liveJoinOk(code, sid, d) {
+      let st = get(/databases/$(database)/documents/students/$(sid)).data;
+      let L = liveDoc(code);
+      return st.ownerUid == request.auth.uid && st.status == 'active'
+        && st.grade == L.grade && d.name == st.name
+        && (L.section == 0 || st.section == L.section)
+        && (L.gender == 'all' || st.get('gender', '') == L.gender)
+        && L.status == 'lobby' && L.get('full', false) != true && d.game == L.game;
+    }
+    function liveAnswerOk(code, aid, d) {
+      let L = liveDoc(code);
+      let p = get(/databases/$(database)/documents/live/$(code)/players/$(d.sid)).data;
+      return d.uid == request.auth.uid && p.uid == request.auth.uid && p.kicked == false && p.game == L.game
+        && L.status == 'question' && d.round == L.round && d.game == L.game
+        && aid == string(d.game) + '_' + string(d.round) + '_' + d.sid
+        && d.at == request.time
+        && request.time <= L.startedAt + duration.value(int(L.qTime) + 5, 's');
+    }
+    match /live/{code} {
+      allow read: if signedIn();
+      allow create: if code.matches('^[0-9]{4}$') && request.resource.data.hostUid == request.auth.uid
+        && (isAdmin() || teachesGrade(request.resource.data.grade));
+      allow update: if signedIn() && resource.data.hostUid == request.auth.uid && request.resource.data.hostUid == request.auth.uid;
+      allow delete: if signedIn() && (resource.data.hostUid == request.auth.uid || isAdmin());
+
+      match /players/{sid} {
+        allow read: if signedIn() && (resource == null || resource.data.uid == request.auth.uid || isLiveHost(code));
+        allow create: if signedIn() && request.resource.data.uid == request.auth.uid && request.resource.data.sid == sid
+          && request.resource.data.keys().hasOnly(['uid', 'sid', 'name', 'gender', 'section', 'team', 'present', 'ack', 'score', 'streak', 'kicked', 'last', 'rank', 'game', 'joinedAt'])
+          && request.resource.data.score == 0 && request.resource.data.kicked == false
+          && request.resource.data.present == false && request.resource.data.team == -1
+          && liveJoinOk(code, sid, request.resource.data);
+        allow update: if isLiveHost(code)
+          || (signedIn() && resource.data.uid == request.auth.uid && resource.data.kicked == false
+              && changed().hasOnly(['present', 'ack']));
+        allow delete: if isLiveHost(code);
+      }
+      match /answers/{aid} {
+        allow read: if signedIn() && (resource == null || resource.data.uid == request.auth.uid || isLiveHost(code));
+        allow create: if signedIn()
+          && request.resource.data.keys().hasOnly(['sid', 'uid', 'game', 'round', 'ans', 'at'])
+          && liveAnswerOk(code, aid, request.resource.data);
+        allow update: if false;
+        allow delete: if isLiveHost(code);
+      }
+    }
+
     // كل ما عدا ذلك مغلق
     match /{document=**} {
       allow read, write: if false;

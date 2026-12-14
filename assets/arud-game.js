@@ -1,0 +1,215 @@
+// أدوات مشتركة للمسابقة المباشرة (المعلم والطالب): الأصوات، القصاصات، العجلة، عرض السؤال
+export const LV = ["سهل", "متوسط", "متقدم"], PTS = [1, 2, 3], COL = ["#2e8b57", "#c98a12", "#c0392b"];
+export const $ = s => document.querySelector(s);
+export const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+export const sy = s => esc(s).replace(/_/g, '<span class="u">_</span>');
+export const shuf = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+export const fmt = n => String(Math.round(n * 10) / 10);
+export const ptsAr = n => n === 1 ? "نقطة" : n === 2 ? "نقطتان" : n + " نقاط";
+
+export const CSS = `
+:root{--bg:#f3f0e8;--card:#fff;--tx:#1f2a2e;--mu:#667075;--pr:#1f6f5c;--pr2:#e3f1ed;--ac:#b4601a;--bd:#dcd8cf;
+--e:#2e8b57;--eb:#e2f4e8;--m:#c98a12;--mb:#fbf0d9;--h:#c0392b;--hb:#fbe5e2;--ok:#1d7a43;--no:#b3261e;
+padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root{--bg:#11171a;--card:#1b2427;--tx:#e8eceb;--mu:#9aa6a9;--pr:#5cc2a6;--pr2:#1f3a33;--ac:#f0a35e;--bd:#2f3c40;--eb:#183624;--mb:#3d2f12;--hb:#4a1f1c;--ok:#6fd49a;--no:#ff8a80}}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--bg);color:var(--tx);font-family:'Cairo',Tahoma,sans-serif;line-height:1.7}
+main{max-width:1150px;margin:0 auto;padding:12px 14px 40px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:18px;padding:18px;margin-bottom:12px}
+.hide{display:none!important}
+.btn{font:inherit;font-weight:700;border:0;border-radius:12px;padding:10px 22px;background:var(--pr);color:#fff;cursor:pointer;font-size:1.05rem;touch-action:manipulation;min-height:44px}
+.btn.sec{background:var(--pr2);color:var(--pr)}.btn.ac{background:var(--ac)}.btn.no{background:var(--no)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.logo{width:clamp(100px,20vw,160px);height:auto;display:block}
+h1{margin:0;font-size:clamp(1.4rem,4vw,2.2rem);color:var(--pr);line-height:1.3}
+h2{margin:0 0 8px;font-size:1.25rem;color:var(--pr)}
+.mu{color:var(--mu)}.err{color:var(--no);font-weight:700;min-height:1.4em}
+.center{text-align:center}.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}.row.c{justify-content:center}
+input,select{font:inherit;font-size:16px;padding:8px 12px;border-radius:10px;border:2px solid var(--bd);background:var(--card);color:var(--tx);min-height:44px}
+.tag{font-size:.95rem;font-weight:700;padding:2px 14px;border-radius:99px;display:inline-block}
+.l0{background:var(--eb);color:var(--e)}.l1{background:var(--mb);color:var(--m)}.l2{background:var(--hb);color:var(--h)}
+.wheel{position:relative;width:min(88vw,500px);aspect-ratio:1;margin:0 auto}
+.wheel canvas{width:100%;height:100%;display:block}
+.pin{position:absolute;top:-6px;left:50%;transform:translateX(-50%);border-left:18px solid transparent;border-right:18px solid transparent;border-top:34px solid var(--ac);z-index:2}
+.hub{position:absolute;inset:0;margin:auto;width:25%;height:25%;border-radius:50%;background:var(--ac);border:6px solid #fff;box-shadow:0 0 0 4px var(--ac),0 6px 18px rgba(0,0,0,.35);display:flex;flex-direction:column;align-items:center;justify-content:center;font:inherit;font-weight:800;color:#fff;font-size:clamp(.9rem,2.8vw,1.3rem);cursor:pointer;padding:0;animation:pulse 1.6s ease-in-out infinite}
+.hub svg{width:34%;height:auto}.hub.busy,.hub[disabled]{animation:none;opacity:.85;cursor:default}
+@keyframes pulse{0%,100%{box-shadow:0 0 0 4px var(--ac),0 0 0 4px rgba(180,96,26,.5),0 6px 18px rgba(0,0,0,.35)}50%{box-shadow:0 0 0 4px var(--ac),0 0 0 18px rgba(180,96,26,0),0 6px 18px rgba(0,0,0,.35)}}
+.qt{font-size:clamp(1.2rem,3.4vw,1.8rem);font-weight:700;margin:8px 0 12px}
+.wd{font-size:clamp(1.8rem,6vw,3rem);font-weight:800;text-align:center;color:var(--pr);margin:4px 0 12px}
+.opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}
+.opt{font:inherit;font-size:1.15rem;font-weight:600;text-align:center;background:var(--card);color:var(--tx);border:3px solid var(--bd);border-radius:14px;padding:12px;cursor:pointer;min-height:56px}
+.opt.sel{border-color:var(--pr);background:var(--pr2)}.opt.right{border-color:var(--ok);background:var(--eb)}.opt.wrong{border-color:var(--no);background:var(--hb)}
+.seq{min-height:70px;display:flex;gap:8px;flex-wrap:wrap;justify-content:center;align-items:center;border:3px dashed var(--bd);border-radius:14px;padding:8px;margin-bottom:10px}
+.bx{min-width:50px;height:50px;border-radius:12px;background:var(--pr2);color:var(--pr);font-weight:800;font-size:1.6rem;display:inline-flex;align-items:center;justify-content:center;padding:0 8px}
+.u{display:inline-block;transform:translateY(-.25em)}
+.kb{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}.kb .btn{font-size:1.25rem;min-width:100px}
+.chips{min-height:76px;display:flex;gap:10px;flex-wrap:wrap;justify-content:center;align-items:center;border:3px dashed var(--bd);border-radius:14px;padding:10px}
+.chip{font-size:1.7rem;font-weight:800;background:var(--mb);color:var(--tx);border:3px solid var(--m);border-radius:14px;padding:4px 16px;cursor:grab;user-select:none;touch-action:none}
+.chip.ghost{opacity:.35}
+.tm{position:relative;width:64px;height:64px;flex:none}.tm svg{width:100%;height:100%;transform:rotate(-90deg)}
+.tm circle{fill:none;stroke-width:7}.tm .bg{stroke:var(--bd)}.tm .fg{stroke:var(--pr);stroke-linecap:round;transition:stroke-dashoffset 1s linear,stroke .3s}
+.tm span{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:1.4rem}
+.tm.mid .fg{stroke:var(--m)}.tm.mid span{color:var(--m)}.tm.low .fg{stroke:var(--no)}.tm.low span{color:var(--no)}
+.msg{border-radius:14px;padding:12px 16px;margin-top:12px;font-size:1.1rem}
+.msg.ok{background:var(--eb);border:2px solid var(--ok)}.msg.no{background:var(--hb);border:2px solid var(--no)}.msg.st{background:var(--mb);border:2px solid var(--m)}
+.big{font-size:clamp(2.4rem,9vw,4.5rem);font-weight:800;color:var(--pr);line-height:1.1}
+.shake{animation:shake .5s}@keyframes shake{0%,100%{transform:translateX(0)}20%,60%{transform:translateX(-12px)}40%,80%{transform:translateX(12px)}}
+.pop{animation:pop .9s ease}@keyframes pop{0%{transform:scale(1)}35%{transform:scale(1.6)}100%{transform:scale(1)}}
+#fx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:50}
+.cup{width:clamp(70px,14vw,110px);animation:cup 1.2s cubic-bezier(.2,1.6,.4,1) .6s both}
+@keyframes cup{from{transform:scale(0) rotate(-30deg);opacity:0}to{transform:scale(1) rotate(0);opacity:1}}
+.pod{display:flex;justify-content:center;align-items:flex-end;gap:10px;margin:16px 0 6px}
+.pl{flex:1 1 0;max-width:200px;display:flex;flex-direction:column;align-items:center;gap:6px}
+.pl .nm{font-weight:800;font-size:1.1rem;text-align:center;line-height:1.3}.pl .sc{font-weight:700;color:var(--mu)}
+.pl .st{width:100%;border-radius:12px 12px 0 0;display:flex;justify-content:center;padding-top:8px;font-size:2rem;font-weight:800;color:#fff;animation:rise .9s ease both;transform-origin:bottom}
+.p1 .st{background:#d4a017;height:150px}.p2 .st{background:#8a96a0;height:105px;animation-delay:.3s}.p3 .st{background:#b06b2e;height:75px;animation-delay:.5s}
+@keyframes rise{from{transform:scaleY(0)}to{transform:scaleY(1)}}
+.lb{display:flex;flex-direction:column;gap:6px}.lb div{display:flex;justify-content:space-between;border:2px solid var(--bd);border-radius:12px;padding:6px 14px;font-weight:700}
+.lb div:first-child{border-color:var(--ac);background:var(--mb)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+`;
+export function addCss() { const s = document.createElement("style"); s.textContent = CSS; document.head.appendChild(s); }
+
+/* ---------- الأصوات ---------- */
+let AC = null, OUT = null;
+export const snd = { on: true };
+function ac() {
+  if (!AC) { AC = new (window.AudioContext || window.webkitAudioContext)(); const c = AC.createDynamicsCompressor(); c.threshold.value = -14; c.ratio.value = 4; OUT = AC.createGain(); OUT.connect(c); c.connect(AC.destination); }
+  if (AC.state === "suspended") AC.resume(); return AC;
+}
+export function unlockAudio() { try { ac(); } catch (e) {} }
+export function tone(f, d, ty, v, f2) {
+  if (!snd.on) return;
+  try { ac(); const o = AC.createOscillator(), g = AC.createGain(), t = AC.currentTime; o.type = ty || "sine"; o.frequency.setValueAtTime(f, t); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + d);
+    g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(v || .15, t + .008); g.gain.exponentialRampToValueAtTime(.001, t + d); o.connect(g); g.connect(OUT); o.start(t); o.stop(t + d + .02); } catch (e) {}
+}
+const kick = v => tone(160, .22, "sine", v || .8, 42);
+const wood = (f, v) => { tone(f, .07, "triangle", v || .45); tone(f * 2.6, .04, "sine", (v || .45) * .35); };
+function noise(d, v) { if (!snd.on) return; try { ac(); const n = Math.floor(AC.sampleRate * d), b = AC.createBuffer(1, n, AC.sampleRate), x = b.getChannelData(0); for (let i = 0; i < n; i++) x[i] = (Math.random() * 2 - 1) * (1 - i / n); const s = AC.createBufferSource(), h = AC.createBiquadFilter(), g = AC.createGain(); h.type = "highpass"; h.frequency.value = 1800; g.gain.value = v || .25; s.buffer = b; s.connect(h); h.connect(g); g.connect(OUT); s.start(); } catch (e) {} }
+const seq = (n, gap, ty, v) => n.forEach((f, i) => setTimeout(() => tone(f[0], f[1], ty, v), i * gap));
+export const good = () => seq([[523, .14], [659, .14], [784, .14], [1047, .4]], 110, "triangle", .2);
+export const bad = () => seq([[392, .3], [370, .3], [349, .3], [294, .7]], 280, "sawtooth", .07);
+export const fanfare = () => { seq([[523, .18], [523, .18], [523, .18], [659, .5], [587, .18], [659, .18], [784, .9]], 170, "triangle", .2); setTimeout(() => seq([[262, 1.2], [330, 1.2], [392, 1.4]], 0, "sine", .08), 1050); };
+export const ding = () => tone(880, .25, "triangle", .25);
+export const tick = () => tone(900, .04, "square", .04);
+const RISE = [392, 440, 494, 523, 587, 659, 698, 784, 880, 988];
+// صوت العداد حسب الثواني المتبقية من المدة الكلية (المراحل الثلاث بالثلث الأخير)
+export function tickSnd(tl, total, alive) {
+  const a = Math.round(total * 2 / 3), b = Math.round(total / 3);
+  if (tl > a) wood(tl % 2 ? 1050 : 780, .5);
+  else if (tl > b) { kick(.85); setTimeout(() => { if (alive()) kick(.6); }, 170); wood(tl % 2 ? 1050 : 780, .3); }
+  else if (tl > 0) {
+    const k = Math.max(0, Math.min(9, Math.round((b - tl) / Math.max(1, b) * 9))); kick(.9); noise(.08, .22);
+    setTimeout(() => { if (alive()) { kick(.7); noise(.06, .18); } }, 500);
+    tone(RISE[k], .35, "triangle", .32); tone(RISE[k] * 1.5, .35, "triangle", .12);
+    if (tl <= 3) setTimeout(() => { if (alive()) tone(RISE[k] * 2, .25, "triangle", .2); }, 250);
+  }
+}
+
+/* ---------- القصاصات ---------- */
+let fx, fc, parts = [], fxOn = false;
+export function confetti(x, y, n, spread) {
+  if (window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  if (!fx) { fx = document.createElement("canvas"); fx.id = "fx"; document.body.appendChild(fx); fc = fx.getContext("2d"); }
+  const C = ["#2e8b57", "#c98a12", "#c0392b", "#1f6f5c", "#d4a017", "#3a7bd5", "#e84393"];
+  for (let i = 0; i < n; i++) { const a = -Math.PI / 2 + (Math.random() - .5) * (spread || 2.4), v = 8 + Math.random() * 10; parts.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, r: Math.random() * 6.28, vr: (Math.random() - .5) * .3, w: 7 + Math.random() * 7, h: 4 + Math.random() * 6, c: C[i % C.length], life: 150 + Math.random() * 60 }); }
+  if (!fxOn) { fxOn = true; requestAnimationFrame(step); }
+}
+function step() {
+  fx.width = innerWidth; fx.height = innerHeight; fc.clearRect(0, 0, fx.width, fx.height);
+  parts = parts.filter(p => p.life > 0 && p.y < fx.height + 40);
+  parts.forEach(p => { p.vy += .28; p.vx *= .99; p.x += p.vx; p.y += p.vy; p.r += p.vr; p.life--; fc.save(); fc.translate(p.x, p.y); fc.rotate(p.r); fc.fillStyle = p.c; fc.fillRect(-p.w / 2, -p.h / 2, p.w, p.h); fc.restore(); });
+  if (parts.length) requestAnimationFrame(step); else { fxOn = false; fc.clearRect(0, 0, fx.width, fx.height); }
+}
+export const party = () => { confetti(innerWidth / 2, innerHeight * .35, 110, 3); confetti(innerWidth * .12, innerHeight, 60, 1.1); confetti(innerWidth * .88, innerHeight, 60, 1.1); };
+export const CUP = '<svg class="cup" viewBox="0 0 64 64" aria-label="كأس الفوز"><path d="M18 8h28v14a14 14 0 0 1-28 0z" fill="#f2c230" stroke="#a8780a" stroke-width="2"/><path d="M18 12H9a8 8 0 0 0 9 12M46 12h9a8 8 0 0 1-9 12" fill="none" stroke="#a8780a" stroke-width="3"/><rect x="29" y="35" width="6" height="10" fill="#d4a017"/><rect x="20" y="45" width="24" height="5" rx="2" fill="#a8780a"/><rect x="16" y="50" width="32" height="7" rx="2" fill="#7a5506"/><path d="M27 15l2.2 4.4 4.8.7-3.5 3.4.8 4.8-4.3-2.3-4.3 2.3.8-4.8-3.5-3.4 4.8-.7z" fill="#fff6c9"/></svg>';
+export const HUB = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 9 9" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/><path d="M21 4v5h-5" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M10 8.5v7l5.5-3.5z" fill="#fff"/></svg>';
+
+/* ---------- العجلة ---------- */
+// items: [{n:رقم, l:مستوى}]
+export function wheel(cv) {
+  const cx = cv.getContext("2d"); let rot = 0, items = [];
+  function draw() {
+    const W = cv.width, R = W / 2 - 14, n = items.length; cx.clearRect(0, 0, W, W); cx.save(); cx.translate(W / 2, W / 2);
+    cx.beginPath(); cx.arc(0, 0, R + 10, 0, Math.PI * 2); cx.fillStyle = "#b4601a"; cx.fill();
+    if (n) { const seg = Math.PI * 2 / n;
+      items.forEach((it, i) => { const a0 = rot + i * seg - Math.PI / 2; cx.beginPath(); cx.moveTo(0, 0); cx.arc(0, 0, R, a0, a0 + seg); cx.closePath(); cx.fillStyle = COL[it.l]; cx.globalAlpha = i % 2 ? .86 : 1; cx.fill(); cx.globalAlpha = 1; cx.strokeStyle = "#fff"; cx.lineWidth = 4; cx.stroke();
+        const md = a0 + seg / 2; cx.textAlign = "center"; cx.textBaseline = "middle"; cx.fillStyle = "#fff"; cx.font = "800 " + Math.min(78, Math.max(46, 560 / n)) + "px Cairo, Tahoma, sans-serif"; cx.fillText(String(it.n), Math.cos(md) * R * .74, Math.sin(md) * R * .74); }); }
+    cx.restore();
+  }
+  return {
+    set(list) { items = list; draw(); }, draw,
+    spin(k, dur, done) {
+      const n = items.length, seg = Math.PI * 2 / n, T = Math.PI * 2, target = -(k * seg + seg / 2) + (Math.random() - .5) * seg * .5;
+      const start = rot, d = ((start - target) % T + T) % T, end = start - d - 5 * T, t0 = performance.now(); let last = -1;
+      const f = t => { const p = Math.min(1, (t - t0) / dur), e = 1 - Math.pow(1 - p, 4); rot = start + (end - start) * e; draw();
+        const s = Math.floor(((-rot % T) + T) % T / seg); if (s !== last) { last = s; tick(); }
+        if (p < 1) requestAnimationFrame(f); else { rot = end; done && done(); } };
+      requestAnimationFrame(f);
+    }
+  };
+}
+
+/* ---------- العدّاد ---------- */
+export const TIMER_HTML = '<div class="tm" id="tm" aria-label="الوقت المتبقي"><svg viewBox="0 0 64 64"><circle class="bg" cx="32" cy="32" r="27"/><circle class="fg" id="tmc" cx="32" cy="32" r="27" stroke-dasharray="169.6" stroke-dashoffset="0"/></svg><span id="tms"></span></div>';
+export function timer(total, onEnd, withSound = true) {
+  let tl = total, h = null;
+  const draw = () => { const s = $("#tms"), c = $("#tmc"), m = $("#tm"); if (!s) return; s.textContent = tl; c.style.strokeDashoffset = (169.6 * (1 - tl / total)).toFixed(1); m.classList.toggle("mid", tl <= total * 2 / 3 && tl > total / 3); m.classList.toggle("low", tl <= total / 3); };
+  const alive = () => !!h;
+  const t = { stop() { if (h) { clearInterval(h); h = null; } }, get left() { return tl; },
+    start(from) { t.stop(); tl = Math.max(0, Math.min(total, from == null ? total : from)); draw(); h = setInterval(() => { tl--; draw(); if (tl <= 0) { t.stop(); onEnd && onEnd(); } else if (withSound) tickSnd(tl, total, alive); }, 1000); if (withSound && tl > 0) tickSnd(tl, total, alive); } };
+  return t;
+}
+
+/* ---------- عرض السؤال وجمع الإجابة ---------- */
+// q من بنك الطلاب (بلا إجابات). يعيد كائنًا: get() لقراءة الإجابة، lock()
+export function renderQ(box, q, onChange) {
+  let ans = null, dragOff = false, h = "";
+  if (q.t === "mc") { const ord = shuf(q.o.map((_, k) => k)); h = '<div class="opts">' + ord.map(k => `<button class="opt" data-i="${k}">${q.sym ? '<b style="font-size:1.6rem">' + sy(q.o[k]) + "</b>" : esc(q.o[k])}</button>`).join("") + "</div>"; }
+  else if (q.t === "tf") h = '<div class="opts"><button class="opt" data-i="0">صح</button><button class="opt" data-i="1">خطأ</button></div>';
+  else if (q.t === "tap") { ans = []; h = `<div class="wd">${esc(q.w)}</div><div class="seq" id="sq"></div><div class="kb"><button class="btn sec" data-k="ب">ب قصير</button><button class="btn sec" data-k="_"><span class="u">_</span> طويل</button><button class="btn sec" data-k="x">مسح الأخير</button></div>`; }
+  else if (q.t === "ord") { const p = shuf(q.p); h = `<div class="wd" style="font-size:1.3rem;color:var(--mu)">الكلمة: <span style="color:var(--pr)">${esc(q.w)}</span></div><p class="center mu" style="margin:4px 0">اسحب المقاطع حتى تصبح بالترتيب الصحيح (يبدأ الترتيب من اليمين)</p><div class="chips" id="chips">${p.map(x => `<span class="chip" data-v="${esc(x)}">${esc(x)}</span>`).join("")}</div>`; ans = p; }
+  box.innerHTML = h;
+  box.onclick = e => {
+    if (dragOff) return; const o = e.target.closest(".opt"), k = e.target.closest("[data-k]");
+    if (o) { ans = +o.dataset.i; box.querySelectorAll(".opt").forEach(x => x.classList.toggle("sel", x === o)); onChange && onChange(); }
+    else if (k) { if (k.dataset.k === "x") ans.pop(); else if (ans.length < (q.max || 8)) ans.push(k.dataset.k); box.querySelector("#sq").innerHTML = ans.map(x => `<span class="bx">${sy(x)}</span>`).join(""); tone(700, .05, "sine", .06); onChange && onChange(); }
+  };
+  if (q.t === "ord") {
+    const b = box.querySelector("#chips"); let el = null;
+    b.addEventListener("pointerdown", e => { const c = e.target.closest(".chip"); if (!c || dragOff) return; el = c; c.classList.add("ghost"); c.setPointerCapture(e.pointerId); e.preventDefault(); });
+    b.addEventListener("pointermove", e => { if (!el) return; let o = document.elementFromPoint(e.clientX, e.clientY); o = o && o.closest(".chip"); if (!o || o === el || o.parentNode !== b) return; const r = o.getBoundingClientRect(); b.insertBefore(el, e.clientX > r.left + r.width / 2 ? o : o.nextSibling); tone(600, .04, "sine", .05); });
+    const up = () => { if (el) { el.classList.remove("ghost"); el = null; ans = [...b.children].map(c => c.dataset.v); onChange && onChange(); } };
+    b.addEventListener("pointerup", up); b.addEventListener("pointercancel", up);
+  }
+  return {
+    get() { if (q.t === "ord") return [...box.querySelector("#chips").children].map(c => c.dataset.v); if (q.t === "tap") return ans.join(" "); return ans; },
+    empty() { return q.t === "tap" ? !ans.length : q.t === "ord" ? false : ans === null; },
+    lock() { dragOff = true; box.querySelectorAll("button").forEach(b => b.disabled = true); }
+  };
+}
+// تصحيح إجابة (يستخدمه المعلم ببنك الإجابات)
+export function isRight(q, a) {
+  if (a == null) return false;
+  if (q.t === "ord") return Array.isArray(a) && a.join("|") === q.a.join("|");
+  if (q.t === "tap") return a === q.a;
+  return a === q.a;
+}
+export function rightText(q) {
+  if (q.t === "mc") return q.sym ? sy(q.o[q.a]) : esc(q.o[q.a]);
+  if (q.t === "tf") return q.a ? "خطأ" : "صح";
+  if (q.t === "tap") return sy(q.a);
+  return q.a.map(esc).join(" | ");
+}
+// اختيار أسئلة المسابقة: n سؤالًا بتوزيع 40% سهل، 40% متوسط، 20% متقدم، مع تفضيل ما لم يُلعب
+export function pickQs(bank, n, seenKey) {
+  let seen = []; try { seen = JSON.parse(localStorage.getItem(seenKey) || "[]"); } catch (e) {}
+  const nh = Math.max(1, Math.round(n * .2)), ne = Math.ceil((n - nh) / 2), nm = n - nh - ne, cnt = [ne, nm, nh], out = [];
+  [0, 1, 2].forEach(l => {
+    const all = bank.filter(q => q.l === l); let fresh = shuf(all.filter(q => !seen.includes(q.id)));
+    if (fresh.length < cnt[l]) { const ids = all.map(q => q.id); seen = seen.filter(id => !ids.includes(id)); fresh = fresh.concat(shuf(all.filter(q => !fresh.includes(q)))); }
+    fresh.slice(0, cnt[l]).forEach(q => { out.push(q.id); seen.push(q.id); });
+  });
+  try { localStorage.setItem(seenKey, JSON.stringify(seen)); } catch (e) {}
+  return out;
+}
