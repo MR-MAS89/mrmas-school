@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" type="image/png" href="/favicon.png">
+<title>MR.MAS – المسابقة بدون إنترنت</title>
+<style>
+:root{--bg:#f4f1ea;--card:#fff;--tx:#1f2a2e;--mu:#5c6b70;--pr:#1d6b5a;--ac:#b4601a;--bd:#e2ddd2}
+@media (prefers-color-scheme:dark){:root{--bg:#0f1517;--card:#182124;--tx:#e8eceb;--mu:#9aa6a9;--pr:#5cc2a6;--ac:#f0a35e;--bd:#2c393d}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font-family:Cairo,Tahoma,"Segoe UI",sans-serif;line-height:1.6}
+main{max-width:820px;margin:auto;padding:18px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:22px;padding:18px;margin:0 0 14px;box-shadow:0 10px 26px -16px rgba(0,0,0,.3)}
+h1{margin:6px 0 0;color:var(--pr);font-size:clamp(1.5rem,5vw,2.2rem)}h2{margin:0 0 8px;color:var(--pr)}
+.mu{color:var(--mu)}.c{text-align:center}
+.go{display:flex;gap:12px;flex-wrap:wrap}.go a{flex:1 1 220px;display:flex;align-items:center;gap:12px;padding:16px;border-radius:18px;border:2px solid var(--bd);background:var(--card);color:var(--tx);text-decoration:none;font-weight:800;font-size:1.15rem}
+.go a span{font-size:2rem}.go a small{display:block;font-weight:600;font-size:.85rem;color:var(--mu)}.go a:hover{border-color:var(--ac)}
+.url{direction:ltr;font-weight:800;font-size:clamp(1.3rem,5vw,2rem);color:var(--ac);word-break:break-all}
+#qr canvas{background:#fff;padding:8px;border-radius:14px;margin:8px auto;display:block}
+button{font:inherit;font-weight:800;border:0;border-radius:14px;padding:10px 20px;background:var(--pr);color:#fff;cursor:pointer}
+button.sec{background:var(--bd);color:var(--tx)}
+ol{margin:0;padding-inline-start:22px}li{margin:4px 0}
+</style>
+</head>
+<body>
+<main>
+  <div class="c"><img src="/logo.png" alt="MR.MAS" style="height:90px"><h1>المسابقة المباشرة – بدون إنترنت</h1><p class="mu" style="margin:4px 0 14px">تعمل عبر نقطة اتصال الهاتف أو أي شبكة واي فاي محلية</p></div>
+
+  <div class="card c" id="stuBox">
+    <h2>📱 دخول الطلاب</h2>
+    <p class="mu" style="margin:0">اتصل بنفس شبكة الواي فاي، ثم امسح الرمز أو اكتب العنوان:</p>
+    <div id="qr"></div>
+    <div class="url" id="url"></div>
+    <p class="mu" id="other" style="margin:6px 0 0;font-size:.9rem"></p>
+  </div>
+
+  <div class="card">
+    <div class="go">
+      <a href="/ar10/arud-live.html"><span>🙋</span><div>أنا طالب<small>الدخول إلى المسابقة برمزها</small></div></a>
+      <a href="/ar10/arud-live-host.html"><span>🎛️</span><div>لوحة المعلم<small>إنشاء المسابقة وإدارتها (على اللابتوب)</small></div></a>
+      <a href="/ar10/arud-wheel.html"><span>🎡</span><div>عجلة الحظ<small>تدريب الفرق على جهاز واحد</small></div></a>
+    </div>
+  </div>
+
+  <div class="card" id="tBox">
+    <h2>📊 النتائج المحفوظة</h2>
+    <p class="mu" style="margin:0 0 10px">تُحفظ نتائج كل المسابقات على هذا اللابتوب في مجلد <b>data</b>، ويمكنك تنزيلها في ملف يفتح في Excel.</p>
+    <p id="sum" class="mu"></p>
+    <button id="csv">⬇️ تنزيل كل النتائج (Excel)</button>
+  </div>
+
+  <div class="card">
+    <h2>طريقة التشغيل</h2>
+    <ol>
+      <li>شغّل نقطة الاتصال في الهاتف (يمكن إيقاف بيانات الجوال).</li>
+      <li>اربط اللابتوب بشبكة الهاتف، ثم شغّل ملف <b>start.bat</b> واضغط «نعم» عند سؤال ويندوز.</li>
+      <li>يتصل الطلاب بنفس الشبكة ويمسحون الرمز أعلاه. إن سأل الجوال عن «شبكة بلا إنترنت» يختار الطالب <b>البقاء متصلًا</b>.</li>
+      <li>من «لوحة المعلم» أنشئ المسابقة، وسيظهر رمزها للطلاب.</li>
+    </ol>
+    <p class="mu" style="margin:10px 0 0">الطالب الذي يريد تغيير اسمه: <button class="sec" id="rename" style="padding:4px 12px">تغيير الاسم على هذا الجهاز</button></p>
+  </div>
+</main>
+<script src="/assets/qrcode.js"></script>
+<script type="module">
+import { allDocs, startSync } from "/assets/off/fs.js";
+const $ = s => document.querySelector(s);
+let base = location.origin, ips = [];
+try { const j = await (await fetch("/api/info", { cache: "no-store" })).json(); ips = j.ips || []; if (ips[0]) base = `http://${ips[0]}:${j.port}`; } catch (e) {}
+const join = base + "/ar10/arud-live.html";
+$("#url").textContent = join.replace(/^https?:\/\//, "");
+try { new QRCode($("#qr"), { text: join, width: 240 }); } catch (e) {}
+if (ips.length > 1) $("#other").textContent = "عناوين أخرى لهذا اللابتوب: " + ips.slice(1).join("، ");
+const local = /^(localhost|127\.)/.test(location.hostname);
+if (!local) $("#tBox").style.display = "none";
+await startSync();
+const atts = () => allDocs("attempts/").filter(a => a.status === "submitted");
+const draw = () => { const a = atts(), lv = allDocs("live/").filter(x => x.path.split("/").length === 2); $("#sum").textContent = `${lv.length} مسابقة · ${a.length} نتيجة محفوظة`; };
+draw(); setInterval(draw, 4000);
+$("#csv").onclick = () => {
+  const fmt = t => t && t.toDate ? t.toDate().toLocaleString("ar-EG-u-nu-latn") : "";
+  const rows = [["التاريخ", "رمز المسابقة", "الجولة", "الطالب", "الدرجة", "من", "النسبة", "الترتيب", "من أصل", "الفريق"]];
+  atts().sort((a, b) => (a.submittedAt && b.submittedAt ? a.submittedAt.toMillis() - b.submittedAt.toMillis() : 0)).forEach(a => {
+    const x = a.answers || {}; rows.push([fmt(a.submittedAt), x.code || "", x.game || "", a.studentName, a.score, a.max, a.max ? Math.round(a.score / a.max * 100) + "%" : "", x.rank || "", x.of || "", x.team || ""]); });
+  const t = "﻿" + rows.map(r => r.map(c => '"' + String(c ?? "").replace(/"/g, '""') + '"').join(",")).join("\r\n");
+  const el = document.createElement("a"); el.href = URL.createObjectURL(new Blob([t], { type: "text/csv" })); el.download = "نتائج-المسابقات-" + new Date().toISOString().slice(0, 10) + ".csv"; el.click();
+};
+$("#rename").onclick = () => { try { localStorage.removeItem("offStu"); } catch (e) {} alert("تم. سيُطلب منك اسم جديد عند دخول المسابقة."); };
+</script>
+</body>
+</html>

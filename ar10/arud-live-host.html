@@ -154,7 +154,7 @@ body.proj .chip{font-size:2.4rem}body.proj .bx{height:70px;min-width:70px;font-s
   <div class="lobby">
     <div class="card center">
       <p style="margin:0;font-weight:700">ادخلوا من جوالاتكم إلى</p>
-      <p style="margin:0 0 6px;font-weight:800;direction:ltr;color:var(--pr)">mrmas.school/ar10/arud-live.html</p>
+      <p id="joinTxt" style="margin:0 0 6px;font-weight:800;direction:ltr;color:var(--pr)">mrmas.school/ar10/arud-live.html</p>
       <p style="margin:0" class="mu">واكتبوا الرمز</p>
       <div class="code" id="code"></div>
       <div id="qr" style="display:flex;justify-content:center;margin:10px 0"></div>
@@ -303,6 +303,16 @@ async function loadTeachers() {
   } catch (e) { $("#supList").innerHTML = '<span class="mu">تعذّر تحميل قائمة المعلمين، استخدم «رمز المشرفين».</span>'; }
 }
 $("#toSup").onclick = () => show("vSupJ");
+// نسخة بدون إنترنت: لا جدولة ولا شعب ولا صوت ولا دردشة ولا مشرفين
+if (window.MRMAS_OFFLINE) {
+  document.body.classList.add("off");
+  [["#sWhen", "now"], ["#sSec", "0"]].forEach(([id, v]) => { const e = $(id); if (e) { e.value = v; e.closest("label").style.display = "none"; } });
+  ["#sVoice", "#sChat", "#sChatQ"].forEach(id => { const e = $(id); if (e) { e.checked = false; e.closest("label").style.display = "none"; } });
+  const sl = $("#supList"); if (sl) sl.closest("div").style.display = "none";
+  ["#toSup"].forEach(id => { const e = $(id); if (e) e.style.display = "none"; });
+  $(".lobby .row.c.hostOnly") && ($(".lobby .row.c.hostOnly").style.display = "none");
+  document.querySelectorAll("#supKey").forEach(e => { const p = e.closest("p"); if (p) p.style.display = "none"; });
+}
 $("#sWhen").onchange = () => { const l = $("#sWhen").value === "later"; $("#lAt").classList.toggle("hide", !l); $("#lShow").classList.toggle("hide", !l); $("#create").textContent = l ? "جدولة المسابقة" : "إنشاء المسابقة";
   if (l && !$("#sAt").value) { const d = new Date(Date.now() + 864e5); d.setMinutes(0, 0, 0); $("#sAt").value = dtl(d); } };
 const dtl = d => { const p = n => String(n).padStart(2, "0"); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`; };
@@ -461,7 +471,8 @@ const present = () => active().filter(p => p.present);
 /* ---------- غرفة الانتظار ---------- */
 function lobby() {
   show("vLobby"); $("#code").textContent = code; chatPlace();
-  $("#qr").innerHTML = ""; try { new QRCode($("#qr"), { text: location.origin + "/ar10/arud-live.html?c=" + code, width: 220, height: 220 }); } catch (e) {}
+  const JB = window.MRMAS_BASE || location.origin; if (window.MRMAS_OFFLINE) $("#joinTxt").textContent = JB.replace(/^https?:\/\//, "");
+  $("#qr").innerHTML = ""; try { new QRCode($("#qr"), { text: JB + "/ar10/arud-live.html?c=" + code, width: 220, height: 220 }); } catch (e) {}
   const g = { all: "الطلاب والطالبات", m: "الطلاب فقط", f: "الطالبات فقط" }[L.gender];
   $("#setSum").textContent = `${L.rounds} أسئلة · ${L.qTime} ثانية للسؤال · ${L.section ? "شعبة " + L.section : "كل الشعب"} · ${g} · ${L.mode === "teams" ? L.teams.length + " فرق" : "فردي"}`;
   $("#dist").classList.toggle("hide", L.mode !== "teams" || ROLE !== "host"); $("#supKey").textContent = supKey; drawPlayers();
@@ -776,7 +787,7 @@ $("#schCancel").onclick = async () => { if (!confirm("إلغاء المسابق�
 $("#schShow").onchange = () => updateDoc(ref, { showCode: $("#schShow").checked });
 const note = t => { $("#schMsg").textContent = t; $("#schMsg").classList.remove("hide"); setTimeout(() => $("#schMsg").classList.add("hide"), 4000); };
 function shareText(kind) {
-  const o = location.origin, w = L.startMs ? fdt(L.startMs) : "الآن";
+  const o = window.MRMAS_BASE || location.origin, w = L.startMs ? fdt(L.startMs) : "الآن";
   return kind === "stu"
     ? `🏆 مسابقة مباشرة: ${L.title}\n📅 الموعد: ${w}\n🔢 رمز الدخول: ${code}\n🔗 ${o}/ar10/arud-live.html?c=${code}\nادخل قبل الموعد بدقائق، ولا تنسَ تأكيد الحضور من الموقع.`
     : `دعوة للإشراف على ${L.title}\n📅 الموعد: ${w}\nرمز المسابقة: ${code}\nرمز المشرفين: ${supKey}\nادخل من هذا الرابط، ثم سجّل الدخول بحسابك أو اختر «الدخول كمشرف ضيف» واكتب اسمك (لا يلزم حساب):\n${o}/ar10/arud-live-host.html?sup=${code}&k=${supKey}`;
