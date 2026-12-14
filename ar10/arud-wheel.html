@@ -112,6 +112,7 @@ h1{margin:0;font-size:clamp(1.5rem,4vw,2.3rem);color:var(--pr)}
 .wish{font-weight:700;color:var(--pr);font-size:1.15rem;margin:10px 0}
 .err{color:var(--no);font-size:.95rem;min-height:1.4em;margin-top:6px;text-align:center}
 @media (max-width:600px){.btn{padding:8px 16px}.team .pts{font-size:1.6rem}}
+.sndb{width:44px;height:44px;min-height:0;padding:0;border:0;border-radius:50%;display:inline-grid;place-items:center;background:var(--pr2);color:var(--pr);cursor:pointer;flex:none;transition:background .2s,color .2s,transform .12s}.sndb:active{transform:scale(.92)}.sndb:focus-visible{outline:3px solid var(--ac);outline-offset:2px}.sndb svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;overflow:visible}.sndb .w,.sndb .x{transition:opacity .2s}.sndb .x{opacity:0}.sndb.off{background:var(--hb);color:var(--no)}.sndb.off .w{opacity:0}.sndb.off .x{opacity:1}.sndb:not(.off) .w2{animation:sndW 1.8s ease-in-out infinite}@keyframes sndW{0%,100%{opacity:1}50%{opacity:.25}}
 </style>
 </head>
 <body>
@@ -146,7 +147,7 @@ h1{margin:0;font-size:clamp(1.5rem,4vw,2.3rem);color:var(--pr)}
     <img class="logo" src="/logo.png" alt="MR.MAS" style="width:clamp(80px,14vw,120px)">
     <div class="bar">
       <button class="btn sec" id="fs">ملء الشاشة</button>
-      <button class="btn sec" id="snd">الصوت: يعمل</button>
+      <button id="snd" type="button" class="sndb" aria-pressed="true" aria-label="المؤثرات الصوتية تعمل – اضغط للإيقاف" title="إيقاف المؤثرات الصوتية"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.8 9.3h3.3l4.6-3.9a.6.6 0 0 1 1 .5v12.2a.6.6 0 0 1-1 .5l-4.6-3.9H3.8a.8.8 0 0 1-.8-.8V10.1a.8.8 0 0 1 .8-.8z" fill="currentColor" fill-opacity=".16"/><path class="w" d="M16 9.3a3.8 3.8 0 0 1 0 5.4"/><path class="w w2" d="M18.6 6.8a7.4 7.4 0 0 1 0 10.4"/><path class="x" d="M16.3 9.6l4.8 4.8M21.1 9.6l-4.8 4.8"/></svg></button>
       <button class="btn sec" id="fin">إنهاء</button>
     </div>
   </div>
@@ -459,7 +460,7 @@ function finish(){
 }
 $('again').onclick=function(){if(isSite()){location.reload();return}parts=[];$('end').classList.add('hide');$('setup').classList.remove('hide');names()};
 $('fin').onclick=function(){if(stage==='wheel'||stage==='done')finish()};
-$('snd').onclick=function(){sound=!sound;this.textContent='الصوت: '+(sound?'يعمل':'متوقف')};
+$('snd').onclick=function(){sound=!sound;this.classList.toggle('off',!sound);this.setAttribute('aria-pressed',String(sound));this.setAttribute('aria-label',sound?'المؤثرات الصوتية تعمل – اضغط للإيقاف':'المؤثرات الصوتية متوقفة – اضغط للتشغيل');this.title=sound?'إيقاف المؤثرات الصوتية':'تشغيل المؤثرات الصوتية'};
 $('fs').onclick=function(){try{if(document.fullscreenElement)document.exitFullscreen();else document.documentElement.requestFullscreen()}catch(e){}};
 if(document.fonts&&document.fonts.ready)document.fonts.ready.then(function(){if(stage==='wheel')draw()});
 </script>

@@ -78,6 +78,7 @@ input,select{font:inherit;font-size:16px;padding:8px 12px;border-radius:10px;bor
 .tpill{display:inline-block;padding:1px 12px;border-radius:99px;background:var(--tcb);color:var(--tc);font-weight:800}
 .lb>div.tc0,.lb>div.tc1,.lb>div.tc2,.lb>div.tc3{border-color:var(--tc);background:var(--tcb)}
 @keyframes popIn{0%{transform:scale(.4);opacity:0}70%{transform:scale(1.08)}100%{transform:scale(1);opacity:1}}.pop-in{animation:popIn .45s cubic-bezier(.2,1.4,.4,1)}
+.sndb{width:44px;height:44px;min-height:0;padding:0;border:0;border-radius:50%;display:inline-grid;place-items:center;background:var(--pr2);color:var(--pr);cursor:pointer;flex:none;transition:background .2s,color .2s,transform .12s}.sndb:active{transform:scale(.92)}.sndb:focus-visible{outline:3px solid var(--ac);outline-offset:2px}.sndb svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;overflow:visible}.sndb .w,.sndb .x{transition:opacity .2s}.sndb .x{opacity:0}.sndb.off{background:var(--hb);color:var(--no)}.sndb.off .w{opacity:0}.sndb.off .x{opacity:1}.sndb:not(.off) .w2{animation:sndW 1.8s ease-in-out infinite}@keyframes sndW{0%,100%{opacity:1}50%{opacity:.25}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 `;
 // صورة الطالب الرمزية: الرمز الذي اختاره في حسابه، أو أيقونة طالب/طالبة
@@ -91,6 +92,12 @@ export function AV(p, cls = "") {
 export const lbRow = (p, i, team) => `<div class="${team != null ? "tc" + team : ""}"><span class="rk">${i + 1}</span>${team != null ? "" : AV(p)}<span class="nm">${esc(p.n)}</span><span class="sc">${fmt(p.s)}</span></div>`;
 export const teamRows = (L, ts) => [...ts].sort((a, b) => b.s - a.s).map((t, i) => lbRow(t, i, Math.max(0, (L.teams || []).indexOf(t.n))));
 export const vib = p => { try { navigator.vibrate && navigator.vibrate(p); } catch (e) {} };
+// زر الصوت: أيقونة مكبّر صوت تتحول إلى صامت
+export const SND_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.8 9.3h3.3l4.6-3.9a.6.6 0 0 1 1 .5v12.2a.6.6 0 0 1-1 .5l-4.6-3.9H3.8a.8.8 0 0 1-.8-.8V10.1a.8.8 0 0 1 .8-.8z" fill="currentColor" fill-opacity=".16"/><path class="w" d="M16 9.3a3.8 3.8 0 0 1 0 5.4"/><path class="w w2" d="M18.6 6.8a7.4 7.4 0 0 1 0 10.4"/><path class="x" d="M16.3 9.6l4.8 4.8M21.1 9.6l-4.8 4.8"/></svg>';
+export function sndBtn(b, get, set) {
+  const draw = () => { const on = get(); b.classList.toggle("off", !on); b.setAttribute("aria-pressed", String(on)); b.setAttribute("aria-label", on ? "المؤثرات الصوتية تعمل – اضغط للإيقاف" : "المؤثرات الصوتية متوقفة – اضغط للتشغيل"); b.title = on ? "إيقاف المؤثرات الصوتية" : "تشغيل المؤثرات الصوتية"; };
+  b.className = "sndb"; b.innerHTML = SND_SVG; b.onclick = () => { set(!get()); draw(); }; draw();
+}
 export function addCss() { const s = document.createElement("style"); s.textContent = CSS; document.head.appendChild(s); }
 
 /* ---------- الأصوات ---------- */

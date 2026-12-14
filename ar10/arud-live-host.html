@@ -74,7 +74,7 @@ body.proj .chip{font-size:2.4rem}body.proj .bx{height:70px;min-width:70px;font-s
 <div class="top">
   <img class="logo" src="/logo.png" alt="MR.MAS" style="width:clamp(80px,13vw,120px)">
   <div class="row">
-    <button class="btn sec mini" id="snd">الصوت: يعمل</button>
+    <button id="snd" type="button"></button>
     <button class="btn sec mini" id="projB" title="لعرض المسابقة على السبّورة أو جهاز العرض">🖥️ وضع العرض</button>
     <button class="btn sec mini" id="fs">ملء الشاشة</button>
   </div>
@@ -232,7 +232,7 @@ import { db, authReady, getMe, doc, getDoc, setDoc, updateDoc, collection, query
 import { onSnapshot, writeBatch, arrayUnion, arrayRemove } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { hostVoice, joinVoice } from "../assets/live-voice.js";
 import { BANK } from "../assets/arud-bank.js";
-import { addCss, $, esc, sy, shuf, fmt, ptsAr, LV, PTS, snd, unlockAudio, good, bad, fanfare, ding, party, CUP, HUB, wheel, timer, TIMER_HTML, renderQ, isRight, rightText, pickQs, AV, lbRow, teamRows } from "../assets/arud-game.js";
+import { addCss, $, esc, sy, shuf, fmt, ptsAr, LV, PTS, snd, unlockAudio, good, bad, fanfare, ding, party, CUP, HUB, wheel, timer, TIMER_HTML, renderQ, isRight, rightText, pickQs, AV, lbRow, teamRows, sndBtn } from "../assets/arud-game.js";
 addCss();
 const BY = Object.fromEntries(BANK.map(q => [q.id, q]));
 const QUIZ_ID = "ar10-arud-live", GRADE = 10;
@@ -295,7 +295,7 @@ $("#jGo").onclick = async () => {
   } catch (e) { $("#jErr").textContent = e.code === "permission-denied" ? "رمز المشرفين غير صحيح." : "تعذّر الدخول: " + e.message; }
 };
 $("#sMode").onchange = () => $("#lTeams").classList.toggle("hide", $("#sMode").value !== "teams");
-$("#snd").onclick = () => { snd.on = !snd.on; $("#snd").textContent = "الصوت: " + (snd.on ? "يعمل" : "متوقف"); };
+sndBtn($("#snd"), () => snd.on, v => snd.on = v);
 $("#fs").onclick = () => { try { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen(); } catch (e) {} };
 const teamNames = n => ["الفريق الأول", "الفريق الثاني", "الفريق الثالث", "الفريق الرابع"].slice(0, n);
 

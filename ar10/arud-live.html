@@ -32,7 +32,7 @@ main{max-width:720px}
 </head>
 <body>
 <main>
-<div class="hd"><img class="logo" src="/logo.png" alt="MR.MAS" style="width:clamp(80px,22vw,110px)"><div class="row"><span class="me" id="me"></span><button class="btn sec" id="snd" style="padding:6px 12px;min-height:36px;font-size:.9rem">الصوت: يعمل</button></div></div>
+<div class="hd"><img class="logo" src="/logo.png" alt="MR.MAS" style="width:clamp(80px,22vw,110px)"><div class="row"><span class="me" id="me"></span><button id="snd" type="button"></button></div></div>
 
 <section id="vLoad" class="card center"><p>جارٍ التحميل…</p></section>
 <section id="vLogin" class="card center hide"><h2>المسابقة المباشرة</h2><p>سجّل الدخول بحسابك لتشارك في المسابقة وتُحفظ نتيجتك.</p><a class="btn" id="loginA" href="/login.html">تسجيل الدخول</a>
@@ -104,7 +104,7 @@ import { db, authReady, myStudents, activeSid, doc, getDoc, setDoc, updateDoc, c
 import { onSnapshot } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { BANKQ } from "../assets/arud-bank-q.js";
 import { joinVoice } from "../assets/live-voice.js";
-import { addCss, $, esc, fmt, ptsAr, LV, PTS, snd, unlockAudio, good, bad, fanfare, ding, party, CUP, HUB, wheel, timer, TIMER_HTML, renderQ, AV, lbRow, teamRows, vib } from "../assets/arud-game.js";
+import { addCss, $, esc, fmt, ptsAr, LV, PTS, snd, unlockAudio, good, bad, fanfare, ding, party, CUP, HUB, wheel, timer, TIMER_HTML, renderQ, AV, lbRow, teamRows, vib, sndBtn } from "../assets/arud-game.js";
 addCss();
 const BY = Object.fromEntries(BANKQ.map(q => [q.id, q]));
 const V = ["vLoad", "vLogin", "vPick", "vJoin", "vGame"], show = id => V.forEach(v => $("#" + v).classList.toggle("hide", v !== id));
@@ -112,7 +112,7 @@ const G = ["gLobby", "gWheel", "gReady", "gQ", "gRev", "gEnd", "gMsg"], gshow = 
 const url = new URL(location.href), C0 = (url.searchParams.get("c") || "").replace(/\D/g, "").slice(0, 4);
 let user, stu, code, ref, pref, L = null, P = null, W, T, R = null, curKey = "", spunRound = -1, ackRound = -1, sentKey = "";
 const g = (m, f) => (stu && stu.gender === "f" ? f : m);
-$("#snd").onclick = () => { snd.on = !snd.on; $("#snd").textContent = "الصوت: " + (snd.on ? "يعمل" : "متوقف"); };
+sndBtn($("#snd"), () => snd.on, v => snd.on = v);
 document.addEventListener("pointerdown", unlockAudio, { once: true });
 
 user = await authReady();
