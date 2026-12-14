@@ -79,6 +79,13 @@ input,select{font:inherit;font-size:16px;padding:8px 12px;border-radius:10px;bor
 .lb>div.tc0,.lb>div.tc1,.lb>div.tc2,.lb>div.tc3{border-color:var(--tc);background:var(--tcb)}
 .cdn{display:inline-block;font-family:var(--hf);font-size:clamp(5rem,22vw,10rem);font-weight:700;line-height:1.1;color:var(--ac);animation:cdP .9s ease-out}.cdn.go{color:var(--ok);font-size:clamp(3rem,13vw,6rem)}
 @keyframes cdP{0%{transform:scale(1.8);opacity:0}25%{transform:scale(1);opacity:1}100%{transform:scale(.92);opacity:.85}}
+.cg{margin:16px auto 4px;max-width:620px;text-align:center;padding:16px 14px;border-radius:20px;border:2px dashed var(--ac);background:var(--mb)}
+.cg-t{font-family:var(--hf);font-weight:700;font-size:clamp(1.25rem,3.6vw,1.7rem);color:var(--pr);line-height:1.4}.cg-d{color:var(--mu);font-size:.92rem;margin-top:2px}
+.cg-msg{font-size:1.2rem;font-weight:800;color:var(--ac);margin:12px 0 8px}.cg-msg b{color:var(--tx)}
+.cg-l{display:flex;flex-direction:column;gap:8px;text-align:right}.cg-r{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:8px 12px}
+.cg-m{font-size:1.7rem;line-height:1}.cg-n{display:flex;align-items:center;gap:6px;flex-wrap:wrap;flex:1;font-size:1.08rem}.cg-and{color:var(--mu);margin:0 2px}.cg-p{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}.cg-k{color:var(--mu);font-weight:700;font-size:.9rem}
+.cg-b{margin:12px 0 0;font-weight:700;color:var(--pr);line-height:1.7}
+body.proj .cg{max-width:900px}body.proj .cg-t{font-size:2.2rem}body.proj .cg-msg{font-size:1.7rem}body.proj .cg-n{font-size:1.5rem}
 @keyframes popIn{0%{transform:scale(.4);opacity:0}70%{transform:scale(1.08)}100%{transform:scale(1);opacity:1}}.pop-in{animation:popIn .45s cubic-bezier(.2,1.4,.4,1)}
 .sndb{width:44px;height:44px;min-height:0;padding:0;border:0;border-radius:50%;display:inline-grid;place-items:center;background:var(--pr2);color:var(--pr);cursor:pointer;flex:none;transition:background .2s,color .2s,transform .12s}.sndb:active{transform:scale(.92)}.sndb:focus-visible{outline:3px solid var(--ac);outline-offset:2px}.sndb svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;overflow:visible}.sndb .w,.sndb .x{transition:opacity .2s}.sndb .x{opacity:0}.sndb.off{background:var(--hb);color:var(--no)}.sndb.off .w{opacity:0}.sndb.off .x{opacity:1}.sndb:not(.off) .w2{animation:sndW 1.8s ease-in-out infinite}@keyframes sndW{0%,100%{opacity:1}50%{opacity:.25}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
@@ -300,6 +307,22 @@ export function isRight(q, a) {
   if (q.t === "ord") return Array.isArray(a) && a.join("|") === q.a.join("|");
   if (q.t === "tap") return a === q.a;
   return a === q.a;
+}
+// بطاقة الختام: اسم المسابقة ومباركة الفائزين (المراكز الثلاثة الأولى مع مراعاة التعادل)
+export function congratsHTML(L) {
+  const M = ["🥇", "🥈", "🥉"], RK = ["المركز الأول", "المركز الثاني", "المركز الثالث"];
+  const d = new Date(), date = d.toLocaleDateString("ar-EG-u-nu-latn", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
+  let list = [];
+  if (L.mode === "teams") list = [...(L.teamScores || [])].sort((a, b) => b.s - a.s).map(t => ({ n: t.n, s: t.s, team: (L.teams || []).indexOf(t.n) }));
+  else list = (L.board || []).map(p => ({ n: p.n, s: p.s, f: p.f, a: p.a }));
+  const groups = []; list.forEach(p => { const g = groups[groups.length - 1]; if (g && g.s === p.s) g.m.push(p); else if (groups.length < 3) groups.push({ s: p.s, m: [p] }); });
+  const rows = groups.filter(g => g.s > 0).map((g, i) => `<div class="cg-r"><span class="cg-m">${M[i]}</span><span class="cg-n">${g.m.map(p => L.mode === "teams" ? `<span class="tpill tc${Math.max(0, p.team)}">${esc(p.n)}</span>` : `<span class="cg-p">${AV(p)}<b>${esc(p.n)}</b></span>`).join('<span class="cg-and">و</span>')}</span><span class="cg-k">${RK[i]}${g.m.length > 1 ? " (تعادل)" : ""} · ${fmt(g.s)} نقطة</span></div>`).join("");
+  const w = groups[0] ? groups[0].m : [], allF = w.length && w.every(p => p.f), one = w.length === 1;
+  const msg = L.mode === "teams" ? (one ? `ألف مبروك لـ<b>${esc(w[0].n)}</b> الفوز بالمسابقة! 🎉` : "ألف مبروك للفرق الفائزة! 🎉")
+    : one ? `ألف مبروك ${allF ? "للطالبة" : "للطالب"} <b>${esc(w[0].n)}</b> الفوز بالمركز الأول! 🎉` : "ألف مبروك للفائزين! 🎉";
+  return `<div class="cg"><div class="cg-t">🏆 ${esc(L.title || "المسابقة المباشرة")}</div><div class="cg-d">${date}${L.section ? " · شعبة العاشر " + L.section : ""}</div>
+    ${rows ? `<p class="cg-msg">${msg}</p><div class="cg-l">${rows}</div>` : ""}
+    <p class="cg-b">بارك الله فيكم جميعًا، وشكرًا لكل من شارك ونافس بروح طيبة. إلى مزيد من التفوق والنجاح 🌟</p></div>`;
 }
 // عدّ تنازلي كبير قبل السؤال (3، 2، 1، انطلق!) مع صوت لكل رقم
 export function countdown(el, n, done) {

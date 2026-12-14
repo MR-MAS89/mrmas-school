@@ -95,6 +95,7 @@ main{max-width:720px}
     <div class="big" id="eScore"></div>
     <p class="status" id="eRank"></p>
     <p id="eSave" class="mu"></p>
+    <div id="cong"></div>
     <h2 style="margin-top:10px">الترتيب</h2>
     <div class="lb" id="eBoard" style="text-align:right"></div>
     <div id="eRev" class="hide" style="text-align:right;margin-top:14px"><h2>📋 مراجعة إجاباتي</h2><div id="eRevL"></div></div>
@@ -111,7 +112,7 @@ import { onSnapshot } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-
 import { BANKQ } from "../assets/arud-bank-q.js";
 import { joinVoice, micTest } from "../assets/live-voice.js";
 import { chatFab } from "../assets/live-chat.js";
-import { addCss, $, esc, fmt, ptsAr, LV, PTS, snd, unlockAudio, good, bad, fanfare, ding, party, CUP, HUB, wheel, timer, TIMER_HTML, renderQ, AV, lbRow, teamRows, vib, sndBtn, countdown, rightText, celebrate } from "../assets/arud-game.js";
+import { addCss, $, esc, fmt, ptsAr, LV, PTS, snd, unlockAudio, good, bad, fanfare, ding, party, CUP, HUB, wheel, timer, TIMER_HTML, renderQ, AV, lbRow, teamRows, vib, sndBtn, countdown, rightText, celebrate, congratsHTML } from "../assets/arud-game.js";
 addCss();
 const BY = Object.fromEntries(BANKQ.map(q => [q.id, q]));
 const V = ["vLoad", "vLogin", "vPick", "vJoin", "vGame"], show = id => V.forEach(v => $("#" + v).classList.toggle("hide", v !== id));
@@ -282,6 +283,7 @@ async function end() {
   if (win) { celebrate(true); vib([60, 80, 60, 80, 120]); [0, 700, 1400, 2200].forEach(d => setTimeout(party, d)); } else { celebrate(false); setTimeout(party, 300); }
   $("#eBoard").innerHTML = L.mode === "teams" ? teamRows(L, L.teamScores || []).join("") : (L.board || []).slice(0, L.top5 ? 5 : 50).map((p, i) => lbRow(p, i)).join("");
   $("#eSave").insertAdjacentHTML("beforebegin", ""); $("#eRank").insertAdjacentHTML("afterend", `<p class="status" id="eGrade">درجتك: ${fmt(sc)} من ${fmt(L.maxScore || 0)}</p>`);
+  $("#cong").innerHTML = congratsHTML(L);
   save(sc); drawRev();
 }
 function drawRev() {
@@ -336,7 +338,7 @@ function renderWatch() {
     $("#rAns").innerHTML = rv.txt && !rv.skipped ? `<b>الإجابة الصحيحة:</b> ${rv.txt}<br>${esc(rv.e || "").replace(/_/g, '<span class="u">_</span>')}` : ""; $("#rAns").classList.toggle("hide", !rv.txt || rv.skipped); $("#board").innerHTML = boardHtml(); return; }
   if (L.status === "end" && fresh) { T && T.stop(); gshow("gEnd"); $("#eScore").textContent = ""; $("#eRank").textContent = ""; $("#eSave").textContent = "";
     const b = L.mode === "teams" ? [...(L.teamScores || [])].sort((a, b) => b.s - a.s) : (L.board || []); $("#eCup").innerHTML = b[0] ? CUP + `<p class="status" style="color:var(--ac)">الفائز: ${esc(b[0].n)} 🏆</p>` : "";
-    $("#eBoard").innerHTML = L.mode === "teams" ? teamRows(L, b).join("") : b.slice(0, L.top5 ? 5 : 50).map((p, i) => lbRow(p, i)).join(""); celebrate(true); [0, 700, 1400].forEach(d => setTimeout(party, d)); }
+    $("#eBoard").innerHTML = L.mode === "teams" ? teamRows(L, b).join("") : b.slice(0, L.top5 ? 5 : 50).map((p, i) => lbRow(p, i)).join(""); $("#cong").innerHTML = congratsHTML(L); celebrate(true); [0, 700, 1400].forEach(d => setTimeout(party, d)); }
 }
 if ($("#wgo")) $("#wgo").onclick = () => { const c = $("#wcin").value.replace(/\D/g, ""); if (c.length !== 4) { $("#wErr").textContent = "الرمز من 4 أرقام."; return; } unlockAudio(); watch(c); };
 if ($("#watchMe")) $("#watchMe").onclick = () => { const c = $("#cin").value; if (c.length !== 4) { $("#jErr").textContent = "اكتب الرمز أولًا."; return; } unlockAudio(); watch(c); };

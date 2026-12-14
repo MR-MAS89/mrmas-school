@@ -227,6 +227,7 @@ body.proj .chip{font-size:2.4rem}body.proj .bx{height:70px;min-width:70px;font-s
     <img class="logo" src="/logo.png" alt="MR.MAS" style="margin:0 auto">
     <h1>النتيجة النهائية</h1>
     <div class="pod" id="pod"></div>
+    <div id="cong"></div>
     <p style="font-weight:700;color:var(--pr)">مع تمنياتي لكم بالتفوق<br>أ. محمد السلاخي</p>
   </div>
   <div class="card">
@@ -252,7 +253,7 @@ import { onSnapshot, writeBatch, arrayUnion, arrayRemove, deleteDoc } from "http
 import { hostVoice, joinVoice, micTest } from "../assets/live-voice.js";
 import { mountChat } from "../assets/live-chat.js";
 import { BANK } from "../assets/arud-bank.js";
-import { addCss, $, esc, sy, shuf, fmt, ptsAr, LV, PTS, snd, unlockAudio, good, bad, fanfare, ding, party, CUP, HUB, wheel, timer, TIMER_HTML, renderQ, isRight, rightText, pickQs, AV, lbRow, teamRows, sndBtn, countdown, celebrate } from "../assets/arud-game.js";
+import { addCss, $, esc, sy, shuf, fmt, ptsAr, LV, PTS, snd, unlockAudio, good, bad, fanfare, ding, party, CUP, HUB, wheel, timer, TIMER_HTML, renderQ, isRight, rightText, pickQs, AV, lbRow, teamRows, sndBtn, countdown, celebrate, congratsHTML } from "../assets/arud-game.js";
 addCss();
 const BY = Object.fromEntries(BANK.map(q => [q.id, q]));
 const QUIZ_ID = "ar10-arud-live", GRADE = 10;
@@ -634,6 +635,7 @@ async function finish() {
   const board = pl.map(p => ({ n: p.name, s: p.score, f: p.gender === "f", a: p.av || "" }));
   const played = rep.filter(r => !r.skipped).map(r => r.qid), maxScore = played.reduce((a, id) => a + PT(BY[id].l), 0) || 1;
   await updateDoc(ref, { status: "end", board: board.slice(0, 50), paused: false, maxScore, talk: [] });
+  L.board = board.slice(0, 50); L.status = "end"; L.maxScore = maxScore;
   endView(true);
 }
 function endView(live) {
@@ -647,6 +649,7 @@ function endView(live) {
     const grp = [[], [], []]; pl.forEach((p, i) => { if (pod[i] <= 2) grp[Math.min(pod[i], 2)].push(p); });
     $("#pod").innerHTML = [1, 0, 2].map(k => grp[k].length ? `<div class="pl p${k + 1}">${k === 0 ? '<div class="row c" style="gap:4px">' + grp[0].map(() => CUP).join("") + '</div><b style="color:var(--ac)">' + (grp[0].length > 1 ? "تعادل على المركز الأول" : "الفائز") + "</b>" : ""}<div class="row c" style="gap:4px">${grp[k].map(p => AV(p, k ? "l" : "xl")).join("")}</div><div class="nm">${grp[k].map(p => esc(p.name)).join("<br>")}</div><div class="sc">${fmt(grp[k][0].score)} نقطة</div><div class="st">${k + 1}</div></div>` : "").join("");
   }
+  $("#cong").innerHTML = congratsHTML(L);
   if (live) { celebrate(true); [0, 700, 1400, 2200, 3200].forEach(d => setTimeout(party, d)); }
   if (!Object.keys(P).length) setTimeout(report, 1200); else report();
 }
@@ -691,7 +694,7 @@ function afterLive() {
 function supRender(first) {
   const k = L.game + "_" + L.status + "_" + L.round; if (!first && k === supKeyState) { drawBoard(); pauseUi(); return; } supKeyState = k;
   if (L.status === "lobby") { lobby(); $("#start").classList.add("hide"); return; }
-  if (L.status === "end" || L.status === "closed") { show("vEnd"); $("#pod").innerHTML = (L.board || []).slice(0, 3).map((p, i) => `<div class="pl p${i + 1}">${i === 0 ? CUP : ""}<div class="nm">${esc(p.n)}</div><div class="sc">${fmt(p.s)}</div><div class="st">${i + 1}</div></div>`).join(""); return; }
+  if (L.status === "end" || L.status === "closed") { show("vEnd"); $("#cong").innerHTML = congratsHTML(L); $("#pod").innerHTML = (L.board || []).slice(0, 3).map((p, i) => `<div class="pl p${i + 1}">${i === 0 ? CUP : ""}<div class="nm">${esc(p.n)}</div><div class="sc">${fmt(p.s)}</div><div class="st">${i + 1}</div></div>`).join(""); return; }
   if ($("#vPlay").classList.contains("hide")) play();
   if (!W) W = wheel($("#cv"));
   const items = (L.left || []).map(i => ({ n: i + 1, l: BY[L.qids[i]].l }));
