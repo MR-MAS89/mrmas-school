@@ -1,10 +1,10 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
-<meta charset="utf-8"><link rel="manifest" href="/manifest.webmanifest"><link rel="apple-touch-icon" href="/icons/apple-touch-icon.png"><meta name="apple-mobile-web-app-title" content="MAS School"><meta name="apple-mobile-web-app-capable" content="yes"><script src="/assets/pwa.js" defer></script>
+<meta charset="utf-8"><script>try{var t=localStorage.getItem("masTheme");if(t)document.documentElement.dataset.theme=t}catch(e){}</script><link rel="manifest" href="/manifest.webmanifest"><link rel="apple-touch-icon" href="/icons/apple-touch-icon.png"><meta name="apple-mobile-web-app-title" content="MAS School"><meta name="apple-mobile-web-app-capable" content="yes"><script src="/assets/pwa.js" defer></script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>انضم إلى المسابقة المباشرة – المقاطع الصوتية</title>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&family=El+Messiri:wght@600;700&display=swap">
 <style>
 main{max-width:720px}
 .hd{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px}
@@ -15,6 +15,19 @@ main{max-width:720px}
 .qh{display:flex;justify-content:space-between;align-items:center;gap:8px}
 .ov{position:fixed;inset:0;z-index:40;background:rgba(7,9,26,.86);display:grid;place-items:center;color:#fff;font-size:1.6rem;font-weight:800;text-align:center;padding:20px}
 .stu{display:flex;flex-direction:column;gap:8px;margin-top:10px}
+.me{display:inline-flex;align-items:center;gap:6px}
+#tbar{position:fixed;top:0;inset-inline:0;height:8px;z-index:45;background:rgba(0,0,0,.06);padding-top:env(safe-area-inset-top,0px)}
+#tbar i{display:block;height:100%;width:100%;background:var(--ok);border-radius:0 0 6px 6px;transition:width 1s linear,background .4s;margin-inline-start:auto}
+#tbar.mid i{background:var(--m)}#tbar.low i{background:var(--no)}
+#gQ .opts{grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+#gQ .opt{min-height:74px;font-size:1.3rem;border:0;color:#fff;box-shadow:0 5px 0 rgba(0,0,0,.18);transition:transform .1s,box-shadow .1s,outline-color .2s;outline:4px solid transparent;outline-offset:3px}
+#gQ .opt:active{transform:translateY(3px);box-shadow:0 2px 0 rgba(0,0,0,.18)}
+#gQ .opt:nth-child(4n+1){background:#2563a8}#gQ .opt:nth-child(4n+2){background:#c2417a}#gQ .opt:nth-child(4n+3){background:#0f8a6c}#gQ .opt:nth-child(4n+4){background:#b4601a}
+#gQ .opt.sel{outline-color:var(--tx);transform:scale(1.03)}#gQ .opt.sel::after{content:" ✔"}
+#gQ .opt:disabled:not(.sel){opacity:.45}
+@media (max-width:520px){#gQ .opts{grid-template-columns:minmax(0,1fr)}#gQ .opt{min-height:64px}.qt{font-size:1.35rem}#send{width:100%}}
+#me .av{--s:30px}#gLobby .av.xl{margin:4px auto 6px;display:grid}
+
 </style>
 </head>
 <body>
@@ -34,6 +47,7 @@ main{max-width:720px}
   <button class="btn ac" id="join" style="font-size:1.2rem;padding:12px 40px">دخول</button>
   <p style="margin:14px 0 0"><button class="btn sec" id="watchMe" style="font-size:.95rem">👀 مشاهدة فقط كجمهور</button></p>
 </section>
+<div id="tbar" class="hide" aria-hidden="true"><i></i></div>
 <section id="vGame" class="hide">
   <div id="vbar" class="card hide" style="padding:10px 14px">
     <div class="row" style="justify-content:space-between"><b>🔊 الصوت المباشر</b><span class="mu" id="vState"></span></div>
@@ -42,6 +56,7 @@ main{max-width:720px}
   </div>
   <div id="watchTag" class="center mu hide" style="margin-bottom:6px">👀 أنت تشاهد كجمهور · <span id="nPl"></span></div>
   <div id="gLobby" class="card center hide">
+    <div id="myAv"></div>
     <h2 id="lTitle">أهلًا بك</h2>
     <p class="status" id="lTeam"></p>
     <button class="btn ac" id="here" style="font-size:1.4rem;padding:14px 40px">✋ أنا حاضر</button>
@@ -89,7 +104,7 @@ import { db, authReady, myStudents, activeSid, doc, getDoc, setDoc, updateDoc, c
 import { onSnapshot } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { BANKQ } from "../assets/arud-bank-q.js";
 import { joinVoice } from "../assets/live-voice.js";
-import { addCss, $, esc, fmt, ptsAr, LV, PTS, snd, unlockAudio, good, bad, fanfare, ding, party, CUP, HUB, wheel, timer, TIMER_HTML, renderQ } from "../assets/arud-game.js";
+import { addCss, $, esc, fmt, ptsAr, LV, PTS, snd, unlockAudio, good, bad, fanfare, ding, party, CUP, HUB, wheel, timer, TIMER_HTML, renderQ, AV, lbRow, teamRows, vib } from "../assets/arud-game.js";
 addCss();
 const BY = Object.fromEntries(BANKQ.map(q => [q.id, q]));
 const V = ["vLoad", "vLogin", "vPick", "vJoin", "vGame"], show = id => V.forEach(v => $("#" + v).classList.toggle("hide", v !== id));
@@ -105,7 +120,8 @@ if (url.searchParams.get("w") && C0) { $("#wcin").value = C0; watch(C0); }
 else if (!user) { $("#loginA").href = "/login.html?next=" + encodeURIComponent("ar10/arud-live.html" + (C0 ? "?c=" + C0 : "")); show("vLogin"); }
 else {
   const list = (await myStudents(user.uid).catch(() => [])).filter(s => s.status === "active");
-  const pick = s => { stu = s; activeSid.set(s.id); $("#me").textContent = s.name.split(" ")[0]; $("#cin").value = C0; show("vJoin"); if (C0) join(); };
+  const myAv = s => { try { return localStorage.getItem("masAv_" + s.id) || ""; } catch (e) { return ""; } };
+  const pick = s => { stu = s; activeSid.set(s.id); $("#me").innerHTML = AV({ n: s.name, a: myAv(s), f: s.gender === "f" }) + "<span>" + esc(s.name.split(" ")[0]) + "</span>"; $("#myAv").innerHTML = AV({ n: s.name, a: myAv(s), f: s.gender === "f" }, "xl"); $("#cin").value = C0; show("vJoin"); if (C0) join(); };
   if (!list.length) { show("vLogin"); $("#vLogin").innerHTML = '<h2>لا يوجد طالب مقبول في حسابك</h2><p class="mu">أضف الطالب من صفحة حسابك أو انتظر موافقة المعلم.</p><a class="btn" href="/account.html">إلى حسابي</a>'; }
   else { const a = list.find(s => s.id === activeSid.get()); if (a || list.length === 1) pick(a || list[0]);
     else { $("#stuList").innerHTML = list.map(s => `<button class="btn sec" data-s="${s.id}">${esc(s.name)}</button>`).join(""); $("#stuList").onclick = e => { const b = e.target.closest("[data-s]"); if (b) pick(list.find(s => s.id === b.dataset.s)); }; show("vPick"); } }
@@ -132,7 +148,7 @@ async function join() {
       if (d.gender !== "all" && stu.gender !== d.gender) throw new Error(d.gender === "m" ? "هذه المسابقة للطلاب (الذكور) فقط." : "هذه المسابقة للطالبات فقط.");
       if (d.status !== "lobby") throw new Error("بدأت المسابقة ولم يعد الدخول متاحًا.");
       if (d.full) throw new Error("اكتمل عدد المتسابقين في هذه المسابقة.");
-      await setDoc(pref, { uid: user.uid, sid: stu.id, name: stu.name, gender: stu.gender || "", section: Number(stu.section) || 0, team: -1, present: false, ack: -1, score: 0, streak: 0, kicked: false, last: null, rank: null, game: d.game, joinedAt: serverTimestamp() });
+      await setDoc(pref, { uid: user.uid, sid: stu.id, name: stu.name, av: (() => { try { return (localStorage.getItem("masAv_" + stu.id) || "").slice(0, 8); } catch (e) { return ""; } })(), gender: stu.gender || "", section: Number(stu.section) || 0, team: -1, present: false, ack: -1, score: 0, streak: 0, kicked: false, last: null, rank: null, game: d.game, joinedAt: serverTimestamp() });
     }
     try { history.replaceState(null, "", "?c=" + c); } catch (e) {}
     show("vGame"); W = wheel($("#cv")); $("#hub").innerHTML = HUB + "<span>أدِر</span>";
@@ -166,7 +182,7 @@ function render() {
   const team = L.mode === "teams" && P.team >= 0 ? L.teams[P.team] : "";
   if (L.status === "lobby") {
     gshow("gLobby"); $("#lTitle").textContent = `أهلًا ${stu.name.split(" ")[0]}`;
-    $("#lTeam").textContent = team ? "فريقك: " + team : L.mode === "teams" ? "سيوزّعك المعلم على فريق" : "";
+    $("#lTeam").innerHTML = team ? `فريقك: <span class="tpill tc${P.team}">${esc(team)}</span>` : L.mode === "teams" ? "سيوزّعك المعلم على فريق" : "";
     $("#here").classList.toggle("hide", !!P.present); $("#hereOk").classList.toggle("hide", !P.present);
     $("#hereOk").textContent = `✔ تم تأكيد حضورك، ${g("انتظر", "انتظري")} بدء المسابقة`;
     return;
@@ -180,6 +196,7 @@ function render() {
   if (L.status === "spin") { gshow("gWheel"); $("#wMsg").textContent = "العجلة تدور…"; if (spunRound !== L.round) { spunRound = L.round; W.set(items); W.spin(L.spinK, 4800, ding); } return; }
   if (L.status === "ready") { gshow("gReady"); if (ackRound !== L.round) { ackRound = L.round; updateDoc(pref, { ack: L.round }).catch(() => {}); } return; }
   if (L.status === "question") { if (fresh) askQ(); else gshow("gQ"); return; }
+  if (L.status !== "question") tbar(false);
   if (L.status === "reveal") { T && T.stop(); if (fresh || (P.last && P.last.round === L.round && $("#gRev").dataset.r !== String(L.round))) reveal(); return; }
   if (L.status === "end") { T && T.stop(); if (fresh) end(); return; }
 }
@@ -191,7 +208,13 @@ function askQ() {
   R = renderQ($("#qBody"), q, () => $("#qErr").textContent = "");
   $("#send").classList.remove("hide"); $("#send").disabled = false; $("#sent").classList.add("hide");
   T = timer(L.qTime, () => { if (sentRound !== L.round && !R.empty()) send(true); else if (sentRound !== L.round) { R.lock(); $("#send").classList.add("hide"); $("#sent").textContent = "⏰ انتهى الوقت"; $("#sent").classList.remove("hide"); } });
-  T.start();
+  T.start(); tbar(true);
+}
+let tbH = null;
+function tbar(on) {
+  const b = $("#tbar"), i = b.firstElementChild; clearInterval(tbH); b.classList.toggle("hide", !on); if (!on) return;
+  i.style.transition = "none"; i.style.width = "100%"; void i.offsetWidth; i.style.transition = "";
+  tbH = setInterval(() => { if (!T || L.status !== "question") { tbar(false); return; } const f = Math.max(0, T.left - 1) / L.qTime; i.style.width = (f * 100) + "%"; b.className = f <= 1 / 3 ? "low" : f <= 2 / 3 ? "mid" : ""; }, 250);
 }
 async function send(auto) {
   if (sentRound === L.round) return;
@@ -199,20 +222,20 @@ async function send(auto) {
   const round = L.round, game = L.game, ans = R.get(); sentRound = round; R.lock(); $("#send").disabled = true;
   try {
     await setDoc(doc(db, "live", code, "answers", `${game}_${round}_${stu.id}`), { sid: stu.id, uid: user.uid, game, round, ans, at: serverTimestamp() });
-    $("#send").classList.add("hide"); $("#sent").textContent = "✔ أُرسلت إجابتك، انتظر النتيجة…"; $("#sent").classList.remove("hide"); ding();
+    $("#send").classList.add("hide"); $("#sent").textContent = "✔ أُرسلت إجابتك، انتظر النتيجة…"; $("#sent").classList.remove("hide"); ding(); vib(35);
   } catch (e) { $("#qErr").textContent = "لم تصل إجابتك (" + (e.code === "permission-denied" ? "انتهى وقت السؤال" : "تحقق من الإنترنت") + ")."; if (e.code !== "permission-denied") { sentRound = -1; $("#send").disabled = false; } }
 }
 $("#send").onclick = () => send(false);
 function boardHtml() {
-  if (L.mode === "teams") { $("#bTitle").textContent = "ترتيب الفرق"; return [...(L.teamScores || [])].sort((a, b) => b.s - a.s).map(t => `<div><span>${esc(t.n)}</span><span>${fmt(t.s)}</span></div>`).join(""); }
-  $("#bTitle").textContent = L.top5 ? "أول 5" : "الترتيب"; return (L.board || []).slice(0, L.top5 ? 5 : 50).map((p, i) => `<div><span>${i + 1}. ${esc(p.n)}</span><span>${fmt(p.s)}</span></div>`).join("");
+  if (L.mode === "teams") { $("#bTitle").textContent = "ترتيب الفرق"; return teamRows(L, L.teamScores || []).join(""); }
+  $("#bTitle").textContent = L.top5 ? "أول 5" : "الترتيب"; return (L.board || []).slice(0, L.top5 ? 5 : 50).map((p, i) => lbRow(p, i)).join("");
 }
 function reveal() {
   gshow("gRev"); const l = P.last && P.last.round === L.round ? P.last : null, rv = L.rv || {}; $("#gRev").dataset.r = l ? String(L.round) : "";
   if (rv.skipped) $("#rMsg").innerHTML = '<div class="msg st">تخطّى المعلم هذا السؤال.</div>';
   else if (!l) $("#rMsg").innerHTML = '<div class="msg st">جارٍ التصحيح…</div>';
-  else if (l.ok) { $("#rMsg").innerHTML = `<div class="msg ok"><b>${g("أحسنتَ! إجابتك صحيحة", "أحسنتِ! إجابتك صحيحة")} 🎉</b> +${fmt(l.base != null ? l.base : l.gain)}${l.sp ? ` <span class="mu">+${fmt(l.sp)} سرعة</span>` : ""}${l.fire ? " · 🔥 +1 ثلاث إجابات صحيحة متتالية!" : ""}</div>`; good(); party(); }
-  else { $("#rMsg").innerHTML = `<div class="msg no"><b>${l.answered ? "إجابة غير صحيحة" : g("لم تُجب في الوقت", "لم تُجيبي في الوقت")}</b></div>`; bad(); const c = $("#gRev"); c.classList.remove("shake"); void c.offsetWidth; c.classList.add("shake"); }
+  else if (l.ok) { $("#rMsg").innerHTML = `<div class="msg ok"><b>${g("أحسنتَ! إجابتك صحيحة", "أحسنتِ! إجابتك صحيحة")} 🎉</b> +${fmt(l.base != null ? l.base : l.gain)}${l.sp ? ` <span class="mu">+${fmt(l.sp)} سرعة</span>` : ""}${l.fire ? " · 🔥 +1 ثلاث إجابات صحيحة متتالية!" : ""}</div>`; good(); party(); vib([40, 60, 40]); }
+  else { $("#rMsg").innerHTML = `<div class="msg no"><b>${l.answered ? "إجابة غير صحيحة" : g("لم تُجب في الوقت", "لم تُجيبي في الوقت")}</b></div>`; bad(); vib(220); const c = $("#gRev"); c.classList.remove("shake"); void c.offsetWidth; c.classList.add("shake"); }
   $("#rScore").textContent = fmt(P.score || 0) + " نقطة";
   $("#rRank").textContent = P.rank ? `ترتيبك: ${P.rank} من ${P.of || "؟"}` + (L.mode === "teams" && P.team >= 0 ? ` · فريقك: ${L.teams[P.team]}` : "") : "";
   $("#rAns").innerHTML = rv.skipped || !rv.txt ? "" : `<b>الإجابة الصحيحة:</b> ${rv.txt}<br>${esc(rv.e || "").replace(/_/g, '<span class="u">_</span>')}`; $("#rAns").classList.toggle("hide", !rv.txt || rv.skipped);
@@ -225,7 +248,7 @@ async function end() {
   else { win = P.rank === 1; $("#eRank").textContent = P.rank ? `ترتيبك: ${P.rank} من ${P.of}` : ""; }
   $("#eCup").innerHTML = win ? CUP + `<p class="status" style="color:var(--ac)">${L.mode === "teams" ? "فاز فريقك! 🏆" : g("أنت الفائز! 🏆", "أنتِ الفائزة! 🏆")}</p>` : "";
   if (win) { fanfare(); [0, 700, 1400].forEach(d => setTimeout(party, d)); } else good();
-  $("#eBoard").innerHTML = (L.mode === "teams" ? [...(L.teamScores || [])].sort((a, b) => b.s - a.s).map(t => ({ n: t.n, s: t.s })) : (L.board || []).slice(0, L.top5 ? 5 : 50)).map((p, i) => `<div><span>${i + 1}. ${esc(p.n)}</span><span>${fmt(p.s)}</span></div>`).join("");
+  $("#eBoard").innerHTML = L.mode === "teams" ? teamRows(L, L.teamScores || []).join("") : (L.board || []).slice(0, L.top5 ? 5 : 50).map((p, i) => lbRow(p, i)).join("");
   $("#eSave").insertAdjacentHTML("beforebegin", ""); $("#eRank").insertAdjacentHTML("afterend", `<p class="status" id="eGrade">درجتك: ${fmt(sc)} من ${fmt(L.maxScore || 0)}</p>`);
   save(sc);
 }
@@ -269,7 +292,7 @@ function renderWatch() {
     $("#rAns").innerHTML = rv.txt && !rv.skipped ? `<b>الإجابة الصحيحة:</b> ${rv.txt}<br>${esc(rv.e || "").replace(/_/g, '<span class="u">_</span>')}` : ""; $("#rAns").classList.toggle("hide", !rv.txt || rv.skipped); $("#board").innerHTML = boardHtml(); return; }
   if (L.status === "end" && fresh) { T && T.stop(); gshow("gEnd"); $("#eScore").textContent = ""; $("#eRank").textContent = ""; $("#eSave").textContent = "";
     const b = L.mode === "teams" ? [...(L.teamScores || [])].sort((a, b) => b.s - a.s) : (L.board || []); $("#eCup").innerHTML = b[0] ? CUP + `<p class="status" style="color:var(--ac)">الفائز: ${esc(b[0].n)} 🏆</p>` : "";
-    $("#eBoard").innerHTML = b.slice(0, L.top5 ? 5 : 50).map((p, i) => `<div><span>${i + 1}. ${esc(p.n)}</span><span>${fmt(p.s)}</span></div>`).join(""); fanfare(); [0, 700].forEach(d => setTimeout(party, d)); }
+    $("#eBoard").innerHTML = L.mode === "teams" ? teamRows(L, b).join("") : b.slice(0, L.top5 ? 5 : 50).map((p, i) => lbRow(p, i)).join(""); fanfare(); [0, 700].forEach(d => setTimeout(party, d)); }
 }
 $("#wgo").onclick = () => { const c = $("#wcin").value.replace(/\D/g, ""); if (c.length !== 4) { $("#wErr").textContent = "الرمز من 4 أرقام."; return; } unlockAudio(); watch(c); };
 $("#watchMe").onclick = () => { const c = $("#cin").value; if (c.length !== 4) { $("#jErr").textContent = "اكتب الرمز أولًا."; return; } unlockAudio(); watch(c); };

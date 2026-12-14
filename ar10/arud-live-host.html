@@ -1,10 +1,10 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
-<meta charset="utf-8"><link rel="manifest" href="/manifest.webmanifest"><link rel="apple-touch-icon" href="/icons/apple-touch-icon.png"><meta name="apple-mobile-web-app-title" content="MAS School"><meta name="apple-mobile-web-app-capable" content="yes"><script src="/assets/pwa.js" defer></script>
+<meta charset="utf-8"><script>try{var t=localStorage.getItem("masTheme");if(t)document.documentElement.dataset.theme=t}catch(e){}</script><link rel="manifest" href="/manifest.webmanifest"><link rel="apple-touch-icon" href="/icons/apple-touch-icon.png"><meta name="apple-mobile-web-app-title" content="MAS School"><meta name="apple-mobile-web-app-capable" content="yes"><script src="/assets/pwa.js" defer></script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>شاشة المعلم – المسابقة المباشرة – المقاطع الصوتية</title>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&family=El+Messiri:wght@600;700&display=swap">
 <style>
 .cd{display:flex;gap:10px;justify-content:center;margin:14px 0;direction:rtl}
 .cd div{min-width:70px;padding:10px 6px;border-radius:14px;background:var(--eb,#e7f3ec);border:1.5px solid var(--bd,#ddd)}
@@ -43,6 +43,30 @@ body.sup .hostOnly{display:none!important}
 .pp .mic.on{background:var(--ac);color:#fff}
 .hand{display:flex;justify-content:space-between;align-items:center;gap:8px;border:2px solid var(--m);background:var(--mb);border-radius:12px;padding:4px 10px;margin-top:6px;font-weight:700}
 #ptt.down{background:var(--no)}
+.code{font-size:clamp(4rem,15vw,8rem);text-shadow:0 6px 0 var(--mb)}
+#qr{padding:10px;background:#fff;border-radius:18px;width:max-content;margin:10px auto!important;box-shadow:var(--sh)}
+#pls{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:10px}
+#pls .pp,.tbox .pp{position:relative;flex-direction:column;justify-content:center;border-radius:18px;padding:12px 6px 8px;text-align:center;gap:4px;line-height:1.35}
+#pls .pp .av,.tbox .pp .av{--s:50px}
+#pls .pp .x,.tbox .pp .x{position:absolute;top:4px;inset-inline-start:4px;width:22px;height:22px;font-size:.8rem}
+.tbox{border-color:var(--tc);background:var(--tcb)}.tbox h3{color:var(--tc)}
+.tbox .pls{display:grid;grid-template-columns:repeat(auto-fill,minmax(100px,1fr));gap:8px}
+.pp .av{--s:26px}
+#projB.on{background:var(--ac);color:#fff}
+body.proj main{max-width:none;padding:8px 18px}
+body.proj .top .logo{width:90px!important}
+body.proj .play{grid-template-columns:minmax(0,2.4fr) minmax(0,1fr)}
+body.proj #pls2,body.proj #pls2+*,body.proj .pcard{display:none}
+body.proj .qt{font-size:clamp(2rem,4.2vw,3.6rem);line-height:1.45}
+body.proj .wd{font-size:clamp(3rem,7vw,6rem)}
+body.proj .opt{font-size:clamp(1.5rem,2.6vw,2.4rem);min-height:96px}
+body.proj .tm{width:130px;height:130px}body.proj .tm span{font-size:3rem}body.proj .tm circle{stroke-width:8}
+body.proj .tag{font-size:1.3rem;padding:4px 20px}body.proj #qNo{font-size:1.5rem}
+body.proj .lb>div{font-size:1.45rem;padding:10px 14px}body.proj .lb .av{--s:48px}
+body.proj .wheel{width:min(70vh,640px)}
+body.proj .ready{font-size:clamp(4rem,12vw,9rem)}
+body.proj .msg{font-size:1.5rem}
+body.proj .chip{font-size:2.4rem}body.proj .bx{height:70px;min-width:70px;font-size:2.2rem}
 </style>
 </head>
 <body>
@@ -51,6 +75,7 @@ body.sup .hostOnly{display:none!important}
   <img class="logo" src="/logo.png" alt="MR.MAS" style="width:clamp(80px,13vw,120px)">
   <div class="row">
     <button class="btn sec mini" id="snd">الصوت: يعمل</button>
+    <button class="btn sec mini" id="projB" title="لعرض المسابقة على السبّورة أو جهاز العرض">🖥️ وضع العرض</button>
     <button class="btn sec mini" id="fs">ملء الشاشة</button>
   </div>
 </div>
@@ -164,7 +189,7 @@ body.sup .hostOnly{display:none!important}
     </div>
     <div>
       <div class="card"><h2 id="bTitle">الترتيب</h2><div class="lb" id="board"></div></div>
-      <div class="card">
+      <div class="card pcard">
         <div class="row" style="justify-content:space-between"><h2 style="margin:0">المتسابقون</h2><span class="mu" id="pcnt"></span></div>
         <div class="pls" id="pls2" style="margin-top:8px"></div>
       </div>
@@ -207,13 +232,14 @@ import { db, authReady, getMe, doc, getDoc, setDoc, updateDoc, collection, query
 import { onSnapshot, writeBatch, arrayUnion, arrayRemove } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { hostVoice, joinVoice } from "../assets/live-voice.js";
 import { BANK } from "../assets/arud-bank.js";
-import { addCss, $, esc, sy, shuf, fmt, ptsAr, LV, PTS, snd, unlockAudio, good, bad, fanfare, ding, party, CUP, HUB, wheel, timer, TIMER_HTML, renderQ, isRight, rightText, pickQs } from "../assets/arud-game.js";
+import { addCss, $, esc, sy, shuf, fmt, ptsAr, LV, PTS, snd, unlockAudio, good, bad, fanfare, ding, party, CUP, HUB, wheel, timer, TIMER_HTML, renderQ, isRight, rightText, pickQs, AV, lbRow, teamRows } from "../assets/arud-game.js";
 addCss();
 const BY = Object.fromEntries(BANK.map(q => [q.id, q]));
 const QUIZ_ID = "ar10-arud-live", GRADE = 10;
 const show = id => ["vLoad", "vDeny", "vSupJ", "vSet", "vSched", "vLobby", "vPlay", "vEnd"].forEach(v => $("#" + v).classList.toggle("hide", v !== id));
 let user, me, code, L = {}, P = {}, ref, unP, unA, W, T, ansMap = {}, rep = [], spinning = false, qEnded = false, forceOk = false, ROLE = "host", VC = null, supKey = "";
 const PT = l => (L.pts || PTS)[l];
+const SEEN = new Set();
 
 /* ---------- الدخول ---------- */
 user = await authReady();
@@ -308,7 +334,7 @@ const present = () => active().filter(p => p.present);
 /* ---------- غرفة الانتظار ---------- */
 function lobby() {
   show("vLobby"); $("#code").textContent = code;
-  $("#qr").innerHTML = ""; try { new QRCode($("#qr"), { text: location.origin + "/ar10/arud-live.html?c=" + code, width: 150, height: 150 }); } catch (e) {}
+  $("#qr").innerHTML = ""; try { new QRCode($("#qr"), { text: location.origin + "/ar10/arud-live.html?c=" + code, width: 220, height: 220 }); } catch (e) {}
   const g = { all: "الطلاب والطالبات", m: "الطلاب فقط", f: "الطالبات فقط" }[L.gender];
   $("#setSum").textContent = `${L.rounds} أسئلة · ${L.qTime} ثانية للسؤال · ${L.section ? "شعبة " + L.section : "كل الشعب"} · ${g} · ${L.mode === "teams" ? L.teams.length + " فرق" : "فردي"}`;
   $("#dist").classList.toggle("hide", L.mode !== "teams" || ROLE !== "host"); $("#supKey").textContent = supKey; drawPlayers();
@@ -316,7 +342,7 @@ function lobby() {
 function chip(p, inPlay) {
   const st = p.present ? (inPlay && L.status !== "lobby" && L.round >= 0 && p.ack !== L.round && L.status === "ready" ? "away" : "on") : "off";
   const mic = L.voice && inPlay && ROLE === "host" ? `<button class="mic${(L.talk || []).includes(p.id) ? " on" : ""}" data-mic="${p.id}" aria-label="مايك ${esc(p.name)}">🎙️</button>` : "";
-  return `<span class="pp ${st}" data-sid="${p.id}" title="${L.mode === "teams" && !inPlay ? "اضغط لنقله إلى فريق آخر" : ""}">${p.hand ? "✋ " : ""}${esc(p.name)}${p.gender === "f" ? " <i>♀</i>" : ""}${p.section ? ` <i>${p.section}</i>` : ""}${mic}<button class="x" data-kick="${p.id}" aria-label="إخراج ${esc(p.name)}">×</button></span>`;
+  return `<span class="pp ${st}${SEEN.has(p.id) ? "" : " pop-in"}" data-sid="${p.id}" title="${L.mode === "teams" && !inPlay ? "اضغط لنقله إلى فريق آخر" : ""}">${AV(p)}<span>${p.hand ? "✋ " : ""}${esc(p.name)}</span>${p.gender === "f" ? " <i>♀</i>" : ""}${p.section ? ` <i>${p.section}</i>` : ""}${mic}<button class="x" data-kick="${p.id}" aria-label="إخراج ${esc(p.name)}">×</button></span>`;
 }
 function drawPlayers() {
   const a = active(), pr = a.filter(p => p.present);
@@ -326,10 +352,10 @@ function drawPlayers() {
   $("#cnt").textContent = `${pr.length} حاضر / ${a.length}`;
   if (ROLE === "host" && L.mode === "teams" && L.status !== "lobby" && ref) pr.filter(p => p.team < 0 && !p._as).forEach(p => { p._as = 1; const c = L.teams.map((_, i) => pr.filter(x => x.team === i).length), i = c.indexOf(Math.min(...c)); updateDoc(doc(db, "live", code, "players", p.id), { team: i }).catch(() => {}); });
   if (L.mode === "teams") {
-    $("#tArea").innerHTML = '<div class="teams">' + L.teams.map((t, i) => `<div class="tbox"><h3>${esc(t)} (${a.filter(p => p.team === i && p.present).length})</h3><div class="pls">${a.filter(p => p.team === i).map(p => chip(p)).join("") || '<span class="mu">لا أحد بعد</span>'}</div></div>`).join("") + "</div>" + (a.some(p => p.team < 0) ? '<p class="mu" style="margin:8px 0 4px">لم يُوزَّعوا بعد:</p>' : "");
+    $("#tArea").innerHTML = '<div class="teams">' + L.teams.map((t, i) => `<div class="tbox tc${i}"><h3>${esc(t)} (${a.filter(p => p.team === i && p.present).length})</h3><div class="pls">${a.filter(p => p.team === i).map(p => chip(p)).join("") || '<span class="mu">لا أحد بعد</span>'}</div></div>`).join("") + "</div>" + (a.some(p => p.team < 0) ? '<p class="mu" style="margin:8px 0 4px">لم يُوزَّعوا بعد:</p>' : "");
     $("#pls").innerHTML = a.filter(p => p.team < 0).map(p => chip(p)).join("");
   } else $("#pls").innerHTML = a.map(p => chip(p)).join("") || '<span class="mu">ننتظر دخول المتسابقين…</span>';
-  $("#pls2").innerHTML = a.map(p => chip(p, true)).join("");
+  $("#pls2").innerHTML = a.map(p => chip(p, true)).join(""); a.forEach(p => SEEN.add(p.id));
   const acked = a.filter(p => p.ack === L.round).length;
   $("#pcnt").textContent = `${pr.length} حاضر`; if (L.status === "ready") $("#ackLbl").textContent = `جاهز الآن: ${acked} من ${pr.length}`;
   if (L.status === "question") qStat();
@@ -427,7 +453,7 @@ async function endQ(skipped) {
   pl.forEach(p => b.update(doc(db, "live", code, "players", p.id), { score: p.score, cs: p.cs || 0, streak: p.streak, last: p._last, rank: p.rank || null, of: sorted.length }));
   await b.commit();
   rep.push({ round: L.round, qid: q.id, skipped: !!skipped, res });
-  const left = L.left.filter(i => i !== pick), board = sorted.slice(0, L.top5 ? 5 : 50).map(p => ({ n: p.name, s: p.score, f: p.gender === "f" }));
+  const left = L.left.filter(i => i !== pick), board = sorted.slice(0, L.top5 ? 5 : 50).map(p => ({ n: p.name, s: p.score, f: p.gender === "f", a: p.av || "" }));
   const teamScores = L.mode === "teams" ? L.teams.map((t, i) => { const m = sorted.filter(p => p.team === i); return { n: t, s: m.length ? Math.round(m.reduce((a, p) => a + p.score, 0) / m.length * 10) / 10 : 0, c: m.length }; }) : [];
   const rv = { txt: rightText(q), e: q.e, ok: okN, n: aN, total: sorted.length, skipped: !!skipped };
   if (skipped) L.skipped = [...(L.skipped || []), q.id];
@@ -442,8 +468,8 @@ $("#next").onclick = async () => {
   else finish();
 };
 function drawBoard() {
-  if (L.mode === "teams") { $("#bTitle").textContent = "ترتيب الفرق (متوسط النقاط)"; $("#board").innerHTML = (L.teamScores && L.teamScores.length ? [...L.teamScores].sort((a, b) => b.s - a.s) : L.teams.map(n => ({ n, s: 0 }))).map(t => `<div><span>${esc(t.n)}</span><span>${fmt(t.s)}</span></div>`).join(""); }
-  else { $("#bTitle").textContent = L.top5 ? "الترتيب – أول 5" : "الترتيب"; $("#board").innerHTML = (L.board || []).map((p, i) => `<div><span>${i + 1}. ${esc(p.n)}</span><span>${fmt(p.s)}</span></div>`).join("") || '<span class="mu">يظهر بعد أول سؤال</span>'; }
+  if (L.mode === "teams") { $("#bTitle").textContent = "ترتيب الفرق (متوسط النقاط)"; $("#board").innerHTML = teamRows(L, L.teamScores && L.teamScores.length ? L.teamScores : L.teams.map(n => ({ n, s: 0 }))).join(""); }
+  else { $("#bTitle").textContent = L.top5 ? "الترتيب – أول 5" : "الترتيب"; $("#board").innerHTML = (L.board || []).map((p, i) => lbRow(p, i)).join("") || '<span class="mu">يظهر بعد أول سؤال</span>'; }
 }
 $("#pause").onclick = async () => { const v = !L.paused; await updateDoc(ref, { paused: v }); L.paused = v; pauseUi(); };
 function pauseUi() { $("#pause").textContent = L.paused ? "استئناف" : "إيقاف مؤقت"; $("#spin").disabled = L.paused || spinning; $("#next").disabled = !!L.paused; }
@@ -453,7 +479,7 @@ $("#stop").onclick = () => { if (confirm("إنهاء المسابقة الآن �
 async function finish() {
   const pl = present().sort((a, b) => b.score - a.score);
   let pod = [], k = 0, prev = null; pl.forEach((p, i) => { if (p.score !== prev) { k = i; prev = p.score; } pod.push(k); });
-  const board = pl.map(p => ({ n: p.name, s: p.score, f: p.gender === "f" }));
+  const board = pl.map(p => ({ n: p.name, s: p.score, f: p.gender === "f", a: p.av || "" }));
   const played = rep.filter(r => !r.skipped).map(r => r.qid), maxScore = played.reduce((a, id) => a + PT(BY[id].l), 0) || 1;
   await updateDoc(ref, { status: "end", board: board.slice(0, 50), paused: false, maxScore, talk: [] });
   show("vEnd");
@@ -462,7 +488,7 @@ async function finish() {
     $("#pod").innerHTML = [1, 0, 2].map(i => ts[i] ? `<div class="pl p${i + 1}">${ts[i].s === top ? CUP + '<b style="color:var(--ac)">الفائز</b>' : ""}<div class="nm">${esc(ts[i].n)}</div><div class="sc">${fmt(ts[i].s)}</div><div class="st">${i + 1}</div></div>` : "").join("");
   } else {
     const grp = [[], [], []]; pl.forEach((p, i) => { if (pod[i] <= 2) grp[Math.min(pod[i], 2)].push(p); });
-    $("#pod").innerHTML = [1, 0, 2].map(k => grp[k].length ? `<div class="pl p${k + 1}">${k === 0 ? '<div class="row c" style="gap:4px">' + grp[0].map(() => CUP).join("") + '</div><b style="color:var(--ac)">' + (grp[0].length > 1 ? "تعادل على المركز الأول" : "الفائز") + "</b>" : ""}<div class="nm">${grp[k].map(p => esc(p.name)).join("<br>")}</div><div class="sc">${fmt(grp[k][0].score)} نقطة</div><div class="st">${k + 1}</div></div>` : "").join("");
+    $("#pod").innerHTML = [1, 0, 2].map(k => grp[k].length ? `<div class="pl p${k + 1}">${k === 0 ? '<div class="row c" style="gap:4px">' + grp[0].map(() => CUP).join("") + '</div><b style="color:var(--ac)">' + (grp[0].length > 1 ? "تعادل على المركز الأول" : "الفائز") + "</b>" : ""}<div class="row c" style="gap:4px">${grp[k].map(p => AV(p, k ? "l" : "xl")).join("")}</div><div class="nm">${grp[k].map(p => esc(p.name)).join("<br>")}</div><div class="sc">${fmt(grp[k][0].score)} نقطة</div><div class="st">${k + 1}</div></div>` : "").join("");
   }
   fanfare(); [0, 700, 1400, 2200].forEach(d => setTimeout(party, d));
   report();
@@ -582,6 +608,11 @@ document.addEventListener("click", async e => {
   if (how === "wa") window.open("https://wa.me/?text=" + encodeURIComponent(t), "_blank");
   else { try { await navigator.clipboard.writeText(t); note("تم النسخ ✔"); } catch (er) { prompt("انسخ النص:", t); } }
 });
+
+/* ---------- وضع العرض للصف ---------- */
+const projSet = on => { document.body.classList.toggle("proj", on); $("#projB").classList.toggle("on", on); $("#projB").textContent = on ? "🖥️ إنهاء وضع العرض" : "🖥️ وضع العرض"; try { localStorage.setItem("mrmasProj", on ? "1" : ""); } catch (e) {} };
+$("#projB").onclick = () => projSet(!document.body.classList.contains("proj"));
+try { if (localStorage.getItem("mrmasProj")) projSet(true); } catch (e) {}
 </script>
 </body>
 </html>

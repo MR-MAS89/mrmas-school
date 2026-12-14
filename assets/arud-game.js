@@ -10,19 +10,22 @@ export const ptsAr = n => n === 1 ? "نقطة" : n === 2 ? "نقطتان" : n + 
 export const CSS = `
 :root{--bg:#f3f0e8;--card:#fff;--tx:#1f2a2e;--mu:#667075;--pr:#1f6f5c;--pr2:#e3f1ed;--ac:#b4601a;--bd:#dcd8cf;
 --e:#2e8b57;--eb:#e2f4e8;--m:#c98a12;--mb:#fbf0d9;--h:#c0392b;--hb:#fbe5e2;--ok:#1d7a43;--no:#b3261e;
+--sh:0 1px 0 rgba(31,42,46,.03),0 12px 28px -16px rgba(31,60,60,.28);--hf:'El Messiri','Cairo',Tahoma,sans-serif;
 padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
-@media (prefers-color-scheme:dark){:root{--bg:#11171a;--card:#1b2427;--tx:#e8eceb;--mu:#9aa6a9;--pr:#5cc2a6;--pr2:#1f3a33;--ac:#f0a35e;--bd:#2f3c40;--eb:#183624;--mb:#3d2f12;--hb:#4a1f1c;--ok:#6fd49a;--no:#ff8a80}}
+:root[data-theme=dark]{--bg:#0f1517;--card:#182124;--tx:#e8eceb;--mu:#9aa6a9;--pr:#5cc2a6;--pr2:#1f3a33;--ac:#f0a35e;--bd:#2c393d;--eb:#173322;--mb:#3a2c11;--hb:#461d1a;--ok:#6fd49a;--no:#ff8a80;--sh:0 1px 0 rgba(255,255,255,.03),0 12px 28px -14px rgba(0,0,0,.6)}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#0f1517;--card:#182124;--tx:#e8eceb;--mu:#9aa6a9;--pr:#5cc2a6;--pr2:#1f3a33;--ac:#f0a35e;--bd:#2c393d;--eb:#173322;--mb:#3a2c11;--hb:#461d1a;--ok:#6fd49a;--no:#ff8a80;--sh:0 1px 0 rgba(255,255,255,.03),0 12px 28px -14px rgba(0,0,0,.6)}}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0;background:var(--bg);color:var(--tx);font-family:'Cairo',Tahoma,sans-serif;line-height:1.7}
 main{max-width:1150px;margin:0 auto;padding:12px 14px 40px}
-.card{background:var(--card);border:1px solid var(--bd);border-radius:18px;padding:18px;margin-bottom:12px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:22px;padding:18px;margin-bottom:12px;box-shadow:var(--sh)}
 .hide{display:none!important}
-.btn{font:inherit;font-weight:700;border:0;border-radius:12px;padding:10px 22px;background:var(--pr);color:#fff;cursor:pointer;font-size:1.05rem;touch-action:manipulation;min-height:44px}
+.btn{font:inherit;font-weight:700;border:0;border-radius:14px;transition:transform .12s,filter .15s;padding:10px 22px;background:var(--pr);color:#fff;cursor:pointer;font-size:1.05rem;touch-action:manipulation;min-height:44px}
 .btn.sec{background:var(--pr2);color:var(--pr)}.btn.ac{background:var(--ac)}.btn.no{background:var(--no)}
+.btn:not(:disabled):active{transform:scale(.97)}.btn:not(:disabled):hover{filter:brightness(1.06)}
 .btn:disabled{opacity:.45;cursor:not-allowed}
 .logo{width:clamp(100px,20vw,160px);height:auto;display:block}
-h1{margin:0;font-size:clamp(1.4rem,4vw,2.2rem);color:var(--pr);line-height:1.3}
-h2{margin:0 0 8px;font-size:1.25rem;color:var(--pr)}
+h1{margin:0;font-family:var(--hf);font-weight:700;font-size:clamp(1.5rem,4vw,2.3rem);color:var(--pr);line-height:1.35}
+h2{margin:0 0 8px;font-family:var(--hf);font-weight:700;font-size:1.3rem;color:var(--pr)}
 .mu{color:var(--mu)}.err{color:var(--no);font-weight:700;min-height:1.4em}
 .center{text-align:center}.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}.row.c{justify-content:center}
 input,select{font:inherit;font-size:16px;padding:8px 12px;border-radius:10px;border:2px solid var(--bd);background:var(--card);color:var(--tx);min-height:44px}
@@ -64,10 +67,30 @@ input,select{font:inherit;font-size:16px;padding:8px 12px;border-radius:10px;bor
 .pl .st{width:100%;border-radius:12px 12px 0 0;display:flex;justify-content:center;padding-top:8px;font-size:2rem;font-weight:800;color:#fff;animation:rise .9s ease both;transform-origin:bottom}
 .p1 .st{background:#d4a017;height:150px}.p2 .st{background:#8a96a0;height:105px;animation-delay:.3s}.p3 .st{background:#b06b2e;height:75px;animation-delay:.5s}
 @keyframes rise{from{transform:scaleY(0)}to{transform:scaleY(1)}}
-.lb{display:flex;flex-direction:column;gap:6px}.lb div{display:flex;justify-content:space-between;border:2px solid var(--bd);border-radius:12px;padding:6px 14px;font-weight:700}
-.lb div:first-child{border-color:var(--ac);background:var(--mb)}
+.lb{display:flex;flex-direction:column;gap:6px}.lb>div{display:flex;align-items:center;gap:10px;border:2px solid var(--bd);border-radius:14px;padding:6px 12px;font-weight:700;background:var(--card)}
+.lb>div:first-child{border-color:var(--ac);background:var(--mb)}.lb .rk{min-width:1.6em;text-align:center;color:var(--mu);font-weight:800}.lb .nm{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.lb .sc{font-variant-numeric:tabular-nums}
+.lb>div:nth-child(1) .rk{color:#c99a06}.lb>div:nth-child(2) .rk{color:#8a96a0}.lb>div:nth-child(3) .rk{color:#b06b2e}
+.av{--s:34px;width:var(--s);height:var(--s);flex:none;border-radius:50%;display:inline-grid;place-items:center;font-size:calc(var(--s)*.58);line-height:1;background:var(--avb,var(--pr2));box-shadow:inset 0 0 0 2px var(--avc,transparent)}
+.av.l{--s:52px}.av.xl{--s:72px}
+.tm-t{font-weight:800}.tc0{--tc:#2563a8;--tcb:#e3eefb}.tc1{--tc:#c2417a;--tcb:#fbe6ef}.tc2{--tc:#0f8a6c;--tcb:#ddf4ec}.tc3{--tc:#b4601a;--tcb:#fbeedd}
+:root[data-theme=dark] .tc0,:root[data-theme=dark] .tc1,:root[data-theme=dark] .tc2,:root[data-theme=dark] .tc3{--tcb:color-mix(in srgb,var(--tc) 22%,#182124)}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) :is(.tc0,.tc1,.tc2,.tc3){--tcb:color-mix(in srgb,var(--tc) 22%,#182124)}}
+.tpill{display:inline-block;padding:1px 12px;border-radius:99px;background:var(--tcb);color:var(--tc);font-weight:800}
+.lb>div.tc0,.lb>div.tc1,.lb>div.tc2,.lb>div.tc3{border-color:var(--tc);background:var(--tcb)}
+@keyframes popIn{0%{transform:scale(.4);opacity:0}70%{transform:scale(1.08)}100%{transform:scale(1);opacity:1}}.pop-in{animation:popIn .45s cubic-bezier(.2,1.4,.4,1)}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 `;
+// صورة الطالب الرمزية: الرمز الذي اختاره في حسابه، أو أيقونة طالب/طالبة
+const AVB = ["#e3eefb", "#fbe6ef", "#ddf4ec", "#fbeedd", "#ece8fb", "#fdf3d6"];
+export function AV(p, cls = "") {
+  p = p || {}; const k = [...String(p.n || p.name || "")].reduce((a, c) => a + c.charCodeAt(0), 0) % AVB.length;
+  const ic = p.a || p.av || (p.f || p.gender === "f" ? "👩‍🎓" : "🧑‍🎓");
+  return `<span class="av ${cls}" style="--avb:${AVB[k]}" aria-hidden="true">${esc(ic)}</span>`;
+}
+// صف في لوحة الترتيب
+export const lbRow = (p, i, team) => `<div class="${team != null ? "tc" + team : ""}"><span class="rk">${i + 1}</span>${team != null ? "" : AV(p)}<span class="nm">${esc(p.n)}</span><span class="sc">${fmt(p.s)}</span></div>`;
+export const teamRows = (L, ts) => [...ts].sort((a, b) => b.s - a.s).map((t, i) => lbRow(t, i, Math.max(0, (L.teams || []).indexOf(t.n))));
+export const vib = p => { try { navigator.vibrate && navigator.vibrate(p); } catch (e) {} };
 export function addCss() { const s = document.createElement("style"); s.textContent = CSS; document.head.appendChild(s); }
 
 /* ---------- الأصوات ---------- */
