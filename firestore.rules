@@ -220,6 +220,38 @@ service cloud.firestore {
           && get(/databases/$(database)/documents/students/$(sid)).data.name == request.resource.data.name;
         allow delete: if isLiveHost(code) || (signedIn() && resource.data.uid == request.auth.uid);
       }
+      // الدردشة الكتابية: يقرؤها الجميع، ويكتب فيها المعلم والمشرفون والمتسابقون (مع حدّ للسرعة وقفل وكتم)
+      match /rate/{uid} {
+        allow read: if false;
+        allow create, update: if anyAuth() && uid == request.auth.uid && request.resource.data.keys().hasOnly(['at']) && request.resource.data.at == request.time
+          && (resource == null || request.time > resource.data.at + duration.value(2, 's'));
+      }
+      match /chat/{m} {
+        allow read: if true;
+        allow create: if anyAuth() && liveDoc(code).get('chatOn', true) != false
+          && request.resource.data.uid == request.auth.uid && request.resource.data.at == request.time
+          && request.resource.data.keys().hasOnly(['uid', 'sid', 'name', 'role', 'av', 'text', 'at'])
+          && request.resource.data.text is string && request.resource.data.text.size() > 0 && request.resource.data.text.size() <= 200
+          && request.resource.data.name is string && request.resource.data.name.size() <= 60
+          && getAfter(/databases/$(database)/documents/live/$(code)/rate/$(request.auth.uid)).data.at == request.time
+          && ((request.resource.data.role == 'host' && isLiveHost(code))
+            || (request.resource.data.role == 'sup' && isLiveSup(code))
+            || (request.resource.data.role == 'student' && liveDoc(code).get('chat', 'open') == 'open'
+              && !(liveDoc(code).get('chatQ', false) == true && liveDoc(code).status == 'question')
+              && !(request.resource.data.sid in liveDoc(code).get('muted', []))
+              && get(/databases/$(database)/documents/live/$(code)/players/$(request.resource.data.sid)).data.uid == request.auth.uid
+              && get(/databases/$(database)/documents/live/$(code)/players/$(request.resource.data.sid)).data.kicked == false));
+        allow delete: if isLiveHost(code) || isLiveSup(code);
+        allow update: if false;
+      }
+      match /react/{r} {
+        allow read: if true;
+        allow create: if anyAuth() && liveDoc(code).get('chatOn', true) != false
+          && request.resource.data.uid == request.auth.uid && request.resource.data.at == request.time
+          && request.resource.data.keys().hasOnly(['uid', 'e', 'at']) && request.resource.data.e in ['👏', '🔥', '😂', '❤️', '😮', '👍']
+          && getAfter(/databases/$(database)/documents/live/$(code)/rate/$(request.auth.uid)).data.at == request.time;
+        allow delete: if isLiveHost(code);
+      }
       // رمز المشرفين (لا يقرؤه إلا المعلم) وطلبات دخول المشرفين
       match /secret/{d} { allow read, write: if isLiveHost(code); }
       match /supReq/{uid} {
@@ -248,7 +280,8 @@ service cloud.firestore {
         allow update: if isLiveHost(code)
           || (isLiveSup(code) && changed().hasOnly(['kicked']))
           || (signedIn() && resource.data.uid == request.auth.uid && resource.data.kicked == false
-              && changed().hasOnly(['present', 'ack', 'hand']));
+              && changed().hasOnly(['present', 'ack', 'hand', 'seen'])
+              && (!('seen' in changed()) || request.resource.data.seen == request.time));
         allow delete: if isLiveHost(code);
       }
       match /answers/{aid} {

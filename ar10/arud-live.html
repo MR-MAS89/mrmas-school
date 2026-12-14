@@ -28,6 +28,8 @@ main{max-width:720px}
 @media (max-width:520px){#gQ .opts{grid-template-columns:minmax(0,1fr)}#gQ .opt{min-height:64px}.qt{font-size:1.35rem}#send{width:100%}}
 #me .av{--s:30px}#gLobby .av.xl{margin:4px auto 6px;display:grid}
 
+.rvq{border:1.5px solid var(--bd);border-radius:14px;padding:10px 12px;margin:8px 0;background:var(--card)}.rvq.ok{border-color:var(--ok)}.rvq.no{border-color:var(--no)}
+.rvq .h{display:flex;justify-content:space-between;gap:8px;font-weight:800}.rvq .a{margin-top:4px}.rvq .a b{color:var(--mu);font-weight:700}
 </style>
 </head>
 <body>
@@ -53,6 +55,9 @@ main{max-width:720px}
     <div class="row" style="justify-content:space-between"><b>🔊 الصوت المباشر</b><span class="mu" id="vState"></span></div>
     <div class="row c" style="margin-top:6px"><button class="btn sec" id="vOn">تفعيل الصوت</button><button class="btn ac hide" id="vHand">✋ أطلب الحديث</button></div>
     <p class="status hide" id="vTalk" style="color:var(--ok)">🎙️ المايك مفتوح — تحدّث الآن</p>
+    <div class="row c" style="margin-top:6px"><button class="btn sec" id="micT" style="font-size:.9rem;padding:6px 14px;min-height:36px">🎤 فحص المايك والسماعة</button><button class="btn sec hide" id="vRetry" style="font-size:.9rem;padding:6px 14px;min-height:36px">🔄 إعادة الاتصال</button></div>
+    <div id="micBar" class="hide" style="height:10px;border-radius:6px;background:var(--bd);overflow:hidden;margin-top:6px"><i style="display:block;height:100%;width:0;background:var(--ok);transition:width .08s"></i></div>
+    <p class="mu hide" id="micMsg" style="margin:6px 0 0;font-size:.92rem"></p>
   </div>
   <div id="watchTag" class="center mu hide" style="margin-bottom:6px">👀 أنت تشاهد كجمهور · <span id="nPl"></span></div>
   <div id="gLobby" class="card center hide">
@@ -67,7 +72,7 @@ main{max-width:720px}
     <div class="wheel" style="margin-top:10px"><div class="pin"></div><canvas id="cv" width="800" height="800"></canvas><div class="hub" id="hub" style="animation:none"></div></div>
     <p class="status" id="wMsg">المعلم سيُدير العجلة…</p>
   </div>
-  <div id="gReady" class="card hide"><div class="ready">استعد!</div></div>
+  <div id="gReady" class="card hide center"><div class="ready" id="rdyT">استعد!</div><div id="sCd"></div><p class="mu" id="rdyM" style="margin:6px 0 0"></p></div>
   <div id="gQ" class="card hide">
     <div class="qh"><span class="tag" id="qLv"></span><b id="qNo"></b><span id="tmBox"></span></div>
     <div class="qt" id="qT"></div>
@@ -92,6 +97,7 @@ main{max-width:720px}
     <p id="eSave" class="mu"></p>
     <h2 style="margin-top:10px">الترتيب</h2>
     <div class="lb" id="eBoard" style="text-align:right"></div>
+    <div id="eRev" class="hide" style="text-align:right;margin-top:14px"><h2>📋 مراجعة إجاباتي</h2><div id="eRevL"></div></div>
     <p style="font-weight:700;color:var(--pr);margin-top:12px">مع تمنياتي لكم بالتفوق<br>أ. محمد السلاخي</p>
   </div>
   <div id="gMsg" class="card center hide"><p class="status" id="msgT"></p><a class="btn sec" href="/account.html">إلى حسابي</a></div>
@@ -103,8 +109,9 @@ main{max-width:720px}
 import { db, authReady, myStudents, activeSid, doc, getDoc, setDoc, updateDoc, collection, query, where, getDocs, serverTimestamp } from "../assets/fb.js";
 import { onSnapshot } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { BANKQ } from "../assets/arud-bank-q.js";
-import { joinVoice } from "../assets/live-voice.js";
-import { addCss, $, esc, fmt, ptsAr, LV, PTS, snd, unlockAudio, good, bad, fanfare, ding, party, CUP, HUB, wheel, timer, TIMER_HTML, renderQ, AV, lbRow, teamRows, vib, sndBtn } from "../assets/arud-game.js";
+import { joinVoice, micTest } from "../assets/live-voice.js";
+import { chatFab } from "../assets/live-chat.js";
+import { addCss, $, esc, fmt, ptsAr, LV, PTS, snd, unlockAudio, good, bad, fanfare, ding, party, CUP, HUB, wheel, timer, TIMER_HTML, renderQ, AV, lbRow, teamRows, vib, sndBtn, countdown, rightText } from "../assets/arud-game.js";
 addCss();
 const BY = Object.fromEntries(BANKQ.map(q => [q.id, q]));
 const V = ["vLoad", "vLogin", "vPick", "vJoin", "vGame"], show = id => V.forEach(v => $("#" + v).classList.toggle("hide", v !== id));
@@ -113,7 +120,6 @@ const url = new URL(location.href), C0 = (url.searchParams.get("c") || "").repla
 let user, stu, code, ref, pref, L = null, P = null, W, T, R = null, curKey = "", spunRound = -1, ackRound = -1, sentKey = "";
 const g = (m, f) => (stu && stu.gender === "f" ? f : m);
 sndBtn($("#snd"), () => snd.on, v => snd.on = v);
-document.addEventListener("pointerdown", unlockAudio, { once: true });
 
 user = await authReady();
 if (url.searchParams.get("w") && C0) { $("#wcin").value = C0; watch(C0); }
@@ -154,15 +160,26 @@ async function join() {
     show("vGame"); W = wheel($("#cv")); $("#hub").innerHTML = HUB + "<span>أدِر</span>";
     onSnapshot(ref, x => { if (x.exists()) { L = x.data(); render(); } });
     onSnapshot(pref, x => { if (x.exists()) { P = x.data(); render(); } });
+    const beat = () => { if (!document.hidden && P && !P.kicked) updateDoc(pref, { seen: serverTimestamp() }).catch(() => {}); };
+    beat(); setInterval(beat, 20000); document.addEventListener("visibilitychange", beat);
+    if (d.chatOn !== false) CHAT = chatFab({ code, role: "student", uid: user.uid, sid: stu.id, name: stu.name, av: (() => { try { return (localStorage.getItem("masAv_" + stu.id) || "").slice(0, 8); } catch (e) { return ""; } })(), getL: () => L, AV });
   } catch (e) { $("#jErr").textContent = e.code === "permission-denied" ? "لا يمكنك الدخول إلى هذه المسابقة (تحقق من الشعبة أو أن المسابقة لم تبدأ)." : e.message; $("#join").disabled = false; }
 }
 /* ---------- الصوت ---------- */
-let VC = null;
+let VC = null, CHAT = null;
 $("#vOn").onclick = async () => {
   $("#vOn").disabled = true; $("#vState").textContent = "جارٍ الاتصال…";
-  try { VC = await joinVoice(code, { pid: stu.id, uid: user.uid, name: stu.name, role: "student", onState: x => $("#vState").textContent = x === "connected" ? "متصل ✔" : x === "failed" ? "تعذّر الاتصال" : "جارٍ الاتصال…" });
+  try { VC = await joinVoice(code, { pid: stu.id, uid: user.uid, name: stu.name, role: "student", onState: (x, i) => { $("#vState").textContent = vText(x, i); $("#vRetry").classList.toggle("hide", x === "connected" || x === "connecting"); } });
     $("#vOn").classList.add("hide"); $("#vHand").classList.remove("hide"); voiceUi();
   } catch (e) { $("#vOn").disabled = false; $("#vState").textContent = e.name === "NotAllowedError" ? "اسمح للمتصفح باستخدام المايك" : "تعذّر تشغيل الصوت"; }
+};
+const vText = (s, i) => s === "connected" ? `متصل ✔ ${i && i.path === "relay" ? "(عبر الخادم)" : i && i.path === "direct" ? "(مباشر)" : ""}` : s === "failed" ? "تعذّر الاتصال – يُعاد المحاولة…" + (i && !i.turn ? " (خادم الصوت غير مضبوط)" : "") : s === "disconnected" ? "انقطع – يُعاد الاتصال…" : "جارٍ الاتصال…";
+$("#vRetry").onclick = () => { if (VC) { VC.retry(); VC.unmute(); } };
+$("#micT").onclick = async () => {
+  const b = $("#micT"), bar = $("#micBar"), m = $("#micMsg"); b.disabled = true; bar.classList.remove("hide"); m.classList.remove("hide"); m.textContent = "ستسمع نغمة قصيرة الآن، ثم تكلّم ليتحرك الشريط…";
+  try { const mx = await micTest(v => bar.firstElementChild.style.width = (v * 100) + "%"); m.textContent = mx > .06 ? "✔ المايك يعمل. إن سمعت النغمة فالسماعة تعمل أيضًا (تأكد أن الجوال ليس على الصامت)." : "⚠️ لم يلتقط المايك صوتًا. تأكد من السماح للمايك ومن عدم تغطيته."; }
+  catch (e) { m.textContent = e.name === "NotAllowedError" ? "اسمح للمتصفح باستخدام المايك من إعدادات الموقع (رمز القفل بجانب العنوان)." : "تعذّر فتح المايك."; }
+  b.disabled = false; setTimeout(() => bar.classList.add("hide"), 1500);
 };
 $("#vHand").onclick = () => updateDoc(pref, { hand: !(P && P.hand) }).catch(() => {});
 function voiceUi() {
@@ -173,7 +190,7 @@ function voiceUi() {
 $("#here").onclick = async () => { unlockAudio(); $("#here").disabled = true; try { await updateDoc(pref, { present: true }); ding(); } catch (e) { $("#here").disabled = false; } };
 
 function render() {
-  if (!L || !P) return; voiceUi();
+  if (!L || !P) return; voiceUi(); if (CHAT) CHAT.refresh();
   $("#pause").classList.toggle("hide", !L.paused || ["end", "closed"].includes(L.status));
   if (P.kicked) { T && T.stop(); $("#msgT").textContent = "أخرجك المعلم من المسابقة."; return gshow("gMsg"); }
   if (L.status === "closed") { T && T.stop(); $("#msgT").textContent = "أُغلقت المسابقة. شكرًا لمشاركتك!"; return gshow("gMsg"); }
@@ -194,11 +211,17 @@ function render() {
   const items = (L.left || []).map(i => ({ n: i + 1, l: (BY[L.qids[i]] || {}).l || 0 }));
   if (L.status === "wheel") { gshow("gWheel"); $("#wLbl").textContent = `الجولة ${L.round + 1} من ${L.rounds}` + (team ? " · " + team : ""); $("#wMsg").textContent = "المعلم سيُدير العجلة…"; if (fresh) W.set(items); return; }
   if (L.status === "spin") { gshow("gWheel"); $("#wMsg").textContent = "العجلة تدور…"; if (spunRound !== L.round) { spunRound = L.round; W.set(items); W.spin(L.spinK, 4800, ding); } return; }
-  if (L.status === "ready") { gshow("gReady"); if (ackRound !== L.round) { ackRound = L.round; updateDoc(pref, { ack: L.round }).catch(() => {}); } return; }
-  if (L.status === "question") { if (fresh) askQ(); else gshow("gQ"); return; }
+  if (L.status === "ready" || L.status === "count") { readyView(fresh); if (ackRound !== L.round) { ackRound = L.round; updateDoc(pref, { ack: L.round }).catch(() => {}); } return; }
+  if (L.status === "question") { CD && CD.stop(); if (fresh) askQ(); else gshow("gQ"); return; }
   if (L.status !== "question") tbar(false);
   if (L.status === "reveal") { T && T.stop(); if (fresh || (P.last && P.last.round === L.round && $("#gRev").dataset.r !== String(L.round))) reveal(); return; }
   if (L.status === "end") { T && T.stop(); if (fresh) end(); return; }
+}
+let CD = null;
+function readyView(fresh) {
+  gshow("gReady"); if (!fresh) return; CD && CD.stop(); $("#sCd").innerHTML = "";
+  if (L.status === "count") { $("#rdyT").classList.add("hide"); $("#rdyM").textContent = ""; CD = countdown($("#sCd"), L.cdN || 3, () => {}); }
+  else { $("#rdyT").classList.remove("hide"); $("#rdyM").textContent = L.cdM ? g("سيبدأ المعلم السؤال بعد لحظات…", "سيبدأ المعلم السؤال بعد لحظات…") : ""; }
 }
 let sentRound = -1;
 function askQ() {
@@ -208,7 +231,10 @@ function askQ() {
   R = renderQ($("#qBody"), q, () => $("#qErr").textContent = "");
   $("#send").classList.remove("hide"); $("#send").disabled = false; $("#sent").classList.add("hide");
   T = timer(L.qTime, () => { if (sentRound !== L.round && !R.empty()) send(true); else if (sentRound !== L.round) { R.lock(); $("#send").classList.add("hide"); $("#sent").textContent = "⏰ انتهى الوقت"; $("#sent").classList.remove("hide"); } });
-  T.start(); tbar(true);
+  const el = L.startedAt && L.startedAt.toMillis ? (Date.now() - L.startedAt.toMillis()) / 1000 : 0, left = Math.max(1, Math.ceil(L.qTime - el));
+  T.start(left); tbar(true);
+  // إن عاد الطالب بعد انقطاع وكان قد أجاب: لا يُطلب منه الإجابة مرة أخرى
+  getDoc(doc(db, "live", code, "answers", `${L.game}_${L.round}_${stu.id}`)).then(d => { if (d.exists() && L.status === "question") { sentRound = L.round; R.lock(); $("#send").classList.add("hide"); $("#sent").textContent = "✔ أُرسلت إجابتك، انتظر النتيجة…"; $("#sent").classList.remove("hide"); } }).catch(() => {});
 }
 let tbH = null;
 function tbar(on) {
@@ -220,6 +246,7 @@ async function send(auto) {
   if (sentRound === L.round) return;
   if (!auto && R.empty()) { $("#qErr").textContent = g("اختر إجابة أولًا.", "اختاري إجابة أولًا."); return; }
   const round = L.round, game = L.game, ans = R.get(); sentRound = round; R.lock(); $("#send").disabled = true;
+  myRev(round, { qid: L.qids[L.pick], ans });
   try {
     await setDoc(doc(db, "live", code, "answers", `${game}_${round}_${stu.id}`), { sid: stu.id, uid: user.uid, game, round, ans, at: serverTimestamp() });
     $("#send").classList.add("hide"); $("#sent").textContent = "✔ أُرسلت إجابتك، انتظر النتيجة…"; $("#sent").classList.remove("hide"); ding(); vib(35);
@@ -230,12 +257,15 @@ function boardHtml() {
   if (L.mode === "teams") { $("#bTitle").textContent = "ترتيب الفرق"; return teamRows(L, L.teamScores || []).join(""); }
   $("#bTitle").textContent = L.top5 ? "أول 5" : "الترتيب"; return (L.board || []).slice(0, L.top5 ? 5 : 50).map((p, i) => lbRow(p, i)).join("");
 }
+const RK = () => `mrmasLiveRev_${code}_${L.game}_${stu.id}`;
+function myRev(round, data) { try { const m = JSON.parse(localStorage.getItem(RK()) || "{}"); m[round] = { ...(m[round] || {}), ...data }; localStorage.setItem(RK(), JSON.stringify(m)); } catch (e) {} }
 function reveal() {
   gshow("gRev"); const l = P.last && P.last.round === L.round ? P.last : null, rv = L.rv || {}; $("#gRev").dataset.r = l ? String(L.round) : "";
   if (rv.skipped) $("#rMsg").innerHTML = '<div class="msg st">تخطّى المعلم هذا السؤال.</div>';
   else if (!l) $("#rMsg").innerHTML = '<div class="msg st">جارٍ التصحيح…</div>';
   else if (l.ok) { $("#rMsg").innerHTML = `<div class="msg ok"><b>${g("أحسنتَ! إجابتك صحيحة", "أحسنتِ! إجابتك صحيحة")} 🎉</b> +${fmt(l.base != null ? l.base : l.gain)}${l.sp ? ` <span class="mu">+${fmt(l.sp)} سرعة</span>` : ""}${l.fire ? " · 🔥 +1 ثلاث إجابات صحيحة متتالية!" : ""}</div>`; good(); party(); vib([40, 60, 40]); }
   else { $("#rMsg").innerHTML = `<div class="msg no"><b>${l.answered ? "إجابة غير صحيحة" : g("لم تُجب في الوقت", "لم تُجيبي في الوقت")}</b></div>`; bad(); vib(220); const c = $("#gRev"); c.classList.remove("shake"); void c.offsetWidth; c.classList.add("shake"); }
+  if (l) myRev(L.round, { qid: L.qids[L.pick], ok: !!l.ok, answered: !!l.answered, skipped: !!rv.skipped, right: rv.txt || "", e: rv.e || "" });
   $("#rScore").textContent = fmt(P.score || 0) + " نقطة";
   $("#rRank").textContent = P.rank ? `ترتيبك: ${P.rank} من ${P.of || "؟"}` + (L.mode === "teams" && P.team >= 0 ? ` · فريقك: ${L.teams[P.team]}` : "") : "";
   $("#rAns").innerHTML = rv.skipped || !rv.txt ? "" : `<b>الإجابة الصحيحة:</b> ${rv.txt}<br>${esc(rv.e || "").replace(/_/g, '<span class="u">_</span>')}`; $("#rAns").classList.toggle("hide", !rv.txt || rv.skipped);
@@ -250,7 +280,17 @@ async function end() {
   if (win) { fanfare(); [0, 700, 1400].forEach(d => setTimeout(party, d)); } else good();
   $("#eBoard").innerHTML = L.mode === "teams" ? teamRows(L, L.teamScores || []).join("") : (L.board || []).slice(0, L.top5 ? 5 : 50).map((p, i) => lbRow(p, i)).join("");
   $("#eSave").insertAdjacentHTML("beforebegin", ""); $("#eRank").insertAdjacentHTML("afterend", `<p class="status" id="eGrade">درجتك: ${fmt(sc)} من ${fmt(L.maxScore || 0)}</p>`);
-  save(sc);
+  save(sc); drawRev();
+}
+function drawRev() {
+  let m = {}; try { m = JSON.parse(localStorage.getItem(RK()) || "{}"); } catch (e) {}
+  const rows = Object.keys(m).map(Number).sort((a, b) => a - b).map(r => ({ r, ...m[r] })).filter(x => x.qid && BY[x.qid]);
+  if (!rows.length) return;
+  $("#eRevL").innerHTML = rows.map((x, i) => { const q = BY[x.qid], my = x.ans == null ? "" : (() => { try { return rightText({ ...q, a: x.ans }); } catch (e) { return ""; } })();
+    const st = x.skipped ? ["", "تخطّاه المعلم"] : x.ok ? ["ok", "✔ صحيحة"] : ["no", x.answered || x.ans != null ? "✘ خطأ" : "⏰ لم تُجب"];
+    return `<div class="rvq ${st[0]}"><div class="h"><span>${i + 1}. ${esc(q.q)}${q.w ? ` «${esc(q.w)}»` : ""}</span><span>${st[1]}</span></div>
+      <div class="a"><b>إجابتك:</b> ${my || "—"}</div>${x.ok || x.skipped ? "" : `<div class="a"><b>الصحيحة:</b> ${x.right || "—"}</div>`}${x.e && !x.ok ? `<div class="a mu">${esc(x.e).replace(/_/g, '<span class="u">_</span>')}</div>` : ""}</div>`; }).join("");
+  $("#eRev").classList.remove("hide");
 }
 async function save(sc) {
   const K = `mrmasLiveSaved_${code}_${L.game}_${stu.id}`; try { if (localStorage.getItem(K)) { $("#eSave").textContent = "✔ حُفظت نتيجتك في حسابك."; return; } } catch (e) {}
@@ -275,7 +315,8 @@ async function watch(c) {
   try { const s = await getDoc(doc(db, "live", c)); if (!s.exists() || s.data().status === "closed") throw new Error("لا توجد مسابقة مفتوحة بهذا الرمز.");
     code = c; show("vGame"); $("#watchTag").classList.remove("hide"); W = wheel($("#cv")); $("#hub").innerHTML = HUB + "<span>أدِر</span>"; $("#here").classList.add("hide");
     try { history.replaceState(null, "", "?w=1&c=" + c); } catch (e) {}
-    onSnapshot(doc(db, "live", c), x => { if (x.exists()) { WL = x.data(); renderWatch(); } });
+    onSnapshot(doc(db, "live", c), x => { if (x.exists()) { WL = x.data(); renderWatch(); if (CHAT) CHAT.refresh(); } });
+    if (s.data().chatOn !== false) CHAT = chatFab({ code, role: "viewer", uid: "", name: "", getL: () => WL, AV });
   } catch (e) { ($("#wErr") || $("#jErr")).textContent = e.message; }
 }
 function renderWatch() {
@@ -286,7 +327,8 @@ function renderWatch() {
   if (L.status === "lobby") { gshow("gLobby"); $("#lTitle").textContent = "بانتظار بدء المسابقة…"; $("#lTeam").textContent = L.nPlayers ? `الحاضرون: ${L.nPlayers}` : ""; $("#hereOk").classList.add("hide"); return; }
   if (L.status === "wheel") { gshow("gWheel"); $("#wLbl").textContent = `الجولة ${L.round + 1} من ${L.rounds}`; $("#wMsg").textContent = "المعلم سيُدير العجلة…"; if (fresh) W.set(items); return; }
   if (L.status === "spin") { gshow("gWheel"); $("#wMsg").textContent = "العجلة تدور…"; if (wSpun !== L.round) { wSpun = L.round; W.set(items); W.spin(L.spinK, 4800, ding); } return; }
-  if (L.status === "ready") return gshow("gReady");
+  if (L.status === "ready" || L.status === "count") return readyView(fresh);
+  if (L.status === "question") { CD && CD.stop(); }
   if (L.status === "question" && fresh) { const q = BY[L.qids[L.pick]]; gshow("gQ"); $("#qLv").textContent = LV[q.l] + " – " + ptsAr((L.pts || PTS)[q.l]); $("#qLv").className = "tag l" + q.l; $("#qNo").textContent = `السؤال ${L.pick + 1}`; $("#qT").textContent = q.q; $("#tmBox").innerHTML = TIMER_HTML; renderQ($("#qBody"), q).lock(); $("#send").classList.add("hide"); $("#sent").classList.add("hide"); T && T.stop(); T = timer(L.qTime, null); T.start(); return; }
   if (L.status === "reveal" && fresh) { T && T.stop(); gshow("gRev"); const rv = L.rv || {}; $("#rMsg").innerHTML = rv.skipped ? '<div class="msg st">تم تخطي السؤال.</div>' : `<div class="msg st">أجاب صحيحًا ${rv.ok} من ${rv.total}</div>`; $("#rScore").textContent = ""; $("#rRank").textContent = "";
     $("#rAns").innerHTML = rv.txt && !rv.skipped ? `<b>الإجابة الصحيحة:</b> ${rv.txt}<br>${esc(rv.e || "").replace(/_/g, '<span class="u">_</span>')}` : ""; $("#rAns").classList.toggle("hide", !rv.txt || rv.skipped); $("#board").innerHTML = boardHtml(); return; }
@@ -294,8 +336,8 @@ function renderWatch() {
     const b = L.mode === "teams" ? [...(L.teamScores || [])].sort((a, b) => b.s - a.s) : (L.board || []); $("#eCup").innerHTML = b[0] ? CUP + `<p class="status" style="color:var(--ac)">الفائز: ${esc(b[0].n)} 🏆</p>` : "";
     $("#eBoard").innerHTML = L.mode === "teams" ? teamRows(L, b).join("") : b.slice(0, L.top5 ? 5 : 50).map((p, i) => lbRow(p, i)).join(""); fanfare(); [0, 700].forEach(d => setTimeout(party, d)); }
 }
-$("#wgo").onclick = () => { const c = $("#wcin").value.replace(/\D/g, ""); if (c.length !== 4) { $("#wErr").textContent = "الرمز من 4 أرقام."; return; } unlockAudio(); watch(c); };
-$("#watchMe").onclick = () => { const c = $("#cin").value; if (c.length !== 4) { $("#jErr").textContent = "اكتب الرمز أولًا."; return; } unlockAudio(); watch(c); };
+if ($("#wgo")) $("#wgo").onclick = () => { const c = $("#wcin").value.replace(/\D/g, ""); if (c.length !== 4) { $("#wErr").textContent = "الرمز من 4 أرقام."; return; } unlockAudio(); watch(c); };
+if ($("#watchMe")) $("#watchMe").onclick = () => { const c = $("#cin").value; if (c.length !== 4) { $("#jErr").textContent = "اكتب الرمز أولًا."; return; } unlockAudio(); watch(c); };
 
 /* ---------- انتظار مسابقة مجدولة ثم الدخول تلقائيًا ---------- */
 let wUn = null, wT = null;

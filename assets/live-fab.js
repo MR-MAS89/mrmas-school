@@ -104,7 +104,7 @@ function css() {
 .lf .mini small{position:absolute;bottom:-8px;inset-inline:0;margin:auto;width:max-content;padding:1px 8px;border-radius:9px;background:#f0b92e;color:#2a1c00;font:800 11.5px/18px Cairo;font-variant-numeric:tabular-nums}
 .lf.now .mini{animation:lfP 1.4s ease-in-out infinite;background:linear-gradient(135deg,#1d7a43,#2fa35e)}
 .lf .more{display:block;text-align:center;font-size:12.5px;color:var(--m);margin-top:8px}
-@media (max-width:760px){.lf{bottom:84px}body.has-lf .nt-t{bottom:170px}}
+.lf{bottom:calc(18px + env(safe-area-inset-bottom,0px))}@media (max-width:900px){body:has(.bnav) .lf{bottom:calc(84px + env(safe-area-inset-bottom,0px))}body.has-lf .nt-t{bottom:170px}}
 @media print{.lf{display:none!important}}
 :root[data-theme=dark] .lf{--c:#13203d;--i:#eef2fb;--m:#a9b6d3;--l:#2b3b60}
 :root[data-theme=dark] .lf .cd span{background:rgba(255,255,255,.06)}

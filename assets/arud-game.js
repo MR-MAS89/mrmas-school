@@ -77,6 +77,8 @@ input,select{font:inherit;font-size:16px;padding:8px 12px;border-radius:10px;bor
 @media (prefers-color-scheme:dark){:root:not([data-theme=light]) :is(.tc0,.tc1,.tc2,.tc3){--tcb:color-mix(in srgb,var(--tc) 22%,#182124)}}
 .tpill{display:inline-block;padding:1px 12px;border-radius:99px;background:var(--tcb);color:var(--tc);font-weight:800}
 .lb>div.tc0,.lb>div.tc1,.lb>div.tc2,.lb>div.tc3{border-color:var(--tc);background:var(--tcb)}
+.cdn{display:inline-block;font-family:var(--hf);font-size:clamp(5rem,22vw,10rem);font-weight:700;line-height:1.1;color:var(--ac);animation:cdP .9s ease-out}.cdn.go{color:var(--ok);font-size:clamp(3rem,13vw,6rem)}
+@keyframes cdP{0%{transform:scale(1.8);opacity:0}25%{transform:scale(1);opacity:1}100%{transform:scale(.92);opacity:.85}}
 @keyframes popIn{0%{transform:scale(.4);opacity:0}70%{transform:scale(1.08)}100%{transform:scale(1);opacity:1}}.pop-in{animation:popIn .45s cubic-bezier(.2,1.4,.4,1)}
 .sndb{width:44px;height:44px;min-height:0;padding:0;border:0;border-radius:50%;display:inline-grid;place-items:center;background:var(--pr2);color:var(--pr);cursor:pointer;flex:none;transition:background .2s,color .2s,transform .12s}.sndb:active{transform:scale(.92)}.sndb:focus-visible{outline:3px solid var(--ac);outline-offset:2px}.sndb svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;overflow:visible}.sndb .w,.sndb .x{transition:opacity .2s}.sndb .x{opacity:0}.sndb.off{background:var(--hb);color:var(--no)}.sndb.off .w{opacity:0}.sndb.off .x{opacity:1}.sndb:not(.off) .w2{animation:sndW 1.8s ease-in-out infinite}@keyframes sndW{0%,100%{opacity:1}50%{opacity:.25}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
@@ -101,13 +103,38 @@ export function sndBtn(b, get, set) {
 export function addCss() { const s = document.createElement("style"); s.textContent = CSS; document.head.appendChild(s); }
 
 /* ---------- الأصوات ---------- */
-let AC = null, OUT = null;
+let AC = null, OUT = null, SIL = null, NEED = false;
 export const snd = { on: true };
+// ملف صوت صامت قصير: تشغيله بلمسة يجعل آيفون يُخرج الأصوات حتى مع زر «الصامت»
+const SILENT = "data:audio/wav;base64,UklGRkQDAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YSADAACAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgA==";
 function ac() {
-  if (!AC) { AC = new (window.AudioContext || window.webkitAudioContext)(); const c = AC.createDynamicsCompressor(); c.threshold.value = -14; c.ratio.value = 4; OUT = AC.createGain(); OUT.connect(c); c.connect(AC.destination); }
-  if (AC.state === "suspended") AC.resume(); return AC;
+  if (!AC) { AC = new (window.AudioContext || window.webkitAudioContext)(); const c = AC.createDynamicsCompressor(); c.threshold.value = -14; c.ratio.value = 4; OUT = AC.createGain(); OUT.connect(c); c.connect(AC.destination);
+    AC.onstatechange = () => { if (AC.state === "running") hideNeed(); }; }
+  if (AC.state !== "running") { AC.resume().catch(() => {}); if (snd.on) showNeed(); }
+  return AC;
 }
-export function unlockAudio() { try { ac(); } catch (e) {} }
+// يُستدعى مع كل لمسة/ضغطة: يعيد تشغيل الصوت إن أوقفه المتصفح (قفل الشاشة، تبديل التطبيق، سياسة التشغيل التلقائي)
+export function unlockAudio() {
+  try {
+    try { if (navigator.audioSession) navigator.audioSession.type = "playback"; } catch (e) {}
+    if (!SIL) { SIL = new Audio(SILENT); SIL.loop = true; SIL.setAttribute("playsinline", ""); }
+    SIL.play().catch(() => {});
+    ac(); if (AC.state !== "running") AC.resume().then(hideNeed).catch(() => {});
+    // نغمة صامتة تفتح مسار الصوت فعليًا على بعض الأجهزة
+    const o = AC.createOscillator(), g = AC.createGain(); g.gain.value = 0.0001; o.connect(g); g.connect(AC.destination); o.start(); o.stop(AC.currentTime + .03);
+  } catch (e) {}
+}
+["touchend", "click", "keydown"].forEach(ev => document.addEventListener(ev, () => { if (!AC || AC.state !== "running" || (SIL && SIL.paused)) unlockAudio(); }, { capture: true, passive: true }));
+document.addEventListener("visibilitychange", () => { if (!document.hidden && AC && AC.state !== "running") { AC.resume().catch(() => {}); if (snd.on) showNeed(); } });
+function showNeed() {
+  if (NEED || !document.body) return; NEED = true;
+  setTimeout(() => { if (!AC || AC.state === "running" || document.getElementById("sndNeed")) return;
+    const b = document.createElement("button"); b.id = "sndNeed"; b.type = "button"; b.textContent = "🔇 الأصوات متوقفة – اضغط هنا لتفعيلها";
+    b.setAttribute("style", "position:fixed;top:calc(12px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);z-index:9998;font:700 15px Cairo,Tahoma,sans-serif;padding:10px 18px;border:0;border-radius:99px;background:#b4601a;color:#fff;box-shadow:0 8px 22px rgba(0,0,0,.25);cursor:pointer");
+    b.onclick = () => { unlockAudio(); setTimeout(() => { if (AC && AC.state === "running") { hideNeed(); tone(880, .2, "triangle", .25); } }, 120); };
+    document.body.appendChild(b); }, 400);
+}
+function hideNeed() { NEED = false; const b = document.getElementById("sndNeed"); if (b) b.remove(); }
 export function tone(f, d, ty, v, f2) {
   if (!snd.on) return;
   try { ac(); const o = AC.createOscillator(), g = AC.createGain(), t = AC.currentTime; o.type = ty || "sine"; o.frequency.setValueAtTime(f, t); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + d);
@@ -224,6 +251,17 @@ export function isRight(q, a) {
   if (q.t === "ord") return Array.isArray(a) && a.join("|") === q.a.join("|");
   if (q.t === "tap") return a === q.a;
   return a === q.a;
+}
+// عدّ تنازلي كبير قبل السؤال (3، 2، 1، انطلق!) مع صوت لكل رقم
+export function countdown(el, n, done) {
+  let k = n, h = null;
+  const show = (t, go) => { el.innerHTML = `<span class="cdn${go ? " go" : ""}">${t}</span>`; };
+  const step = () => {
+    if (k > 0) { show(k, false); tone(k <= 3 ? 660 : 520, .16, "triangle", .3); kick(.5); k--; h = setTimeout(step, 1000); }
+    else { show("انطلق!", true); tone(988, .12, "triangle", .3); setTimeout(() => tone(1319, .35, "triangle", .3), 110); h = setTimeout(() => done && done(), 700); }
+  };
+  step();
+  return { stop() { clearTimeout(h); } };
 }
 export function rightText(q) {
   if (q.t === "mc") return q.sym ? sy(q.o[q.a]) : esc(q.o[q.a]);

@@ -1,15 +1,43 @@
 // الصوت المباشر في المسابقة: كل مشارك يتصل بجهاز المعلم فقط (نجمة)، وجهاز المعلم يمزج الأصوات المسموح بها ويرسلها للجميع.
 // الإشارات عبر Firestore: live/{code}/rtc/{pid}  (pid = رقم الطالب أو u_<uid> للمشرف)
-import { db, doc, setDoc, updateDoc, collection, serverTimestamp } from "./fb.js";
+import { db, doc, setDoc, updateDoc, collection, serverTimestamp, getSite } from "./fb.js";
 import { onSnapshot } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
-const ICE = { iceServers: [{ urls: ["stun:stun.l.google.com:19302", "stun:stun1.l.google.com:19302"] }] };
+const STUN = [{ urls: ["stun:stun.l.google.com:19302", "stun:stun1.l.google.com:19302"] }];
+// خادم وسيط (TURN) من Metered يُضبط في لوحة التحكم ← الإعدادات. بدونه قد يفشل الصوت على شبكات الجوال.
+let ICE_CACHE = null, ICE_AT = 0;
+export async function getIce(force) {
+  if (!force && ICE_CACHE && Date.now() - ICE_AT < 10 * 6e4) return ICE_CACHE;
+  let list = [...STUN], turn = false;
+  try {
+    const t = ((await getSite()) || {}).turn || {};
+    const app = String(t.app || "").trim().replace(/^https?:\/\//, "").replace(/\.metered\.live.*$/, ""), key = String(t.key || "").trim();
+    if (app && key) { const r = await fetch(`https://${app}.metered.live/api/v1/turn/credentials?apiKey=${encodeURIComponent(key)}`); if (r.ok) { const a = await r.json(); if (Array.isArray(a) && a.length) { list = [...a, ...STUN]; turn = true; } } }
+  } catch (e) {}
+  ICE_CACHE = { iceServers: list, turn }; ICE_AT = Date.now(); return ICE_CACHE;
+}
+// نوع المسار المستخدم: direct مباشر، relay عبر الخادم الوسيط
+async function pathOf(pc) {
+  try { const st = await pc.getStats(); let pair = null; st.forEach(r => { if (r.type === "transport" && r.selectedCandidatePairId) pair = st.get(r.selectedCandidatePairId); });
+    if (!pair) st.forEach(r => { if (r.type === "candidate-pair" && (r.selected || r.nominated) && r.state === "succeeded") pair = r; });
+    const loc = pair && st.get(pair.localCandidateId), rem = pair && st.get(pair.remoteCandidateId);
+    if (!loc) return ""; return loc.candidateType === "relay" || (rem && rem.candidateType === "relay") ? "relay" : "direct"; } catch (e) { return ""; }
+}
+// فحص المايك: يعيد مستوى الصوت 0..1 كل لحظة
+export async function micTest(onLevel, ms = 6000) {
+  const st = await navigator.mediaDevices.getUserMedia({ audio: true }); const c = new (window.AudioContext || window.webkitAudioContext)(); await c.resume();
+  const an = c.createAnalyser(); an.fftSize = 512; c.createMediaStreamSource(st).connect(an); const buf = new Uint8Array(an.fftSize); let max = 0, run = true;
+  const o = c.createOscillator(), g = c.createGain(); o.frequency.value = 660; g.gain.setValueAtTime(.0001, c.currentTime); g.gain.exponentialRampToValueAtTime(.2, c.currentTime + .05); g.gain.exponentialRampToValueAtTime(.0001, c.currentTime + .5); o.connect(g); g.connect(c.destination); o.start(); o.stop(c.currentTime + .55);
+  const loop = () => { if (!run) return; an.getByteTimeDomainData(buf); let p = 0; for (const v of buf) p = Math.max(p, Math.abs(v - 128) / 128); max = Math.max(max, p); onLevel(Math.min(1, p * 2.2)); requestAnimationFrame(loop); }; loop();
+  await new Promise(r => setTimeout(r, ms)); run = false; st.getTracks().forEach(t => t.stop()); c.close(); return max;
+}
 const MIC = { audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true }, video: false };
 const gathered = pc => new Promise(r => { if (pc.iceGatheringState === "complete") return r(); const t = setTimeout(r, 3500); pc.addEventListener("icegatheringstatechange", () => { if (pc.iceGatheringState === "complete") { clearTimeout(t); r(); } }); });
 const keepAlive = s => { const a = new Audio(); a.muted = true; a.srcObject = s; a.play().catch(() => {}); return a; };
 
 /* ---------- جهاز المعلم ---------- */
 export async function hostVoice(code, { allowed, onChange }) {
+  const ICE = await getIce();
   const ctx = new (window.AudioContext || window.webkitAudioContext)(); await ctx.resume();
   const local = ctx.createGain(); local.connect(ctx.destination);
   const mic = await navigator.mediaDevices.getUserMedia(MIC);
@@ -27,7 +55,7 @@ export async function hostVoice(code, { allowed, onChange }) {
     peers[id] = p;
     dest.stream.getTracks().forEach(t => pc.addTrack(t, dest.stream));
     pc.ontrack = e => { const s = e.streams[0] || new MediaStream([e.track]); keepAlive(s); p.src = ctx.createMediaStreamSource(s); p.gain = ctx.createGain(); p.src.connect(p.gain); setGains(); wire(); onChange && onChange(); };
-    pc.onconnectionstatechange = () => { p.state = pc.connectionState; onChange && onChange(); };
+    pc.onconnectionstatechange = async () => { p.state = pc.connectionState; if (p.state === "connected") p.path = await pathOf(pc); onChange && onChange(); };
     await pc.setRemoteDescription({ type: "offer", sdp: d.offer });
     await pc.setLocalDescription(await pc.createAnswer()); await gathered(pc);
     await updateDoc(doc(db, "live", code, "rtc", id), { answer: pc.localDescription.sdp });
@@ -37,21 +65,36 @@ export async function hostVoice(code, { allowed, onChange }) {
   return {
     talk(on) { micGain.gain.value = on ? 1 : 0; },
     refresh() { setGains(); },
-    peers: () => Object.entries(peers).map(([id, p]) => ({ id, name: p.name, role: p.role, state: p.state || "connecting" })),
+    peers: () => Object.entries(peers).map(([id, p]) => ({ id, name: p.name, role: p.role, state: p.state || "connecting", path: p.path || "" })),
+    turn: ICE.turn,
     close() { un(); Object.values(peers).forEach(p => { try { p.pc.close(); } catch (e) {} }); mic.getTracks().forEach(t => t.stop()); ctx.close(); }
   };
 }
 
 /* ---------- جهاز المشارك (طالب أو مشرف) ---------- */
+// onState(state, info): state = connecting | connected | failed | disconnected ، info.path = direct | relay ، info.turn
 export async function joinVoice(code, { pid, uid, name, role, onState }) {
-  const mic = await navigator.mediaDevices.getUserMedia(MIC); const track = mic.getAudioTracks()[0]; track.enabled = false;
-  const pc = new RTCPeerConnection(ICE); pc.addTrack(track, mic);
-  const out = new Audio(); out.autoplay = true; out.playsInline = true;
-  pc.ontrack = e => { out.srcObject = e.streams[0] || new MediaStream([e.track]); out.play().catch(() => {}); };
-  pc.onconnectionstatechange = () => onState && onState(pc.connectionState);
-  await pc.setLocalDescription(await pc.createOffer()); await gathered(pc);
-  const ref = doc(db, "live", code, "rtc", pid); let done = false;
-  await setDoc(ref, { pid, uid, name, role, offer: pc.localDescription.sdp, answer: null, t: serverTimestamp() });
-  const un = onSnapshot(ref, s => { const d = s.data(); if (d && d.answer && !done) { done = true; pc.setRemoteDescription({ type: "answer", sdp: d.answer }).catch(e => console.warn("voice", e)); } });
-  return { talk(on) { track.enabled = !!on; }, close() { un(); try { pc.close(); } catch (e) {} mic.getTracks().forEach(t => t.stop()); out.srcObject = null; } };
+  const ICE = await getIce();
+  const mic = await navigator.mediaDevices.getUserMedia(MIC); const track = mic.getAudioTracks()[0]; let talking = false; track.enabled = false;
+  const out = new Audio(); out.autoplay = true; out.playsInline = true; out.setAttribute("playsinline", "");
+  const ref = doc(db, "live", code, "rtc", pid);
+  let pc = null, un = null, tries = 0, closed = false;
+  async function connect() {
+    if (un) un(); if (pc) try { pc.close(); } catch (e) {}
+    pc = new RTCPeerConnection(ICE); pc.addTrack(track, mic); const me = pc; let done = false;
+    pc.ontrack = e => { out.srcObject = e.streams[0] || new MediaStream([e.track]); out.play().catch(() => {}); };
+    pc.onconnectionstatechange = async () => {
+      if (me !== pc || closed) return; const st = pc.connectionState;
+      onState && onState(st, { path: st === "connected" ? await pathOf(pc) : "", turn: ICE.turn });
+      if (st === "connected") tries = 0;
+      if ((st === "failed" || st === "disconnected") && tries < 3) { tries++; setTimeout(() => { if (me === pc && !closed && pc.connectionState !== "connected") connect(); }, st === "failed" ? 500 : 4000); }
+    };
+    onState && onState("connecting", { turn: ICE.turn });
+    await pc.setLocalDescription(await pc.createOffer()); await gathered(pc);
+    await setDoc(ref, { pid, uid, name, role, offer: pc.localDescription.sdp, answer: null, t: serverTimestamp() });
+    un = onSnapshot(ref, s => { const d = s.data(); if (d && d.answer && !done && me === pc) { done = true; pc.setRemoteDescription({ type: "answer", sdp: d.answer }).catch(e => console.warn("voice", e)); } });
+  }
+  await connect();
+  return { talk(on) { talking = !!on; track.enabled = talking; }, retry() { tries = 0; return connect(); }, unmute() { out.play().catch(() => {}); },
+    close() { closed = true; if (un) un(); try { pc.close(); } catch (e) {} mic.getTracks().forEach(t => t.stop()); out.srcObject = null; } };
 }

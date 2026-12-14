@@ -1,5 +1,6 @@
 // بوابة صفحات الدروس: تمنع الزوار عند إيقاف «السماح للزوار» من لوحة التحكم
 import { authReady, getSite, getMe, myStudents, activeSid } from "./fb.js";
+import "./site-fab.js";
 
 const [user, site] = await Promise.all([authReady(), getSite()]);
 let ok = site.guestAccess !== false;

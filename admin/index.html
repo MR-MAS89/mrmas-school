@@ -83,6 +83,9 @@ body.sopen #main{margin-right:240px}
 .secp button{font:inherit;font-weight:700;min-width:42px;height:38px;padding:0 12px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);border-radius:10px;cursor:pointer}
 .secp button.on{border:2px solid var(--gold);background:var(--tint);color:var(--ink)}
 .secp button.on::before{content:"✓ ";color:var(--gold)}
+.fbI{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 8px}.fbI button{width:40px;height:40px;border-radius:12px;border:2px solid var(--line,#e3e8f2);background:none;cursor:pointer;display:grid;place-items:center;color:inherit}
+.fbI button svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}.fbI button.on{border-color:#c8940f;box-shadow:0 0 0 3px rgba(200,148,15,.3)}
+#fbColor button{border-radius:50%}.fbC{display:flex;flex-wrap:wrap;gap:6px 16px;margin:4px 0 8px}.fbC label{display:inline-flex;align-items:center;gap:6px;font-weight:600;margin:0}
 </style>
 </head>
 <body>
@@ -100,6 +103,7 @@ body.sopen #main{margin-right:240px}
 import { app, auth, db, firebaseConfig, authReady, getSite, getMe, GRADES, gradeName, normPhone, phoneEmail, errAr, esc, DEFAULT_SITE,
   initializeApp, getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut,
   doc, getDoc, setDoc, updateDoc, deleteDoc, collection, query, where, getDocs, serverTimestamp } from "../assets/fb.js";
+import { FAB_ICONS, FAB_COLORS, drawFab } from "../assets/site-fab.js";
 import { setMsg, statusAr, genderHTML, bindGender, validId, genderIcon } from "../assets/ui.js";
 import { getFunctions, httpsCallable } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-functions.js";
 import { buildReport, aiPromptStudent, REPORT_PARTS, fmtDayY } from "../assets/fb.js";
@@ -1014,7 +1018,9 @@ async function vTeachers(v) {
 
 /* ========== الإعدادات ========== */
 function vSettings(v) {
-  const S = { ...site, schools: [...(site.schools || [])], subjects: [...(site.subjects || [])], scale: (site.scale && site.scale.length ? site.scale : DEFAULT_SCALE).map(x => ({ ...x })) };
+  const F = { ...(site.fab || {}) };
+  const dtl = ms => { const d = new Date(ms), p = n => String(n).padStart(2, "0"); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`; };
+  const S = { ...site, fabOn: !!(site.fab && site.fab.on), schools: [...(site.schools || [])], subjects: [...(site.subjects || [])], scale: (site.scale && site.scale.length ? site.scale : DEFAULT_SCALE).map(x => ({ ...x })) };
   const tg = (k, t, d, dis) => `<div class="tg"><div><b>${t}</b><small>${d}</small></div><label class="sw"><input type="checkbox" data-k="${k}" ${S[k] ? "checked" : ""} ${dis ? "disabled" : ""}><span></span></label></div>`;
   const chipsHTML = k => S[k].map((x, i) => `<span class="chip">${esc(x)}<button type="button" data-rm="${k}" data-i="${i}" aria-label="حذف">×</button></span>`).join("") || '<span class="hint">القائمة فارغة.</span>';
   v.innerHTML = `
@@ -1024,6 +1030,29 @@ function vSettings(v) {
     ${tg("smsVerify", "التحقق من رقم الجوال برسالة SMS", "غير متاح حاليًا: يحتاج اشتراكًا مدفوعًا في Firebase. يُتحقق الآن من صحة صيغة الرقم فقط.", true)}
    </div>
    <div class="card"><h2>خدمة تغيير كلمة السر</h2><label for="pwSvc">رابط الخدمة (Google Apps Script)</label><input id="pwSvc" dir="ltr" placeholder="https://script.google.com/macros/s/…/exec" value="${esc(S.pwService || "")}"><p class="hint">تُمكّنك ومعلمي الصفوف من تغيير كلمة سر حساب المشترك من نافذة «تعديل» الطالب. خطوات إعدادها في أول ملف <span dir="ltr">tools/password-service.gs</span> في المستودع.</p></div>
+   <div class="card" id="fabCard"><h2>الزر العائم</h2>
+    <p class="hint" style="margin-top:-6px">زر يظهر في زاوية صفحات الموقع لأي غرض: إعلان، رابط اختبار، مسابقة، مجموعة واتساب… تظهر معاينته في زاوية هذه الصفحة.</p>
+    ${tg("fabOn", "إظهار الزر العائم", "عند الإيقاف يختفي الزر من كل الصفحات فورًا.")}
+    <label for="fbText">العبارة</label><input id="fbText" maxlength="60" placeholder="مثال: مسابقة العروض الليلة 8 مساءً" value="${esc(F.text || "")}">
+    <label for="fbSub">سطر صغير تحتها (اختياري)</label><input id="fbSub" maxlength="70" placeholder="مثال: اضغط للدخول" value="${esc(F.sub || "")}">
+    <label for="fbUrl">الرابط</label><input id="fbUrl" dir="ltr" placeholder="/ar10/arud-live.html  أو  https://…" value="${esc(F.url || "")}">
+    <label>الأيقونة</label><div class="fbI" id="fbIcon">${Object.keys(FAB_ICONS).map(k => `<button type="button" data-ic="${k}" class="${(F.icon || "star") === k ? "on" : ""}" aria-label="${k}"><svg viewBox="0 0 24 24">${FAB_ICONS[k]}</svg></button>`).join("")}</div>
+    <label>اللون</label><div class="fbI" id="fbColor">${Object.entries(FAB_COLORS).map(([k, c]) => `<button type="button" data-co="${k}" class="${(F.color || "navy") === k ? "on" : ""}" style="background:${c[0]}" aria-label="${k}"></button>`).join("")}</div>
+    <label>الصفحات</label><div class="fbC">${[["all", "كل الصفحات"], ["home", "الرئيسية"], ["lesson", "صفحات المواد"], ["quiz", "الاختبارات"], ["account", "حسابي وملف الطالب"]].map(([k, t]) => `<label><input type="checkbox" data-pg="${k}" ${(F.pages || ["all"]).includes(k) ? "checked" : ""}> ${t}</label>`).join("")}</div>
+    <label for="fbAud">لمن يظهر؟</label><select id="fbAud">${[["all", "للجميع"], ["guests", "للزوار غير المسجلين فقط"], ["users", "للمسجلين فقط"], ["students", "لطلاب صف/شعبة محددة"]].map(([k, t]) => `<option value="${k}" ${(F.aud || "all") === k ? "selected" : ""}>${t}</option>`).join("")}</select>
+    <div id="fbStu" class="addrow" style="margin-top:6px"><select id="fbGrade"><option value="">كل الصفوف</option>${GRADES.map((n, i) => `<option value="${i + 1}" ${Number(F.grade) === i + 1 ? "selected" : ""}>${gradeName(i + 1)}</option>`).join("")}</select>
+      <select id="fbSec"><option value="">كل الشعب</option>${Array.from({ length: S.sections || 12 }, (_, i) => `<option value="${i + 1}" ${Number(F.section) === i + 1 ? "selected" : ""}>شعبة ${i + 1}</option>`).join("")}</select>
+      <select id="fbGen"><option value="all">طلاب وطالبات</option><option value="m" ${F.gender === "m" ? "selected" : ""}>الطلاب فقط</option><option value="f" ${F.gender === "f" ? "selected" : ""}>الطالبات فقط</option></select></div>
+    <div class="addrow" style="margin-top:6px"><label style="flex:1">يظهر من<input id="fbFrom" type="datetime-local" value="${F.from ? dtl(F.from) : ""}"></label><label style="flex:1">ويختفي في<input id="fbTo" type="datetime-local" value="${F.to ? dtl(F.to) : ""}"></label></div>
+    <p class="hint">اترك التاريخين فارغين ليظهر الزر دائمًا ما دام مفعّلًا.</p>
+    <div class="fbC"><label><input type="checkbox" id="fbNew" ${F.newTab ? "checked" : ""}> يفتح في نافذة جديدة</label><label><input type="checkbox" id="fbPulse" ${F.pulse ? "checked" : ""}> نبض لجذب الانتباه</label><label><input type="checkbox" id="fbClose" ${F.closable !== false ? "checked" : ""}> يستطيع الزائر إخفاءه</label></div>
+   </div>
+   <div class="card"><h2>خادم الصوت للمسابقة المباشرة (TURN)</h2>
+    <p class="hint" style="margin-top:-6px">يلزم لعمل المحادثة الصوتية على شبكات الجوال. أنشئ حسابًا مجانيًا في metered.ca ← TURN Server، ثم انسخ اسم التطبيق ومفتاح API.</p>
+    <label for="turnApp">اسم التطبيق في Metered</label><input id="turnApp" dir="ltr" placeholder="mrmas  (من mrmas.metered.live)" value="${esc((S.turn || {}).app || "")}">
+    <label for="turnKey">مفتاح API</label><input id="turnKey" dir="ltr" autocomplete="off" placeholder="API Key" value="${esc((S.turn || {}).key || "")}">
+    <div class="addrow" style="margin-top:8px"><button class="btn sm ghost" type="button" id="turnTest">اختبار الخادم</button><span class="hint" id="turnMsg"></span></div>
+   </div>
    <div class="card"><h2>الشعب</h2><label for="secN">عدد الشعب في كل صف</label><input id="secN" type="number" min="1" max="30" value="${S.sections}" style="max-width:120px"><p class="hint">تظهر للطالب قائمة من 1 إلى هذا الرقم.</p></div>
    <div class="card"><h2>المدارس</h2><div class="chips" id="c_schools">${chipsHTML("schools")}</div><div class="addrow"><input id="n_schools" placeholder="اسم مدرسة جديدة"><button class="btn sm" type="button" data-add="schools">إضافة</button></div><p class="hint">تظهر للطالب عند التسجيل، ومعها خيار «مدرسة أخرى».</p></div>
    <div class="card"><h2>سُلّم التقديرات</h2><p class="hint" style="margin-top:-6px">النسبة المئوية الدنيا لكل تقدير. يظهر التقدير في نتائج الطلاب.</p>
@@ -1046,6 +1075,22 @@ function vSettings(v) {
     v.querySelectorAll("[data-sm]").forEach(e => e.onchange = () => { S.scale[e.dataset.sm].min = Number(e.value); drawScale(); });
     v.querySelectorAll("[data-sr]").forEach(e => e.onclick = () => { S.scale.splice(e.dataset.sr, 1); drawScale(); });
   };
+  const readFab = () => { const t = id => { const v = $(id).value; return v ? new Date(v).getTime() : 0; };
+    return { on: !!S.fabOn, text: $("#fbText").value.trim(), sub: $("#fbSub").value.trim(), url: $("#fbUrl").value.trim(), icon: ($("#fbIcon .on") || {}).dataset?.ic || "star", color: ($("#fbColor .on") || {}).dataset?.co || "navy",
+      pages: [...v.querySelectorAll("[data-pg]:checked")].map(x => x.dataset.pg), aud: $("#fbAud").value, grade: $("#fbGrade").value ? Number($("#fbGrade").value) : 0, section: $("#fbSec").value ? Number($("#fbSec").value) : 0, gender: $("#fbGen").value,
+      from: t("#fbFrom"), to: t("#fbTo"), newTab: $("#fbNew").checked, pulse: $("#fbPulse").checked, closable: $("#fbClose").checked }; };
+  const prevFab = () => { const f = readFab(); $("#fbStu").style.display = f.aud === "students" ? "" : "none"; if (f.text) drawFab({ ...f, closable: false, url: "#" }); else { const w = document.getElementById("masSfab"); if (w) w.remove(); } };
+  $("#fbIcon").onclick = e => { const b = e.target.closest("button"); if (!b) return; v.querySelectorAll("#fbIcon button").forEach(x => x.classList.toggle("on", x === b)); prevFab(); };
+  $("#fbColor").onclick = e => { const b = e.target.closest("button"); if (!b) return; v.querySelectorAll("#fbColor button").forEach(x => x.classList.toggle("on", x === b)); prevFab(); };
+  $("#fabCard").addEventListener("input", prevFab); $("#fabCard").addEventListener("change", prevFab); prevFab();
+  $("#turnTest").onclick = async () => {
+    const app = $("#turnApp").value.trim().replace(/^https?:\/\//, "").replace(/\.metered\.live.*$/, ""), key = $("#turnKey").value.trim(), m = $("#turnMsg");
+    if (!app || !key) { m.textContent = "اكتب اسم التطبيق والمفتاح أولًا."; return; }
+    m.textContent = "جارٍ الاختبار…";
+    try { const r = await fetch(`https://${app}.metered.live/api/v1/turn/credentials?apiKey=${encodeURIComponent(key)}`); const a = r.ok ? await r.json() : null;
+      m.textContent = Array.isArray(a) && a.length ? `✔ الخادم يعمل (${a.length} عناوين). لا تنسَ «حفظ الإعدادات».` : "✖ لم ينجح: تأكد من اسم التطبيق والمفتاح."; }
+    catch (e) { m.textContent = "✖ تعذّر الاتصال: تأكد من اسم التطبيق."; }
+  };
   $("#sclAdd").onclick = () => { S.scale.push({ min: 0, label: "" }); drawScale(); };
   drawScale();
   $("#save").onclick = async () => {
@@ -1053,7 +1098,10 @@ function vSettings(v) {
     if (!(n >= 1 && n <= 30)) return setMsg($("#smsg"), "عدد الشعب بين 1 و 30.");
     const scale = S.scale.filter(x => x.label.trim()).map(x => ({ label: x.label.trim(), min: Math.max(0, Math.min(100, Number(x.min) || 0)) }));
     if (!scale.length) return setMsg($("#smsg"), "أضف تقديرًا واحدًا على الأقل.");
-    const data = { scale, guestAccess: !!S.guestAccess, autoApprove: !!S.autoApprove, smsVerify: false, sections: n, schools: S.schools, subjects: S.subjects, pwService: ($("#pwSvc").value || "").trim(), updatedAt: serverTimestamp() };
+    const fab = readFab(); if (fab.on && (!fab.text || !fab.url)) return setMsg($("#smsg"), "اكتب عبارة الزر العائم ورابطه، أو أوقفه.");
+    if (fab.from && fab.to && fab.to <= fab.from) return setMsg($("#smsg"), "موعد اختفاء الزر يجب أن يكون بعد موعد ظهوره.");
+    if (!fab.pages.length) fab.pages = ["all"]; fab.v = Date.now();
+    const data = { fab, scale, guestAccess: !!S.guestAccess, autoApprove: !!S.autoApprove, smsVerify: false, sections: n, schools: S.schools, subjects: S.subjects, pwService: ($("#pwSvc").value || "").trim(), turn: { app: $("#turnApp").value.trim().replace(/^https?:\/\//, "").replace(/\.metered\.live.*$/, ""), key: $("#turnKey").value.trim() }, updatedAt: serverTimestamp() };
     try { await updateDoc(doc(db, "settings", "site"), data); site = await getSite(true); setMsg($("#smsg"), "تم حفظ الإعدادات ✔", true); $("#save").classList.remove("dirty"); $("#save").textContent = "حفظ الإعدادات"; }
     catch (er) { setMsg($("#smsg"), errAr(er)); }
   };

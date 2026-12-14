@@ -4,6 +4,7 @@
 // كل تنبيه يظهر للطالب الذي يخصه فقط: الصف نفسه، والشعبة إن حُدّدت شعب بعينها.
 import { db, auth, collection, query, where, getDocs, toDate, quizState } from "./fb.js";
 import { fetchLive, startFab } from "./live-fab.js";
+import "./site-fab.js";
 
 const DAY = 864e5, KEEP = 21 * DAY;
 const LS = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { return null; } };
