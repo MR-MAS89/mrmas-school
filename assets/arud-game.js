@@ -215,17 +215,45 @@ export function wheel(cv) {
         const md = a0 + seg / 2; cx.textAlign = "center"; cx.textBaseline = "middle"; cx.fillStyle = "#fff"; cx.font = "800 " + Math.min(78, Math.max(46, 560 / n)) + "px Cairo, Tahoma, sans-serif"; cx.fillText(String(it.n), Math.cos(md) * R * .74, Math.sin(md) * R * .74); }); }
     cx.restore();
   }
-  return {
+  let busy = false, drag = null;
+  const W = {
     set(list) { items = list; draw(); }, draw,
-    spin(k, dur, done) {
-      const n = items.length, seg = Math.PI * 2 / n, T = Math.PI * 2, target = -(k * seg + seg / 2) + (Math.random() - .5) * seg * .5;
-      const start = rot, d = ((start - target) % T + T) % T, end = start - d - 5 * T, t0 = performance.now(); let last = -1;
+    get busy() { return busy; },
+    // opt: { dir: 1 مع عقارب الساعة | -1 عكسها, turns: عدد اللفات }
+    spin(k, dur, done, opt) {
+      opt = opt || {}; const dir = opt.dir > 0 ? 1 : -1, turns = opt.turns || 5;
+      const n = items.length, seg = Math.PI * 2 / n, T = Math.PI * 2, target = -(k * seg + seg / 2) + (opt.jit != null ? opt.jit : (Math.random() - .5)) * seg * .5;
+      const start = rot, d = dir < 0 ? ((start - target) % T + T) % T : ((target - start) % T + T) % T, end = start + dir * (d + turns * T), t0 = performance.now(); let last = -1;
+      busy = true; drag = null;
       const f = t => { const p = Math.min(1, (t - t0) / dur), e = 1 - Math.pow(1 - p, 4); rot = start + (end - start) * e; draw();
         const s = Math.floor(((-rot % T) + T) % T / seg); if (s !== last) { last = s; tick(); }
-        if (p < 1) requestAnimationFrame(f); else { rot = end; done && done(); } };
+        if (p < 1) requestAnimationFrame(f); else { rot = end; busy = false; done && done(); } };
       requestAnimationFrame(f);
+    },
+    // تدوير العجلة بالسحب: تتبع الإصبع، وعند الإفلات بقوة كافية تُستدعى onFlick({ dir, power })
+    draggable(onFlick, canStart) {
+      cv.style.touchAction = "none"; cv.style.cursor = "grab";
+      const ang = e => { const r = cv.getBoundingClientRect(); return Math.atan2(e.clientY - (r.top + r.height / 2), e.clientX - (r.left + r.width / 2)); };
+      cv.addEventListener("pointerdown", e => {
+        if (busy || !items.length || (canStart && !canStart())) return;
+        cv.setPointerCapture(e.pointerId); cv.style.cursor = "grabbing"; unlockAudio();
+        drag = { a: ang(e), hist: [{ t: performance.now(), r: rot }], last: -1 };
+      });
+      cv.addEventListener("pointermove", e => {
+        if (!drag || busy) return; const a = ang(e); let da = a - drag.a; if (da > Math.PI) da -= 2 * Math.PI; if (da < -Math.PI) da += 2 * Math.PI;
+        drag.a = a; rot += da; draw(); const now = performance.now(); drag.hist.push({ t: now, r: rot }); if (drag.hist.length > 8) drag.hist.shift();
+        const n = items.length, seg = Math.PI * 2 / n, sg = Math.floor(((-rot % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI) / seg); if (sg !== drag.last) { if (drag.last >= 0) tick(); drag.last = sg; }
+      });
+      const up = () => {
+        if (!drag) return; cv.style.cursor = "grab"; const h = drag.hist, now = performance.now(); drag = null;
+        const old = h.find(x => now - x.t < 140) || h[0], v = (rot - old.r) / Math.max(16, now - old.t); // راديان لكل ملّي ثانية
+        if (Math.abs(v) > .0045) onFlick({ dir: v > 0 ? 1 : -1, power: Math.min(1, Math.abs(v) / .03) });
+        else onFlick(null);
+      };
+      cv.addEventListener("pointerup", up); cv.addEventListener("pointercancel", up);
     }
   };
+  return W;
 }
 
 /* ---------- العدّاد ---------- */

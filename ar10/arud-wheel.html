@@ -157,6 +157,7 @@ h1{margin:0;font-size:clamp(1.5rem,4vw,2.3rem);color:var(--pr)}
     <div class="wheel"><div class="pin"></div><canvas id="cv" width="1040" height="1040"></canvas><button class="hub" id="hub" aria-label="أدر العجلة"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 9 9" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/><path d="M21 4v5h-5" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M10 8.5v7l5.5-3.5z" fill="#fff"/></svg><span>أدِر</span></button></div>
     <div class="left" id="left"></div>
     <button class="btn ac" id="spin" style="font-size:1.3rem;padding:12px 40px">أدِر العجلة</button>
+    <p style="margin:6px 0 0;color:var(--mu);font-size:.95rem">أو اسحب العجلة بإصبعك ولفّها 🌀</p>
   </div>
 
   <div id="qv" class="card hide">
@@ -358,14 +359,16 @@ function showWheel(){
   $('spin').disabled=false;$('spin').textContent='أدِر العجلة – '+teams[turn].n;
   if(!left.length)finish();
 }
-function spin(){
+function spin(fl){
   if(spinning||stage!=='wheel'||!left.length)return;
+  if(fl&&fl.type)fl=null;
   spinning=true;$('spin').disabled=true;$('hub').classList.add('busy');
   var n=left.length,seg=Math.PI*2/n,k=Math.floor(Math.random()*n);
   var target=-(k*seg+seg/2)+(Math.random()-.5)*seg*0.6;
-  var T=Math.PI*2,turns=5+Math.floor(Math.random()*3),start=rot;
-  var d=((start-target)%T+T)%T,end=start-d-turns*T;
-  var t0=performance.now(),dur=4800,lastSeg=-1;
+  var pw=fl?fl.power:.5,dir=fl&&fl.dir>0?1:-1;
+  var T=Math.PI*2,turns=fl?3+Math.round(pw*5):5+Math.floor(Math.random()*3),start=rot;
+  var d=dir<0?((start-target)%T+T)%T:((target-start)%T+T)%T,end=start+dir*(d+turns*T);
+  var t0=performance.now(),dur=fl?Math.round(3600+pw*2600):4800,lastSeg=-1;
   function step(t){
     var p=Math.min(1,(t-t0)/dur),e=1-Math.pow(1-p,4);rot=start+(end-start)*e;draw();
     var s=Math.floor((((-rot)%(Math.PI*2))+Math.PI*2)%(Math.PI*2)/seg);if(s!==lastSeg){lastSeg=s;tone(900,.04,'square',.04)}
@@ -373,7 +376,16 @@ function spin(){
   }
   requestAnimationFrame(step);
 }
-$('spin').onclick=spin;$('hub').onclick=spin;
+$('spin').onclick=function(){spin()};$('hub').onclick=function(){spin()};
+/* تدوير العجلة بالسحب (اللف بالإصبع أو الفأرة) */
+(function(){var cv=$('cv'),dg=null;cv.style.touchAction='none';cv.style.cursor='grab';
+function ang(e){var r=cv.getBoundingClientRect();return Math.atan2(e.clientY-(r.top+r.height/2),e.clientX-(r.left+r.width/2))}
+cv.addEventListener('pointerdown',function(e){if(spinning||stage!=='wheel'||!left.length)return;cv.setPointerCapture(e.pointerId);cv.style.cursor='grabbing';dg={a:ang(e),h:[{t:performance.now(),r:rot}],s:-1}});
+cv.addEventListener('pointermove',function(e){if(!dg||spinning)return;var a=ang(e),da=a-dg.a;if(da>Math.PI)da-=2*Math.PI;if(da<-Math.PI)da+=2*Math.PI;dg.a=a;rot+=da;draw();var now=performance.now();dg.h.push({t:now,r:rot});if(dg.h.length>8)dg.h.shift();
+  var seg=Math.PI*2/left.length,sg=Math.floor((((-rot)%(Math.PI*2))+Math.PI*2)%(Math.PI*2)/seg);if(sg!==dg.s){if(dg.s>=0)tone(900,.04,'square',.04);dg.s=sg}});
+function up(){if(!dg)return;cv.style.cursor='grab';var h=dg.h,now=performance.now();dg=null;var o=h.filter(function(x){return now-x.t<140})[0]||h[0],v=(rot-o.r)/Math.max(16,now-o.t);
+  if(Math.abs(v)>.0045)spin({dir:v>0?1:-1,power:Math.min(1,Math.abs(v)/.03)})}
+cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up)})();
 /* question */
 function openQ(i){
   cur=i;stealer=-1;stage='ask';$('wv').classList.add('hide');$('qv').classList.remove('hide');

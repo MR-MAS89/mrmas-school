@@ -212,7 +212,7 @@ function render() {
   }
   const items = (L.left || []).map(i => ({ n: i + 1, l: (BY[L.qids[i]] || {}).l || 0 }));
   if (L.status === "wheel") { gshow("gWheel"); $("#wLbl").textContent = `الجولة ${L.round + 1} من ${L.rounds}` + (team ? " · " + team : ""); $("#wMsg").textContent = "المعلم سيُدير العجلة…"; if (fresh) W.set(items); return; }
-  if (L.status === "spin") { gshow("gWheel"); $("#wMsg").textContent = "العجلة تدور…"; if (spunRound !== L.round) { spunRound = L.round; W.set(items); W.spin(L.spinK, 4800, ding); } return; }
+  if (L.status === "spin") { gshow("gWheel"); $("#wMsg").textContent = "العجلة تدور…"; if (spunRound !== L.round) { spunRound = L.round; W.set(items); W.spin(L.spinK, L.spinDur || 4800, ding, { dir: L.spinDir, turns: L.spinTurns, jit: L.spinJit }); } return; }
   if (L.status === "ready" || L.status === "count") { readyView(fresh); if (ackRound !== L.round) { ackRound = L.round; updateDoc(pref, { ack: L.round }).catch(() => {}); } return; }
   if (L.status === "question") { CD && CD.stop(); if (fresh) askQ(); else gshow("gQ"); return; }
   if (L.status !== "question") tbar(false);
@@ -328,7 +328,7 @@ function renderWatch() {
   if (L.status === "closed") { $("#msgT").textContent = "انتهت المسابقة. شكرًا للمتابعة!"; return gshow("gMsg"); }
   if (L.status === "lobby") { gshow("gLobby"); $("#lTitle").textContent = "بانتظار بدء المسابقة…"; $("#lTeam").textContent = L.nPlayers ? `الحاضرون: ${L.nPlayers}` : ""; $("#hereOk").classList.add("hide"); return; }
   if (L.status === "wheel") { gshow("gWheel"); $("#wLbl").textContent = `الجولة ${L.round + 1} من ${L.rounds}`; $("#wMsg").textContent = "المعلم سيُدير العجلة…"; if (fresh) W.set(items); return; }
-  if (L.status === "spin") { gshow("gWheel"); $("#wMsg").textContent = "العجلة تدور…"; if (wSpun !== L.round) { wSpun = L.round; W.set(items); W.spin(L.spinK, 4800, ding); } return; }
+  if (L.status === "spin") { gshow("gWheel"); $("#wMsg").textContent = "العجلة تدور…"; if (wSpun !== L.round) { wSpun = L.round; W.set(items); W.spin(L.spinK, L.spinDur || 4800, ding, { dir: L.spinDir, turns: L.spinTurns, jit: L.spinJit }); } return; }
   if (L.status === "ready" || L.status === "count") return readyView(fresh);
   if (L.status === "question") { CD && CD.stop(); }
   if (L.status === "question" && fresh) { const q = BY[L.qids[L.pick]]; gshow("gQ"); $("#qLv").textContent = LV[q.l] + " – " + ptsAr((L.pts || PTS)[q.l]); $("#qLv").className = "tag l" + q.l; $("#qNo").textContent = `السؤال ${L.pick + 1}`; $("#qT").textContent = q.q; $("#tmBox").innerHTML = TIMER_HTML; renderQ($("#qBody"), q).lock(); $("#send").classList.add("hide"); $("#sent").classList.add("hide"); T && T.stop(); T = timer(L.qTime, null); T.start(); return; }

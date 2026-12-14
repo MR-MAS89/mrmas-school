@@ -516,19 +516,22 @@ $("#force").onclick = () => begin();
 /* ---------- اللعب ---------- */
 function play() {
   show("vPlay"); $("#hub").innerHTML = HUB + "<span>أدِر</span>"; $("#vcCard").classList.toggle("hide", !L.voice); chatPlace();
-  if (!W) W = wheel($("#cv")); wheelView();
+  if (!W) { W = wheel($("#cv")); if (ROLE === "host") W.draggable(fl => { if (fl) doSpin(fl); else $("#lLbl").textContent = "اسحب العجلة بقوة أكبر لتدور 🌀"; }, () => !spinning && !L.paused && L.status === "wheel"); }
+  wheelView();
 }
 function wheelView() {
   $("#pWheel").classList.remove("hide"); $("#pReady").classList.add("hide"); $("#pQ").classList.add("hide");
   W.set(L.left.map(i => ({ n: i + 1, l: BY[L.qids[i]].l })));
-  $("#rLbl").textContent = `الجولة ${L.round + 1} من ${L.rounds}`; $("#lLbl").textContent = `متبقٍ ${L.left.length} أسئلة`;
+  $("#rLbl").textContent = `الجولة ${L.round + 1} من ${L.rounds}`; $("#lLbl").textContent = `متبقٍ ${L.left.length} أسئلة` + (ROLE === "host" ? " · اسحب العجلة لتدور أو اضغط «أدِر»" : "");
   $("#spin").disabled = false; $("#hub").disabled = false; drawBoard();
 }
-async function doSpin() {
-  if (spinning || L.paused) return; spinning = true; $("#spin").disabled = true; $("#hub").disabled = true;
+// fl: من السحب { dir, power } أو من الزر (لا شيء)
+async function doSpin(fl) {
+  if (spinning || L.paused || ROLE !== "host" || L.status !== "wheel") return; spinning = true; $("#spin").disabled = true; $("#hub").disabled = true;
   const k = Math.floor(Math.random() * L.left.length), pick = L.left[k];
-  await updateDoc(ref, { status: "spin", spinK: k, pick, rv: null });
-  W.spin(k, 4800, async () => { spinning = false; ding(); L.pick = pick; afterSpin(pick); });
+  const p = fl && fl.dir ? fl.power : .5, sp = { dir: fl && fl.dir ? fl.dir : -1, turns: 3 + Math.round(p * 5), dur: Math.round(3600 + p * 2600), jit: Math.random() - .5 };
+  W.spin(k, sp.dur, async () => { spinning = false; ding(); L.pick = pick; afterSpin(pick); }, sp);
+  await updateDoc(ref, { status: "spin", spinK: k, pick, rv: null, spinDir: sp.dir, spinTurns: sp.turns, spinDur: sp.dur, spinJit: sp.jit });
 }
 // بعد توقف العجلة: إما ينتظر المعلم ليضغط «ابدأ العدّ»، أو يبدأ العدّ مباشرة
 let CDN = null;
@@ -544,7 +547,7 @@ async function countQ(pick) {
   await updateDoc(ref, { status: "count", cdN: n }); L.status = "count"; $("#rdyT").classList.add("hide");
   CDN && CDN.stop(); CDN = countdown($("#cdBox"), n, () => { $("#rdyT").classList.remove("hide"); startQ(pick); });
 }
-$("#spin").onclick = doSpin; $("#hub").onclick = doSpin;
+$("#spin").onclick = () => doSpin(); $("#hub").onclick = () => doSpin();
 async function startQ(pick) {
   await updateDoc(ref, { status: "question", startedAt: serverTimestamp() }); L.status = "question"; L.startedAt = null;
   qView(pick, L.qTime);
@@ -693,7 +696,7 @@ function supRender(first) {
   if (!W) W = wheel($("#cv"));
   const items = (L.left || []).map(i => ({ n: i + 1, l: BY[L.qids[i]].l }));
   ["pWheel", "pReady", "pQ"].forEach(x => $("#" + x).classList.add("hide"));
-  if (L.status === "wheel" || L.status === "spin") { $("#pWheel").classList.remove("hide"); $("#rLbl").textContent = `الجولة ${L.round + 1} من ${L.rounds}`; $("#lLbl").textContent = ""; W.set(items); if (L.status === "spin") W.spin(L.spinK, 4800); }
+  if (L.status === "wheel" || L.status === "spin") { $("#pWheel").classList.remove("hide"); $("#rLbl").textContent = `الجولة ${L.round + 1} من ${L.rounds}`; $("#lLbl").textContent = ""; W.set(items); if (L.status === "spin") W.spin(L.spinK, L.spinDur || 4800, null, { dir: L.spinDir, turns: L.spinTurns, jit: L.spinJit }); }
   else if (L.status === "ready") { $("#pReady").classList.remove("hide"); $("#cdBox").innerHTML = ""; $("#rdyT").classList.remove("hide"); }
   else if (L.status === "count") { $("#pReady").classList.remove("hide"); $("#rdyT").classList.add("hide"); CDN && CDN.stop(); CDN = countdown($("#cdBox"), L.cdN || 3, () => {}); }
   else { const q = BY[L.qids[L.pick]]; $("#pQ").classList.remove("hide"); $("#qLv").textContent = LV[q.l] + " – " + ptsAr(PT(q.l)); $("#qLv").className = "tag l" + q.l; $("#qNo").textContent = `السؤال ${L.pick + 1}`; $("#qT").textContent = q.q;
