@@ -120,7 +120,10 @@ async function join() {
   try {
     const s = await getDoc(doc(db, "live", c));
     if (!s.exists() || s.data().status === "closed") throw new Error("لا توجد مسابقة مفتوحة بهذا الرمز.");
-    const d = s.data(); code = c; ref = doc(db, "live", c); pref = doc(db, "live", c, "players", stu.id);
+    const d0 = s.data();
+    if (d0.status === "cancelled") throw new Error("أُلغيت هذه المسابقة.");
+    if (d0.status === "scheduled") { waitOpen(c, d0); return; }
+    const d = d0; code = c; ref = doc(db, "live", c); pref = doc(db, "live", c, "players", stu.id);
     const ps = await getDoc(pref);
     if (ps.exists()) { if (ps.data().kicked) throw new Error("أخرجك المعلم من هذه المسابقة."); }
     else {
@@ -270,6 +273,17 @@ function renderWatch() {
 }
 $("#wgo").onclick = () => { const c = $("#wcin").value.replace(/\D/g, ""); if (c.length !== 4) { $("#wErr").textContent = "الرمز من 4 أرقام."; return; } unlockAudio(); watch(c); };
 $("#watchMe").onclick = () => { const c = $("#cin").value; if (c.length !== 4) { $("#jErr").textContent = "اكتب الرمز أولًا."; return; } unlockAudio(); watch(c); };
+
+/* ---------- انتظار مسابقة مجدولة ثم الدخول تلقائيًا ---------- */
+let wUn = null, wT = null;
+function waitOpen(c, d) {
+  $("#join").disabled = true; const tick = () => { const r = Math.max(0, d.startMs - Date.now()), h = Math.floor(r / 36e5), m = Math.floor(r / 6e4) % 60, x = Math.floor(r / 1e3) % 60;
+    $("#jErr").innerHTML = `<span style="color:var(--pr)">⏳ لم تُفتح المسابقة بعد. تبدأ بعد <b dir="ltr">${h ? h + ":" : ""}${String(m).padStart(2, "0")}:${String(x).padStart(2, "0")}</b><br>${stu.gender === "f" ? "ابقَي" : "ابقَ"} في هذه الصفحة، وسيتم الدخول تلقائيًا عند فتحها.</span>`; };
+  clearInterval(wT); wT = setInterval(tick, 1000); tick();
+  if (wUn) wUn(); wUn = onSnapshot(doc(db, "live", c), x => { if (!x.exists()) return; d = x.data();
+    if (d.status === "cancelled") { clearInterval(wT); wUn(); $("#jErr").textContent = "أُلغيت هذه المسابقة."; $("#join").disabled = false; }
+    else if (d.status !== "scheduled") { clearInterval(wT); wUn(); wUn = null; ding(); join(); } });
+}
 </script>
 </body>
 </html>

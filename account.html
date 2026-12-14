@@ -11,6 +11,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="assets/app.css">
 <style>
+.lp-i{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 0;border-top:1px solid var(--line,#e3e8f2)}.lp-i:first-of-type{border-top:0}.lp-i small{color:var(--muted,#51607d)}.lp-b{display:flex;gap:6px;flex-wrap:wrap}
 .bar .mnu{background:none;border:1.5px solid rgba(255,255,255,.3);color:#fff;border-radius:12px;width:40px;height:36px;font-size:20px;cursor:pointer;margin-inline-end:6px}
 .bar .lg{display:flex;align-items:center}
 .acc{display:flex;align-items:flex-start;max-width:1200px;margin:0 auto}
@@ -120,6 +121,7 @@ import { auth, db, authReady, getSite, getMe, myStudents, activeSid, gradeName, 
 import { getLessons, getProgress, progressOf, planStatus, fmtDay, trackable, mkey, quizState } from "./assets/fb.js";
 import { getDocs, getDoc, query, where, finalScore, weighted, wMax, gradeLabel, MODES, toDate } from "./assets/fb.js";
 import "./assets/notify.js";
+import { fetchLive, planCard, bindPlan } from "./assets/live-fab.js";
 import { studentFieldsHTML, bindStudentFields, readStudentFields, setMsg, statusAr, saveStudentId, completeProfiles, gtx, genderIcon } from "./assets/ui.js";
 
 const $ = s => document.querySelector(s);
@@ -200,6 +202,7 @@ function go(k, fromHash) {
 
 // ---------- البيانات ----------
 async function loadAll(s) {
+  const live = fetchLive(s).catch(() => []);
   const [atts, qzAll, reps, ls, prog] = await Promise.all([
     getDocs(query(collection(db, "attempts"), where("ownerUid", "==", user.uid))).then(r => r.docs.map(d => ({ id: d.id, ...d.data() })).filter(a => a.studentId === s.id)),
     getDocs(collection(db, "quizzes")).then(r => r.docs.map(d => ({ id: d.id, ...d.data() }))).catch(() => []),
@@ -215,7 +218,8 @@ async function loadAll(s) {
       t: A.length ? Math.max(...A.map(a => (toDate(a.submittedAt) || toDate(a.startedAt) || 0) - 0)) : ((toDate(q.openAt) || toDate(q.createdAt) || 0) - 0) }; }).sort((a, b) => a.t - b.t);
   const openQ = rows.filter(r => r.open && r.href && !r.n).map(r => ({ ...r.q, href: r.href }));
   reps.sort((a, b) => (toDate(b.deliveredAt) || 0) - (toDate(a.deliveredAt) || 0));
-  return { rows, openQ, reps, ls, done: (prog && prog.done) || {} };
+  const LV = await live;
+  return { rows, openQ, reps, ls, live: LV, done: (prog && prog.done) || {} };
 }
 function seenReps() { try { return JSON.parse(LS("masSeenRep") || "[]"); } catch (e) { return []; } }
 function calcBadges() {
@@ -311,10 +315,11 @@ function lessonUrl(l) { const ms = (l.materials || []).filter(m => m.url); const
   if (!m) return "./#materials"; return /^https?:|^\//.test(m.url) ? m.url : "./" + m.url; }
 function secPlan() {
   const ls = D.ls, done = D.done;
-  if (!ls.length) return header("الخطة والإنجاز") + '<div class="card"><p class="empty">لم تُضف دروس لهذا الصف بعد.</p></div>';
+  const lv = planCard(D.live, stu);
+  if (!ls.length) return header("الخطة والإنجاز") + lv + '<div class="card"><p class="empty">لم تُضف دروس لهذا الصف بعد.</p></div>';
   const subs = [...new Set(ls.map(l => l.subject))], now = new Date();
   const term = ls.some(l => l.term == 2 && l.plannedFrom && toDate(l.plannedFrom) <= now) ? 2 : 1;
-  return header("الخطة والإنجاز") + subs.map(sub => {
+  return header("الخطة والإنجاز") + lv + subs.map(sub => {
     const L = ls.filter(l => l.subject === sub && (l.term || 1) == term), ps = planStatus(L), pr = progressOf(ls.filter(l => l.subject === sub), done);
     if (!L.length) return "";
     return `<div class="card"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><h3 style="margin:0;font-size:17px">${esc(sub)} · الفصل ${term === 2 ? "الثاني" : "الأول"}</h3><span class="pill ${ps.cls}">المنهاج ${ps.label}</span></div>
@@ -375,6 +380,7 @@ function drawMain() {
   if (!D) { m.innerHTML = header("…") + '<p class="loading">جارٍ التحميل…</p>'; return; }
   m.innerHTML = ({ overview: secOverview, results: secResults, reports: secReports, plan: secPlan })[sec]();
   if (sec === "results") bindResults();
+  if (sec === "plan") bindPlan(m, D.live || [], stu);
   const rf = $("#rf"); if (rf) rf.onclick = async () => { rf.disabled = true; rf.innerHTML = I("refresh", "spin") + " جارٍ التحديث…"; try { D = await loadAll(stu); } catch (e) {} calcBadges(); drawNav(); drawMain(); };
 }
 
@@ -389,7 +395,7 @@ async function boot() {
   completeProfiles(students, user.uid);
   if (window.MASNotify && stu) MASNotify.start(stu);
   if (!stu) return;
-  try { D = await loadAll(stu); } catch (e) { console.warn(e); D = { rows: [], openQ: [], reps: [], ls: [], done: {} }; }
+  try { D = await loadAll(stu); } catch (e) { console.warn(e); D = { rows: [], openQ: [], reps: [], ls: [], live: [], done: {} }; }
   calcBadges(); drawNav(); drawMain();
 }
 

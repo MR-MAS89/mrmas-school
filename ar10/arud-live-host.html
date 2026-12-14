@@ -6,6 +6,15 @@
 <title>شاشة المعلم – المسابقة المباشرة – المقاطع الصوتية</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap">
 <style>
+.cd{display:flex;gap:10px;justify-content:center;margin:14px 0;direction:rtl}
+.cd div{min-width:70px;padding:10px 6px;border-radius:14px;background:var(--eb,#e7f3ec);border:1.5px solid var(--bd,#ddd)}
+.cd b{display:block;font-size:2rem;line-height:1.1;color:var(--ac,#b5621a);font-variant-numeric:tabular-nums}
+.cd small{font-weight:700;color:var(--mu,#667)}
+.codes{display:flex;gap:14px;justify-content:center;flex-wrap:wrap;margin:8px 0}
+.codes>div{padding:8px 18px;border-radius:14px;border:1.5px dashed var(--bd,#ccc)}
+.codes b{display:block;font-size:1.9rem;letter-spacing:4px;direction:ltr}
+.mine{display:flex;flex-direction:column;gap:8px;margin:0 0 14px}
+.mine .it{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;padding:10px 12px;border-radius:12px;background:var(--eb,#f3efe6);border:1px solid var(--bd,#ddd)}
 .top{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px}
 .set{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px}
 .set label{display:flex;flex-direction:column;gap:4px;font-weight:700}
@@ -58,9 +67,13 @@ body.sup .hostOnly{display:none!important}
   <div class="row c"><button class="btn ac" id="jGo">دخول كمشرف</button><span id="newWrap" class="hide"><button class="btn sec" id="newGame">إنشاء مسابقة جديدة</button></span></div>
 </section>
 <section id="vSet" class="card hide">
+  <div id="mineBox" class="hide"><h2 style="margin:0 0 8px">مسابقاتك المجدولة</h2><div class="mine" id="mine"></div></div>
   <h1>المسابقة المباشرة – المقاطع الصوتية</h1>
   <p class="mu" style="margin:4px 0 14px">اختر الإعدادات، ثم أنشئ المسابقة ليظهر رمز الدخول للطلاب.</p>
   <div class="set">
+    <label>موعد المسابقة<select id="sWhen"><option value="now">الآن</option><option value="later">موعد لاحق (مع زر عائم وعدّ تنازلي للطلاب)</option></select></label>
+    <label id="lAt" class="hide">التاريخ والساعة<input id="sAt" type="datetime-local"></label>
+    <label id="lShow" class="ck hide"><input type="checkbox" id="sShow"> إظهار رمز المسابقة للطلاب في الزر العائم</label>
     <label>الشعبة<select id="sSec"><option value="0">كل الشعب</option></select></label>
     <label>المشاركون<select id="sGen"><option value="all">الطلاب والطالبات</option><option value="m">الطلاب (ذكور) فقط</option><option value="f">الطالبات (إناث) فقط</option></select></label>
     <label>الحد الأقصى للمتسابقين<input id="sMax" type="number" min="2" max="80" value="40"></label>
@@ -82,6 +95,23 @@ body.sup .hostOnly{display:none!important}
   <div class="row c"><button class="btn ac" id="create" style="font-size:1.2rem;padding:12px 36px">إنشاء المسابقة</button><button class="btn sec" id="toSup">الدخول مشرفًا على مسابقة</button></div>
 </section>
 
+<section id="vSched" class="card center hide">
+  <h1 style="margin:0">مسابقة مجدولة 🏆</h1>
+  <p class="status" id="schWhen" style="margin:6px 0 0"></p>
+  <div class="cd" id="schCd" aria-live="off"></div>
+  <div class="codes"><div>رمز المسابقة<b id="schCode"></b></div><div class="hostOnly">رمز المشرفين<b id="schKey"></b></div></div>
+  <p class="mu" id="schSum" style="margin:4px 0"></p>
+  <p style="margin:10px 0 4px"><b>أكّد الحضور: <span id="rsvpN">0</span></b></p><p class="mu" id="rsvpL" style="margin:0 0 10px"></p>
+  <div class="hostOnly">
+    <div class="row c"><button class="btn sec" data-share="stu-copy">📋 نسخ رسالة الطلاب</button><button class="btn sec" data-share="stu-wa">واتساب للطلاب</button></div>
+    <div class="row c" style="margin-top:8px"><button class="btn sec" data-share="sup-copy">📋 نسخ دعوة المشرفين</button><button class="btn sec" data-share="sup-wa">واتساب للمشرفين</button></div>
+    <label class="ck" style="justify-content:center;margin:12px 0;display:flex;gap:8px;align-items:center;font-weight:600"><input type="checkbox" id="schShow" style="width:20px;height:20px;min-height:0"> إظهار رمز المسابقة للطلاب في الزر العائم</label>
+    <div class="row c"><button class="btn ac" id="schOpen">افتح غرفة الانتظار الآن</button><button class="btn sec" id="schPp">تأجيل</button><button class="btn no" id="schCancel">إلغاء المسابقة</button></div>
+    <div id="ppBox" class="row c hide" style="margin-top:10px"><input id="ppAt" type="datetime-local" style="max-width:240px"><button class="btn" id="ppSave">حفظ الموعد الجديد</button></div>
+    <p class="mu" style="margin:12px 0 0">تُفتح غرفة الانتظار تلقائيًا قبل الموعد بـ5 دقائق ما دامت هذه الصفحة مفتوحة على جهازك.</p>
+  </div>
+  <p class="msg ok hide" id="schMsg" style="margin-top:10px"></p>
+</section>
 <section id="vLobby" class="hide">
   <div class="lobby">
     <div class="card center">
@@ -93,6 +123,7 @@ body.sup .hostOnly{display:none!important}
       <p class="mu" id="setSum" style="margin:0"></p>
       <p class="hostOnly" style="margin:8px 0 0">رمز المشرفين: <b id="supKey" style="letter-spacing:.15em;color:var(--pr)"></b></p>
       <p class="mu" id="supNames" style="margin:4px 0 0"></p>
+      <div class="row c hostOnly" style="margin-top:8px"><button class="btn sec mini" data-share="stu-wa">واتساب للطلاب</button><button class="btn sec mini" data-share="sup-wa">دعوة المشرفين</button><button class="btn sec mini" data-share="sup-copy">📋 نسخ الدعوة</button></div>
     </div>
     <div class="card">
       <div class="row" style="justify-content:space-between"><h2 style="margin:0">المتسابقون</h2><span class="stat" id="cnt">0</span></div>
@@ -180,7 +211,7 @@ import { addCss, $, esc, sy, shuf, fmt, ptsAr, LV, PTS, snd, unlockAudio, good, 
 addCss();
 const BY = Object.fromEntries(BANK.map(q => [q.id, q]));
 const QUIZ_ID = "ar10-arud-live", GRADE = 10;
-const show = id => ["vLoad", "vDeny", "vSupJ", "vSet", "vLobby", "vPlay", "vEnd"].forEach(v => $("#" + v).classList.toggle("hide", v !== id));
+const show = id => ["vLoad", "vDeny", "vSupJ", "vSet", "vSched", "vLobby", "vPlay", "vEnd"].forEach(v => $("#" + v).classList.toggle("hide", v !== id));
 let user, me, code, L = {}, P = {}, ref, unP, unA, W, T, ansMap = {}, rep = [], spinning = false, qEnded = false, forceOk = false, ROLE = "host", VC = null, supKey = "";
 const PT = l => (L.pts || PTS)[l];
 
@@ -194,7 +225,10 @@ else {
   let inv = []; try { inv = (await getDocs(query(collection(db, "live"), where("sups", "array-contains", user.uid)))).docs.filter(d => !["closed", "end"].includes(d.data().status)); } catch (e) {}
   $("#invites").innerHTML = inv.map(d => `<button class="btn" data-inv="${d.id}">انضم مشرفًا للمسابقة ${d.id}</button>`).join("");
   $("#newWrap").classList.toggle("hide", !canHost);
-  if (inv.length || !canHost) show("vSupJ"); else { show("vSet"); loadTeachers(); }
+  const U = new URL(location.href), sc = (U.searchParams.get("sup") || "").replace(/\D/g, ""), sk = (U.searchParams.get("k") || "").replace(/\D/g, "");
+  if (sc) { show("vSupJ"); $("#jCode").value = sc; $("#jKey").value = sk; if (sc.length === 4 && sk.length === 6) $("#jGo").click(); }
+  else if (inv.length || !canHost) show("vSupJ"); else { show("vSet"); loadTeachers(); }
+  if (canHost) loadMine();
 }
 async function loadTeachers() {
   try { const t = (await getDocs(query(collection(db, "users"), where("role", "in", ["teacher", "admin"])))).docs.filter(d => d.id !== user.uid && d.data().status !== "disabled");
@@ -202,6 +236,27 @@ async function loadTeachers() {
   } catch (e) { $("#supList").innerHTML = '<span class="mu">تعذّر تحميل قائمة المعلمين، استخدم «رمز المشرفين».</span>'; }
 }
 $("#toSup").onclick = () => show("vSupJ");
+$("#sWhen").onchange = () => { const l = $("#sWhen").value === "later"; $("#lAt").classList.toggle("hide", !l); $("#lShow").classList.toggle("hide", !l); $("#create").textContent = l ? "جدولة المسابقة" : "إنشاء المسابقة";
+  if (l && !$("#sAt").value) { const d = new Date(Date.now() + 864e5); d.setMinutes(0, 0, 0); $("#sAt").value = dtl(d); } };
+const dtl = d => { const p = n => String(n).padStart(2, "0"); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`; };
+const fdt = ms => new Date(ms).toLocaleString("ar-EG-u-nu-latn", { weekday: "long", day: "numeric", month: "long", hour: "numeric", minute: "2-digit" });
+async function loadMine() {
+  try { const r = (await getDocs(query(collection(db, "live"), where("hostUid", "==", user.uid)))).docs.map(d => ({ id: d.id, ...d.data() })).filter(x => x.status === "scheduled" || x.status === "lobby").sort((a, b) => (a.startMs || 0) - (b.startMs || 0));
+    $("#mineBox").classList.toggle("hide", !r.length);
+    $("#mine").innerHTML = r.map(x => `<div class="it"><span><b>${esc(x.title)}</b><br><span class="mu">${x.status === "lobby" ? "غرفة الانتظار مفتوحة" : fdt(x.startMs)} · الرمز ${x.id}</span></span><button class="btn mini" data-mine="${x.id}">إدارة</button></div>`).join("");
+  } catch (e) {}
+}
+$("#mine").onclick = e => { const b = e.target.closest("[data-mine]"); if (b) resume(b.dataset.mine); };
+async function resume(c) {
+  const s = await getDoc(doc(db, "live", c)); if (!s.exists()) return loadMine();
+  code = c; ref = doc(db, "live", c); L = s.data();
+  try { supKey = (await getDoc(doc(db, "live", c, "secret", "main"))).data().k; } catch (e) {}
+  hostListen(); if (L.status === "scheduled") sched(); else lobby();
+}
+function hostListen() {
+  onSnapshot(collection(db, "live", code, "supReq"), s => s.forEach(d => { const r = d.data(); if (!(L.sups || []).includes(r.uid)) updateDoc(ref, { sups: arrayUnion(r.uid) }).catch(() => {}); }));
+  listen();
+}
 $("#newGame").onclick = () => { show("vSet"); loadTeachers(); };
 $("#invites").onclick = e => { const b = e.target.closest("[data-inv]"); if (b) enterSup(b.dataset.inv); };
 $("#jGo").onclick = async () => {
@@ -226,6 +281,8 @@ $("#create").onclick = async () => {
   const num = (id, d) => { const v = Math.round((+$(id).value || d) * 10) / 10; return Math.max(0.1, Math.min(20, v)); };
   const pts = [num("#sPE", 1), num("#sPM", 2), num("#sPH", 3)], speedV = num("#sSpeedV", 1);
   const sups = [...document.querySelectorAll("#supList input:checked")].map(x => x.value);
+  const later = $("#sWhen").value === "later", startMs = later ? new Date($("#sAt").value).getTime() : 0;
+  if (later && !(startMs > Date.now() + 6e4)) { $("#setErr").textContent = "اختر موعدًا قادمًا للمسابقة."; return; }
   $("#create").disabled = true; $("#setErr").textContent = "";
   try {
     for (let i = 0; i < 20; i++) { const c = String(1000 + Math.floor(Math.random() * 9000)); const s = await getDoc(doc(db, "live", c)); if (!s.exists()) { code = c; break; } }
@@ -233,13 +290,12 @@ $("#create").onclick = async () => {
     const qids = pickQs(BANK, rounds, "mrmasArudLiveSeen");
     L = { hostUid: user.uid, grade: GRADE, subject: me.subject || "arabic", title: "المسابقة المباشرة – المقاطع الصوتية", quizId: QUIZ_ID,
       section: +$("#sSec").value, gender: $("#sGen").value, maxPlayers: maxP, rounds, qTime: +$("#sTime").value, mode, teams: mode === "teams" ? teamNames(nT) : [],
-      pts, speed, speedV, streak, voice: $("#sVoice").checked, sups, talk: [], nPlayers: 0, skipped: [], top5: $("#sTop").checked, status: "lobby", paused: false, full: false, game: 1, round: -1, qids, left: qids.map((_, i) => i), pick: -1, spinK: -1,
+      pts, speed, speedV, streak, voice: $("#sVoice").checked, sups, talk: [], nPlayers: 0, skipped: [], top5: $("#sTop").checked, status: later ? "scheduled" : "lobby", startMs, showCode: later && $("#sShow").checked, paused: false, full: false, game: 1, round: -1, qids, left: qids.map((_, i) => i), pick: -1, spinK: -1,
       maxScore: qids.reduce((a, id) => a + pts[BY[id].l], 0),
       board: [], teamScores: [], rv: null, createdAt: serverTimestamp() };
     ref = doc(db, "live", code); await setDoc(ref, L);
     supKey = String(100000 + Math.floor(Math.random() * 900000)); await setDoc(doc(db, "live", code, "secret", "main"), { k: supKey });
-    onSnapshot(collection(db, "live", code, "supReq"), s => s.forEach(d => { const r = d.data(); if (!(L.sups || []).includes(r.uid)) updateDoc(ref, { sups: arrayUnion(r.uid) }).catch(() => {}); }));
-    listen(); lobby();
+    hostListen(); if (later) sched(); else lobby();
   } catch (e) { $("#setErr").textContent = "تعذّر إنشاء المسابقة: " + (e.code === "permission-denied" ? "لم تُحدَّث قواعد قاعدة البيانات بعد (انظر التعليمات)." : e.message); $("#create").disabled = false; }
 };
 function listen() {
@@ -441,6 +497,8 @@ async function enterSup(c) {
 }
 let supKeyState = "";
 function afterLive() {
+  if (L.status === "scheduled" || L.status === "cancelled") { if (!$("#vSched").classList.contains("hide")) schedInfo(); else if (ROLE === "sup") sched(); return; }
+  if (ROLE === "host" && L.status === "lobby" && !$("#vSched").classList.contains("hide")) { lobby(); return; }
   if (ROLE === "host") { if (VC) VC.refresh(); if (["wheel", "spin", "ready", "question", "reveal"].includes(L.status)) pauseUi(); return; }
   supRender(false);
 }
@@ -482,6 +540,48 @@ $("#ptt").addEventListener("pointerdown", e => { e.preventDefault(); $("#ptt").s
 ["pointerup", "pointercancel", "pointerleave"].forEach(ev => $("#ptt").addEventListener(ev, () => ptt(false)));
 document.addEventListener("keydown", e => { if (e.code === "Space" && VC && !e.repeat && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) { e.preventDefault(); ptt(true); } });
 document.addEventListener("keyup", e => { if (e.code === "Space" && VC) ptt(false); });
+
+/* ---------- المسابقة المجدولة ---------- */
+let cdT = null, unR = null, RS = [];
+const GEN = { all: "الطلاب والطالبات", m: "الطلاب فقط", f: "الطالبات فقط" };
+function sched() {
+  show("vSched"); $("#schCode").textContent = code; $("#schKey").textContent = supKey || "—"; $("#ppBox").classList.add("hide");
+  if (unR) unR(); if (ROLE === "host") unR = onSnapshot(collection(db, "live", code, "rsvp"), s => { RS = s.docs.map(d => d.data()); schedInfo(); });
+  schedInfo(); clearInterval(cdT); cdT = setInterval(tickCd, 1000); tickCd();
+}
+function schedInfo() {
+  const cx = L.status === "cancelled";
+  $("#schWhen").textContent = cx ? "أُلغيت هذه المسابقة" : fdt(L.startMs) + (L.movedFrom ? " (مؤجّلة)" : "");
+  $("#schSum").textContent = `${L.rounds} أسئلة · ${L.qTime} ثانية · ${L.section ? "شعبة " + L.section : "كل الشعب"} · ${GEN[L.gender]} · ${L.mode === "teams" ? L.teams.length + " فرق" : "فردي"}`;
+  $("#rsvpN").textContent = RS.length; $("#rsvpL").textContent = RS.map(r => r.name).join("، ");
+  $("#schShow").checked = !!L.showCode; $("#schCd").classList.toggle("hide", cx);
+  document.querySelectorAll("#vSched .hostOnly button").forEach(b => b.disabled = cx);
+}
+function tickCd() {
+  if (L.status !== "scheduled") { clearInterval(cdT); return; }
+  let r = Math.max(0, L.startMs - Date.now()); const d = Math.floor(r / 864e5), h = Math.floor(r / 36e5) % 24, m = Math.floor(r / 6e4) % 60, x = Math.floor(r / 1e3) % 60;
+  $("#schCd").innerHTML = [[d, "يوم"], [h, "ساعة"], [m, "دقيقة"], [x, "ثانية"]].filter((v, i) => i || d).map(([v, l]) => `<div><b>${String(v).padStart(2, "0")}</b><small>${l}</small></div>`).join("");
+  if (ROLE === "host" && r <= 5 * 6e4) openLobby();
+}
+async function openLobby() { if (L.status !== "scheduled") return; clearInterval(cdT); L.status = "lobby"; await updateDoc(ref, { status: "lobby" }); lobby(); }
+$("#schOpen").onclick = openLobby;
+$("#schPp").onclick = () => { $("#ppBox").classList.toggle("hide"); $("#ppAt").value = dtl(new Date(L.startMs)); };
+$("#ppSave").onclick = async () => { const t = new Date($("#ppAt").value).getTime(); if (!(t > Date.now() + 6e4)) { alert("اختر موعدًا قادمًا."); return; }
+  await updateDoc(ref, { startMs: t, movedFrom: L.movedFrom || L.startMs }); L.startMs = t; $("#ppBox").classList.add("hide"); schedInfo(); note("تم تأجيل المسابقة، وسيتحدث الزر العائم عند الطلاب تلقائيًا."); };
+$("#schCancel").onclick = async () => { if (!confirm("إلغاء المسابقة؟ سيظهر للطلاب أنها أُلغيت.")) return; await updateDoc(ref, { status: "cancelled" }); L.status = "cancelled"; schedInfo(); loadMine(); };
+$("#schShow").onchange = () => updateDoc(ref, { showCode: $("#schShow").checked });
+const note = t => { $("#schMsg").textContent = t; $("#schMsg").classList.remove("hide"); setTimeout(() => $("#schMsg").classList.add("hide"), 4000); };
+function shareText(kind) {
+  const o = location.origin, w = L.startMs ? fdt(L.startMs) : "الآن";
+  return kind === "stu"
+    ? `🏆 مسابقة مباشرة: ${L.title}\n📅 الموعد: ${w}\n🔢 رمز الدخول: ${code}\n🔗 ${o}/ar10/arud-live.html?c=${code}\nادخل قبل الموعد بدقائق، ولا تنسَ تأكيد الحضور من الموقع.`
+    : `دعوة للإشراف على ${L.title}\n📅 الموعد: ${w}\nرمز المسابقة: ${code}\nرمز المشرفين: ${supKey}\nادخل مباشرة من هذا الرابط (بحساب معلم في الموقع):\n${o}/ar10/arud-live-host.html?sup=${code}&k=${supKey}`;
+}
+document.addEventListener("click", async e => {
+  const b = e.target.closest("[data-share]"); if (!b) return; const [k, how] = b.dataset.share.split("-"), t = shareText(k);
+  if (how === "wa") window.open("https://wa.me/?text=" + encodeURIComponent(t), "_blank");
+  else { try { await navigator.clipboard.writeText(t); note("تم النسخ ✔"); } catch (er) { prompt("انسخ النص:", t); } }
+});
 </script>
 </body>
 </html>

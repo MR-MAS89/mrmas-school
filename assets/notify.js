@@ -3,6 +3,7 @@
 //          (2) تنبيهات تُحسب عند الطالب: اختبار مفتوح الآن، وتذكير قبل الإغلاق بـ24 ساعة لمن لم يسلّم
 // كل تنبيه يظهر للطالب الذي يخصه فقط: الصف نفسه، والشعبة إن حُدّدت شعب بعينها.
 import { db, auth, collection, query, where, getDocs, toDate, quizState } from "./fb.js";
+import { fetchLive, startFab } from "./live-fab.js";
 
 const DAY = 864e5, KEEP = 21 * DAY;
 const LS = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { return null; } };
@@ -14,6 +15,7 @@ const P = {
   quiz: '<rect x="3" y="4.5" width="18" height="16.5" rx="2.5"/><path d="M3 9.5h18M8 2.5v4M16 2.5v4"/><path d="M8.5 15l2.2 2.2 4.8-4.7"/>',
   open: '<circle cx="12" cy="12" r="9.5"/><path d="M10 8.5l5.5 3.5-5.5 3.5z"/>',
   closing: '<circle cx="12" cy="13" r="8.5"/><path d="M12 8.5V13l3 2M9.5 2.5h5"/>',
+  live: '<path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3"/>',
   x: '<path d="M6 6l12 12M18 6L6 18"/>'
 };
 const svg = (k, c = "") => `<svg class="${c}" viewBox="0 0 24 24" aria-hidden="true">${P[k]}</svg>`;
@@ -35,6 +37,10 @@ function textOf(n, f) {
     case "shown": return { h: "درس متاح الآن", b: `${n.text ? esc(n.text) + " في " : ""}درس ${t}` };
     case "quiz": return { h: "موعد اختبار", b: `${q}${n.at ? " يُفتح " + fmt(n.at) : ""}` };
     case "open": return { h: "اختبار مفتوح الآن", b: `${q} – ${f ? "ابدئي" : "ابدأ"} الحل` };
+    case "live": return { h: n.text ? "تأجيل مسابقة مباشرة" : "مسابقة مباشرة قادمة", b: `${t} ${n.text ? "تأجّلت إلى" : "موعدها"} ${n.at ? fmt(n.at) : ""}` };
+    case "liveSoon": return { h: "المسابقة بعد أقل من ساعة", b: `${t} تبدأ ${n.at ? fmt(n.at) : "قريبًا"} – ${f ? "استعدّي" : "استعدّ"}!` };
+    case "liveOpen": return { h: "المسابقة مفتوحة الآن", b: `${t} – ${f ? "ادخلي" : "ادخل"} الآن` };
+    case "liveCancel": return { h: "أُلغيت مسابقة", b: `أُلغيت ${t}` };
     case "closing": return { h: "تذكير قبل الإغلاق", b: `يُغلق ${q} ${n.at ? fmt(n.at) : "قريبًا"}، ولم ${f ? "تسلّميه" : "تسلّمه"} بعد` };
   }
   return { h: "تنبيه", b: t };
@@ -58,8 +64,18 @@ async function collect(stu) {
     out.push({ id: "qo_" + q.id + "_" + (a ? +a : 0), kind: "open", title: q.title, url: u, t: a ? +a : now - DAY });
     if (c && c - now < DAY) out.push({ id: "qc_" + q.id + "_" + +c, kind: "closing", title: q.title, url: u, at: c, t: +c - DAY });
   });
+  LIVE = await fetchLive(stu).catch(() => []);
+  LIVE.forEach(L => {
+    const u = L.showCode !== false || L.status !== "scheduled" ? "ar10/arud-live.html?c=" + L.id : "ar10/arud-live.html", c = toDate(L.createdAt) || new Date(now);
+    if (L.status === "cancelled") return out.push({ id: "lvx_" + L.id, kind: "liveCancel", title: L.title, t: now - 6e4 });
+    if (L.status === "scheduled") {
+      out.push({ id: "lv_" + L.id + "_" + L.startMs, kind: "live", title: L.title, text: L.movedFrom ? "moved" : "", url: u, at: new Date(L.startMs), t: L.movedFrom ? now - 6e4 : +c });
+      if (L.startMs - now < 36e5) out.push({ id: "lvs_" + L.id + "_" + L.startMs, kind: "liveSoon", title: L.title, url: u, at: new Date(L.startMs), t: L.startMs - 36e5 });
+    } else if (L.status === "lobby") out.push({ id: "lvo_" + L.id + "_" + (L.game || 1), kind: "liveOpen", title: L.title, url: u, t: now });
+  });
   return out.sort((x, y) => y.t - x.t).slice(0, 30);
 }
+let LIVE = [];
 
 let CUR = null, LIST = [], booted = false;
 const seenKey = () => "masNoteSeen_" + (CUR && CUR.id);
@@ -99,13 +115,14 @@ function css() {
 @media print{.nt-w,.nt-t{display:none!important}}
 :root[data-theme=dark] .nt-p,:root[data-theme=dark] .nt-t{--c:#13203d;--i:#eef2fb;--m:#a9b6d3;--l:#2b3b60;--t:#1a2b52;--g:#f0b92e}
 @media (prefers-color-scheme:dark){:root:not([data-theme=light]) .nt-p,:root:not([data-theme=light]) .nt-t{--c:#13203d;--i:#eef2fb;--m:#a9b6d3;--l:#2b3b60;--t:#1a2b52;--g:#f0b92e}}
+.nt-ic.k-liveOpen{background:rgba(29,122,67,.13);color:#1d7a43}.nt-ic.k-liveCancel,.nt-ic.k-liveSoon{background:rgba(229,72,77,.13);color:#c4373c}
 :root[data-theme=dark] .nt-ic.k-open{color:#7fd69c}:root[data-theme=dark] .nt-ic.k-closing{color:#ff9b93}`;
   document.head.appendChild(st);
 }
 
 function itemHTML(n, unread, f) {
   const x = textOf(n, f), u = href(n.url), tag = u ? "a" : "div";
-  return `<${tag} class="nt-i${unread ? " u" : ""}" ${u ? `href="${esc(u)}"` : ""} data-nid="${esc(n.id)}"><span class="nt-ic k-${n.kind}">${svg(n.kind in P ? n.kind : "bell")}</span><span class="nt-x"><b>${x.h}</b>${x.b}<br><small>${n.kind === "closing" || n.kind === "open" ? "" : when(new Date(n.t))}</small></span></${tag}>`;
+  return `<${tag} class="nt-i${unread ? " u" : ""}" ${u ? `href="${esc(u)}"` : ""} data-nid="${esc(n.id)}"><span class="nt-ic k-${n.kind}">${svg(n.kind in P ? n.kind : /^live/.test(n.kind) ? "live" : "bell")}</span><span class="nt-x"><b>${x.h}</b>${x.b}<br><small>${n.kind === "closing" || n.kind === "open" ? "" : when(new Date(n.t))}</small></span></${tag}>`;
 }
 
 function draw() {
@@ -130,7 +147,7 @@ function toast() {
   const k = "masNoteToast_" + CUR.id; try { if (sessionStorage.getItem(k) === n.id) return; sessionStorage.setItem(k, n.id); } catch (e) {}
   const f = CUR.gender === "f", x = textOf(n, f), u = href(n.url), d = document.createElement("div");
   d.className = "nt-t"; d.setAttribute("role", "status");
-  d.innerHTML = `<span class="nt-ic k-${n.kind}">${svg(n.kind in P ? n.kind : "bell")}</span><span class="nt-x"><b>${x.h}</b>${x.b}${u ? `<br><a href="${esc(u)}">افتح ←</a>` : ""}</span><button type="button" class="nt-c" aria-label="إغلاق">${svg("x")}</button>`;
+  d.innerHTML = `<span class="nt-ic k-${n.kind}">${svg(n.kind in P ? n.kind : /^live/.test(n.kind) ? "live" : "bell")}</span><span class="nt-x"><b>${x.h}</b>${x.b}${u ? `<br><a href="${esc(u)}">افتح ←</a>` : ""}</span><button type="button" class="nt-c" aria-label="إغلاق">${svg("x")}</button>`;
   const close = () => d.remove();
   d.querySelector(".nt-c").onclick = close;
   const a = d.querySelector("a"); if (a) a.onclick = () => markSeen([n.id]);
@@ -142,6 +159,7 @@ async function start(stu) {
   CUR = stu; css();
   try { LIST = await collect(stu); } catch (e) { LIST = []; }
   draw(); if (!booted) toast(); booted = true;
+  startFab(stu, LIVE);
 }
 document.addEventListener("click", () => { const p = document.querySelector("[data-bell] .nt-p"); if (p && !p.hidden) { p.hidden = true; const b = document.querySelector("[data-bell] .nt-b"); if (b) b.setAttribute("aria-expanded", "false"); } });
 document.addEventListener("keydown", e => { if (e.key === "Escape") document.dispatchEvent(new Event("click")); });
