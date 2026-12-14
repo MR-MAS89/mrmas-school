@@ -86,6 +86,11 @@ body.sopen #main{margin-right:240px}
 .fbI{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 8px}.fbI button{width:40px;height:40px;border-radius:12px;border:2px solid var(--line,#e3e8f2);background:none;cursor:pointer;display:grid;place-items:center;color:inherit}
 .fbI button svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}.fbI button.on{border-color:#c8940f;box-shadow:0 0 0 3px rgba(200,148,15,.3)}
 #fbColor button{border-radius:50%}.fbC{display:flex;flex-wrap:wrap;gap:6px 16px;margin:4px 0 8px}.fbC label{display:inline-flex;align-items:center;gap:6px;font-weight:600;margin:0}
+.lvl{display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--line,#e3e8f2)}.lvl:first-of-type{border-top:0}
+.lvl .ic{font-size:26px;width:44px;height:44px;border-radius:12px;display:grid;place-items:center;background:rgba(200,148,15,.12);flex:none}
+.lvl .tx{flex:1;min-width:0;display:flex;flex-direction:column}.lvl .tx small{color:var(--mut,#51607d)}.lvl .tx .u{font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:right}
+.lvl .ac{display:flex;gap:6px;flex-wrap:wrap}
+@media (max-width:600px){.lvl{flex-wrap:wrap}.lvl .ac{width:100%}}
 </style>
 </head>
 <body>
@@ -156,8 +161,8 @@ const isTeacher = me.role === "teacher" && me.status === "active";
 if (!isAdmin && !isTeacher) { main.innerHTML = `<div class="card center"><h2>لا تملك صلاحية الدخول إلى لوحة التحكم</h2><a class="btn" href="../account.html">إلى حسابي</a></div>`; await new Promise(() => {}); }
 
 /* ========== الهيكل ========== */
-const TABS = isAdmin ? [["st", "الطلاب"], ["ls", "الدروس والخطة"], ["qz", "الاختبارات"], ["rp", "التقارير"], ["nt", "التنبيهات المرسلة"], ["te", "المعلمون"], ["se", "الإعدادات"], ["sx", "الإحصاءات"]] : [["st", "الطلاب"], ["ls", "الدروس والخطة"], ["qz", "الاختبارات"], ["rp", "التقارير"], ["nt", "التنبيهات المرسلة"], ["sx", "الإحصاءات"]];
-const ICO = { st: "👥", ls: "📚", qz: "📝", rp: "📊", nt: "🔔", sx: "📈", te: "🧑‍🏫", se: "⚙️" }, MAIN_K = ["st", "ls", "qz", "rp", "nt", "sx"];
+const TABS = isAdmin ? [["st", "الطلاب"], ["ls", "الدروس والخطة"], ["qz", "الاختبارات"], ["lv", "المسابقات المباشرة"], ["rp", "التقارير"], ["nt", "التنبيهات المرسلة"], ["te", "المعلمون"], ["se", "الإعدادات"], ["sx", "الإحصاءات"]] : [["st", "الطلاب"], ["ls", "الدروس والخطة"], ["qz", "الاختبارات"], ["lv", "المسابقات المباشرة"], ["rp", "التقارير"], ["nt", "التنبيهات المرسلة"], ["sx", "الإحصاءات"]];
+const ICO = { st: "👥", ls: "📚", qz: "📝", lv: "🏆", rp: "📊", nt: "🔔", sx: "📈", te: "🧑‍🏫", se: "⚙️" }, MAIN_K = ["st", "ls", "qz", "lv", "rp", "nt", "sx"];
 const side = $("#side"), dim = $("#sdim"), mnu = $("#mnu"), wide = () => matchMedia("(min-width:901px)").matches;
 const navBtn = ([k, t]) => `<button type="button" data-k="${k}"><i>${ICO[k] || "•"}</i>${t}<span id="b_${k}"></span></button>`;
 side.innerHTML = `<div class="hi">مرحبًا ${esc(me.name || "")}<br>${isAdmin ? "مدير الموقع" : `معلم ${esc(me.subject || "")} – ${(me.grades || []).map(gradeName).join("، ")}`}</div>
@@ -230,7 +235,7 @@ async function loadTeachers() {
 
 function show() {
   const v = $("#v");
-  try { ({ st: vStudents, ls: vLessons, qz: vQuizzes, rp: vReports, nt: vNotices, te: vTeachers, se: vSettings, sx: vStats })[tab](v); }
+  try { ({ st: vStudents, ls: vLessons, qz: vQuizzes, lv: vLive, rp: vReports, nt: vNotices, te: vTeachers, se: vSettings, sx: vStats })[tab](v); }
   catch (er) { v.innerHTML = `<p class="msg err">${esc(errAr(er))}</p>`; }
 }
 
@@ -1014,6 +1019,52 @@ async function vTeachers(v) {
     const t = teachers.find(x => x.id === b.dataset.ts);
     await updateDoc(doc(db, "users", t.id), { status: t.status === "active" ? "blocked" : "active" }); vTeachers(v);
   });
+}
+
+/* ========== المسابقات المباشرة ========== */
+const LIVE_TOOLS = [
+  ["🎛️", "لوحة المعلم – المسابقة المباشرة", "إنشاء المسابقات وجدولتها وإدارتها، وقائمة «مسابقاتي»", "/ar10/arud-live-host.html"],
+  ["📱", "صفحة دخول الطلاب والجمهور", "يرسَل للطلاب ليدخلوا بالرمز، ويشاهد منها الجمهور", "/ar10/arud-live.html"],
+  ["🎡", "عجلة الحظ (جهاز واحد في الصف)", "تدريب الفرق داخل الصف، تعمل بدون إنترنت", "/ar10/arud-wheel.html"]
+];
+const LST = { scheduled: ["مجدولة", "pending"], lobby: ["غرفة الانتظار", "ok"], wheel: ["جارية", "ok"], spin: ["جارية", "ok"], ready: ["جارية", "ok"], count: ["جارية", "ok"], question: ["جارية", "ok"], reveal: ["جارية", "ok"], end: ["انتهت", ""], closed: ["مغلقة", ""], cancelled: ["ملغاة", "no"] };
+async function vLive(v) {
+  const L = site.liveLinks || [], full = u => (/^https?:/i.test(u) ? u : location.origin + (u.startsWith("/") ? "" : "/") + u);
+  const linkRow = (ic, t, d, u, i) => `<div class="lvl"><span class="ic">${esc(ic)}</span><div class="tx"><b>${esc(t)}</b>${d ? `<small>${esc(d)}</small>` : ""}<small dir="ltr" class="u">${esc(full(u))}</small></div>
+    <div class="ac"><a class="btn sm" href="${esc(full(u))}" target="_blank" rel="noopener">فتح</a><button class="btn sm ghost" type="button" data-cp="${esc(full(u))}">نسخ</button>${i != null && isAdmin ? `<button class="btn sm no" type="button" data-lrm="${i}" aria-label="حذف">×</button>` : ""}</div></div>`;
+  v.innerHTML = `<div class="card"><h2>روابط لوحات المسابقات</h2>
+     ${LIVE_TOOLS.map(x => linkRow(...x)).join("")}
+     ${L.map((x, i) => linkRow("🔖", x.t, x.d || "", x.u, i)).join("")}
+     ${isAdmin ? `<div class="addrow" style="margin-top:10px;flex-wrap:wrap"><input id="lkT" placeholder="اسم الرابط" style="flex:1;min-width:140px"><input id="lkU" dir="ltr" placeholder="https://… أو /ar10/…" style="flex:2;min-width:180px"><button class="btn sm" type="button" id="lkAdd">حفظ الرابط</button></div><p class="msg" id="lkMsg"></p>` : ""}
+   </div>
+   <div class="card"><div class="addrow" style="justify-content:space-between;align-items:center"><h2 style="margin:0">${isAdmin ? "كل المسابقات" : "مسابقاتي"}</h2>
+     <select id="lvF" style="max-width:200px"><option value="act">الحالية والمجدولة</option><option value="all">الكل</option><option value="done">المنتهية</option></select></div>
+     <div id="lvList" style="margin-top:10px"><p class="hint">جارٍ التحميل…</p></div></div>`;
+  v.querySelectorAll("[data-cp]").forEach(b => b.onclick = async () => { try { await navigator.clipboard.writeText(b.dataset.cp); b.textContent = "✔ نُسخ"; setTimeout(() => b.textContent = "نسخ", 1500); } catch (e) { prompt("انسخ الرابط:", b.dataset.cp); } });
+  v.querySelectorAll("[data-lrm]").forEach(b => b.onclick = async () => { const n = [...L]; n.splice(+b.dataset.lrm, 1); await updateDoc(doc(db, "settings", "site"), { liveLinks: n }); site = await getSite(true); vLive(v); });
+  if ($("#lkAdd")) $("#lkAdd").onclick = async () => {
+    const t = $("#lkT").value.trim(), u = $("#lkU").value.trim();
+    if (!t || !u) return setMsg($("#lkMsg"), "اكتب اسم الرابط والرابط.");
+    try { await updateDoc(doc(db, "settings", "site"), { liveLinks: [...L, { t, u }] }); site = await getSite(true); vLive(v); } catch (er) { setMsg($("#lkMsg"), errAr(er)); }
+  };
+  let all = [];
+  try {
+    const q = isAdmin ? collection(db, "live") : query(collection(db, "live"), where("hostUid", "==", auth.currentUser.uid));
+    all = (await getDocs(q)).docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => ((b.createdAt && b.createdAt.toMillis ? b.createdAt.toMillis() : 0) - (a.createdAt && a.createdAt.toMillis ? a.createdAt.toMillis() : 0)));
+  } catch (er) { $("#lvList").innerHTML = `<p class="msg err">${esc(errAr(er))}</p>`; return; }
+  const tn = {}; (teachers || []).forEach(t => tn[t.id] = t.name);
+  const fdt = ms => new Date(ms).toLocaleString("ar-EG-u-nu-latn", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
+  const draw = () => {
+    const f = $("#lvF").value, done = x => ["end", "closed", "cancelled"].includes(x.status);
+    const r = all.filter(x => f === "all" || (f === "done" ? done(x) : !done(x)));
+    $("#lvList").innerHTML = r.length ? `<div class="tblw"><table class="tbl cards"><thead><tr><th>المسابقة</th><th>الحالة</th><th>الروابط</th></tr></thead><tbody>${r.map(x => { const [t, c] = LST[x.status] || [x.status, ""], cr = x.createdAt && x.createdAt.toMillis ? x.createdAt.toMillis() : 0, mg = location.origin + "/ar10/arud-live-host.html?m=" + x.id, st = location.origin + "/ar10/arud-live.html?c=" + x.id;
+      return `<tr><td><b>${esc(x.title || "مسابقة")}</b><br><small class="hint">الرمز ${x.id} · ${x.status === "scheduled" && x.startMs ? "موعدها " + fdt(x.startMs) : cr ? fdt(cr) : ""}${x.section ? " · شعبة " + x.section : ""}${x.nPlayers ? " · " + x.nPlayers + " متسابق" : ""}${isAdmin && x.hostUid !== auth.currentUser.uid ? " · " + esc(tn[x.hostUid] || "معلم آخر") : ""}</small></td>
+        <td><span class="pill ${c}">${t}</span></td>
+        <td><a class="btn sm" href="${mg}" target="_blank" rel="noopener">لوحة المسابقة</a> <button class="btn sm ghost" type="button" data-cp="${mg}">نسخ رابط اللوحة</button> ${done(x) ? "" : `<button class="btn sm ghost" type="button" data-cp="${st}">نسخ رابط الطلاب</button>`}</td></tr>`; }).join("")}</tbody></table></div>`
+      : '<p class="hint">لا توجد مسابقات في هذا التصنيف. أنشئ مسابقة من «لوحة المعلم – المسابقة المباشرة».</p>';
+    $("#lvList").querySelectorAll("[data-cp]").forEach(b => b.onclick = async () => { const o = b.textContent; try { await navigator.clipboard.writeText(b.dataset.cp); b.textContent = "✔ نُسخ"; setTimeout(() => b.textContent = o, 1500); } catch (e) { prompt("انسخ الرابط:", b.dataset.cp); } });
+  };
+  $("#lvF").onchange = draw; draw();
 }
 
 /* ========== الإعدادات ========== */
