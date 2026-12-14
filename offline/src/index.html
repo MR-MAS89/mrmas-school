@@ -52,7 +52,7 @@ ol{margin:0;padding-inline-start:22px}li{margin:4px 0}
     <h2>طريقة التشغيل</h2>
     <ol>
       <li>شغّل نقطة الاتصال في الهاتف (يمكن إيقاف بيانات الجوال).</li>
-      <li>اربط اللابتوب بشبكة الهاتف، ثم شغّل ملف <b>start.bat</b> واضغط «نعم» عند سؤال ويندوز.</li>
+      <li>على اللابتوب: اربطه بشبكة الهاتف، ثم شغّل <b>start.bat</b> واضغط «نعم». أو على الهاتف نفسه: افتح Termux واكتب <b dir="ltr">mrmas</b>.</li>
       <li>يتصل الطلاب بنفس الشبكة ويمسحون الرمز أعلاه. إن سأل الجوال عن «شبكة بلا إنترنت» يختار الطالب <b>البقاء متصلًا</b>.</li>
       <li>من «لوحة المعلم» أنشئ المسابقة، وسيظهر رمزها للطلاب.</li>
     </ol>
@@ -65,10 +65,10 @@ import { allDocs, startSync } from "/assets/off/fs.js";
 const $ = s => document.querySelector(s);
 let base = location.origin, ips = [];
 try { const j = await (await fetch("/api/info", { cache: "no-store" })).json(); ips = j.ips || []; if (ips[0]) base = `http://${ips[0]}:${j.port}`; } catch (e) {}
-const join = base + "/ar10/arud-live.html";
-$("#url").textContent = join.replace(/^https?:\/\//, "");
-try { new QRCode($("#qr"), { text: join, width: 240 }); } catch (e) {}
-if (ips.length > 1) $("#other").textContent = "عناوين أخرى لهذا اللابتوب: " + ips.slice(1).join("، ");
+const join = base + "/ar10/arud-live.html", noip = !ips.length && /^(localhost|127\.)/.test(location.hostname);
+if (noip) { let port = location.port || "8080"; $("#url").textContent = `http://البوابة:${port}`; $("#other").innerHTML = "لم يظهر عنوان هذا الجهاز تلقائيًا. افتح في جوال أي طالب: الإعدادات ← الواي فاي ← تفاصيل الشبكة، وانسخ عنوان <b>البوابة (Gateway / Router)</b>، ثم اكتبه مكان «البوابة»."; }
+else { $("#url").textContent = join.replace(/^https?:\/\//, ""); try { new QRCode($("#qr"), { text: join, width: 240 }); } catch (e) {} }
+if (!noip && ips.length > 1) $("#other").textContent = "عناوين أخرى لهذا الجهاز: " + ips.slice(1).join("، ");
 const local = /^(localhost|127\.)/.test(location.hostname);
 if (!local) $("#tBox").style.display = "none";
 await startSync();

@@ -41,7 +41,8 @@ for f in src.rglob("*"):
         d = SITE / f.relative_to(src); d.parent.mkdir(parents=True, exist_ok=True); shutil.copy2(f, d)
 for p in ["logo.png", "favicon.png"]: shutil.copy2(R / p, SITE / p)
 kit = R / "offline" / "kit"
-for f in ["server.ps1", "start.bat"]: shutil.copy2(kit / f, OUT / f)
+for f in ["server.ps1", "start.bat", "server.py"]: shutil.copy2(kit / f, OUT / f)
+(OUT / "أندرويد.txt").write_text((kit / "ANDROID.txt").read_text(encoding="utf-8"), encoding="utf-8-sig")
 (OUT / "اقرأني.txt").write_text((kit / "README.txt").read_text(encoding="utf-8"), encoding="utf-8-sig")
 
 # فحص: لا موارد خارجية مطلوبة للتشغيل

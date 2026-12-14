@@ -9,7 +9,9 @@ const LS = (k, v) => { try { if (v === undefined) return localStorage.getItem(k)
 // عنوان دخول الطلاب (عنوان اللابتوب على الشبكة المحلية)
 try {
   const r = await fetch("/api/info", { cache: "no-store" }), j = await r.json();
-  const ip = (j.ips || [])[0]; window.MRMAS_BASE = ip ? `http://${ip}:${j.port}` : location.origin; window.MRMAS_IPS = j.ips || [];
+  const ip = (j.ips || [])[0], loc = /^(localhost|127\.)/.test(location.hostname);
+  window.MRMAS_BASE = ip ? `http://${ip}:${j.port}` : location.origin; window.MRMAS_IPS = j.ips || []; window.MRMAS_PORT = j.port;
+  window.MRMAS_NOIP = !ip && loc;   // لم يُعرف عنوان الجهاز على الشبكة (يحدث أحيانًا في أندرويد)
 } catch (e) { window.MRMAS_BASE = location.origin; }
 await startSync();
 

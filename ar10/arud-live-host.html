@@ -471,8 +471,8 @@ const present = () => active().filter(p => p.present);
 /* ---------- غرفة الانتظار ---------- */
 function lobby() {
   show("vLobby"); $("#code").textContent = code; chatPlace();
-  const JB = window.MRMAS_BASE || location.origin; if (window.MRMAS_OFFLINE) $("#joinTxt").textContent = JB.replace(/^https?:\/\//, "");
-  $("#qr").innerHTML = ""; try { new QRCode($("#qr"), { text: JB + "/ar10/arud-live.html?c=" + code, width: 220, height: 220 }); } catch (e) {}
+  const JB = window.MRMAS_BASE || location.origin; if (window.MRMAS_OFFLINE) $("#joinTxt").textContent = window.MRMAS_NOIP ? `عنوان «البوابة» في إعدادات الواي فاي :${window.MRMAS_PORT}` : JB.replace(/^https?:\/\//, "");
+  $("#qr").innerHTML = ""; if (!window.MRMAS_NOIP) try { new QRCode($("#qr"), { text: JB + "/ar10/arud-live.html?c=" + code, width: 220, height: 220 }); } catch (e) {}
   const g = { all: "الطلاب والطالبات", m: "الطلاب فقط", f: "الطالبات فقط" }[L.gender];
   $("#setSum").textContent = `${L.rounds} أسئلة · ${L.qTime} ثانية للسؤال · ${L.section ? "شعبة " + L.section : "كل الشعب"} · ${g} · ${L.mode === "teams" ? L.teams.length + " فرق" : "فردي"}`;
   $("#dist").classList.toggle("hide", L.mode !== "teams" || ROLE !== "host"); $("#supKey").textContent = supKey; drawPlayers();
