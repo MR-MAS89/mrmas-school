@@ -740,7 +740,8 @@ $("#vcOn").onclick = async () => {
 };
 const vText = (s, i) => s === "connected" ? `متصل ✔ ${i && i.path === "relay" ? "(عبر الخادم)" : i && i.path === "direct" ? "(مباشر)" : ""}` : s === "failed" ? "تعذّر الاتصال – يُعاد المحاولة…" + (i && !i.turn ? " (خادم الصوت غير مضبوط)" : "") : s === "disconnected" ? "انقطع – يُعاد الاتصال…" : "جارٍ الاتصال…";
 function drawPeers() {
-  const p = VC ? VC.peers() : []; $("#vcState").textContent = `متصل: ${p.filter(x => x.state === "connected").length} من ${p.length}`;
+  const all = VC ? VC.peers() : [], p = all.filter(x => x.role !== "viewer"), aud = all.filter(x => x.role === "viewer" && x.state === "connected").length;
+  $("#vcState").textContent = `متصل: ${p.filter(x => x.state === "connected").length} من ${p.length}` + (aud ? ` · 🎧 الجمهور: ${aud}` : "");
   const ic = x => x.state === "connected" ? "🟢" : x.state === "failed" ? "🔴" : x.state === "disconnected" ? "🟠" : "⏳";
   $("#vPeers").innerHTML = (VC && !VC.turn ? '<span style="color:var(--no)">⚠️ خادم الصوت (TURN) غير مضبوط في لوحة التحكم.</span><br>' : "") + p.map(x => `${ic(x)} ${esc(x.name || "")}${x.role === "sup" ? " (مشرف)" : ""}${x.path === "relay" ? " · عبر الخادم" : x.path === "direct" ? " · مباشر" : ""}`).join("<br>");
 }

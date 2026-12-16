@@ -34,6 +34,10 @@ export async function micTest(onLevel, ms = 6000) {
 }
 const MIC = { audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true }, video: false };
 const gathered = pc => new Promise(r => { if (pc.iceGatheringState === "complete") return r(); const t = setTimeout(r, 3500); pc.addEventListener("icegatheringstatechange", () => { if (pc.iceGatheringState === "complete") { clearTimeout(t); r(); } }); });
+// عنصر صوت يُشغَّل داخل ضغطة الزر قبل أي انتظار، ويُمرَّر إلى joinVoice (للجمهور الذي يدخل كضيف أولًا)
+export function primeAudio() { const a = new Audio(SILENT); a.autoplay = true; a.playsInline = true; a.setAttribute("playsinline", ""); a.play().catch(() => {}); return a; }
+// أقصى عدد للمستمعين من الجمهور، حتى لا يثقل اتصال جهاز المعلم
+export const MAX_LISTENERS = 30;
 const keepAlive = s => { const a = new Audio(); a.muted = true; a.srcObject = s; a.play().catch(() => {}); return a; };
 
 /* ---------- جهاز المعلم ---------- */
@@ -42,8 +46,9 @@ export async function hostVoice(code, { allowed, onChange }) {
   const ctx = new (window.AudioContext || window.webkitAudioContext)(); const rs = ctx.resume();
   const ICE = await getIce(); await rs.catch(() => {});
   const local = ctx.createGain(); local.connect(ctx.destination);
-  const mic = await navigator.mediaDevices.getUserMedia(MIC);
-  const micSrc = ctx.createMediaStreamSource(mic), micGain = ctx.createGain(); micGain.gain.value = 0; micSrc.connect(micGain);
+  // إن رُفض المايك يبقى المعلم مستمعًا ويدير الصوت دون أن يتكلم
+  let mic = null; try { mic = await navigator.mediaDevices.getUserMedia(MIC); } catch (e) { if (!["NotAllowedError", "NotFoundError", "NotReadableError"].includes(e.name)) throw e; }
+  const micGain = ctx.createGain(); micGain.gain.value = 0; if (mic) ctx.createMediaStreamSource(mic).connect(micGain);
   const peers = {};
   function wire() {
     const ids = Object.keys(peers);
@@ -53,6 +58,7 @@ export async function hostVoice(code, { allowed, onChange }) {
   function setGains() { Object.entries(peers).forEach(([id, p]) => { if (p.gain) p.gain.gain.value = allowed(id, p.role) ? 1 : 0; }); }
   async function accept(id, d) {
     if (peers[id]) { try { peers[id].pc.close(); } catch (e) {} delete peers[id]; }
+    else if (d.role === "viewer" && Object.values(peers).filter(x => x.role === "viewer").length >= MAX_LISTENERS) return;
     const pc = new RTCPeerConnection(ICE), dest = ctx.createMediaStreamDestination(), p = { pc, dest, role: d.role, name: d.name, offer: d.offer, gain: null };
     peers[id] = p;
     dest.stream.getTracks().forEach(t => pc.addTrack(t, dest.stream));
@@ -71,23 +77,26 @@ export async function hostVoice(code, { allowed, onChange }) {
     level() { return ctx.state; }, _peers: peers,
     refresh() { setGains(); },
     peers: () => Object.entries(peers).map(([id, p]) => ({ id, name: p.name, role: p.role, state: p.state || "connecting", path: p.path || "" })),
-    turn: ICE.turn,
-    close() { un(); Object.values(peers).forEach(p => { try { p.pc.close(); } catch (e) {} }); mic.getTracks().forEach(t => t.stop()); ctx.close(); }
+    turn: ICE.turn, noMic: !mic,
+    close() { un(); Object.values(peers).forEach(p => { try { p.pc.close(); } catch (e) {} }); if (mic) mic.getTracks().forEach(t => t.stop()); ctx.close(); }
   };
 }
 
 /* ---------- جهاز المشارك (طالب أو مشرف) ---------- */
 // onState(state, info): state = connecting | connected | failed | disconnected ، info.path = direct | relay ، info.turn
-export async function joinVoice(code, { pid, uid, name, role, onState, blocked }) {
+// listenOnly: استماع فقط بلا مايك (الجمهور). وإن رُفض المايك لطالب أو مشرف يتحول إلى الاستماع فقط بدل التوقف.
+export async function joinVoice(code, { pid, uid, name, role, onState, blocked, listenOnly, out: pre }) {
   // عنصر الصوت يُشغَّل فورًا داخل ضغطة الزر حتى يُسمح له بالتشغيل لاحقًا (آيفون وكروم)
-  const out = new Audio(SILENT); out.autoplay = true; out.playsInline = true; out.setAttribute("playsinline", ""); out.play().catch(() => {});
+  const out = pre || primeAudio();
   const ICE = await getIce();
-  const mic = await navigator.mediaDevices.getUserMedia(MIC); const track = mic.getAudioTracks()[0]; let talking = false; track.enabled = false;
+  let mic = null;
+  if (!listenOnly) { try { mic = await navigator.mediaDevices.getUserMedia(MIC); } catch (e) { if (!["NotAllowedError", "NotFoundError", "NotReadableError"].includes(e.name)) throw e; } }
+  const track = mic ? mic.getAudioTracks()[0] : null; let talking = false; if (track) track.enabled = false;
   const ref = doc(db, "live", code, "rtc", pid);
   let pc = null, un = null, tries = 0, closed = false;
   async function connect() {
     if (un) un(); if (pc) try { pc.close(); } catch (e) {}
-    pc = new RTCPeerConnection(ICE); pc.addTrack(track, mic); const me = pc; let done = false;
+    pc = new RTCPeerConnection(ICE); if (track) pc.addTrack(track, mic); else pc.addTransceiver("audio", { direction: "recvonly" }); const me = pc; let done = false;
     pc.ontrack = e => { out.removeAttribute("src"); out.srcObject = e.streams[0] || new MediaStream([e.track]); out.play().catch(() => { blocked && blocked(); }); };
     pc.onconnectionstatechange = async () => {
       if (me !== pc || closed) return; const st = pc.connectionState;
@@ -103,6 +112,6 @@ export async function joinVoice(code, { pid, uid, name, role, onState, blocked }
     setTimeout(() => { if (!done && me === pc && !closed && tries < 5) { tries++; connect(); } }, 15000);
   }
   await connect();
-  return { get _pc() { return pc; }, talk(on) { talking = !!on; track.enabled = talking; }, retry() { tries = 0; return connect(); }, unmute() { out.play().catch(() => {}); },
-    close() { closed = true; if (un) un(); try { pc.close(); } catch (e) {} mic.getTracks().forEach(t => t.stop()); out.srcObject = null; } };
+  return { get _pc() { return pc; }, noMic: !track, talk(on) { talking = !!on; if (track) track.enabled = talking; }, retry() { tries = 0; return connect(); }, unmute() { out.play().catch(() => {}); },
+    close() { closed = true; if (un) un(); try { pc.close(); } catch (e) {} if (mic) mic.getTracks().forEach(t => t.stop()); out.srcObject = null; } };
 }

@@ -60,6 +60,7 @@ main{max-width:720px}
     <p class="mu hide" id="micMsg" style="margin:6px 0 0;font-size:.92rem"></p>
   </div>
   <div id="watchTag" class="center mu hide" style="margin-bottom:6px">👀 أنت تشاهد كجمهور · <span id="nPl"></span></div>
+  <div id="wVoice" class="center hide" style="margin-bottom:8px"><button class="btn sec" id="wvOn" type="button">🔊 استمع للصوت</button> <span class="mu" id="wvState" aria-live="polite"></span></div>
   <div id="gLobby" class="card center hide">
     <div id="myAv"></div>
     <h2 id="lTitle">أهلًا بك</h2>
@@ -107,10 +108,11 @@ main{max-width:720px}
 <div class="ov hide" id="pause">⏸ المسابقة متوقفة مؤقتًا<br>انتظر المعلم</div>
 
 <script type="module">
-import { db, authReady, myStudents, activeSid, doc, getDoc, setDoc, updateDoc, collection, query, where, getDocs, serverTimestamp } from "../assets/fb.js";
+import { auth, db, authReady, myStudents, activeSid, doc, getDoc, setDoc, updateDoc, collection, query, where, getDocs, serverTimestamp } from "../assets/fb.js";
 import { onSnapshot } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { BANKQ } from "../assets/arud-bank-q.js";
-import { joinVoice, micTest } from "../assets/live-voice.js";
+import { joinVoice, micTest, primeAudio } from "../assets/live-voice.js";
+import { signInAnonymously } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { chatFab } from "../assets/live-chat.js";
 import { addCss, $, esc, fmt, ptsAr, LV, PTS, snd, unlockAudio, good, bad, fanfare, ding, party, CUP, HUB, wheel, timer, TIMER_HTML, renderQ, AV, lbRow, teamRows, vib, sndBtn, countdown, rightText, celebrate, congratsHTML } from "../assets/arud-game.js";
 addCss();
@@ -170,7 +172,7 @@ async function join() {
 let VC = null, CHAT = null;
 $("#vOn").onclick = async () => {
   $("#vOn").disabled = true; $("#vState").textContent = "جارٍ الاتصال…";
-  try { VC = await joinVoice(code, { pid: stu.id, uid: user.uid, name: stu.name, role: "student", onState: (x, i) => { $("#vState").textContent = vText(x, i); $("#vRetry").classList.toggle("hide", x === "connected" || x === "connecting"); },
+  try { VC = await joinVoice(code, { pid: stu.id, uid: user.uid, name: stu.name, role: "student", onState: (x, i) => { $("#vState").textContent = vText(x, i) + (VC && VC.noMic ? " · استماع فقط (المايك غير متاح)" : ""); $("#vRetry").classList.toggle("hide", x === "connected" || x === "connecting"); },
       blocked: () => { $("#vRetry").textContent = "🔊 اضغط لسماع الصوت"; $("#vRetry").classList.remove("hide"); } });
     document.addEventListener("click", () => VC && VC.unmute(), { capture: true });
     $("#vOn").classList.add("hide"); $("#vHand").classList.remove("hide"); voiceUi();
@@ -188,7 +190,7 @@ $("#vHand").onclick = () => updateDoc(pref, { hand: !(P && P.hand) }).catch(() =
 function voiceUi() {
   if (!L || !P) return; $("#vbar").classList.toggle("hide", !L.voice || ["end", "closed"].includes(L.status));
   const on = (L.talk || []).includes(stu.id); if (VC) VC.talk(on);
-  $("#vTalk").classList.toggle("hide", !on); $("#vHand").textContent = P.hand ? "✋ طلبك مُرسل (اضغط للإلغاء)" : "✋ أطلب الحديث"; $("#vHand").classList.toggle("hide", !VC || on);
+  $("#vTalk").classList.toggle("hide", !on); $("#vHand").textContent = P.hand ? "✋ طلبك مُرسل (اضغط للإلغاء)" : "✋ أطلب الحديث"; $("#vHand").classList.toggle("hide", !VC || on || VC.noMic);
 }
 $("#here").onclick = async () => { unlockAudio(); $("#here").disabled = true; try { await updateDoc(pref, { present: true }); ding(); } catch (e) { $("#here").disabled = false; } };
 
@@ -320,11 +322,24 @@ async function watch(c) {
     code = c; show("vGame"); $("#watchTag").classList.remove("hide"); W = wheel($("#cv")); $("#hub").innerHTML = HUB + "<span>أدِر</span>"; $("#here").classList.add("hide");
     try { history.replaceState(null, "", "?w=1&c=" + c); } catch (e) {}
     onSnapshot(doc(db, "live", c), x => { if (x.exists()) { WL = x.data(); renderWatch(); if (CHAT) CHAT.refresh(); } });
+    $("#wvOn").onclick = listen;
     if (s.data().chatOn !== false) CHAT = chatFab({ code, role: "viewer", uid: "", name: "", getL: () => WL, AV });
   } catch (e) { ($("#wErr") || $("#jErr")).textContent = e.message; }
 }
+/* سماع الجمهور: استماع فقط عبر جهاز المعلم، بدخول ضيف تلقائي */
+let WV = null;
+async function listen() {
+  const out = primeAudio(), b = $("#wvOn"), st = $("#wvState"); b.disabled = true; st.textContent = "جارٍ الاتصال…";
+  try {
+    let u = auth.currentUser; if (!u) u = (await signInAnonymously(auth)).user;
+    WV = await joinVoice(code, { pid: "v_" + u.uid, uid: u.uid, name: "جمهور", role: "viewer", listenOnly: true, out,
+      onState: (x, i) => { st.textContent = vText(x, i); }, blocked: () => { st.textContent = "اضغط في أي مكان لسماع الصوت"; } });
+    document.addEventListener("click", () => WV && WV.unmute(), { capture: true });
+    b.classList.add("hide");
+  } catch (e) { b.disabled = false; st.textContent = e.code === "auth/operation-not-allowed" || e.code === "auth/admin-restricted-operation" ? "سماع الجمهور غير مفعّل بعد في إعدادات الموقع." : "تعذّر تشغيل الصوت"; }
+}
 function renderWatch() {
-  L = WL; $("#pause").classList.toggle("hide", !L.paused || ["end", "closed"].includes(L.status)); $("#nPl").textContent = L.nPlayers ? L.nPlayers + " متسابق" : "";
+  L = WL; { const vo = !!L.voice && !["end", "closed"].includes(L.status); $("#wVoice").classList.toggle("hide", !vo); if (!vo && WV) { WV.close(); WV = null; $("#wvOn").classList.remove("hide"); $("#wvOn").disabled = false; $("#wvState").textContent = ""; } } $("#pause").classList.toggle("hide", !L.paused || ["end", "closed"].includes(L.status)); $("#nPl").textContent = L.nPlayers ? L.nPlayers + " متسابق" : "";
   const k = L.game + "_" + L.status + "_" + L.round, fresh = k !== wKey; wKey = k;
   const items = (L.left || []).map(i => ({ n: i + 1, l: (BY[L.qids[i]] || {}).l || 0 }));
   if (L.status === "closed") { $("#msgT").textContent = "انتهت المسابقة. شكرًا للمتابعة!"; return gshow("gMsg"); }
