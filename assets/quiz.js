@@ -113,7 +113,7 @@ async function main() {
     if (resume) cur = live;
     else {
       const n = atts.reduce((m, a) => Math.max(m, a.n || 0), 0) + 1, id = `${QID}__${stu.id}__${n}`;
-      await setDoc(doc(db, "attempts", id), { quizId: QID, studentId: stu.id, ownerUid: user.uid, studentName: stu.name, grade: stu.grade, section: stu.section, school: stu.school, phone: stu.phone || "", n, status: "started", startedAt: serverTimestamp() });
+      await setDoc(doc(db, "attempts", id), { quizId: QID, studentId: stu.id, ownerUid: user.uid, studentName: stu.name, grade: stu.grade, section: stu.section, school: stu.school, subject: q.subject || "", phone: stu.phone || "", n, status: "started", startedAt: serverTimestamp() });
       cur = { id, n, startedAt: new Date() };
     }
     M.student = { name: stu.name, section: `${gradeName(stu.grade)} – شعبة ${stu.section}`, grade: stu.grade, sec: stu.section }; setMode("student"); closeOv(); banner(`${stu.name} – المحاولة ${cur.n}${limit ? " من " + limit : ""}`);

@@ -163,14 +163,18 @@ const isTeacher = me.role === "teacher" && me.status === "active";
 // مدير المدرسة: يدير طلاب مدرسته ومعلميها ويرى نتائجها وبياناتها
 const isPrincipal = !isAdmin && me.role === "principal" && me.status === "active" && (me.schools || []).length > 0;
 const PS = isPrincipal ? me.schools.slice(0, 30) : [];
-if (!isAdmin && !isTeacher && !isPrincipal) { main.innerHTML = `<div class="card center"><h2>لا تملك صلاحية الدخول إلى لوحة التحكم</h2><a class="btn" href="../account.html">إلى حسابي</a></div>`; await new Promise(() => {}); }
+// المشرف التربوي: مادة واحدة في مدارس محددة، وما يراه يحدده المالك بمفاتيح الصلاحيات
+const isSupervisor = !isAdmin && me.role === "supervisor" && me.status === "active";
+const SPERM = isSupervisor ? (me.perms || {}) : {};
+const isOwner = site.ownerUid === user.uid;
+if (!isAdmin && !isTeacher && !isPrincipal && !isSupervisor) { main.innerHTML = `<div class="card center"><h2>لا تملك صلاحية الدخول إلى لوحة التحكم</h2><a class="btn" href="../account.html">إلى حسابي</a></div>`; await new Promise(() => {}); }
 
 /* ========== الهيكل ========== */
-const TABS = isPrincipal ? [["st", "الطلاب"], ["te", "المعلمون"], ["pr", "النتائج والتقارير"], ["sc", "بيانات المدرسة"], ["sx", "الإحصاءات"]] : isAdmin ? [["st", "الطلاب"], ["ls", "الدروس والخطة"], ["qz", "الاختبارات"], ["lv", "المسابقات المباشرة"], ["rp", "التقارير"], ["nt", "التنبيهات المرسلة"], ["te", "المعلمون"], ["se", "الإعدادات"], ["sx", "الإحصاءات"]] : [["st", "الطلاب"], ["ls", "الدروس والخطة"], ["qz", "الاختبارات"], ["lv", "المسابقات المباشرة"], ["rp", "التقارير"], ["nt", "التنبيهات المرسلة"], ["sx", "الإحصاءات"]];
-const ICO = { pr: "📊", sc: "🏫", st: "👥", ls: "📚", qz: "📝", lv: "🏆", rp: "📊", nt: "🔔", sx: "📈", te: "🧑‍🏫", se: "⚙️" }, MAIN_K = ["st", "ls", "qz", "lv", "rp", "nt", "sx", "pr", "sc"];
+const TABS = isSupervisor ? [SPERM.results && ["pr", "النتائج والتقارير"], SPERM.progress && ["sp", "تقدم المنهاج"], SPERM.content && ["sk", "الدروس والاختبارات"]].filter(Boolean) : isPrincipal ? [["st", "الطلاب"], ["te", "المعلمون"], ["pr", "النتائج والتقارير"], ["sc", "بيانات المدرسة"], ["sx", "الإحصاءات"]] : isAdmin ? [["st", "الطلاب"], ["ls", "الدروس والخطة"], ["qz", "الاختبارات"], ["lv", "المسابقات المباشرة"], ["rp", "التقارير"], ["nt", "التنبيهات المرسلة"], ["te", "المعلمون"], ["se", "الإعدادات"], ["sx", "الإحصاءات"]] : [["st", "الطلاب"], ["ls", "الدروس والخطة"], ["qz", "الاختبارات"], ["lv", "المسابقات المباشرة"], ["rp", "التقارير"], ["nt", "التنبيهات المرسلة"], ["sx", "الإحصاءات"]];
+const ICO = { sp: "📈", sk: "📚", pr: "📊", sc: "🏫", st: "👥", ls: "📚", qz: "📝", lv: "🏆", rp: "📊", nt: "🔔", sx: "📈", te: "🧑‍🏫", se: "⚙️" }, MAIN_K = ["st", "ls", "qz", "lv", "rp", "nt", "sx", "pr", "sc", "sp", "sk"];
 const side = $("#side"), dim = $("#sdim"), mnu = $("#mnu"), wide = () => matchMedia("(min-width:901px)").matches;
 const navBtn = ([k, t]) => `<button type="button" data-k="${k}"><i>${ICO[k] || "•"}</i>${t}<span id="b_${k}"></span></button>`;
-side.innerHTML = `<div class="hi">مرحبًا ${esc(me.name || "")}<br>${isPrincipal ? `مدير مدرسة: ${PS.map(esc).join("، ")}` : isAdmin ? "مدير الموقع" : `معلم ${esc(me.subject || "")} – ${(me.grades || []).map(gradeName).join("، ")}`}</div>
+side.innerHTML = `<div class="hi">مرحبًا ${esc(me.name || "")}<br>${isSupervisor ? `مشرف ${esc(me.subject || "")} – ${(me.schools || []).length ? me.schools.map(esc).join("، ") : "كل المدارس"}` : isPrincipal ? `مدير مدرسة: ${PS.map(esc).join("، ")}` : isAdmin ? "مدير الموقع" : `معلم ${esc(me.subject || "")} – ${(me.grades || []).map(gradeName).join("، ")}`}</div>
  <button type="button" class="vis" id="visQ" title="عرض إحصاءات الزوار"><span>👁 زوار اليوم</span><b id="visN">…</b></button>
  ${TABS.filter(x => MAIN_K.includes(x[0])).map(navBtn).join("")}
  ${TABS.some(x => !MAIN_K.includes(x[0])) ? "<hr>" + TABS.filter(x => !MAIN_K.includes(x[0])).map(navBtn).join("") : ""}
@@ -190,7 +194,7 @@ dim.onclick = () => setSide(false);
 addEventListener("keydown", e => { if (e.key === "Escape" && !side.hidden && !wide()) setSide(false); });
 matchMedia("(min-width:901px)").addEventListener("change", () => setSide(wide() && LS("mrmasAdmSide") !== "0"));
 setSide(wide() && LS("mrmasAdmSide") !== "0");
-let tab = TABS.some(x => x[0] === LS("mrmasAdmTab")) ? LS("mrmasAdmTab") : "st";
+let tab = TABS.some(x => x[0] === LS("mrmasAdmTab")) ? LS("mrmasAdmTab") : (TABS[0] ? TABS[0][0] : "none");
 const mark = () => { side.querySelectorAll("button[data-k]").forEach(x => x.classList.toggle("on", x.dataset.k === tab)); $("#cur").textContent = (TABS.find(x => x[0] === tab) || [, ""])[1]; $("#curs").textContent = "لوحة التحكم"; };
 side.querySelectorAll("button[data-k]").forEach(b => b.onclick = () => { tab = b.dataset.k; LSet("mrmasAdmTab", tab); mark(); if (!wide()) setSide(false); scrollTo(0, 0); show(); });
 mark();
@@ -242,7 +246,7 @@ async function loadTeachers() {
 
 function show() {
   const v = $("#v");
-  try { ({ st: vStudents, ls: vLessons, qz: vQuizzes, lv: vLive, rp: vReports, nt: vNotices, te: vTeachers, se: vSettings, sx: vStats, pr: vPResults, sc: vPSchool })[tab](v); }
+  try { ({ st: vStudents, ls: vLessons, qz: vQuizzes, lv: vLive, rp: vReports, nt: vNotices, te: vTeachers, se: vSettings, sx: vStats, pr: vPResults, sc: vPSchool, sp: vSProgress, sk: vSContent, none: x => x.innerHTML = '<div class="card center"><h2>لم تُحدَّد لك صلاحيات بعد</h2><p class="hint">تواصل مع مالك الموقع.</p></div>' })[tab](v); }
   catch (er) { v.innerHTML = `<p class="msg err">${esc(errAr(er))}</p>`; }
 }
 
@@ -804,7 +808,7 @@ async function quizResults(q, v) {
     const s = roster.find(x => x.id === sid), id = `${q.id}__${sid}__m`;
     if (val === "" || val == null) { if (by[sid]) { await deleteDoc(doc(db, "attempts", id)); delete by[sid]; } return; }
     const score = Number(val); if (!(score >= 0 && score <= q.max)) throw new Error(`درجة «${s.name}» خارج المدى (0 – ${q.max}).`);
-    const a = { quizId: q.id, studentId: sid, ownerUid: s.ownerUid, studentName: s.name, grade: q.grade, section: s.section, school: s.school, phone: s.phone || "", source: "manual", status: "submitted", score, max: q.max, n: 1, submittedAt: serverTimestamp() };
+    const a = { quizId: q.id, studentId: sid, ownerUid: s.ownerUid, studentName: s.name, grade: q.grade, section: s.section, school: s.school, subject: q.subject || "", phone: s.phone || "", source: "manual", status: "submitted", score, max: q.max, n: 1, submittedAt: serverTimestamp() };
     await setDoc(doc(db, "attempts", id), a); by[sid] = [{ ...a, id, submittedAt: new Date() }];
   };
   $("#saveM").onclick = async () => {
@@ -1041,6 +1045,7 @@ async function vTeachers(v) {
     await updateDoc(doc(db, "users", t.id), { status: t.status === "active" ? "blocked" : "active" }); vTeachers(v);
   });
   if (isAdmin) vPrincipals(v);
+  if (isOwner) vSupervisors(v);
 }
 
 /* ========== مديرو المدارس (يديرهم المالك ومدير الموقع) ========== */
@@ -1081,12 +1086,17 @@ async function vPResults(v) {
   v.innerHTML = `<p class="loading">جارٍ تحميل النتائج…</p>`;
   let atts = [], reps = [], qz = {};
   try {
-    const [a, r, q] = await Promise.all([getDocs(query(collection(db, "attempts"), where("school", "in", PS))), getDocs(query(collection(db, "reports"), where("school", "in", PS))), getDocs(collection(db, "quizzes"))]);
+    const W = isSupervisor ? [where("subject", "==", me.subject || ""), ...((me.schools || []).length ? [where("school", "in", me.schools.slice(0, 30))] : [])] : [where("school", "in", PS)];
+    const [a, r, q] = await Promise.all([getDocs(query(collection(db, "attempts"), ...W)), getDocs(query(collection(db, "reports"), ...W)), getDocs(collection(db, "quizzes"))]);
     atts = a.docs.map(d => ({ id: d.id, ...d.data() })).filter(x => x.status === "submitted" || x.source === "manual");
     reps = r.docs.map(d => ({ id: d.id, ...d.data() })); q.docs.forEach(d => qz[d.id] = d.data());
   } catch (er) { v.innerHTML = `<p class="msg err">${esc(errAr(er))}</p>`; return; }
   const tms = x => { const t = x.submittedAt || x.at || x.createdAt; return t && t.toMillis ? t.toMillis() : 0; };
   atts.sort((a, b) => tms(b) - tms(a));
+  // إخفاء أسماء الطلاب عن المشرف إن فعّل المالك ذلك: يظهر بدل الاسم رقم ثابت لكل طالب
+  if (isSupervisor && SPERM.hideNames) { const n = {}; let k = 0; const nm = id => n[id] || (n[id] = "طالب " + (++k));
+    atts.forEach(x => { x.studentName = nm(x.studentId); }); reps.forEach(x => { x.studentName = nm(x.studentId); }); }
+  const canExport = isPrincipal || (isSupervisor && SPERM.export);
   const grades = [...new Set(atts.map(x => x.grade))].sort((a, b) => a - b), subs = [...new Set(atts.map(x => (qz[x.quizId] || {}).subject).filter(Boolean))];
   const F = { g: "", sub: "", q: "" };
   v.innerHTML = `<div class="kpis"><div class="kpi"><b>${atts.length}</b><span>نتيجة</span></div><div class="kpi"><b>${new Set(atts.map(x => x.studentId)).size}</b><span>طالبًا اختُبر</span></div><div class="kpi"><b>${reps.length}</b><span>تقريرًا</span></div></div>
@@ -1094,7 +1104,7 @@ async function vPResults(v) {
       <div><label for="prG">الصف</label><select id="prG"><option value="">الكل</option>${grades.map(g => `<option value="${g}">${esc(gradeName(g))}</option>`).join("")}</select></div>
       <div><label for="prS">المادة</label><select id="prS"><option value="">الكل</option>${subs.map(x => `<option>${esc(x)}</option>`).join("")}</select></div>
       <div style="flex:1;min-width:160px"><label for="prQ">بحث بالاسم</label><input id="prQ"></div>
-      <button class="btn sm ghost" type="button" id="prX" style="align-self:flex-end">⬇ تصدير Excel</button></div>
+      ${canExport ? '<button class="btn sm ghost" type="button" id="prX" style="align-self:flex-end">⬇ تصدير Excel</button>' : ""}</div>
     <div class="tblw" style="margin-top:10px"><table class="tbl cards"><thead><tr><th>الطالب</th><th>الصف / الشعبة</th><th>الاختبار</th><th>الدرجة</th><th>التاريخ</th></tr></thead><tbody id="prT"></tbody></table></div></div>
     <div class="card"><h2>التقارير</h2><div class="tblw"><table class="tbl cards"><thead><tr><th>الطالب</th><th>الصف</th><th>المادة</th><th>الحالة</th></tr></thead><tbody>
     ${reps.length ? reps.map(r => `<tr><td>${esc(r.studentName || "")}</td><td>${esc(gradeName(r.grade))} / ${r.section || ""}</td><td>${esc(r.subject || "")}</td><td><span class="pill ${r.status === "delivered" ? "active" : "pending"}">${r.status === "delivered" ? "سُلّم" : "مسودة"}</span></td></tr>`).join("") : '<tr><td colspan="4" class="empty">لا توجد تقارير بعد.</td></tr>'}</tbody></table></div></div>`;
@@ -1102,10 +1112,70 @@ async function vPResults(v) {
   const day = x => { const t = tms(x); return t ? new Date(t).toLocaleDateString("ar-EG") : ""; };
   const draw = () => { const l = cur(); $("#prT").innerHTML = l.length ? l.slice(0, 500).map(x => `<tr><td><b>${esc(x.studentName || "")}</b></td><td>${esc(gradeName(x.grade))} / ${x.section || ""}</td><td>${esc((qz[x.quizId] || {}).title || x.quizId || "")}</td><td dir="ltr">${x.score ?? "—"} / ${x.max ?? "—"}</td><td>${day(x)}</td></tr>`).join("") : '<tr><td colspan="5" class="empty">لا توجد نتائج مطابقة.</td></tr>'; };
   $("#prG").onchange = e => { F.g = e.target.value; draw(); }; $("#prS").onchange = e => { F.sub = e.target.value; draw(); }; $("#prQ").oninput = e => { F.q = e.target.value.trim(); draw(); };
-  $("#prX").onclick = () => { const rows = [["الطالب", "الصف", "الشعبة", "المدرسة", "الاختبار", "الدرجة", "من", "التاريخ"], ...cur().map(x => [x.studentName, gradeName(x.grade), x.section, x.school, (qz[x.quizId] || {}).title || x.quizId, x.score, x.max, day(x)])];
+  if ($("#prX")) $("#prX").onclick = () => { const rows = [["الطالب", "الصف", "الشعبة", "المدرسة", "الاختبار", "الدرجة", "من", "التاريخ"], ...cur().map(x => [x.studentName, gradeName(x.grade), x.section, x.school, (qz[x.quizId] || {}).title || x.quizId, x.score, x.max, day(x)])];
     const csv = "\ufeff" + rows.map(r => r.map(c => `"${String(c ?? "").replace(/"/g, '""')}"`).join(",")).join("\r\n");
-    const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" })); a.download = `نتائج ${PS.join(" - ")} ${new Date().toISOString().slice(0, 10)}.csv`; a.click(); };
+    const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" })); a.download = `نتائج ${isSupervisor ? me.subject || "" : PS.join(" - ")} ${new Date().toISOString().slice(0, 10)}.csv`; a.click(); };
   draw();
+}
+
+/* ========== المشرفون التربويون (يحدد المالك صلاحياتهم) ========== */
+const SUP_PERMS = [["results", "يرى النتائج والتقارير"], ["progress", "يرى تقدم المعلمين في المنهاج"], ["content", "يراجع الدروس والاختبارات"], ["export", "يصدّر التقارير إلى Excel"], ["hideNames", "إخفاء أسماء الطلاب عنه"],
+  ["notes", "يكتب ملاحظات للمعلم", 1], ["compare", "المقارنة بين المدارس", 1], ["live", "حضور المسابقات المباشرة", 1]];
+async function vSupervisors(v) {
+  const box = document.createElement("div"); box.className = "card"; box.style.marginTop = "16px"; v.appendChild(box);
+  box.innerHTML = '<h2>المشرفون التربويون</h2><p class="hint">جارٍ التحميل…</p>';
+  let list = [];
+  try { list = (await getDocs(query(collection(db, "users"), where("role", "==", "supervisor")))).docs.map(d => ({ id: d.id, ...d.data() })); }
+  catch (er) { box.innerHTML = `<h2>المشرفون التربويون</h2><p class="msg err">${esc(errAr(er))}</p>`; return; }
+  const permTxt = p => SUP_PERMS.filter(([k]) => (p.perms || {})[k]).map(x => x[1]).join("، ") || "لا شيء بعد";
+  box.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center"><h2 style="margin:0">المشرفون التربويون</h2><button class="btn gold sm" id="addS" type="button">+ إضافة مشرف</button></div>
+    <div class="tblw" style="margin-top:10px"><table class="tbl cards"><thead><tr><th>الاسم</th><th>المادة</th><th>المدارس</th><th>الصلاحيات</th><th>الحالة</th><th>إجراءات</th></tr></thead><tbody>
+    ${list.length ? list.map(p => `<tr><td><b>${esc(p.name || "")}</b><br><small class="ph">${esc(p.phone || "")}</small></td><td>${esc(p.subject || "")}</td><td>${(p.schools || []).length ? p.schools.map(esc).join("، ") : "كل المدارس"}</td>
+      <td><small>${esc(permTxt(p))}</small></td><td><span class="pill ${p.status}">${p.status === "active" ? "فعّال" : "موقوف"}</span></td>
+      <td><div class="acts"><button class="btn sm ghost" type="button" data-se="${p.id}">تعديل</button><button class="btn sm ${p.status === "active" ? "ghost" : "ok"}" type="button" data-ss="${p.id}">${p.status === "active" ? "إيقاف" : "تفعيل"}</button></div></td></tr>`).join("")
+      : '<tr><td colspan="6" class="empty">لم تُضف مشرفين بعد.</td></tr>'}</tbody></table></div>
+    <p class="hint">أنت وحدك تحدد صلاحيات كل مشرف. الصلاحيات المعلَّمة «قريبًا» تُحفظ الآن وتعمل بعد الدفعة القادمة.</p>`;
+  const again = () => { box.remove(); vSupervisors(v); };
+  const permChecks = p => `<div class="gchk sperm">${SUP_PERMS.map(([k, t, soon]) => `<label><input type="checkbox" value="${k}" ${(p || {})[k] ? "checked" : ""}>${t}${soon ? ' <small class="hint">(قريبًا)</small>' : ""}</label>`).join("")}</div>`;
+  const readPerms = () => Object.fromEntries(SUP_PERMS.map(([k]) => [k, !!document.querySelector(`#mb .sperm input[value="${k}"]:checked`)]));
+  const form = p => `<label>المادة</label><select id="s_sub">${subjOpts(p && p.subject)}</select><label>المدارس</label>${schoolChecks(p ? p.schools : [])}<label>الصلاحيات</label>${permChecks(p && p.perms)}`;
+  $("#addS").onclick = () => openModal("إضافة مشرف تربوي", `<label>الاسم</label><input id="s_name"><label>رقم جواله</label><input id="s_ph" type="tel" placeholder="05XXXXXXXX">
+    <label>كلمة مرور مبدئية (6 على الأقل)</label><input id="s_pw" type="text" autocomplete="off">${form()}`, async () => {
+      const name = $("#s_name").value.trim(), ph = normPhone($("#s_ph").value), pw = $("#s_pw").value, subject = $("#s_sub").value;
+      if (!name) throw new Error("اكتب اسم المشرف."); if (!ph) throw new Error("رقم الجوال غير صحيح."); if (pw.length < 6) throw new Error("كلمة المرور قصيرة."); if (!subject) throw new Error("أضف المواد أولًا من الإعدادات.");
+      const sec = initializeApp(firebaseConfig, "sec" + Date.now()), sa = getAuth(sec);
+      const c = await createUserWithEmailAndPassword(sa, phoneEmail(ph), pw); await signOut(sa);
+      await setDoc(doc(db, "users", c.user.uid), { name, phone: ph, subject, schools: readSchools(), perms: readPerms(), role: "supervisor", status: "active", createdAt: serverTimestamp() });
+      again();
+    });
+  box.querySelectorAll("[data-se]").forEach(b => b.onclick = () => { const p = list.find(x => x.id === b.dataset.se);
+    openModal("تعديل المشرف التربوي", `<label>الاسم</label><input id="s_name" value="${esc(p.name || "")}">${form(p)}`, async () => {
+      await updateDoc(doc(db, "users", p.id), { name: $("#s_name").value.trim(), subject: $("#s_sub").value, schools: readSchools(), perms: readPerms() }); again(); }); });
+  box.querySelectorAll("[data-ss]").forEach(b => b.onclick = async () => { const p = list.find(x => x.id === b.dataset.ss);
+    try { await updateDoc(doc(db, "users", p.id), { status: p.status === "active" ? "blocked" : "active" }); again(); } catch (er) { alert(errAr(er)); } });
+}
+
+/* ========== المشرف التربوي: تقدم المنهاج ========== */
+async function vSProgress(v) {
+  v.innerHTML = `<p class="loading">جارٍ التحميل…</p>`;
+  const ls = await getLessons({ subject: me.subject || "" });
+  const grades = [...new Set(ls.map(l => l.grade))].sort((a, b) => a - b);
+  v.innerHTML = grades.length ? `<div class="card"><h2>تقدم المنهاج · ${esc(me.subject || "")}</h2><div class="tblw"><table class="tbl cards"><thead><tr><th>الصف</th><th>الدروس</th><th>المخطط حتى اليوم</th><th>المنجز</th><th>الحالة</th></tr></thead><tbody>
+    ${grades.map(g => { const p = planStatus(ls.filter(l => l.grade === g)); return `<tr><td><b>${esc(gradeName(g))}</b></td><td>${p.total}</td><td>${p.planned}</td><td>${p.taught} (${p.pct}%)</td><td>${p.label ? `<span class="pill ${p.cls}">${esc(p.label)}</span>` : "—"}</td></tr>`; }).join("")}
+    </tbody></table></div><p class="hint">يقارن ما خُطّط له حتى اليوم في الخطة الفصلية بما علّمه المعلم فعلًا.</p></div>` : '<div class="card center"><p class="hint">لا توجد خطة دروس لهذه المادة بعد.</p></div>';
+}
+
+/* ========== المشرف التربوي: مراجعة الدروس والاختبارات (قراءة فقط) ========== */
+async function vSContent(v) {
+  v.innerHTML = `<p class="loading">جارٍ التحميل…</p>`;
+  const sub = me.subject || "";
+  const [ls, qs] = await Promise.all([getLessons({ subject: sub }), getDocs(collection(db, "quizzes")).then(r => r.docs.map(d => ({ id: d.id, ...d.data() })).filter(q => q.subject === sub))]);
+  const grades = [...new Set([...ls.map(l => l.grade), ...qs.map(q => q.grade)])].sort((a, b) => a - b);
+  const link = (u, t) => u ? `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(t || "فتح")}</a>` : esc(t || "");
+  v.innerHTML = grades.length ? grades.map(g => `<div class="card"><h2>${esc(gradeName(g))} · ${esc(sub)}</h2>
+    <h3 style="margin:8px 0 4px">الدروس</h3>${ls.filter(l => l.grade === g).map(l => `<div style="margin:4px 0"><b>${esc(l.title || "")}</b>${l.visible === false ? ' <span class="pill pending">مخفي</span>' : ""}${(l.materials || []).length ? " · " + l.materials.map(m => link(m.url, m.title)).join(" · ") : ""}</div>`).join("") || '<p class="hint">لا دروس.</p>'}
+    <h3 style="margin:12px 0 4px">الاختبارات</h3>${qs.filter(q => q.grade === g).map(q => `<div style="margin:4px 0">${link(q.page, q.title)} <span class="pill ${q.open ? "active" : "pending"}">${q.open ? "مفتوح" : "مغلق"}</span></div>`).join("") || '<p class="hint">لا اختبارات.</p>'}</div>`).join("")
+    : '<div class="card center"><p class="hint">لا توجد دروس ولا اختبارات لهذه المادة بعد.</p></div>';
 }
 
 /* ========== مدير المدرسة: بيانات المدرسة ========== */
@@ -1222,7 +1292,10 @@ async function fillSchools(btn, msg) {
   btn.disabled = true; msg.className = "msg"; msg.textContent = "جارٍ الفحص…";
   try {
     const sch = {}; (await getDocs(collection(db, "students"))).docs.forEach(d => sch[d.id] = d.data().school || "");
+    const qsub = {}; (await getDocs(collection(db, "quizzes"))).docs.forEach(d => qsub[d.id] = d.data().subject || "");
     let done = 0, skip = 0;
+    // مادة الاختبار في النتائج القديمة (يحتاجها المشرف التربوي)
+    for (const d of (await getDocs(collection(db, "attempts"))).docs) { const x = d.data(); if ("subject" in x || !qsub[x.quizId]) continue; await updateDoc(doc(db, "attempts", d.id), { subject: qsub[x.quizId] }); done++; }
     for (const [c, key] of [["progress", null], ["attempts", "studentId"]]) {
       for (const d of (await getDocs(collection(db, c))).docs) {
         const x = d.data(); if ("school" in x) continue;
@@ -1247,8 +1320,8 @@ function vSettings(v) {
     <div class="addrow"><button type="button" class="btn gold sm" id="bkDl">⬇ تنزيل نسخة احتياطية الآن</button></div>
     <p class="msg" id="bkMsg" aria-live="polite"></p>
     <hr style="border:0;border-top:1px dashed var(--bd);margin:14px 0">
-    <p class="hint">إكمال اسم المدرسة في سجلات التقدم ونتائج الاختبارات القديمة التي لا تحويه، من سجل الطالب نفسه. لا يغيّر أي قيمة موجودة، ويلزم ليرى المعلم المحدَّدة مدارسه سجلات طلابه القديمة. شغّله بعد نشر قواعد الحماية الجديدة.</p>
-    <div class="addrow"><button type="button" class="btn sm ghost" id="bkFill">إكمال المدرسة في السجلات القديمة</button></div>
+    <p class="hint">إكمال اسم المدرسة في سجلات التقدم ونتائج الاختبارات القديمة، ومادة الاختبار في النتائج القديمة، لما لا يحويها فقط. لا يغيّر أي قيمة موجودة، ويلزم ليرى المعلم المحدَّدة مدارسه سجلات طلابه القديمة. شغّله بعد نشر قواعد الحماية الجديدة.</p>
+    <div class="addrow"><button type="button" class="btn sm ghost" id="bkFill">إكمال المدرسة والمادة في السجلات القديمة</button></div>
     <p class="msg" id="bkFillMsg" aria-live="polite"></p>
    </div>
    <div class="card"><h2>الدخول والتسجيل</h2>

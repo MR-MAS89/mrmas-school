@@ -22,6 +22,11 @@ service cloud.firestore {
     // مدير المدرسة: صلاحياته محصورة في مدارسه
     function isPrincipal() { return hasMe() && me().role == 'principal' && me().status == 'active' && me().get('schools', []).size() > 0; }
     function inPSchools(d) { return isPrincipal() && d.get('school', '') in me().schools; }
+    // المشرف التربوي: مادة واحدة في مدارس محددة (القائمة الفارغة = كل المدارس)، وصلاحياته يحددها المالك بمفاتيح
+    function isSupervisor() { return hasMe() && me().role == 'supervisor' && me().status == 'active'; }
+    function supPerm(k) { return isSupervisor() && me().get('perms', {}).get(k, false) == true; }
+    function supSees(d) { return supPerm('results') && d.get('subject', '') == me().subject
+      && (me().get('schools', []).size() == 0 || d.get('school', '') in me().schools); }
     function pOwnsTeacher(d) { return isPrincipal() && d.role == 'teacher' && d.get('schools', []).size() > 0 && d.schools.hasOnly(me().schools); }
     function changed() { return request.resource.data.diff(resource.data).affectedKeys(); }
     function validStudent(d) {
@@ -43,7 +48,8 @@ service cloud.firestore {
     match /users/{uid} {
       allow read: if signedIn() && (request.auth.uid == uid || isAdmin()
         || (isTeacher() && resource.data.role in ['teacher', 'admin'])
-        || (isPrincipal() && resource.data.role == 'teacher'));
+        || (isPrincipal() && resource.data.role == 'teacher')
+        || (isSupervisor() && resource.data.role == 'teacher'));
       allow create: if isAdmin()
         || (signedIn() && request.auth.uid == uid
             && request.resource.data.role == 'family' && request.resource.data.status == 'active'
@@ -135,7 +141,7 @@ service cloud.firestore {
       return !(q.timer > 0) || request.time <= a.startedAt + duration.value(int(q.timer) * 60 + 120, 's');
     }
     match /attempts/{aid} {
-      allow read: if signedIn() && (resource.data.ownerUid == request.auth.uid || isAdmin() || teachesRec(resource.data) || inPSchools(resource.data));
+      allow read: if signedIn() && (resource.data.ownerUid == request.auth.uid || isAdmin() || teachesRec(resource.data) || inPSchools(resource.data) || supSees(resource.data));
       allow create: if (signedIn()
           && request.resource.data.ownerUid == request.auth.uid
           && request.resource.data.status == 'started'
@@ -156,7 +162,9 @@ service cloud.firestore {
         || (resource.data.get('source', '') == 'manual' && request.resource.data.source == 'manual'
           && (isAdmin() || teachesRec(resource.data)))
         // المالك يُكمل اسم المدرسة في السجلات القديمة فقط
-        || (isAdmin() && changed().hasOnly(['school']) && !('school' in resource.data));
+        || (isAdmin() && changed().hasOnly(['school', 'subject'])
+            && (!('school' in changed()) || !('school' in resource.data))
+            && (!('subject' in changed()) || !('subject' in resource.data)));
       allow delete: if isAdmin() || teachesRec(resource.data);
     }
 
@@ -192,7 +200,7 @@ service cloud.firestore {
     // تقارير الأداء: يراها الطالب وولي الأمر بعد التسليم فقط
     function canManageReport(d) { return isAdmin() || (canManageQuiz(d) && inMySchools(d)); }
     match /reports/{rid} {
-      allow read: if signedIn() && ((resource.data.ownerUid == request.auth.uid && resource.data.status == 'delivered') || isAdmin() || teachesRec(resource.data) || inPSchools(resource.data));
+      allow read: if signedIn() && ((resource.data.ownerUid == request.auth.uid && resource.data.status == 'delivered') || isAdmin() || teachesRec(resource.data) || inPSchools(resource.data) || supSees(resource.data));
       allow create: if canManageReport(request.resource.data);
       allow update: if canManageReport(resource.data) && canManageReport(request.resource.data);
       allow delete: if canManageReport(resource.data);
