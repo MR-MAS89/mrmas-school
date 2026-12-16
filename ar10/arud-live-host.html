@@ -125,6 +125,10 @@ body.proj .chip{font-size:2.4rem}body.proj .bx{height:70px;min-width:70px;font-s
     <label class="ck"><input type="checkbox" id="sChatQ"> قفل الدردشة أثناء الإجابة عن السؤال</label>
     <label class="ck"><input type="checkbox" id="sStreak" checked> نقطة إضافية لكل 3 إجابات صحيحة متتالية</label>
     <label class="ck"><input type="checkbox" id="sVoice"> الصوت المباشر (للعب عبر الإنترنت من البيوت)</label>
+    <div id="sAudBox" style="margin:4px 0 8px"><label for="sAud">من يسمع الصوت؟</label>
+      <select id="sAud"><option value="all">المتسابقون والمشرفون والجمهور</option><option value="players">المتسابقون والمشرفون فقط</option></select>
+      <label for="sAudMax">أقصى عدد لمستمعي الجمهور (حسب العدد المتوقع)</label><input id="sAudMax" type="number" min="1" max="100" value="30" inputmode="numeric">
+      <p class="mu" style="margin:4px 0 0;font-size:.88rem">كل مستمع يأخذ جزءًا من اتصال جهازك، فاختر عددًا يناسب سرعة الإنترنت عندك.</p></div>
     <div style="grid-column:1/-1"><b>المشرفون (اختياري)</b><p class="mu" style="margin:0">اختر معلمين من الموقع، أو أعطِ أي مشرف «رمز المشرفين» الذي يظهر بعد الإنشاء.</p><div class="pls" id="supList" style="margin-top:6px"><span class="mu">جارٍ تحميل المعلمين…</span></div></div>
     <label class="ck"><input type="checkbox" id="sTop" checked> إظهار أول 5 فقط في لوحة الترتيب</label>
   </div>
@@ -209,6 +213,7 @@ body.proj .chip{font-size:2.4rem}body.proj .bx{height:70px;min-width:70px;font-s
       <div class="card hide" id="vcCard">
         <div class="row" style="justify-content:space-between"><h2 style="margin:0">الصوت المباشر</h2><span class="mu" id="vcState"></span></div>
         <button class="btn" id="vcOn" style="width:100%;margin-top:8px">🔊 تشغيل الصوت</button>
+        <button class="btn sec mini hide" id="vcSpk" type="button" aria-pressed="true" style="margin-top:8px">🔇 إيقاف السماعة</button>
         <button class="btn ac hide" id="ptt" style="width:100%;margin-top:8px;font-size:1.15rem;user-select:none;touch-action:none">🎙️ اضغط مطوّلًا للتحدث</button>
         <div id="hands" style="margin-top:8px"></div>
         <div id="vPeers" class="mu" style="margin-top:8px;font-size:.92rem"></div>
@@ -412,13 +417,16 @@ const teamNames = n => ["الفريق الأول", "الفريق الثاني", 
 
 /* ---------- إنشاء المسابقة ---------- */
 let EDIT = null;
+function audVals() { return { audio: $("#sAud").value === "players" ? "players" : "all", audMax: Math.min(100, Math.max(1, Math.round(+$("#sAudMax").value || 30))) }; }
+function audBox() { $("#sAudBox").classList.toggle("hide", !$("#sVoice").checked); $("#sAudMax").disabled = $("#sAud").value === "players"; }
+$("#sVoice").addEventListener("change", audBox); $("#sAud").addEventListener("change", audBox); audBox();
 function startEdit(x) {
   if (!x) return; EDIT = x; show("vSet"); loadTeachers();
   $("#editTag").textContent = `✏️ تعديل المسابقة ${x.id} – ${STL[x.status] ? STL[x.status][0] : ""}`; $("#editTag").classList.remove("hide");
   const v = (id, val) => { const e = $(id); if (e && val != null) e.value = String(val); }, c = (id, val) => { const e = $(id); if (e) e.checked = !!val; };
   v("#sWhen", x.status === "scheduled" ? "later" : "now"); $("#sWhen").onchange(); if (x.startMs) v("#sAt", dtl(new Date(x.startMs))); c("#sShow", x.showCode);
   v("#sSec", x.section || 0); v("#sGen", x.gender); v("#sMax", x.maxPlayers); v("#sRounds", x.rounds); v("#sTime", x.qTime); v("#sMode", x.mode); $("#sMode").dispatchEvent(new Event("change")); if (x.teams && x.teams.length) v("#sTeams", x.teams.length);
-  const p = x.pts || PTS; v("#sPE", p[0]); v("#sPM", p[1]); v("#sPH", p[2]); c("#sSpeed", x.speed); v("#sSpeedV", x.speedV || 1); c("#sStreak", x.streak); c("#sVoice", x.voice); c("#sTop", x.top5);
+  const p = x.pts || PTS; v("#sPE", p[0]); v("#sPM", p[1]); v("#sPH", p[2]); c("#sSpeed", x.speed); v("#sSpeedV", x.speedV || 1); c("#sStreak", x.streak); c("#sVoice", x.voice); c("#sTop", x.top5); v("#sAud", x.audio || "all"); v("#sAudMax", x.audMax || 30); audBox();
   v("#sCd", x.cd == null ? 3 : x.cd); c("#sCdM", x.cdM); c("#sChat", x.chatOn !== false); c("#sChatQ", x.chatQ);
   $("#create").textContent = "حفظ التعديلات"; $("#editCancel").classList.remove("hide"); scrollTo(0, 0);
 }
@@ -438,7 +446,7 @@ $("#create").onclick = async () => {
     try {
       const x = EDIT, sameQ = x.rounds === rounds, qids = sameQ ? x.qids : pickQs(BANK, rounds, "mrmasArudLiveSeen");
       const upd = { section: +$("#sSec").value, gender: $("#sGen").value, maxPlayers: maxP, rounds, qTime: +$("#sTime").value, mode, teams: mode === "teams" ? teamNames(nT) : [],
-        pts, speed, speedV, streak, voice: $("#sVoice").checked, top5: $("#sTop").checked, ...extra, chat: x.chat || "open",
+        pts, speed, speedV, streak, voice: $("#sVoice").checked, ...audVals(), top5: $("#sTop").checked, ...extra, chat: x.chat || "open",
         status: x.status === "lobby" ? "lobby" : later ? "scheduled" : "lobby", startMs: later ? startMs : (x.startMs || 0), showCode: later && $("#sShow").checked,
         qids, left: sameQ ? x.left : qids.map((_, i) => i), maxScore: qids.reduce((a, id) => a + pts[BY[id].l], 0) };
       if (sups.length) upd.sups = arrayUnion(...sups);
@@ -453,7 +461,7 @@ $("#create").onclick = async () => {
     const qids = pickQs(BANK, rounds, "mrmasArudLiveSeen");
     L = { hostUid: user.uid, grade: GRADE, subject: me.subject || "arabic", title: "المسابقة المباشرة – المقاطع الصوتية", quizId: QUIZ_ID,
       section: +$("#sSec").value, gender: $("#sGen").value, maxPlayers: maxP, rounds, qTime: +$("#sTime").value, mode, teams: mode === "teams" ? teamNames(nT) : [],
-      pts, speed, speedV, streak, voice: $("#sVoice").checked, sups, talk: [], nPlayers: 0, skipped: [], top5: $("#sTop").checked, status: later ? "scheduled" : "lobby", startMs, showCode: later && $("#sShow").checked, paused: false, full: false, game: 1, round: -1, qids, left: qids.map((_, i) => i), pick: -1, spinK: -1,
+      pts, speed, speedV, streak, voice: $("#sVoice").checked, ...audVals(), sups, talk: [], nPlayers: 0, skipped: [], top5: $("#sTop").checked, status: later ? "scheduled" : "lobby", startMs, showCode: later && $("#sShow").checked, paused: false, full: false, game: 1, round: -1, qids, left: qids.map((_, i) => i), pick: -1, spinK: -1,
       maxScore: qids.reduce((a, id) => a + pts[BY[id].l], 0),
       board: [], teamScores: [], rv: null, ...extra, createdAt: serverTimestamp() };
     ref = doc(db, "live", code); await setDoc(ref, L);
@@ -733,11 +741,12 @@ function drawHands(a) {
 $("#vcOn").onclick = async () => {
   $("#vcOn").disabled = true; $("#vcState").textContent = "جارٍ التشغيل…";
   try {
-    if (ROLE === "host") VC = await hostVoice(code, { allowed: (id, role) => role === "sup" || (L.talk || []).includes(id), onChange: drawPeers });
+    if (ROLE === "host") VC = await hostVoice(code, { allowed: (id, role) => role === "sup" || (L.talk || []).includes(id), onChange: drawPeers, maxListeners: () => L.audio === "players" ? 0 : (L.audMax || 30) });
     else VC = await joinVoice(code, { pid: "u_" + user.uid, uid: user.uid, name: (me && me.name) || "مشرف", role: "sup", onState: (s, i) => $("#vcState").textContent = vText(s, i) });
-    $("#vcOn").classList.add("hide"); $("#ptt").classList.remove("hide"); if (ROLE === "host") { $("#vcState").textContent = "بانتظار المتصلين…"; if (!VC.turn) $("#vPeers").innerHTML = '<span style="color:var(--no)">⚠️ خادم الصوت (TURN) غير مضبوط في لوحة التحكم، فقد يفشل الاتصال على شبكات الجوال.</span>'; }
+    $("#vcOn").classList.add("hide"); $("#ptt").classList.remove("hide"); $("#vcSpk").classList.remove("hide"); if (ROLE === "host") { $("#vcState").textContent = "بانتظار المتصلين…"; if (!VC.turn) $("#vPeers").innerHTML = '<span style="color:var(--no)">⚠️ خادم الصوت (TURN) غير مضبوط في لوحة التحكم، فقد يفشل الاتصال على شبكات الجوال.</span>'; }
   } catch (e) { $("#vcOn").disabled = false; $("#vcState").textContent = e.name === "NotAllowedError" ? "اسمح للمتصفح باستخدام المايك" : "تعذّر تشغيل الصوت"; }
 };
+$("#vcSpk").onclick = () => { const b = $("#vcSpk"), on = b.getAttribute("aria-pressed") !== "true"; b.setAttribute("aria-pressed", String(on)); b.textContent = on ? "🔇 إيقاف السماعة" : "🔊 تشغيل السماعة"; if (VC && VC.speaker) VC.speaker(on); };
 const vText = (s, i) => s === "connected" ? `متصل ✔ ${i && i.path === "relay" ? "(عبر الخادم)" : i && i.path === "direct" ? "(مباشر)" : ""}` : s === "failed" ? "تعذّر الاتصال – يُعاد المحاولة…" + (i && !i.turn ? " (خادم الصوت غير مضبوط)" : "") : s === "disconnected" ? "انقطع – يُعاد الاتصال…" : "جارٍ الاتصال…";
 function drawPeers() {
   const all = VC ? VC.peers() : [], p = all.filter(x => x.role !== "viewer"), aud = all.filter(x => x.role === "viewer" && x.state === "connected").length;
