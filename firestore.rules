@@ -16,6 +16,9 @@ service cloud.firestore {
     }
     function isTeacher() { return hasMe() && me().role == 'teacher' && me().status == 'active'; }
     function teachesGrade(g) { return isTeacher() && g in me().grades; }
+    // مدارس المعلم: إن لم تُحدَّد له مدارس يبقى على الوضع السابق (كل المدارس)
+    function inMySchools(d) { return me().get('schools', []).size() == 0 || d.get('school', '') in me().schools; }
+    function teachesRec(d) { return teachesGrade(d.grade) && inMySchools(d); }
     function changed() { return request.resource.data.diff(resource.data).affectedKeys(); }
     function validStudent(d) {
       return d.name is string && d.name.size() >= 3 && d.name.size() <= 80
@@ -47,14 +50,14 @@ service cloud.firestore {
 
     // الطلاب
     match /students/{sid} {
-      allow read: if signedIn() && (resource.data.ownerUid == request.auth.uid || isAdmin() || teachesGrade(resource.data.grade));
+      allow read: if signedIn() && (resource.data.ownerUid == request.auth.uid || isAdmin() || teachesRec(resource.data));
       allow create: if signedIn() && siteExists()
         && request.resource.data.ownerUid == request.auth.uid
         && validStudent(request.resource.data)
         && request.resource.data.gender in ['m', 'f']
         && request.resource.data.status == (site().autoApprove == true ? 'active' : 'pending');
       allow update: if (isAdmin() && validStudent(request.resource.data))
-        || (teachesGrade(resource.data.grade) && changed().hasOnly(['status', 'updatedAt'])
+        || (teachesRec(resource.data) && changed().hasOnly(['status', 'updatedAt'])
             && request.resource.data.status in ['active', 'pending', 'blocked'])
         // صاحب الحساب يُكمل جنس الطالب مرة واحدة إن لم يكن مسجّلًا
         || (signedIn() && resource.data.ownerUid == request.auth.uid && !('gender' in resource.data)
@@ -62,9 +65,9 @@ service cloud.firestore {
       allow delete: if isAdmin();
     }
 
-    // رقم هوية الطالب: سجل منفصل يراه صاحب الحساب والمدير ومعلمو الصف فقط
+    // رقم هوية الطالب: سجل منفصل يراه صاحب الحساب والمدير فقط
     match /studentIds/{sid} {
-      allow read: if signedIn() && (resource.data.ownerUid == request.auth.uid || isAdmin() || teachesGrade(resource.data.grade));
+      allow read: if signedIn() && (resource.data.ownerUid == request.auth.uid || isAdmin());
       allow create, update: if signedIn()
         && request.resource.data.keys().hasOnly(['ownerUid', 'grade', 'idNo', 'updatedAt'])
         && request.resource.data.idNo is string && request.resource.data.idNo.matches('^[0-9]{9}$')
@@ -114,7 +117,7 @@ service cloud.firestore {
       return !(q.timer > 0) || request.time <= a.startedAt + duration.value(int(q.timer) * 60 + 120, 's');
     }
     match /attempts/{aid} {
-      allow read: if signedIn() && (resource.data.ownerUid == request.auth.uid || isAdmin() || teachesGrade(resource.data.grade));
+      allow read: if signedIn() && (resource.data.ownerUid == request.auth.uid || isAdmin() || teachesRec(resource.data));
       allow create: if (signedIn()
           && request.resource.data.ownerUid == request.auth.uid
           && request.resource.data.status == 'started'
@@ -123,7 +126,7 @@ service cloud.firestore {
           && aid == request.resource.data.quizId + '__' + request.resource.data.studentId + '__' + string(request.resource.data.n)
           && canStart(request.resource.data))
         || (request.resource.data.source == 'manual'
-          && (isAdmin() || teachesGrade(request.resource.data.grade))
+          && (isAdmin() || teachesRec(request.resource.data))
           && aid == request.resource.data.quizId + '__' + request.resource.data.studentId + '__m');
       allow update: if (signedIn() && resource.data.ownerUid == request.auth.uid
           && resource.data.status == 'started' && request.resource.data.status == 'submitted'
@@ -133,8 +136,10 @@ service cloud.firestore {
           && request.resource.data.submittedAt == request.time
           && submitInTime(resource.data))
         || (resource.data.get('source', '') == 'manual' && request.resource.data.source == 'manual'
-          && (isAdmin() || teachesGrade(resource.data.grade)));
-      allow delete: if isAdmin() || teachesGrade(resource.data.grade);
+          && (isAdmin() || teachesRec(resource.data)))
+        // المالك يُكمل اسم المدرسة في السجلات القديمة فقط
+        || (isAdmin() && changed().hasOnly(['school']) && !('school' in resource.data));
+      allow delete: if isAdmin() || teachesRec(resource.data);
     }
 
     // الدروس والخطة الفصلية: مقروءة للجميع، ويديرها المدير ومعلم المادة والصف
@@ -147,12 +152,15 @@ service cloud.firestore {
 
     // إنجاز الطالب وموضع القراءة
     match /progress/{sid} {
-      allow read: if signedIn() && (resource == null || resource.data.ownerUid == request.auth.uid || isAdmin() || teachesGrade(resource.data.grade));
-      allow create, update: if signedIn()
+      allow read: if signedIn() && (resource == null || resource.data.ownerUid == request.auth.uid || isAdmin() || teachesRec(resource.data));
+      allow create, update: if (signedIn()
         && request.resource.data.ownerUid == request.auth.uid
         && get(/databases/$(database)/documents/students/$(sid)).data.ownerUid == request.auth.uid
         && request.resource.data.grade == get(/databases/$(database)/documents/students/$(sid)).data.grade
-        && request.resource.data.keys().hasOnly(['ownerUid', 'grade', 'updatedAt', 'last', 'pos', 'done']);
+        && request.resource.data.get('school', '') == get(/databases/$(database)/documents/students/$(sid)).data.get('school', '')
+        && request.resource.data.keys().hasOnly(['ownerUid', 'grade', 'school', 'updatedAt', 'last', 'pos', 'done']))
+        // المالك يُكمل اسم المدرسة في السجلات القديمة فقط
+        || (isAdmin() && resource != null && changed().hasOnly(['school']) && !('school' in resource.data));
       allow delete: if isAdmin();
     }
 
@@ -164,11 +172,12 @@ service cloud.firestore {
     }
 
     // تقارير الأداء: يراها الطالب وولي الأمر بعد التسليم فقط
+    function canManageReport(d) { return isAdmin() || (canManageQuiz(d) && inMySchools(d)); }
     match /reports/{rid} {
-      allow read: if signedIn() && ((resource.data.ownerUid == request.auth.uid && resource.data.status == 'delivered') || isAdmin() || teachesGrade(resource.data.grade));
-      allow create: if canManageQuiz(request.resource.data);
-      allow update: if canManageQuiz(resource.data) && canManageQuiz(request.resource.data);
-      allow delete: if canManageQuiz(resource.data);
+      allow read: if signedIn() && ((resource.data.ownerUid == request.auth.uid && resource.data.status == 'delivered') || isAdmin() || teachesRec(resource.data));
+      allow create: if canManageReport(request.resource.data);
+      allow update: if canManageReport(resource.data) && canManageReport(request.resource.data);
+      allow delete: if canManageReport(resource.data);
     }
 
     // عداد الزوار: أي زائر يزيد العدد واحدًا فقط، والقراءة للمدير والمعلمين
@@ -220,14 +229,14 @@ service cloud.firestore {
           && get(/databases/$(database)/documents/students/$(sid)).data.name == request.resource.data.name;
         allow delete: if isLiveHost(code) || (signedIn() && resource.data.uid == request.auth.uid);
       }
-      // الدردشة الكتابية: يقرؤها الجميع، ويكتب فيها المعلم والمشرفون والمتسابقون (مع حدّ للسرعة وقفل وكتم)
+      // الدردشة الكتابية: يقرؤها أصحاب الحسابات والمعلم والمشرفون فقط، ويكتب فيها المعلم والمشرفون والمتسابقون (مع حدّ للسرعة وقفل وكتم)
       match /rate/{uid} {
         allow read: if false;
         allow create, update: if anyAuth() && uid == request.auth.uid && request.resource.data.keys().hasOnly(['at']) && request.resource.data.at == request.time
           && (resource == null || request.time > resource.data.at + duration.value(2, 's'));
       }
       match /chat/{m} {
-        allow read: if true;
+        allow read: if signedIn() || isLiveHost(code) || isLiveSup(code);
         allow create: if anyAuth() && liveDoc(code).get('chatOn', true) != false
           && request.resource.data.uid == request.auth.uid && request.resource.data.at == request.time
           && request.resource.data.keys().hasOnly(['uid', 'sid', 'name', 'role', 'av', 'text', 'at'])
@@ -245,7 +254,7 @@ service cloud.firestore {
         allow update: if false;
       }
       match /react/{r} {
-        allow read: if true;
+        allow read: if signedIn() || isLiveHost(code) || isLiveSup(code);
         allow create: if anyAuth() && liveDoc(code).get('chatOn', true) != false
           && request.resource.data.uid == request.auth.uid && request.resource.data.at == request.time
           && request.resource.data.keys().hasOnly(['uid', 'e', 'at']) && request.resource.data.e in ['👏', '🔥', '😂', '❤️', '😮', '👍']

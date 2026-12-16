@@ -85,7 +85,7 @@ async function run() {
   if (F) feminize();
   const K = mkey(location.pathname), P = await getProgress(stu.id) || {};
   const ref = doc(db, "progress", stu.id);
-  const save = data => setDoc(ref, { ownerUid: user.uid, grade: stu.grade, updatedAt: serverTimestamp(), ...data }, { merge: true }).catch(e => console.warn(e));
+  const save = data => setDoc(ref, { ownerUid: user.uid, grade: stu.grade, school: stu.school || "", updatedAt: serverTimestamp(), ...data }, { merge: true }).catch(e => console.warn(e));
   save({ last: { url: pageKey(location.pathname), title: document.title.split("|")[0].trim(), at: serverTimestamp() } });
 
   // المتابعة من حيث توقف

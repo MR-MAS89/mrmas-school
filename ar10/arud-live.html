@@ -107,7 +107,7 @@ main{max-width:720px}
 <div class="ov hide" id="pause">⏸ المسابقة متوقفة مؤقتًا<br>انتظر المعلم</div>
 
 <script type="module">
-import { db, authReady, myStudents, activeSid, doc, getDoc, setDoc, updateDoc, collection, query, where, getDocs, serverTimestamp } from "../assets/fb.js";
+import { auth, db, authReady, myStudents, activeSid, doc, getDoc, setDoc, updateDoc, collection, query, where, getDocs, serverTimestamp } from "../assets/fb.js";
 import { onSnapshot } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { BANKQ } from "../assets/arud-bank-q.js";
 import { joinVoice, micTest } from "../assets/live-voice.js";
@@ -320,7 +320,7 @@ async function watch(c) {
     code = c; show("vGame"); $("#watchTag").classList.remove("hide"); W = wheel($("#cv")); $("#hub").innerHTML = HUB + "<span>أدِر</span>"; $("#here").classList.add("hide");
     try { history.replaceState(null, "", "?w=1&c=" + c); } catch (e) {}
     onSnapshot(doc(db, "live", c), x => { if (x.exists()) { WL = x.data(); renderWatch(); if (CHAT) CHAT.refresh(); } });
-    if (s.data().chatOn !== false) CHAT = chatFab({ code, role: "viewer", uid: "", name: "", getL: () => WL, AV });
+    if (s.data().chatOn !== false && auth.currentUser && !auth.currentUser.isAnonymous) CHAT = chatFab({ code, role: "viewer", uid: "", name: "", getL: () => WL, AV });
   } catch (e) { ($("#wErr") || $("#jErr")).textContent = e.message; }
 }
 function renderWatch() {

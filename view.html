@@ -75,7 +75,7 @@ const K = mkey("view.html?g=" + gid);
   const stu = list.find(s => s.id === activeSid.get() && s.status === "active") || (list.filter(s => s.status === "active").length === 1 ? list.find(s => s.status === "active") : null);
   if (!stu) return;
   const P = (await getProgress(stu.id)) || {}; done = !!(P.done || {})[K];
-  save = data => setDoc(doc(db, "progress", stu.id), { ownerUid: user.uid, grade: stu.grade, updatedAt: serverTimestamp(), ...data }, { merge: true }).catch(e => console.warn(e));
+  save = data => setDoc(doc(db, "progress", stu.id), { ownerUid: user.uid, grade: stu.grade, school: stu.school || "", updatedAt: serverTimestamp(), ...data }, { merge: true }).catch(e => console.warn(e));
   save({ last: { url: pageKey("view.html?g=" + gid), title: L.title, at: serverTimestamp() } });
   mark();
 })();

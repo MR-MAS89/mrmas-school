@@ -144,7 +144,7 @@ async function main() {
       const data = { status: "submitted", score: Math.min(score, max), max, submittedAt: serverTimestamp(), durationSec: Math.round((Date.now() - toDate(cur.startedAt).getTime()) / 1000) };
       if (res.answers) data.answers = JSON.parse(JSON.stringify(res.answers));
       await updateDoc(doc(db, "attempts", cur.id), data);
-      setDoc(doc(db, "progress", stu.id), { ownerUid: user.uid, grade: stu.grade, updatedAt: serverTimestamp(), done: { [mkey(location.pathname)]: serverTimestamp() } }, { merge: true }).catch(e => console.warn(e));
+      setDoc(doc(db, "progress", stu.id), { ownerUid: user.uid, grade: stu.grade, school: stu.school || "", updatedAt: serverTimestamp(), done: { [mkey(location.pathname)]: serverTimestamp() } }, { merge: true }).catch(e => console.warn(e));
     } catch (er) { saved = false; err = er.code || er.message; }
     const all = atts.filter(a => a.id !== cur.id).concat(saved ? [{ status: "submitted", score: Math.min(score, max), max, submittedAt: new Date() }] : []);
     const f = finalScore(all, q.scoreMode), rem = limit ? limit - (used + (live ? 0 : 1)) : Infinity;
