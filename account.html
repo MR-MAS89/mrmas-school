@@ -135,7 +135,7 @@ if (!me) {
   await setDoc(doc(db, "users", user.uid), { phone, role: "family", status: "active", createdAt: serverTimestamp() });
   me = { phone, role: "family", status: "active" };
 }
-if (me.role === "admin" || me.role === "teacher") $("#toAdmin").hidden = false;
+if (["admin", "teacher", "principal"].includes(me.role)) $("#toAdmin").hidden = false;
 $("#out").onclick = async () => { await signOut(auth); activeSid.set(null); location.href = "./"; };
 
 // ---------- القائمة ----------

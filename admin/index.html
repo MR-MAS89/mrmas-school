@@ -160,14 +160,17 @@ const isAdmin = site.ownerUid === user.uid || me.role === "admin";
 // المعلم المحدَّدة مدارسه يرى سجلات مدارسه فقط
 const SCH = () => (!isAdmin && me.schools && me.schools.length) ? [where("school", "in", me.schools.slice(0, 30))] : [];
 const isTeacher = me.role === "teacher" && me.status === "active";
-if (!isAdmin && !isTeacher) { main.innerHTML = `<div class="card center"><h2>لا تملك صلاحية الدخول إلى لوحة التحكم</h2><a class="btn" href="../account.html">إلى حسابي</a></div>`; await new Promise(() => {}); }
+// مدير المدرسة: يدير طلاب مدرسته ومعلميها ويرى نتائجها وبياناتها
+const isPrincipal = !isAdmin && me.role === "principal" && me.status === "active" && (me.schools || []).length > 0;
+const PS = isPrincipal ? me.schools.slice(0, 30) : [];
+if (!isAdmin && !isTeacher && !isPrincipal) { main.innerHTML = `<div class="card center"><h2>لا تملك صلاحية الدخول إلى لوحة التحكم</h2><a class="btn" href="../account.html">إلى حسابي</a></div>`; await new Promise(() => {}); }
 
 /* ========== الهيكل ========== */
-const TABS = isAdmin ? [["st", "الطلاب"], ["ls", "الدروس والخطة"], ["qz", "الاختبارات"], ["lv", "المسابقات المباشرة"], ["rp", "التقارير"], ["nt", "التنبيهات المرسلة"], ["te", "المعلمون"], ["se", "الإعدادات"], ["sx", "الإحصاءات"]] : [["st", "الطلاب"], ["ls", "الدروس والخطة"], ["qz", "الاختبارات"], ["lv", "المسابقات المباشرة"], ["rp", "التقارير"], ["nt", "التنبيهات المرسلة"], ["sx", "الإحصاءات"]];
-const ICO = { st: "👥", ls: "📚", qz: "📝", lv: "🏆", rp: "📊", nt: "🔔", sx: "📈", te: "🧑‍🏫", se: "⚙️" }, MAIN_K = ["st", "ls", "qz", "lv", "rp", "nt", "sx"];
+const TABS = isPrincipal ? [["st", "الطلاب"], ["te", "المعلمون"], ["pr", "النتائج والتقارير"], ["sc", "بيانات المدرسة"], ["sx", "الإحصاءات"]] : isAdmin ? [["st", "الطلاب"], ["ls", "الدروس والخطة"], ["qz", "الاختبارات"], ["lv", "المسابقات المباشرة"], ["rp", "التقارير"], ["nt", "التنبيهات المرسلة"], ["te", "المعلمون"], ["se", "الإعدادات"], ["sx", "الإحصاءات"]] : [["st", "الطلاب"], ["ls", "الدروس والخطة"], ["qz", "الاختبارات"], ["lv", "المسابقات المباشرة"], ["rp", "التقارير"], ["nt", "التنبيهات المرسلة"], ["sx", "الإحصاءات"]];
+const ICO = { pr: "📊", sc: "🏫", st: "👥", ls: "📚", qz: "📝", lv: "🏆", rp: "📊", nt: "🔔", sx: "📈", te: "🧑‍🏫", se: "⚙️" }, MAIN_K = ["st", "ls", "qz", "lv", "rp", "nt", "sx", "pr", "sc"];
 const side = $("#side"), dim = $("#sdim"), mnu = $("#mnu"), wide = () => matchMedia("(min-width:901px)").matches;
 const navBtn = ([k, t]) => `<button type="button" data-k="${k}"><i>${ICO[k] || "•"}</i>${t}<span id="b_${k}"></span></button>`;
-side.innerHTML = `<div class="hi">مرحبًا ${esc(me.name || "")}<br>${isAdmin ? "مدير الموقع" : `معلم ${esc(me.subject || "")} – ${(me.grades || []).map(gradeName).join("، ")}`}</div>
+side.innerHTML = `<div class="hi">مرحبًا ${esc(me.name || "")}<br>${isPrincipal ? `مدير مدرسة: ${PS.map(esc).join("، ")}` : isAdmin ? "مدير الموقع" : `معلم ${esc(me.subject || "")} – ${(me.grades || []).map(gradeName).join("، ")}`}</div>
  <button type="button" class="vis" id="visQ" title="عرض إحصاءات الزوار"><span>👁 زوار اليوم</span><b id="visN">…</b></button>
  ${TABS.filter(x => MAIN_K.includes(x[0])).map(navBtn).join("")}
  ${TABS.some(x => !MAIN_K.includes(x[0])) ? "<hr>" + TABS.filter(x => !MAIN_K.includes(x[0])).map(navBtn).join("") : ""}
@@ -217,6 +220,7 @@ function visitsCard(m) {
 let students = [], teachers = [];
 async function loadStudents() {
   if (isAdmin) students = (await getDocs(collection(db, "students"))).docs.map(d => ({ id: d.id, ...d.data() }));
+  else if (isPrincipal) students = (await getDocs(query(collection(db, "students"), where("school", "in", PS)))).docs.map(d => ({ id: d.id, ...d.data() }));
   else {
     const rs = await Promise.all((me.grades || []).map(g => getDocs(query(collection(db, "students"), where("grade", "==", g), ...SCH()))));
     students = rs.flatMap(r => r.docs.map(d => ({ id: d.id, ...d.data() })));
@@ -226,6 +230,7 @@ async function loadStudents() {
   try {
     const rs = isAdmin ? [await getDocs(collection(db, "studentIds"))] : [];
     const ids = {}; rs.forEach(r => r.docs.forEach(d => ids[d.id] = d.data().idNo));
+    if (isPrincipal) await Promise.all(students.map(s => getDoc(doc(db, "studentIds", s.id)).then(d => { if (d.exists()) ids[s.id] = d.data().idNo; }).catch(() => {})));
     students.forEach(s => s.idNo = ids[s.id] || "");
   } catch (e) { console.warn("ids", e); }
   const p = students.filter(s => s.status === "pending").length;
@@ -237,7 +242,7 @@ async function loadTeachers() {
 
 function show() {
   const v = $("#v");
-  try { ({ st: vStudents, ls: vLessons, qz: vQuizzes, lv: vLive, rp: vReports, nt: vNotices, te: vTeachers, se: vSettings, sx: vStats })[tab](v); }
+  try { ({ st: vStudents, ls: vLessons, qz: vQuizzes, lv: vLive, rp: vReports, nt: vNotices, te: vTeachers, se: vSettings, sx: vStats, pr: vPResults, sc: vPSchool })[tab](v); }
   catch (er) { v.innerHTML = `<p class="msg err">${esc(errAr(er))}</p>`; }
 }
 
@@ -267,7 +272,7 @@ function vStudents(v) {
     <b id="cnt"></b>
     <span style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn sm ok" id="apAll">قبول كل المنتظرين الظاهرين</button><button class="btn sm ghost" id="csv">⬇ تصدير Excel (CSV)</button><button class="btn sm ghost" id="rl">↻ تحديث</button></span>
    </div>
-   <div class="tblw"><table class="tbl cards"><thead><tr><th>#</th><th>الاسم</th><th>الجنس</th><th>الصف</th><th>الشعبة</th><th>المدرسة</th><th>الجوال</th>${isAdmin ? "<th>رقم الهوية</th>" : ""}<th>الحالة</th><th>إجراءات</th></tr></thead><tbody id="tb"></tbody></table></div>`;
+   <div class="tblw"><table class="tbl cards"><thead><tr><th>#</th><th>الاسم</th><th>الجنس</th><th>الصف</th><th>الشعبة</th><th>المدرسة</th><th>الجوال</th>${isAdmin || isPrincipal ? "<th>رقم الهوية</th>" : ""}<th>الحالة</th><th>إجراءات</th></tr></thead><tbody id="tb"></tbody></table></div>`;
   v.querySelectorAll("[data-f]").forEach(el => el[el.tagName === "INPUT" ? "oninput" : "onchange"] = () => { F[el.dataset.f] = el.value; rows(); });
   $("#rl").onclick = async () => { await loadStudents(); vStudents(v); };
   $("#csv").onclick = exportCSV;
@@ -286,12 +291,12 @@ function rows() {
   $("#tb").innerHTML = list.length ? list.map((s, i) => `<tr>
     <td>${i + 1}</td><td><span class="nmi">${s.gender ? genderIcon(s.gender) : ""}<b>${esc(s.name)}</b></span></td><td>${s.gender ? GEN[s.gender] : '<span class="pill pending">غير محدد</span>'}</td><td>${esc(GRADES[s.grade - 1])}</td><td>${s.section}</td><td>${esc(s.school)}</td>
     <td class="ph"><a href="https://wa.me/970${esc((s.phone || "").slice(1))}" target="_blank" rel="noopener">${esc(s.phone || "")}</a></td>
-    ${isAdmin ? `<td dir="ltr" style="text-align:right">${esc(s.idNo || "—")}</td>` : ""}
+    ${isAdmin || isPrincipal ? `<td dir="ltr" style="text-align:right">${esc(s.idNo || "—")}</td>` : ""}
     <td><span class="pill ${s.status}">${statusAr[s.status] || s.status}</span></td>
     <td><div class="acts">
      ${s.status !== "active" ? `<button class="btn sm ok" data-a="active" data-id="${s.id}">قبول</button>` : ""}
      ${s.status !== "blocked" ? `<button class="btn sm ${s.status === "pending" ? "no" : "ghost"}" data-a="blocked" data-id="${s.id}">${s.status === "pending" ? "رفض" : "إيقاف"}</button>` : ""}
-     ${isAdmin ? `<button class="btn sm ghost" data-e="${s.id}">تعديل</button>` : ""}
+     ${isAdmin || isPrincipal ? `<button class="btn sm ghost" data-e="${s.id}">تعديل</button>` : ""}
     </div></td></tr>`).join("") : `<tr><td colspan="10" class="empty">لا يوجد طلاب مطابقون.</td></tr>`;
   document.querySelectorAll("[data-a]").forEach(b => b.onclick = async () => {
     b.disabled = true;
@@ -307,18 +312,18 @@ function rows() {
 }
 function editStudent(s) {
   const sec = Math.max(1, Number(site.sections) || 10);
-  modalDel = async () => { if (!confirm(`حذف الطالب «${s.name}» نهائيًا؟ لا يمكن التراجع عن الحذف.`)) return false; await deleteDoc(doc(db, "students", s.id)); await loadStudents(); show(); };
+  modalDel = isPrincipal ? null : async () => { if (!confirm(`حذف الطالب «${s.name}» نهائيًا؟ لا يمكن التراجع عن الحذف.`)) return false; await deleteDoc(doc(db, "students", s.id)); await loadStudents(); show(); };
   openModal("تعديل بيانات الطالب", `
    <label>الاسم</label><input id="e_name" value="${esc(s.name)}">
    <div class="row"><div><label>الصف</label><select id="e_grade">${GRADES.map((g, i) => `<option value="${i + 1}" ${s.grade == i + 1 ? "selected" : ""}>${g}</option>`).join("")}</select></div>
    <div><label>الشعبة</label><select id="e_sec">${Array.from({ length: sec }, (_, i) => `<option ${s.section == i + 1 ? "selected" : ""}>${i + 1}</option>`).join("")}</select></div></div>
-   <label>المدرسة</label><input id="e_sch" value="${esc(s.school)}">
+   <label>المدرسة</label>${isPrincipal ? `<select id="e_sch">${PS.map(x => `<option ${x === s.school ? "selected" : ""}>${esc(x)}</option>`).join("")}</select>` : `<input id="e_sch" value="${esc(s.school)}">`}
    ${genderHTML("e_", s.gender)}
-   ${isAdmin ? `<label for="e_idNo">رقم الهوية (اختياري)</label><input id="e_idNo" inputmode="numeric" maxlength="9" dir="ltr" value="${esc(s.idNo || "")}">` : ""}
-   <details class="pwbox"><summary>🔑 تغيير كلمة سر الحساب</summary>
+   ${isAdmin ? `<label for="e_idNo">رقم الهوية (اختياري)</label><input id="e_idNo" inputmode="numeric" maxlength="9" dir="ltr" value="${esc(s.idNo || "")}">` : isPrincipal ? `<label>رقم الهوية</label><input value="${esc(s.idNo || "—")}" dir="ltr" disabled>` : ""}
+   ${isPrincipal ? "" : `<details class="pwbox"><summary>🔑 تغيير كلمة سر الحساب</summary>
     <p class="hint" style="margin-top:6px">تتغيّر كلمة سر حساب الجوال <b dir="ltr">${esc(s.phone || "")}</b>، فتشمل كل الطلاب المسجّلين فيه. أبلغ صاحب الحساب بها.</p>
     <div class="addrow"><input id="e_pw" type="text" dir="ltr" autocomplete="off" minlength="6" maxlength="64" placeholder="كلمة السر الجديدة (6 أحرف فأكثر)"><button type="button" class="btn sm gold" id="e_pwb">تعيين</button><button type="button" class="btn sm" id="e_pwg" title="اقتراح كلمة سر">🎲</button></div>
-    <p class="msg" id="e_pwm" aria-live="polite"></p></details>`, async () => {
+    <p class="msg" id="e_pwm" aria-live="polite"></p></details>`}`, async () => {
     const name = $("#e_name").value.trim(), school = $("#e_sch").value.trim(), gender = $("#e_gender").value, idNo = isAdmin ? $("#e_idNo").value.replace(/\D/g, "") : "";
     if (!name || !school) throw new Error("أكمل البيانات.");
     if (gender !== "m" && gender !== "f") throw new Error("اختر الجنس: طالب أو طالبة.");
@@ -332,8 +337,8 @@ function editStudent(s) {
     await loadStudents(); show();
   });
   bindGender(document, "e_");
-  $("#e_pwg").onclick = () => { $("#e_pw").value = String(Math.floor(100000 + Math.random() * 900000)); };
-  $("#e_pwb").onclick = async () => {
+  if ($("#e_pwg")) $("#e_pwg").onclick = () => { $("#e_pw").value = String(Math.floor(100000 + Math.random() * 900000)); };
+  if ($("#e_pwb")) $("#e_pwb").onclick = async () => {
     const pw = $("#e_pw").value.trim(), m = $("#e_pwm"), b = $("#e_pwb");
     if (pw.length < 6) return setMsg(m, "كلمة السر 6 أحرف فأكثر.");
     if (!confirm(`تغيير كلمة سر الحساب ${s.phone || ""} إلى: ${pw} ؟`)) return;
@@ -986,9 +991,9 @@ function copyAI(text, keepModal) {
 /* ========== المعلمون ========== */
 function gradeChecks(sel) { return `<div class="gchk">${GRADES.map((g, i) => `<label><input type="checkbox" value="${i + 1}" ${(sel || []).includes(i + 1) ? "checked" : ""}>${g}</label>`).join("")}</div>`; }
 function readGrades() { return [...document.querySelectorAll("#mb .gchk:not(.schk) input:checked")].map(x => Number(x.value)); }
-function schoolChecks(sel) { const L = site.schools || [], all = !(sel || []).length; return L.length ? `<div class="gchk schk"><label><input type="checkbox" value="" data-all ${all ? "checked" : ""}><b>كل المدارس</b></label>${L.map(x => `<label><input type="checkbox" value="${esc(x)}" ${!all && sel.includes(x) ? "checked" : ""}>${esc(x)}</label>`).join("")}</div><p class="hint">«كل المدارس»: يرى المعلم طلاب صفوفه في جميع المدارس.</p>` : `<p class="hint">أضف المدارس أولًا من الإعدادات.</p>`; }
+function schoolChecks(sel, list, noAll) { const L = list || site.schools || [], all = !noAll && !(sel || []).length; return L.length ? `<div class="gchk schk">${noAll ? "" : `<label><input type="checkbox" value="" data-all ${all ? "checked" : ""}><b>كل المدارس</b></label>`}${L.map(x => `<label><input type="checkbox" value="${esc(x)}" ${!all && (sel || []).includes(x) ? "checked" : ""}>${esc(x)}</label>`).join("")}</div>${noAll ? "" : '<p class="hint">«كل المدارس»: يرى المعلم طلاب صفوفه في جميع المدارس.</p>'}` : `<p class="hint">أضف المدارس أولًا من الإعدادات.</p>`; }
 // «كل المدارس» يلغي اختيار المدارس الأخرى، واختيار مدرسة يلغي «كل المدارس»
-document.addEventListener("change", e => { const t = e.target; if (!t.closest || !t.closest("#mb .schk")) return; const box = t.closest(".schk"), a = box.querySelector("[data-all]");
+document.addEventListener("change", e => { const t = e.target; if (!t.closest || !t.closest("#mb .schk")) return; const box = t.closest(".schk"), a = box.querySelector("[data-all]"); if (!a) return;
   if (t === a) { if (a.checked) box.querySelectorAll("input:not([data-all])").forEach(x => x.checked = false); }
   else if (t.checked) a.checked = false;
   if (![...box.querySelectorAll("input")].some(x => x.checked)) a.checked = true; });
@@ -997,11 +1002,14 @@ function subjOpts(v) { return (site.subjects || []).map(s => `<option ${s === v 
 async function vTeachers(v) {
   v.innerHTML = `<p class="loading">جارٍ التحميل…</p>`;
   await loadTeachers();
+  // مدير المدرسة يرى معلمي مدرسته (ومن يدرّس في كل المدارس)، ويعدّل من تقتصر مدارسهم على مدرسته
+  if (isPrincipal) teachers = teachers.filter(t => !(t.schools || []).length || t.schools.some(x => PS.includes(x)));
+  const canEditT = t => isAdmin || (isPrincipal && (t.schools || []).length > 0 && t.schools.every(x => PS.includes(x)));
   v.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px"><b>${teachers.length} معلمين</b><button class="btn gold sm" id="addT">+ إضافة معلم</button></div>
    <div class="tblw"><table class="tbl cards"><thead><tr><th>الاسم</th><th>المادة</th><th>الصفوف</th><th>الجوال</th><th>الحالة</th><th>إجراءات</th></tr></thead><tbody>
    ${teachers.length ? teachers.map(t => `<tr><td><b>${esc(t.name)}</b></td><td>${esc(t.subject)}</td><td>${(t.grades || []).map(g => GRADES[g - 1]).join("، ")}<br><small class="hint">${(t.schools || []).length ? t.schools.map(esc).join("، ") : "كل المدارس"}</small></td><td class="ph">${esc(t.phone)}</td>
     <td><span class="pill ${t.status}">${t.status === "active" ? "فعّال" : "موقوف"}</span></td>
-    <td><div class="acts"><button class="btn sm ghost" data-te="${t.id}">تعديل</button><button class="btn sm ${t.status === "active" ? "ghost" : "ok"}" data-ts="${t.id}">${t.status === "active" ? "إيقاف" : "تفعيل"}</button></div></td></tr>`).join("")
+    <td>${canEditT(t) ? `<div class="acts"><button class="btn sm ghost" data-te="${t.id}">تعديل</button><button class="btn sm ${t.status === "active" ? "ghost" : "ok"}" data-ts="${t.id}">${t.status === "active" ? "إيقاف" : "تفعيل"}</button></div>` : '<span class="hint">يديره مدير الموقع</span>'}</td></tr>`).join("")
     : `<tr><td colspan="6" class="empty">لم تُضف معلمين بعد.</td></tr>`}</tbody></table></div>
    <p class="hint">يرى كل معلم طلاب الصفوف المحددة له فقط، وفي المدارس المحددة له إن حُدّدت، ويستطيع قبولهم أو إيقافهم. رقم الهوية لا يظهر للمعلمين.</p>`;
   $("#addT").onclick = () => openModal("إضافة معلم", `
@@ -1010,10 +1018,11 @@ async function vTeachers(v) {
     <label>كلمة مرور مبدئية (6 على الأقل)</label><input id="t_pw" type="text" autocomplete="off">
     <p class="hint">أعطها للمعلم، ويستطيع تغييرها من صفحة حسابه.</p>
     <label>المادة</label><select id="t_sub">${subjOpts()}</select>
-    <label>الصفوف التي يدرّسها</label>${gradeChecks([])}<label>المدارس التي يدرّس فيها</label>${schoolChecks([])}`, async () => {
+    <label>الصفوف التي يدرّسها</label>${gradeChecks([])}<label>المدارس التي يدرّس فيها</label>${isPrincipal ? schoolChecks(PS.length === 1 ? PS : [], PS, true) : schoolChecks([])}`, async () => {
       const name = $("#t_name").value.trim(), ph = normPhone($("#t_ph").value), pw = $("#t_pw").value, grades = readGrades(), subject = $("#t_sub").value;
       if (!name) throw new Error("اكتب اسم المعلم."); if (!ph) throw new Error("رقم الجوال غير صحيح.");
       if (pw.length < 6) throw new Error("كلمة المرور قصيرة."); if (!subject) throw new Error("أضف المواد أولًا من الإعدادات."); if (!grades.length) throw new Error("اختر صفًا واحدًا على الأقل.");
+      if (isPrincipal && !readSchools().length) throw new Error("اختر مدرسة واحدة على الأقل.");
       const sec = initializeApp(firebaseConfig, "sec" + Date.now()), sa = getAuth(sec);
       const c = await createUserWithEmailAndPassword(sa, phoneEmail(ph), pw); await signOut(sa);
       await setDoc(doc(db, "users", c.user.uid), { name, phone: ph, subject, grades, schools: readSchools(), role: "teacher", status: "active", createdAt: serverTimestamp() });
@@ -1021,8 +1030,9 @@ async function vTeachers(v) {
     });
   v.querySelectorAll("[data-te]").forEach(b => b.onclick = () => {
     const t = teachers.find(x => x.id === b.dataset.te);
-    openModal("تعديل المعلم", `<label>الاسم</label><input id="t_name" value="${esc(t.name)}"><label>المادة</label><select id="t_sub">${subjOpts(t.subject)}</select><label>الصفوف</label>${gradeChecks(t.grades)}<label>المدارس</label>${schoolChecks(t.schools)}`, async () => {
+    openModal("تعديل المعلم", `<label>الاسم</label><input id="t_name" value="${esc(t.name)}"><label>المادة</label><select id="t_sub">${subjOpts(t.subject)}</select><label>الصفوف</label>${gradeChecks(t.grades)}<label>المدارس</label>${isPrincipal ? schoolChecks(t.schools, PS, true) : schoolChecks(t.schools)}`, async () => {
       const grades = readGrades(); if (!grades.length) throw new Error("اختر صفًا واحدًا على الأقل.");
+      if (isPrincipal && !readSchools().length) throw new Error("اختر مدرسة واحدة على الأقل.");
       await updateDoc(doc(db, "users", t.id), { name: $("#t_name").value.trim(), subject: $("#t_sub").value, grades, schools: readSchools() }); vTeachers(v);
     });
   });
@@ -1030,6 +1040,85 @@ async function vTeachers(v) {
     const t = teachers.find(x => x.id === b.dataset.ts);
     await updateDoc(doc(db, "users", t.id), { status: t.status === "active" ? "blocked" : "active" }); vTeachers(v);
   });
+  if (isAdmin) vPrincipals(v);
+}
+
+/* ========== مديرو المدارس (يديرهم المالك ومدير الموقع) ========== */
+async function vPrincipals(v) {
+  const box = document.createElement("div"); box.className = "card"; box.style.marginTop = "16px"; v.appendChild(box);
+  box.innerHTML = '<h2>مديرو المدارس</h2><p class="hint">جارٍ التحميل…</p>';
+  let list = [];
+  try { list = (await getDocs(query(collection(db, "users"), where("role", "==", "principal")))).docs.map(d => ({ id: d.id, ...d.data() })); }
+  catch (er) { box.innerHTML = `<h2>مديرو المدارس</h2><p class="msg err">${esc(errAr(er))}</p>`; return; }
+  box.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center"><h2 style="margin:0">مديرو المدارس</h2><button class="btn gold sm" id="addP" type="button">+ إضافة مدير مدرسة</button></div>
+    <div class="tblw" style="margin-top:10px"><table class="tbl cards"><thead><tr><th>الاسم</th><th>المدرسة</th><th>الجوال</th><th>الحالة</th><th>إجراءات</th></tr></thead><tbody>
+    ${list.length ? list.map(p => `<tr><td><b>${esc(p.name || "")}</b></td><td>${(p.schools || []).map(esc).join("، ")}</td><td class="ph">${esc(p.phone || "")}</td>
+      <td><span class="pill ${p.status}">${p.status === "active" ? "فعّال" : "موقوف"}</span></td>
+      <td><div class="acts"><button class="btn sm ghost" type="button" data-pe="${p.id}">تعديل</button><button class="btn sm ${p.status === "active" ? "ghost" : "ok"}" type="button" data-ps="${p.id}">${p.status === "active" ? "إيقاف" : "تفعيل"}</button></div></td></tr>`).join("")
+      : '<tr><td colspan="5" class="empty">لم تُضف مديري مدارس بعد.</td></tr>'}</tbody></table></div>
+    <p class="hint">مدير المدرسة يدير طلاب مدرسته ومعلميها، ويرى نتائجها وتقاريرها وأرقام هوية طلابها، ويعدّل بياناتها. لا يحذف طلابًا ولا يرى مدارس أخرى.</p>`;
+  const again = () => { box.remove(); vPrincipals(v); };
+  $("#addP").onclick = () => openModal("إضافة مدير مدرسة", `<label>الاسم</label><input id="p_name"><label>رقم جواله</label><input id="p_ph" type="tel" placeholder="05XXXXXXXX">
+    <label>كلمة مرور مبدئية (6 على الأقل)</label><input id="p_pw" type="text" autocomplete="off"><p class="hint">أعطها للمدير، ويستطيع تغييرها من صفحة حسابه.</p>
+    <label>المدرسة</label>${schoolChecks([], null, true)}`, async () => {
+      const name = $("#p_name").value.trim(), ph = normPhone($("#p_ph").value), pw = $("#p_pw").value, schools = readSchools();
+      if (!name) throw new Error("اكتب اسم المدير."); if (!ph) throw new Error("رقم الجوال غير صحيح."); if (pw.length < 6) throw new Error("كلمة المرور قصيرة."); if (!schools.length) throw new Error("اختر مدرسة واحدة على الأقل.");
+      const sec = initializeApp(firebaseConfig, "sec" + Date.now()), sa = getAuth(sec);
+      const c = await createUserWithEmailAndPassword(sa, phoneEmail(ph), pw); await signOut(sa);
+      await setDoc(doc(db, "users", c.user.uid), { name, phone: ph, schools, role: "principal", status: "active", createdAt: serverTimestamp() });
+      again();
+    });
+  box.querySelectorAll("[data-pe]").forEach(b => b.onclick = () => { const p = list.find(x => x.id === b.dataset.pe);
+    openModal("تعديل مدير المدرسة", `<label>الاسم</label><input id="p_name" value="${esc(p.name || "")}"><label>المدرسة</label>${schoolChecks(p.schools, null, true)}`, async () => {
+      const schools = readSchools(); if (!schools.length) throw new Error("اختر مدرسة واحدة على الأقل.");
+      await updateDoc(doc(db, "users", p.id), { name: $("#p_name").value.trim(), schools }); again(); }); });
+  box.querySelectorAll("[data-ps]").forEach(b => b.onclick = async () => { const p = list.find(x => x.id === b.dataset.ps);
+    try { await updateDoc(doc(db, "users", p.id), { status: p.status === "active" ? "blocked" : "active" }); again(); } catch (er) { alert(errAr(er)); } });
+}
+
+/* ========== مدير المدرسة: النتائج والتقارير ========== */
+async function vPResults(v) {
+  v.innerHTML = `<p class="loading">جارٍ تحميل النتائج…</p>`;
+  let atts = [], reps = [], qz = {};
+  try {
+    const [a, r, q] = await Promise.all([getDocs(query(collection(db, "attempts"), where("school", "in", PS))), getDocs(query(collection(db, "reports"), where("school", "in", PS))), getDocs(collection(db, "quizzes"))]);
+    atts = a.docs.map(d => ({ id: d.id, ...d.data() })).filter(x => x.status === "submitted" || x.source === "manual");
+    reps = r.docs.map(d => ({ id: d.id, ...d.data() })); q.docs.forEach(d => qz[d.id] = d.data());
+  } catch (er) { v.innerHTML = `<p class="msg err">${esc(errAr(er))}</p>`; return; }
+  const tms = x => { const t = x.submittedAt || x.at || x.createdAt; return t && t.toMillis ? t.toMillis() : 0; };
+  atts.sort((a, b) => tms(b) - tms(a));
+  const grades = [...new Set(atts.map(x => x.grade))].sort((a, b) => a - b), subs = [...new Set(atts.map(x => (qz[x.quizId] || {}).subject).filter(Boolean))];
+  const F = { g: "", sub: "", q: "" };
+  v.innerHTML = `<div class="kpis"><div class="kpi"><b>${atts.length}</b><span>نتيجة</span></div><div class="kpi"><b>${new Set(atts.map(x => x.studentId)).size}</b><span>طالبًا اختُبر</span></div><div class="kpi"><b>${reps.length}</b><span>تقريرًا</span></div></div>
+    <div class="card"><div class="addrow" style="flex-wrap:wrap">
+      <div><label for="prG">الصف</label><select id="prG"><option value="">الكل</option>${grades.map(g => `<option value="${g}">${esc(gradeName(g))}</option>`).join("")}</select></div>
+      <div><label for="prS">المادة</label><select id="prS"><option value="">الكل</option>${subs.map(x => `<option>${esc(x)}</option>`).join("")}</select></div>
+      <div style="flex:1;min-width:160px"><label for="prQ">بحث بالاسم</label><input id="prQ"></div>
+      <button class="btn sm ghost" type="button" id="prX" style="align-self:flex-end">⬇ تصدير Excel</button></div>
+    <div class="tblw" style="margin-top:10px"><table class="tbl cards"><thead><tr><th>الطالب</th><th>الصف / الشعبة</th><th>الاختبار</th><th>الدرجة</th><th>التاريخ</th></tr></thead><tbody id="prT"></tbody></table></div></div>
+    <div class="card"><h2>التقارير</h2><div class="tblw"><table class="tbl cards"><thead><tr><th>الطالب</th><th>الصف</th><th>المادة</th><th>الحالة</th></tr></thead><tbody>
+    ${reps.length ? reps.map(r => `<tr><td>${esc(r.studentName || "")}</td><td>${esc(gradeName(r.grade))} / ${r.section || ""}</td><td>${esc(r.subject || "")}</td><td><span class="pill ${r.status === "delivered" ? "active" : "pending"}">${r.status === "delivered" ? "سُلّم" : "مسودة"}</span></td></tr>`).join("") : '<tr><td colspan="4" class="empty">لا توجد تقارير بعد.</td></tr>'}</tbody></table></div></div>`;
+  const cur = () => atts.filter(x => (!F.g || x.grade == F.g) && (!F.sub || (qz[x.quizId] || {}).subject === F.sub) && (!F.q || (x.studentName || "").includes(F.q)));
+  const day = x => { const t = tms(x); return t ? new Date(t).toLocaleDateString("ar-EG") : ""; };
+  const draw = () => { const l = cur(); $("#prT").innerHTML = l.length ? l.slice(0, 500).map(x => `<tr><td><b>${esc(x.studentName || "")}</b></td><td>${esc(gradeName(x.grade))} / ${x.section || ""}</td><td>${esc((qz[x.quizId] || {}).title || x.quizId || "")}</td><td dir="ltr">${x.score ?? "—"} / ${x.max ?? "—"}</td><td>${day(x)}</td></tr>`).join("") : '<tr><td colspan="5" class="empty">لا توجد نتائج مطابقة.</td></tr>'; };
+  $("#prG").onchange = e => { F.g = e.target.value; draw(); }; $("#prS").onchange = e => { F.sub = e.target.value; draw(); }; $("#prQ").oninput = e => { F.q = e.target.value.trim(); draw(); };
+  $("#prX").onclick = () => { const rows = [["الطالب", "الصف", "الشعبة", "المدرسة", "الاختبار", "الدرجة", "من", "التاريخ"], ...cur().map(x => [x.studentName, gradeName(x.grade), x.section, x.school, (qz[x.quizId] || {}).title || x.quizId, x.score, x.max, day(x)])];
+    const csv = "\ufeff" + rows.map(r => r.map(c => `"${String(c ?? "").replace(/"/g, '""')}"`).join(",")).join("\r\n");
+    const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" })); a.download = `نتائج ${PS.join(" - ")} ${new Date().toISOString().slice(0, 10)}.csv`; a.click(); };
+  draw();
+}
+
+/* ========== مدير المدرسة: بيانات المدرسة ========== */
+async function vPSchool(v) {
+  v.innerHTML = `<p class="loading">جارٍ التحميل…</p>`;
+  const docs = await loadSchoolDocs();
+  if (docs === false) { v.innerHTML = '<p class="msg err">تعذّر تحميل بيانات المدرسة.</p>'; return; }
+  v.innerHTML = PS.map((n, i) => { const d = docs.find(x => x.name === n) || {};
+    const info = [d.directorate, SCH_STAGE[d.stage], SCH_KIND[d.kind], (d.grades || []).length ? (d.grades.length === 12 ? "كل الصفوف" : d.grades.map(g => GRADES[g - 1]).join("، ")) : "", d.phone].filter(Boolean);
+    return `<div class="card"><div style="display:flex;gap:12px;align-items:center">${d.logo ? `<img src="${esc(d.logo)}" alt="شعار ${esc(n)}" style="width:56px;height:56px;object-fit:contain">` : ""}<h2 style="margin:0">${esc(n)}</h2></div>
+      <p>${info.length ? info.map(esc).join(" · ") : '<span class="hint">لم تُضف بيانات بعد.</span>'}</p><p class="hint">عدد الطلاب: ${students.filter(s => s.school === n).length}</p>
+      <button class="btn sm gold" type="button" data-psc="${i}">تعديل بيانات المدرسة</button></div>`; }).join("");
+  v.querySelectorAll("[data-psc]").forEach(b => b.onclick = () => { const n = PS[+b.dataset.psc]; editSchool(n, docs.find(x => x.name === n), async () => vPSchool(v)); });
 }
 
 /* ========== المسابقات المباشرة ========== */

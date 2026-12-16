@@ -389,7 +389,7 @@ const [user, site] = await Promise.all([authReady(), getSite()]);
 let me = null, st = null, staff = false;
 if (user) {
   try { me = await getMe(user.uid); } catch (e) {}
-  staff = !!(me && (me.role === "admin" || me.role === "teacher"));
+  staff = !!(me && ["admin", "teacher", "principal"].includes(me.role));
   if (staff) { acct.href = "admin/"; acct.querySelector("span").textContent = "لوحة التحكم"; }
   else {
     acct.href = "account.html";

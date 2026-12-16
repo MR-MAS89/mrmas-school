@@ -71,7 +71,7 @@ bindStudentFields($("#fup"), "s_");
 async function go(user) {
   const me = await getMe(user.uid);
   if (me && me.status === "blocked") { await signOut(auth); throw { code: "blocked" }; }
-  if (me && (me.role === "admin" || me.role === "teacher")) location.href = next || "admin/";
+  if (me && ["admin", "teacher", "principal"].includes(me.role)) location.href = next || "admin/";
   else location.href = next || "account.html";
 }
 
