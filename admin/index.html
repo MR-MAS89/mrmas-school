@@ -986,15 +986,20 @@ function copyAI(text, keepModal) {
 /* ========== المعلمون ========== */
 function gradeChecks(sel) { return `<div class="gchk">${GRADES.map((g, i) => `<label><input type="checkbox" value="${i + 1}" ${(sel || []).includes(i + 1) ? "checked" : ""}>${g}</label>`).join("")}</div>`; }
 function readGrades() { return [...document.querySelectorAll("#mb .gchk:not(.schk) input:checked")].map(x => Number(x.value)); }
-function schoolChecks(sel) { const L = site.schools || []; return L.length ? `<div class="gchk schk">${L.map(x => `<label><input type="checkbox" value="${esc(x)}" ${(sel || []).includes(x) ? "checked" : ""}>${esc(x)}</label>`).join("")}</div><p class="hint">اتركها كلها فارغة ليبقى المعلم على الوضع السابق ويرى طلاب صفوفه في كل المدارس.</p>` : `<p class="hint">أضف المدارس أولًا من الإعدادات.</p>`; }
-function readSchools() { return [...document.querySelectorAll("#mb .schk input:checked")].map(x => x.value); }
+function schoolChecks(sel) { const L = site.schools || [], all = !(sel || []).length; return L.length ? `<div class="gchk schk"><label><input type="checkbox" value="" data-all ${all ? "checked" : ""}><b>كل المدارس</b></label>${L.map(x => `<label><input type="checkbox" value="${esc(x)}" ${!all && sel.includes(x) ? "checked" : ""}>${esc(x)}</label>`).join("")}</div><p class="hint">«كل المدارس»: يرى المعلم طلاب صفوفه في جميع المدارس.</p>` : `<p class="hint">أضف المدارس أولًا من الإعدادات.</p>`; }
+// «كل المدارس» يلغي اختيار المدارس الأخرى، واختيار مدرسة يلغي «كل المدارس»
+document.addEventListener("change", e => { const t = e.target; if (!t.closest || !t.closest("#mb .schk")) return; const box = t.closest(".schk"), a = box.querySelector("[data-all]");
+  if (t === a) { if (a.checked) box.querySelectorAll("input:not([data-all])").forEach(x => x.checked = false); }
+  else if (t.checked) a.checked = false;
+  if (![...box.querySelectorAll("input")].some(x => x.checked)) a.checked = true; });
+function readSchools() { return [...document.querySelectorAll("#mb .schk input:checked:not([data-all])")].map(x => x.value); }
 function subjOpts(v) { return (site.subjects || []).map(s => `<option ${s === v ? "selected" : ""}>${esc(s)}</option>`).join(""); }
 async function vTeachers(v) {
   v.innerHTML = `<p class="loading">جارٍ التحميل…</p>`;
   await loadTeachers();
   v.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px"><b>${teachers.length} معلمين</b><button class="btn gold sm" id="addT">+ إضافة معلم</button></div>
    <div class="tblw"><table class="tbl cards"><thead><tr><th>الاسم</th><th>المادة</th><th>الصفوف</th><th>الجوال</th><th>الحالة</th><th>إجراءات</th></tr></thead><tbody>
-   ${teachers.length ? teachers.map(t => `<tr><td><b>${esc(t.name)}</b></td><td>${esc(t.subject)}</td><td>${(t.grades || []).map(g => GRADES[g - 1]).join("، ")}${(t.schools || []).length ? `<br><small class="hint">${t.schools.map(esc).join("، ")}</small>` : ""}</td><td class="ph">${esc(t.phone)}</td>
+   ${teachers.length ? teachers.map(t => `<tr><td><b>${esc(t.name)}</b></td><td>${esc(t.subject)}</td><td>${(t.grades || []).map(g => GRADES[g - 1]).join("، ")}<br><small class="hint">${(t.schools || []).length ? t.schools.map(esc).join("، ") : "كل المدارس"}</small></td><td class="ph">${esc(t.phone)}</td>
     <td><span class="pill ${t.status}">${t.status === "active" ? "فعّال" : "موقوف"}</span></td>
     <td><div class="acts"><button class="btn sm ghost" data-te="${t.id}">تعديل</button><button class="btn sm ${t.status === "active" ? "ghost" : "ok"}" data-ts="${t.id}">${t.status === "active" ? "إيقاف" : "تفعيل"}</button></div></td></tr>`).join("")
     : `<tr><td colspan="6" class="empty">لم تُضف معلمين بعد.</td></tr>`}</tbody></table></div>
