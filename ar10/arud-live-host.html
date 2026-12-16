@@ -285,8 +285,9 @@ else {
   $("#invites").innerHTML = inv.map(d => `<button class="btn" data-inv="${d.id}">انضم مشرفًا للمسابقة ${d.id}</button>`).join("");
   $("#newWrap").classList.toggle("hide", !canHost);
   const U = new URL(location.href), sc = (U.searchParams.get("sup") || "").replace(/\D/g, ""), sk = (U.searchParams.get("k") || "").replace(/\D/g, "");
-  const mC = (U.searchParams.get("m") || "").replace(/\D/g, "");
+  const mC = (U.searchParams.get("m") || "").replace(/\D/g, ""), sv = (U.searchParams.get("sv") || "").replace(/\D/g, "");
   if (mC && !user.isAnonymous) openComp(mC);
+  else if (sv.length === 4 && me && me.role === "supervisor") svJoin(sv);
   else if (sc) { show("vSupJ"); $("#jCode").value = sc; $("#jKey").value = sk; if (sc.length === 4 && sk.length === 6 && !user.isAnonymous) $("#jGo").click(); }
   else if (inv.length || !canHost) show("vSupJ"); else { show("vSet"); loadTeachers(); }
   if (canHost) { loadMine(); $("#myB").classList.remove("hide"); }
@@ -410,6 +411,14 @@ $("#jGo").onclick = async () => {
     $("#jErr").textContent = "لم يقبل جهاز المعلم الدخول بعد. تأكد أن شاشة المعلم مفتوحة.";
   } catch (e) { $("#jErr").textContent = e.code === "permission-denied" ? "رمز المشرفين غير صحيح." : "تعذّر الدخول: " + e.message; }
 };
+// حضور المشرف التربوي لمسابقة في مادته دون رمز المشرفين
+async function svJoin(c) {
+  show("vSupJ"); $("#jCode").value = c; $("#jErr").textContent = "جارٍ الدخول كمشرف تربوي…";
+  try { await setDoc(doc(db, "live", c, "supReq", user.uid), { uid: user.uid, name: (me && me.name ? me.name : "مشرف") + " (مشرف تربوي)", at: serverTimestamp(), sv: true });
+    for (let i = 0; i < 20; i++) { await new Promise(r => setTimeout(r, 700)); const d = await getDoc(doc(db, "live", c)); if (d.exists() && (d.data().sups || []).includes(user.uid)) return enterSup(c); }
+    $("#jErr").textContent = "لم يقبل جهاز المعلم الدخول بعد. تأكد أن شاشة المعلم مفتوحة، ثم أعد تحميل الصفحة.";
+  } catch (e) { $("#jErr").textContent = e.code === "permission-denied" ? "لا تملك صلاحية حضور هذه المسابقة." : "تعذّر الدخول: " + e.message; }
+}
 $("#sMode").onchange = () => $("#lTeams").classList.toggle("hide", $("#sMode").value !== "teams");
 sndBtn($("#snd"), () => snd.on, v => snd.on = v);
 $("#fs").onclick = () => { try { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen(); } catch (e) {} };

@@ -70,6 +70,27 @@ service cloud.firestore {
       allow delete: if isAdmin();
     }
 
+    // ملاحظات المشرف التربوي للمعلم: يراها المعلم والمشرف كاتبها ومدير مدرسة المعلم ومدير الموقع
+    match /notes/{nid} {
+      allow read: if signedIn() && (isAdmin() || resource.data.teacherUid == request.auth.uid || resource.data.by == request.auth.uid
+        || (isPrincipal() && resource.data.schools.hasAny(me().schools)));
+      allow create: if supPerm('notes') && request.resource.data.by == request.auth.uid && request.resource.data.subject == me().subject
+        && request.resource.data.keys().hasOnly(['by', 'byName', 'teacherUid', 'teacherName', 'subject', 'schools', 'text', 'at'])
+        && request.resource.data.text is string && request.resource.data.text.size() > 0 && request.resource.data.text.size() <= 2000
+        && request.resource.data.at == request.time
+        && get(/databases/$(database)/documents/users/$(request.resource.data.teacherUid)).data.role == 'teacher'
+        && get(/databases/$(database)/documents/users/$(request.resource.data.teacherUid)).data.subject == me().subject
+        && request.resource.data.schools == get(/databases/$(database)/documents/users/$(request.resource.data.teacherUid)).data.get('schools', []);
+      allow update: if signedIn() && resource.data.teacherUid == request.auth.uid && changed().hasOnly(['readAt']);
+      allow delete: if signedIn() && (resource.data.by == request.auth.uid || isAdmin());
+    }
+
+    // ملخصات المقارنة بين المدارس (بلا أسماء طلاب): يكتبها مدير الموقع، ويقرؤها المشرف المسموح له
+    match /summaries/{sub} {
+      allow read: if isAdmin() || (supPerm('compare') && resource.data.subject == me().subject);
+      allow write: if isAdmin();
+    }
+
     // الطلاب
     match /students/{sid} {
       allow read: if signedIn() && (resource.data.ownerUid == request.auth.uid || isAdmin() || teachesRec(resource.data) || inPSchools(resource.data));
@@ -292,7 +313,9 @@ service cloud.firestore {
       match /supReq/{uid} {
         allow read, delete: if isLiveHost(code);
         allow create: if anyAuth() && uid == request.auth.uid && request.resource.data.uid == request.auth.uid
-          && request.resource.data.k == get(/databases/$(database)/documents/live/$(code)/secret/main).data.k;
+          && (request.resource.data.get('k', '') == get(/databases/$(database)/documents/live/$(code)/secret/main).data.k
+            // المشرف التربوي المسموح له يحضر مسابقات مادته دون رمز
+            || (supPerm('live') && liveDoc(code).get('subject', '') == me().subject && request.resource.data.keys().hasOnly(['uid', 'name', 'at', 'sv'])));
       }
       // إشارات الصوت المباشر
       match /rtc/{pid} {
