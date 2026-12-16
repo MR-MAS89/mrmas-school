@@ -229,14 +229,14 @@ service cloud.firestore {
           && get(/databases/$(database)/documents/students/$(sid)).data.name == request.resource.data.name;
         allow delete: if isLiveHost(code) || (signedIn() && resource.data.uid == request.auth.uid);
       }
-      // الدردشة الكتابية: يقرؤها أصحاب الحسابات والمعلم والمشرفون فقط، ويكتب فيها المعلم والمشرفون والمتسابقون (مع حدّ للسرعة وقفل وكتم)
+      // الدردشة الكتابية: يقرؤها الجميع (ومنهم الجمهور غير المسجّل)، ويكتب فيها المعلم والمشرفون والمتسابقون (مع حدّ للسرعة وقفل وكتم)
       match /rate/{uid} {
         allow read: if false;
         allow create, update: if anyAuth() && uid == request.auth.uid && request.resource.data.keys().hasOnly(['at']) && request.resource.data.at == request.time
           && (resource == null || request.time > resource.data.at + duration.value(2, 's'));
       }
       match /chat/{m} {
-        allow read: if signedIn() || isLiveHost(code) || isLiveSup(code);
+        allow read: if true;
         allow create: if anyAuth() && liveDoc(code).get('chatOn', true) != false
           && request.resource.data.uid == request.auth.uid && request.resource.data.at == request.time
           && request.resource.data.keys().hasOnly(['uid', 'sid', 'name', 'role', 'av', 'text', 'at'])
@@ -254,7 +254,7 @@ service cloud.firestore {
         allow update: if false;
       }
       match /react/{r} {
-        allow read: if signedIn() || isLiveHost(code) || isLiveSup(code);
+        allow read: if true;
         allow create: if anyAuth() && liveDoc(code).get('chatOn', true) != false
           && request.resource.data.uid == request.auth.uid && request.resource.data.at == request.time
           && request.resource.data.keys().hasOnly(['uid', 'e', 'at']) && request.resource.data.e in ['👏', '🔥', '😂', '❤️', '😮', '👍']
