@@ -1080,8 +1080,40 @@ async function vLive(v) {
 }
 
 /* ========== الإعدادات ========== */
+/* ========== بيانات المدارس ========== */
+const SCH_STAGE = { basic: "أساسية", secondary: "ثانوية", both: "أساسية وثانوية" };
+const SCH_KIND = { m: "ذكور", f: "إناث", mixed: "مختلطة" };
+async function loadSchoolDocs() { try { return (await getDocs(collection(db, "schools"))).docs.map(d => ({ id: d.id, ...d.data() })); } catch (e) { console.warn("schools", e); return false; } }
+// يصغّر الشعار إلى 160×160 بكسل حتى يبقى خفيفًا
+function shrinkLogo(file) {
+  return new Promise((res, rej) => { const r = new FileReader(); r.onerror = () => rej(new Error("تعذّرت قراءة الصورة."));
+    r.onload = () => { const im = new Image(); im.onerror = () => rej(new Error("الملف ليس صورة.")); im.onload = () => {
+      const N = 160, k = Math.min(1, N / Math.max(im.width, im.height)), w = Math.round(im.width * k), h = Math.round(im.height * k), c = document.createElement("canvas");
+      c.width = w; c.height = h; c.getContext("2d").drawImage(im, 0, 0, w, h); res(c.toDataURL("image/png")); }; im.src = r.result; };
+    r.readAsDataURL(file); });
+}
+function editSchool(name, d, done) {
+  d = d || {}; const opt = (o, v) => Object.entries(o).map(([k, t]) => `<option value="${k}" ${v === k ? "selected" : ""}>${t}</option>`).join("");
+  openModal("بيانات المدرسة", `<label>اسم المدرسة</label><input value="${esc(name)}" disabled><p class="hint">الاسم مرتبط بسجلات الطلاب، لذلك لا يُعدَّل من هنا.</p>
+    <label for="sc_dir">المديرية</label><input id="sc_dir" value="${esc(d.directorate || "")}" placeholder="مثال: شرق غزة">
+    <label for="sc_stage">المرحلة</label><select id="sc_stage"><option value="">غير محددة</option>${opt(SCH_STAGE, d.stage)}</select>
+    <label>الصفوف المتاحة</label>${gradeChecks(d.grades || [])}
+    <label for="sc_kind">نوع المدرسة</label><select id="sc_kind"><option value="">غير محدد</option>${opt(SCH_KIND, d.kind)}</select>
+    <label for="sc_ph">هاتف المدرسة</label><input id="sc_ph" type="tel" dir="ltr" value="${esc(d.phone || "")}">
+    <label for="sc_logo">شعار المدرسة</label>${d.logo ? `<img src="${esc(d.logo)}" alt="الشعار الحالي" style="width:64px;height:64px;object-fit:contain;display:block;margin-bottom:6px">` : ""}<input id="sc_logo" type="file" accept="image/*">
+    ${d.logo ? `<label class="ck"><input type="checkbox" id="sc_rmLogo"> حذف الشعار الحالي</label>` : ""}
+    <p class="hint">تظهر للزوار البيانات المعبّأة فقط.</p>`, async () => {
+      const f = $("#sc_logo").files[0], data = { name, directorate: $("#sc_dir").value.trim().slice(0, 80), stage: $("#sc_stage").value, kind: $("#sc_kind").value,
+        grades: readGrades(), phone: $("#sc_ph").value.trim().slice(0, 30), updatedAt: serverTimestamp() };
+      if (f) data.logo = await shrinkLogo(f); else if ($("#sc_rmLogo") && $("#sc_rmLogo").checked) data.logo = "";
+      if (d.id) await setDoc(doc(db, "schools", d.id), data, { merge: true });
+      else await addDoc(collection(db, "schools"), { ...data, createdAt: serverTimestamp() });
+      await done();
+    });
+}
+
 /* ========== النسخ الاحتياطي وإكمال المدرسة ========== */
-const BK_COLS = ["settings", "users", "students", "studentIds", "quizzes", "attempts", "lessons", "progress", "reports", "notices", "media", "visits", "live"];
+const BK_COLS = ["settings", "schools", "users", "students", "studentIds", "quizzes", "attempts", "lessons", "progress", "reports", "notices", "media", "visits", "live"];
 async function backupAll(btn, msg) {
   btn.disabled = true; msg.className = "msg"; msg.textContent = "جارٍ تجهيز النسخة…";
   const out = { app: "mrmas-school", at: new Date().toISOString(), by: user.uid, collections: {} }, fails = [];
@@ -1160,7 +1192,7 @@ function vSettings(v) {
     <div class="addrow" style="margin-top:8px"><button class="btn sm ghost" type="button" id="turnTest">اختبار الخادم</button><span class="hint" id="turnMsg"></span></div>
    </div>
    <div class="card"><h2>الشعب</h2><label for="secN">عدد الشعب في كل صف</label><input id="secN" type="number" min="1" max="30" value="${S.sections}" style="max-width:120px"><p class="hint">تظهر للطالب قائمة من 1 إلى هذا الرقم.</p></div>
-   <div class="card"><h2>المدارس</h2><div class="chips" id="c_schools">${chipsHTML("schools")}</div><div class="addrow"><input id="n_schools" placeholder="اسم مدرسة جديدة"><button class="btn sm" type="button" data-add="schools">إضافة</button></div><p class="hint">تظهر للطالب عند التسجيل، ومعها خيار «مدرسة أخرى».</p></div>
+   <div class="card"><h2>المدارس</h2><div class="chips" id="c_schools">${chipsHTML("schools")}</div><div class="addrow"><input id="n_schools" placeholder="اسم مدرسة جديدة"><button class="btn sm" type="button" data-add="schools">إضافة</button></div><div id="schData" style="margin-top:12px"><p class="hint">جارٍ تحميل بيانات المدارس…</p></div><p class="hint">تظهر للطالب عند التسجيل، ومعها خيار «مدرسة أخرى».</p></div>
    <div class="card"><h2>سُلّم التقديرات</h2><p class="hint" style="margin-top:-6px">النسبة المئوية الدنيا لكل تقدير. يظهر التقدير في نتائج الطلاب.</p>
     <div id="scl"></div><button class="btn sm ghost" type="button" id="sclAdd" style="margin-top:8px">+ إضافة تقدير</button></div>
    <div class="card"><h2>المواد الدراسية</h2><div class="chips" id="c_subjects">${chipsHTML("subjects")}</div><div class="addrow"><input id="n_subjects" placeholder="اسم مادة جديدة"><button class="btn sm" type="button" data-add="subjects">إضافة</button></div></div>
@@ -1168,7 +1200,28 @@ function vSettings(v) {
   const rebind = () => {
     ["schools", "subjects"].forEach(k => $("#c_" + k).innerHTML = chipsHTML(k));
     v.querySelectorAll("[data-rm]").forEach(b => b.onclick = () => { S[b.dataset.rm].splice(b.dataset.i, 1); rebind(); });
+    drawSch();
   };
+  // بيانات المدارس: الشرائح أعلاه هي المدارس الظاهرة في التسجيل، والجدول يعرض بيانات كل مدرسة
+  let SDOCS = null;
+  const drawSch = () => {
+    const box = $("#schData"); if (!box) return;
+    if (SDOCS === null) return;
+    if (SDOCS === false) { box.innerHTML = '<p class="msg err">تعذّر تحميل بيانات المدارس. انشر قواعد الحماية الجديدة في Firebase ثم أعد فتح الإعدادات.</p>'; return; }
+    const names = [...new Set([...S.schools, ...SDOCS.map(d => d.name)])];
+    if (!names.length) { box.innerHTML = ""; return; }
+    box.innerHTML = `<div class="tblw"><table class="tbl cards"><thead><tr><th>المدرسة</th><th>البيانات</th><th>الطلاب</th><th>التسجيل</th><th>إجراءات</th></tr></thead><tbody>${names.map((n, i) => {
+      const d = SDOCS.find(x => x.name === n) || {}, vis = S.schools.includes(n), cnt = students.filter(s => s.school === n).length;
+      const info = [d.directorate, SCH_STAGE[d.stage], SCH_KIND[d.kind], (d.grades || []).length ? (d.grades.length === 12 ? "كل الصفوف" : d.grades.map(g => GRADES[g - 1]).join("، ")) : "", d.phone ? `<span dir="ltr">${esc(d.phone)}</span>` : ""].filter(Boolean);
+      return `<tr><td>${d.logo ? `<img src="${esc(d.logo)}" alt="" style="width:32px;height:32px;object-fit:contain;vertical-align:middle;margin-inline-end:6px">` : ""}<b>${esc(n)}</b></td>
+        <td>${info.length ? info.map(x => x.startsWith("<span") ? x : esc(x)).join(" · ") : '<span class="hint">لم تُضف بيانات</span>'}</td><td>${cnt}</td>
+        <td>${vis ? '<span class="pill active">ظاهرة</span>' : `<button class="btn sm ok" type="button" data-sshow="${i}">إظهار</button>`}</td>
+        <td><button class="btn sm ghost" type="button" data-sed="${i}">تعديل البيانات</button></td></tr>`; }).join("")}</tbody></table></div>
+      <p class="hint">لإخفاء مدرسة من التسجيل احذف شريحتها أعلاه، وتبقى بياناتها وطلابها كما هم. احفظ الإعدادات بعد الإظهار أو الإخفاء.</p>`;
+    box.querySelectorAll("[data-sshow]").forEach(b => b.onclick = () => { S.schools.push(names[+b.dataset.sshow]); rebind(); });
+    box.querySelectorAll("[data-sed]").forEach(b => b.onclick = () => editSchool(names[+b.dataset.sed], SDOCS.find(x => x.name === names[+b.dataset.sed]), async () => { SDOCS = await loadSchoolDocs(); drawSch(); }));
+  };
+  loadSchoolDocs().then(r => { SDOCS = r; drawSch(); });
   $("#bkDl").onclick = () => backupAll($("#bkDl"), $("#bkMsg"));
   $("#bkFill").onclick = () => fillSchools($("#bkFill"), $("#bkFillMsg"));
   v.querySelectorAll("[data-add]").forEach(b => b.onclick = () => { const k = b.dataset.add, i = $("#n_" + k), x = i.value.trim(); if (x && !S[k].includes(x)) S[k].push(x); i.value = ""; rebind(); });
