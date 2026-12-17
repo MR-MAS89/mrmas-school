@@ -11,10 +11,7 @@
 <link rel="stylesheet" href="/assets/tokens.css"><link rel="stylesheet" href="../assets/app.css">
 <style>
 /* القائمة الجانبية */
-.bar.adm{position:sticky;top:0;z-index:60;padding:8px 0}.bar.adm .in{max-width:none;justify-content:flex-start}
-.bar.adm img{height:44px}.bar.adm .lg{margin-inline-start:auto}
-.mnu{width:42px;height:42px;flex:0 0 42px;border-radius:12px;border:1.5px solid rgba(255,255,255,.35);background:transparent;color:#fff;font-size:21px;cursor:pointer;line-height:1}
-.mnu:hover{border-color:var(--cy);color:var(--cy)}
+.bar.adm{position:sticky;top:0;z-index:60;padding:8px 0}.bar.adm .in{max-width:none;justify-content:flex-start;gap:10px}
 .ttl b{display:block;font-size:17px;line-height:1.3}.ttl small{display:block;font-size:12px;opacity:.7}
 .side{position:fixed;top:60px;bottom:0;right:0;width:240px;z-index:55;background:var(--card);border-left:1px solid var(--line);padding:10px 8px;overflow-y:auto;transition:transform .25s}
 .side .hi{font-size:12.5px;color:var(--mut);padding:4px 10px 8px;line-height:1.7}
@@ -94,7 +91,7 @@ body.sopen #main{margin-right:240px}
 </style>
 </head>
 <body>
-<header class="bar adm"><div class="in"><button class="mnu" id="mnu" type="button" aria-label="القائمة" aria-controls="side" aria-expanded="false" hidden>☰</button><div class="ttl"><b id="cur">لوحة التحكم</b><small id="curs"></small></div><a class="lg" href="../"><img src="../logo.png" alt="MR.MAS"></a></div></header>
+<header class="bar adm"><div class="in"><button class="mnu" id="mnu" type="button" aria-label="القائمة" aria-controls="side" aria-expanded="false" hidden>☰</button><a class="lg" href="../"><img src="../logo.png" alt="MR.MAS"></a><div class="ttl"><b id="cur">لوحة التحكم</b><small id="curs"></small></div></div></header>
 <aside class="side" id="side" aria-label="أقسام لوحة التحكم" hidden></aside><div class="sdim" id="sdim" hidden></div>
 <main class="wrap" id="main"><p class="loading">جارٍ التحميل…</p></main>
 

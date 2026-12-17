@@ -4,12 +4,15 @@
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.8 Cairo,Tahoma,"Segoe UI",sans-serif;min-height:100vh}
 a{color:inherit}
-.bar{background:radial-gradient(ellipse at 70% 40%,#1a0f3a 0%,var(--dark) 60%);color:#fff;padding:10px 0}
+.bar{background:var(--dark);color:#fff;padding:8px 0;border-bottom:2px solid rgba(240,185,46,.35)}
 .bar .in{max-width:1100px;margin:0 auto;padding:0 18px;display:flex;align-items:center;justify-content:space-between;gap:12px}
-.bar img{height:54px;display:block;filter:drop-shadow(0 0 8px rgba(255,255,255,.3))}
+.bar img{height:44px;display:block;filter:drop-shadow(0 0 8px rgba(255,255,255,.3))}
 .bar nav{display:flex;gap:10px;flex-wrap:wrap;font-weight:600;font-size:15px}
-.bar nav a,.bar nav button{color:#fff;text-decoration:none;opacity:.9;background:none;border:1.5px solid rgba(255,255,255,.3);border-radius:20px;padding:2px 14px;font:inherit;cursor:pointer}
-.bar nav a:hover,.bar nav button:hover{border-color:var(--cy);color:var(--cy)}
+.bar nav a,.bar nav button{color:#fff;text-decoration:none;background:none;border:1.5px solid rgba(255,255,255,.3);border-radius:20px;padding:3px 14px;font:inherit;cursor:pointer}
+.bar nav a:hover,.bar nav button:hover,.bar .mnu:hover{border-color:#f0b92e;color:#f0b92e}
+.bar a:focus-visible,.bar button:focus-visible{outline:2px solid #f0b92e;outline-offset:2px}
+.bar .lg{display:flex;align-items:center;gap:8px}
+.bar .mnu{width:42px;height:42px;flex:0 0 42px;border-radius:12px;border:1.5px solid rgba(255,255,255,.3);background:none;color:#fff;font-size:21px;line-height:1;cursor:pointer}
 .wrap{max-width:1100px;margin:0 auto;padding:22px 18px 60px}
 .narrow{max-width:480px}
 h1{font-size:26px;margin:8px 0 4px}
