@@ -27,9 +27,10 @@ a{color:inherit}
 
 /* الترويسة */
 .hero{background:radial-gradient(ellipse at 70% 40%,#1a0f3a 0%,var(--dark) 60%);color:#fff;padding:26px 0 70px;overflow:hidden;position:relative}
-.hero::before,.hero::after{content:"";position:absolute;border-radius:50%;filter:blur(90px);opacity:.35;pointer-events:none}
-.hero::before{width:340px;height:340px;background:var(--cy);top:-120px;left:-100px}
-.hero::after{width:300px;height:300px;background:var(--mg);bottom:-140px;right:-80px}
+/* التوهج بتدرج دائري يتلاشى بدل blur، لأن بعض متصفحات الجوال تقصّ التمويه بحافة مستطيلة */
+.hero::before,.hero::after{content:"";position:absolute;border-radius:50%;pointer-events:none}
+.hero::before{width:620px;height:620px;background:radial-gradient(circle,rgba(46,230,255,.32) 0%,rgba(46,230,255,.14) 35%,rgba(46,230,255,0) 70%);top:-260px;left:-240px}
+.hero::after{width:580px;height:580px;background:radial-gradient(circle,rgba(255,63,216,.32) 0%,rgba(255,63,216,.14) 35%,rgba(255,63,216,0) 70%);bottom:-280px;right:-220px}
 .top{display:flex;justify-content:space-between;align-items:center;position:relative;z-index:40}
 .brand{font-weight:800;font-size:22px;letter-spacing:1px}
 .brand b{color:var(--cy)}.brand i{font-style:normal;color:var(--mg)}
