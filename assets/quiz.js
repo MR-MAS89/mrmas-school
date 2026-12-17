@@ -148,10 +148,10 @@ async function main() {
     } catch (er) { saved = false; err = er.code || er.message; }
     const all = atts.filter(a => a.id !== cur.id).concat(saved ? [{ status: "submitted", score: Math.min(score, max), max, submittedAt: new Date() }] : []);
     const f = finalScore(all, q.scoreMode), rem = limit ? limit - (used + (live ? 0 : 1)) : Infinity;
-    screen(`<h2>${auto ? "⏰ انتهى الوقت" : "✔ تم تسليم الاختبار"}</h2>
+    screen(`<h2>${auto ? "⏰ انتهى الوقت" : "✓ تم تسليم الاختبار"}</h2>
       <div class="mq-sc">${r2(Math.min(score, max))} <small style="font-size:24px">من</small> ${max}</div>
       ${q.counted && max ? `<span class="mq-w">${q.asIs ? "اختبار محتسب" : `المحتسب: ${r2(score / max * q.weight)} من ${q.weight}`}</span>` : ""}
-      ${saved ? "<p>حُفظت نتيجتك ✔</p>" : `<p class="mq-e">تعذّر حفظ النتيجة (${esc(err)}). صوّر هذه الشاشة وأرسلها لمعلمك.</p>`}
+      ${saved ? "<p>حُفظت نتيجتك ✓</p>" : `<p class="mq-e">تعذّر حفظ النتيجة (${esc(err)}). صوّر هذه الشاشة وأرسلها لمعلمك.</p>`}
       ${f && f.n > 1 ? `<p>درجتك المعتمدة (${MODES[q.scoreMode] || "الأعلى"}): <b>${f.score} من ${f.max}</b></p>` : ""}
       <button class="mq-b" id="rv">${M.reveal === "answers" ? "مراجعة الإجابات وتحليل أدائي" : "عرض تحليل أدائي"}</button>
       ${rem > 0 ? `<button class="mq-b g" id="ag">محاولة جديدة${limit ? ` (متبقٍ ${rem})` : ""}</button>` : ""}

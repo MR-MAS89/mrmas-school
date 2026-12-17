@@ -1,6 +1,7 @@
 // الدردشة الكتابية والتفاعلات السريعة في المسابقة المباشرة – MR.MAS
 // live/{code}/chat/{id}  رسائل  ·  live/{code}/react/{id}  تفاعلات  ·  live/{code}/rate/{uid}  حدّ السرعة
 import { db, doc, collection, serverTimestamp, updateDoc, getSite } from "./fb.js";
+import { icon } from "./icons.js";
 import { onSnapshot, query, orderBy, limit, writeBatch, deleteDoc, arrayUnion, arrayRemove } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 export const REACTS = ["👏", "🔥", "😂", "❤️", "😮", "👍"];
@@ -37,9 +38,14 @@ function css() {
 .chx .m .mx button{border:0;background:none;cursor:pointer;font-size:.95rem;padding:2px 4px;border-radius:6px}
 .chx .m .mx button:hover{background:var(--bd)}
 .chx .empty{color:var(--mu);text-align:center;margin:auto;font-size:.92rem}
-.chx .rx{display:flex;gap:4px;justify-content:space-between}
-.chx .rx button{flex:1;font-size:1.35rem;line-height:1;padding:6px 0;border:1.5px solid var(--bd);background:var(--card);border-radius:12px;cursor:pointer;transition:transform .1s}
-.chx .rx button:active{transform:scale(.88)}
+.rxbar{display:flex;gap:4px;align-items:center;justify-content:center;flex-wrap:wrap;margin-top:10px;padding:4px 8px;border:1px solid var(--bd);border-radius:18px;background:var(--card);position:relative}
+.rxbar .lb{font-size:.8rem;font-weight:700;color:var(--mu);margin-inline-end:4px}
+.rxbar button{min-width:44px;min-height:44px;font-size:1.35rem;line-height:1;border:0;background:transparent;border-radius:12px;cursor:pointer;transition:transform .1s}
+.rxbar button:hover{background:var(--bg)}.rxbar button:active{transform:scale(.88)}
+.rxbar .rm{position:absolute;bottom:calc(100% + 6px);inset-inline:0;text-align:center;font-size:.8rem;color:var(--mu);pointer-events:none}
+.rxbar.fl{position:fixed;z-index:54;margin:0;bottom:calc(16px + env(safe-area-inset-bottom,0px));inset-inline-start:84px;inset-inline-end:10px;max-width:400px;flex-wrap:nowrap;box-shadow:0 10px 24px rgba(0,0,0,.18)}
+.rxbar.fl .lb{display:none}
+.chx .mx .ic{vertical-align:-3px}.chfab .ic{width:26px;height:26px}
 .chx form{display:flex;gap:6px}.chx form input{flex:1;min-width:0;font:inherit;padding:9px 12px;border:1.5px solid var(--bd);border-radius:12px;background:var(--card);color:var(--tx)}
 .chx form button{font:inherit;font-weight:800;border:0;border-radius:12px;padding:0 16px;background:var(--pr);color:#fff;cursor:pointer}
 .chx form button:disabled{opacity:.5}
@@ -72,13 +78,21 @@ export function mountChat(box, opt) {
   box.innerHTML = `<div class="hd"><b>💬 الدردشة</b><span class="st"></span></div>
     ${role === "host" ? `<div class="ctl"><button type="button" data-c="chat">الدردشة مفتوحة</button><button type="button" data-c="chatQ">قفل أثناء السؤال</button></div>` : ""}
     <div class="ls" aria-live="polite"><p class="empty">لا رسائل بعد</p></div>
-    ${canWrite ? `<div class="rx">${REACTS.map(e => `<button type="button" data-r="${e}" aria-label="تفاعل ${e}">${e}</button>`).join("")}</div>
-    <form><input maxlength="${MAXLEN}" placeholder="اكتب رسالة…" aria-label="رسالة"><button>إرسال</button></form><p class="note"></p>` : `<p class="note">الجمهور يقرأ الدردشة فقط</p>`}`;
+    ${canWrite ? `<form><input maxlength="${MAXLEN}" placeholder="اكتب رسالة…" aria-label="رسالة"><button>إرسال</button></form><p class="note"></p>` : `<p class="note">الجمهور يقرأ الدردشة فقط</p>`}`;
   const ls = box.querySelector(".ls"), st = box.querySelector(".st"), note = box.querySelector(".note"), inp = box.querySelector("form input"), sendB = box.querySelector("form button");
   let last = 0, unread = 0, first = true, msgs = [], visible = true;
-  const say = t => { if (note) note.textContent = t || ""; };
+  const say = t => { if (note) note.textContent = t || ""; if (rm) { rm.textContent = t || ""; clearTimeout(rmT); if (t) rmT = setTimeout(() => rm.textContent = "", 2500); } };
+  // أزرار التفاعل في شريط مستقل عن مربع الدردشة حتى لا تُربك الكتابة (عائم عند الطالب، وتحت الدردشة عند المعلم)
+  let bar = null, rm = null, rmT = 0;
+  if (canWrite) {
+    bar = document.createElement("div"); bar.className = "rxbar" + (opt.rxFloat ? " fl" : ""); bar.setAttribute("role", "group"); bar.setAttribute("aria-label", "تفاعل سريع");
+    bar.innerHTML = `<span class="lb">تفاعل سريع</span>${REACTS.map(e => `<button type="button" data-r="${e}" aria-label="تفاعل ${e}">${e}</button>`).join("")}<span class="rm" aria-live="polite"></span>`;
+    rm = bar.querySelector(".rm");
+    if (opt.rxFloat) document.body.appendChild(bar); else box.after(bar);
+    bar.onclick = async e => { const r = e.target.closest("[data-r]"); if (r) { const ok = await write("react", { e: r.dataset.r }); if (ok) fly(r.dataset.r); } };
+  }
   // الحد العام من لوحة التحكم: كتابة الطلاب والتفاعلات
-  let G = {}; getSite().then(s => { G = s || {}; const rx = box.querySelector(".rx"); if (rx && G.commReact === false && role !== "host") rx.remove(); state(); }).catch(() => {});
+  let G = {}; getSite().then(s => { G = s || {}; if (bar && G.commReact === false && role !== "host") { bar.remove(); bar = null; } state(); }).catch(() => {});
 
   function state() {
     const l = L(), muted = (l.muted || []).includes(opt.sid);
@@ -96,7 +110,7 @@ export function mountChat(box, opt) {
     const l = L(), mutedL = l.muted || [];
     ls.innerHTML = msgs.length ? msgs.map(m => `<div class="m ${m.role}${m.uid === opt.uid ? " me" : ""}">${opt.AV ? opt.AV({ n: m.name, a: m.av }) : ""}
       <div class="bb"><div class="nm">${esc(m.name)}${m.role === "host" ? " · المعلم" : m.role === "sup" ? " · مشرف" : ""}</div><div class="tx">${esc(m.text)}</div></div>
-      ${canMod ? `<span class="mx"><button type="button" data-del="${m.id}" title="حذف الرسالة" aria-label="حذف الرسالة">🗑️</button>${m.role === "student" && m.sid ? `<button type="button" data-mute="${esc(m.sid)}" title="${mutedL.includes(m.sid) ? "السماح له بالكتابة" : "منعه من الكتابة"}" aria-label="كتم">${mutedL.includes(m.sid) ? "🔈" : "🔇"}</button>` : ""}</span>` : ""}</div>`).join("") : '<p class="empty">لا رسائل بعد</p>';
+      ${canMod ? `<span class="mx"><button type="button" data-del="${m.id}" title="حذف الرسالة" aria-label="حذف الرسالة">${icon("trash", "", 18)}</button>${m.role === "student" && m.sid ? `<button type="button" data-mute="${esc(m.sid)}" title="${mutedL.includes(m.sid) ? "السماح له بالكتابة" : "منعه من الكتابة"}" aria-label="${mutedL.includes(m.sid) ? "السماح بالكتابة" : "منع من الكتابة"}">${icon(mutedL.includes(m.sid) ? "volume" : "mute", "", 18)}</button>` : ""}</span>` : ""}</div>`).join("") : '<p class="empty">لا رسائل بعد</p>';
     ls.scrollTop = ls.scrollHeight;
   }
   const un1 = onSnapshot(query(collection(db, "live", code, "chat"), orderBy("at", "desc"), limit(60)), s => {
@@ -125,7 +139,6 @@ export function mountChat(box, opt) {
     if (ok) inp.value = ""; sendB.disabled = false; state();
   };
   box.onclick = async e => {
-    const r = e.target.closest("[data-r]"); if (r) { const ok = await write("react", { e: r.dataset.r }); if (ok) fly(r.dataset.r); return; }
     const c = e.target.closest("[data-c]"); if (c && role === "host") { const l = L(); const v = c.dataset.c === "chat" ? { chat: (l.chat || "open") === "open" ? "off" : "open" } : { chatQ: !l.chatQ }; await updateDoc(doc(db, "live", code), v).catch(() => {}); return; }
     const d = e.target.closest("[data-del]"); if (d) { await deleteDoc(doc(db, "live", code, "chat", d.dataset.del)).catch(() => {}); return; }
     const m = e.target.closest("[data-mute]"); if (m) { const sid = m.dataset.mute, on = !(L().muted || []).includes(sid); await updateDoc(doc(db, "live", code), { muted: on ? arrayUnion(sid) : arrayRemove(sid) }).catch(() => {}); }
@@ -134,18 +147,18 @@ export function mountChat(box, opt) {
   return {
     refresh() { state(); draw(); },
     setVisible(v) { visible = v; if (v) { unread = 0; opt.onUnread && opt.onUnread(0); ls.scrollTop = ls.scrollHeight; } },
-    close() { un1(); un2(); }
+    close() { un1(); un2(); if (bar) bar.remove(); }
   };
 }
 
 // زر عائم يفتح الدردشة في نافذة صغيرة (لشاشة الطالب والجمهور)
 export function chatFab(opt) {
   css();
-  const fab = document.createElement("button"); fab.type = "button"; fab.className = "chfab"; fab.setAttribute("aria-label", "الدردشة"); fab.innerHTML = "💬";
+  const fab = document.createElement("button"); fab.type = "button"; fab.className = "chfab"; fab.setAttribute("aria-label", "الدردشة"); fab.innerHTML = icon("chat", "", 26);
   const sh = document.createElement("div"); sh.className = "chsheet"; sh.hidden = true; sh.setAttribute("role", "dialog"); sh.setAttribute("aria-label", "الدردشة");
   document.body.append(fab, sh);
-  const C = mountChat(sh, { ...opt, onUnread: n => { fab.innerHTML = "💬" + (n ? `<i>${n > 9 ? "9+" : n}</i>` : ""); } });
+  const C = mountChat(sh, { ...opt, rxFloat: true, onUnread: n => { fab.innerHTML = icon("chat", "", 26) + (n ? `<i>${n > 9 ? "9+" : n}</i>` : ""); } });
   C.setVisible(false);
-  fab.onclick = () => { sh.hidden = !sh.hidden; C.setVisible(!sh.hidden); fab.innerHTML = sh.hidden ? "💬" : "✕"; if (!sh.hidden) { const i = sh.querySelector("input"); if (i && !matchMedia("(pointer:coarse)").matches) i.focus(); } };
+  fab.onclick = () => { sh.hidden = !sh.hidden; C.setVisible(!sh.hidden); fab.innerHTML = icon(sh.hidden ? "chat" : "x", "", 26); fab.setAttribute("aria-label", sh.hidden ? "الدردشة" : "إغلاق الدردشة"); if (!sh.hidden) { const i = sh.querySelector("input"); if (i && !matchMedia("(pointer:coarse)").matches) i.focus(); } };
   return { ...C, el: fab, sheet: sh, remove() { C.close(); fab.remove(); sh.remove(); } };
 }

@@ -315,7 +315,7 @@ var saved=false;
 function siteSave(){
   if(!isSite()||saved)return '';saved=true;
   try{MRMAS.finish(siteResult())}catch(e){}
-  return MRMAS.mode==='student'?'<p class="wish" style="color:var(--ok)">✔ حُفظت نتيجتك في حسابك، ويراها معلمك.</p>':'<p class="mu">لعبت كزائر، لذلك لم تُحفظ النتيجة.</p>';
+  return MRMAS.mode==='student'?'<p class="wish" style="color:var(--ok)">✓ حُفظت نتيجتك في حسابك، ويراها معلمك.</p>':'<p class="mu">لعبت كزائر، لذلك لم تُحفظ النتيجة.</p>';
 }
 function onMode(m){
   if(m!=='student'&&m!=='guest')return;

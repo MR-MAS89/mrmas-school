@@ -23,7 +23,7 @@ main{max-width:720px}
 #gQ .opt{min-height:74px;font-size:1.3rem;border:0;color:#fff;box-shadow:0 5px 0 rgba(0,0,0,.18);transition:transform .1s,box-shadow .1s,outline-color .2s;outline:4px solid transparent;outline-offset:3px}
 #gQ .opt:active{transform:translateY(3px);box-shadow:0 2px 0 rgba(0,0,0,.18)}
 #gQ .opt:nth-child(4n+1){background:#2563a8}#gQ .opt:nth-child(4n+2){background:#c2417a}#gQ .opt:nth-child(4n+3){background:#0f8a6c}#gQ .opt:nth-child(4n+4){background:#b4601a}
-#gQ .opt.sel{outline-color:var(--tx);transform:scale(1.03)}#gQ .opt.sel::after{content:" ✔"}
+#gQ .opt.sel{outline-color:var(--tx);transform:scale(1.03)}#gQ .opt.sel::after{content:" ✓"}
 #gQ .opt:disabled:not(.sel){opacity:.45}
 @media (max-width:520px){#gQ .opts{grid-template-columns:minmax(0,1fr)}#gQ .opt{min-height:64px}.qt{font-size:1.35rem}#send{width:100%}}
 #me .av{--s:30px}#gLobby .av.xl{margin:4px auto 6px;display:grid}
@@ -52,20 +52,20 @@ main{max-width:720px}
 <div id="tbar" class="hide" aria-hidden="true"><i></i></div>
 <section id="vGame" class="hide">
   <div id="vbar" class="card hide" style="padding:10px 14px">
-    <div class="row" style="justify-content:space-between"><b>🔊 الصوت المباشر</b><span class="mu" id="vState"></span></div>
-    <div class="row c" style="margin-top:6px"><button class="btn sec" id="vOn">تفعيل الصوت</button><button class="btn ac hide" id="vHand">✋ أطلب الحديث</button><button class="btn sec hide" id="vSpk" type="button" aria-pressed="true">🔇 إيقاف السماعة</button></div>
-    <p class="status hide" id="vTalk" style="color:var(--ok)">🎙️ المايك مفتوح — تحدّث الآن</p>
+    <div class="row" style="justify-content:space-between"><b><svg class="ic " viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M15.5 9a4.5 4.5 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"/></svg> الصوت المباشر</b><span class="mu" id="vState"></span></div>
+    <div class="row c" style="margin-top:6px"><button class="btn sec" id="vOn">تفعيل الصوت</button><button class="btn ac hide" id="vHand"><svg class="ic " viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M8 13V6.5a1.5 1.5 0 0 1 3 0V11"/><path d="M11 10.5V5a1.5 1.5 0 0 1 3 0v6M14 6.5a1.5 1.5 0 0 1 3 0V12M17 9.5a1.5 1.5 0 0 1 3 0V15a6 6 0 0 1-6 6h-1a6 6 0 0 1-4.6-2.2L5 15.5a1.6 1.6 0 0 1 2.4-2L8 14"/></svg> أطلب الحديث</button><button class="btn sec hide" id="vSpk" type="button" aria-pressed="true"><svg class="ic " viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M16 9.5l5 5M21 9.5l-5 5"/></svg> إيقاف السماعة</button></div>
+    <p class="status hide" id="vTalk" style="color:var(--ok)"><svg class="ic " viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M8.5 21h7"/></svg> المايك مفتوح — تحدّث الآن</p>
     <div class="row c" style="margin-top:6px"><button class="btn sec" id="micT" style="font-size:.9rem;padding:6px 14px;min-height:36px">🎤 فحص المايك والسماعة</button><button class="btn sec hide" id="vRetry" style="font-size:.9rem;padding:6px 14px;min-height:36px">🔄 إعادة الاتصال</button></div>
     <div id="micBar" class="hide" style="height:10px;border-radius:6px;background:var(--bd);overflow:hidden;margin-top:6px"><i style="display:block;height:100%;width:0;background:var(--ok);transition:width .08s"></i></div>
     <p class="mu hide" id="micMsg" style="margin:6px 0 0;font-size:.92rem"></p>
   </div>
   <div id="watchTag" class="center mu hide" style="margin-bottom:6px">👀 أنت تشاهد كجمهور · <span id="nPl"></span></div>
-  <div id="wVoice" class="center hide" style="margin-bottom:8px"><button class="btn sec" id="wvOn" type="button">🔊 استمع للصوت</button><button class="btn sec hide" id="wvSpk" type="button" aria-pressed="true">🔇 إيقاف السماعة</button> <span class="mu" id="wvState" aria-live="polite"></span></div>
+  <div id="wVoice" class="center hide" style="margin-bottom:8px"><button class="btn sec" id="wvOn" type="button"><svg class="ic " viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M15.5 9a4.5 4.5 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"/></svg> استمع للصوت</button><button class="btn sec hide" id="wvSpk" type="button" aria-pressed="true"><svg class="ic " viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M16 9.5l5 5M21 9.5l-5 5"/></svg> إيقاف السماعة</button> <span class="mu" id="wvState" aria-live="polite"></span></div>
   <div id="gLobby" class="card center hide">
     <div id="myAv"></div>
     <h2 id="lTitle">أهلًا بك</h2>
     <p class="status" id="lTeam"></p>
-    <button class="btn ac" id="here" style="font-size:1.4rem;padding:14px 40px">✋ أنا حاضر</button>
+    <button class="btn ac" id="here" style="font-size:1.4rem;padding:14px 40px"><svg class="ic " viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M8 13V6.5a1.5 1.5 0 0 1 3 0V11"/><path d="M11 10.5V5a1.5 1.5 0 0 1 3 0v6M14 6.5a1.5 1.5 0 0 1 3 0V12M17 9.5a1.5 1.5 0 0 1 3 0V15a6 6 0 0 1-6 6h-1a6 6 0 0 1-4.6-2.2L5 15.5a1.6 1.6 0 0 1 2.4-2L8 14"/></svg> أنا حاضر</button>
     <p class="status hide" id="hereOk"></p>
   </div>
   <div id="gWheel" class="card center hide">
@@ -80,7 +80,7 @@ main{max-width:720px}
     <div id="qBody"></div>
     <div class="err" id="qErr"></div>
     <div class="row c" style="margin-top:12px"><button class="btn" id="send" style="font-size:1.2rem;padding:12px 40px">أرسل إجابتي</button></div>
-    <div class="status hide" id="sent">✔ أُرسلت إجابتك، انتظر النتيجة…</div>
+    <div class="status hide" id="sent">✓ أُرسلت إجابتك، انتظر النتيجة…</div>
   </div>
   <div id="gRev" class="card center hide">
     <div id="rMsg"></div>
@@ -114,6 +114,7 @@ import { BANKQ } from "../assets/arud-bank-q.js";
 import { joinVoice, micTest, primeAudio } from "../assets/live-voice.js";
 import { signInAnonymously } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { chatFab } from "../assets/live-chat.js";
+import { icon } from "../assets/icons.js";
 import { addCss, $, esc, fmt, ptsAr, LV, PTS, snd, unlockAudio, good, bad, fanfare, ding, party, CUP, HUB, wheel, timer, TIMER_HTML, renderQ, AV, lbRow, teamRows, vib, sndBtn, countdown, rightText, celebrate, congratsHTML } from "../assets/arud-game.js";
 addCss();
 const BY = Object.fromEntries(BANKQ.map(q => [q.id, q]));
@@ -172,23 +173,23 @@ async function join() {
 /* ---------- الصوت ---------- */
 let VC = null, CHAT = null;
 // السماعة مفتوحة افتراضيًا: يبدأ الصوت تلقائيًا عند الدخول، وزر «إيقاف السماعة» اختياري
-const spkBtn = (b, vc) => { const on = b.getAttribute("aria-pressed") !== "true"; b.setAttribute("aria-pressed", String(on)); b.textContent = on ? "🔇 إيقاف السماعة" : "🔊 تشغيل السماعة"; if (vc) vc.speaker(on); };
+const spkBtn = (b, vc) => { const on = b.getAttribute("aria-pressed") !== "true"; b.setAttribute("aria-pressed", String(on)); b.innerHTML = on ? icon("mute") + " إيقاف السماعة" : icon("volume") + " تشغيل السماعة"; if (vc) vc.speaker(on); };
 $("#vSpk").onclick = () => spkBtn($("#vSpk"), VC);
 $("#vOn").onclick = () => startVoice();
 async function startVoice(out) {
   if (VC) return;
   $("#vOn").disabled = true; $("#vState").textContent = "جارٍ الاتصال…";
   try { VC = await joinVoice(code, { out, pid: stu.id, uid: user.uid, name: stu.name, role: "student", onState: (x, i) => { $("#vState").textContent = vText(x, i) + (VC && VC.noMic ? " · استماع فقط (المايك غير متاح)" : ""); $("#vRetry").classList.toggle("hide", x === "connected" || x === "connecting"); },
-      blocked: () => { $("#vRetry").textContent = "🔊 اضغط لسماع الصوت"; $("#vRetry").classList.remove("hide"); } });
+      blocked: () => { $("#vRetry").innerHTML = icon("volume") + " اضغط لسماع الصوت"; $("#vRetry").classList.remove("hide"); } });
     document.addEventListener("click", () => VC && VC.unmute(), { capture: true });
     $("#vOn").classList.add("hide"); $("#vHand").classList.remove("hide"); $("#vSpk").classList.remove("hide"); voiceUi();
   } catch (e) { $("#vOn").disabled = false; $("#vState").textContent = "تعذّر تشغيل الصوت، اضغط «تفعيل الصوت»"; }
 }
-const vText = (s, i) => s === "connected" ? `متصل ✔ ${i && i.path === "relay" ? "(عبر الخادم)" : i && i.path === "direct" ? "(مباشر)" : ""}` : s === "failed" ? "تعذّر الاتصال – يُعاد المحاولة…" + (i && !i.turn ? " (خادم الصوت غير مضبوط)" : "") : s === "disconnected" ? "انقطع – يُعاد الاتصال…" : "جارٍ الاتصال…";
+const vText = (s, i) => s === "connected" ? `متصل ✓ ${i && i.path === "relay" ? "(عبر الخادم)" : i && i.path === "direct" ? "(مباشر)" : ""}` : s === "failed" ? "تعذّر الاتصال – يُعاد المحاولة…" + (i && !i.turn ? " (خادم الصوت غير مضبوط)" : "") : s === "disconnected" ? "انقطع – يُعاد الاتصال…" : "جارٍ الاتصال…";
 $("#vRetry").onclick = () => { if (!VC) return; if ($("#vRetry").textContent.includes("لسماع")) { VC.unmute(); $("#vRetry").textContent = "🔄 إعادة الاتصال"; $("#vRetry").classList.add("hide"); } else { VC.retry(); VC.unmute(); } };
 $("#micT").onclick = async () => {
   const b = $("#micT"), bar = $("#micBar"), m = $("#micMsg"); b.disabled = true; bar.classList.remove("hide"); m.classList.remove("hide"); m.textContent = "ستسمع نغمة قصيرة الآن، ثم تكلّم ليتحرك الشريط…";
-  try { const mx = await micTest(v => bar.firstElementChild.style.width = (v * 100) + "%"); m.textContent = mx > .06 ? "✔ المايك يعمل. إن سمعت النغمة فالسماعة تعمل أيضًا (تأكد أن الجوال ليس على الصامت)." : "⚠️ لم يلتقط المايك صوتًا. تأكد من السماح للمايك ومن عدم تغطيته."; }
+  try { const mx = await micTest(v => bar.firstElementChild.style.width = (v * 100) + "%"); m.textContent = mx > .06 ? "✓ المايك يعمل. إن سمعت النغمة فالسماعة تعمل أيضًا (تأكد أن الجوال ليس على الصامت)." : "⚠️ لم يلتقط المايك صوتًا. تأكد من السماح للمايك ومن عدم تغطيته."; }
   catch (e) { m.textContent = e.name === "NotAllowedError" ? "اسمح للمتصفح باستخدام المايك من إعدادات الموقع (رمز القفل بجانب العنوان)." : "تعذّر فتح المايك."; }
   b.disabled = false; setTimeout(() => bar.classList.add("hide"), 1500);
 };
@@ -196,7 +197,7 @@ $("#vHand").onclick = () => updateDoc(pref, { hand: !(P && P.hand) }).catch(() =
 function voiceUi() {
   if (!L || !P) return; $("#vbar").classList.toggle("hide", !L.voice || ["end", "closed"].includes(L.status));
   const on = (L.talk || []).includes(stu.id); if (VC) VC.talk(on);
-  $("#vTalk").classList.toggle("hide", !on); $("#vHand").textContent = P.hand ? "✋ طلبك مُرسل (اضغط للإلغاء)" : "✋ أطلب الحديث"; $("#vHand").classList.toggle("hide", !VC || on || VC.noMic);
+  $("#vTalk").classList.toggle("hide", !on); $("#vHand").innerHTML = icon("hand") + (P.hand ? " طلبك مُرسل (اضغط للإلغاء)" : " أطلب الحديث"); $("#vHand").classList.toggle("hide", !VC || on || VC.noMic);
 }
 $("#here").onclick = async () => { unlockAudio(); $("#here").disabled = true; try { await updateDoc(pref, { present: true }); ding(); } catch (e) { $("#here").disabled = false; } };
 
@@ -212,7 +213,7 @@ function render() {
     gshow("gLobby"); $("#lTitle").textContent = `أهلًا ${stu.name.split(" ")[0]}`;
     $("#lTeam").innerHTML = team ? `فريقك: <span class="tpill tc${P.team}">${esc(team)}</span>` : L.mode === "teams" ? "سيوزّعك المعلم على فريق" : "";
     $("#here").classList.toggle("hide", !!P.present); $("#hereOk").classList.toggle("hide", !P.present);
-    $("#hereOk").textContent = `✔ تم تأكيد حضورك، ${g("انتظر", "انتظري")} بدء المسابقة`;
+    $("#hereOk").textContent = `✓ تم تأكيد حضورك، ${g("انتظر", "انتظري")} بدء المسابقة`;
     return;
   }
   if (!P.present) {
@@ -245,7 +246,7 @@ function askQ() {
   const el = L.startedAt && L.startedAt.toMillis ? (Date.now() - L.startedAt.toMillis()) / 1000 : 0, left = Math.max(1, Math.ceil(L.qTime - el));
   T.start(left); tbar(true);
   // إن عاد الطالب بعد انقطاع وكان قد أجاب: لا يُطلب منه الإجابة مرة أخرى
-  getDoc(doc(db, "live", code, "answers", `${L.game}_${L.round}_${stu.id}`)).then(d => { if (d.exists() && L.status === "question") { sentRound = L.round; R.lock(); $("#send").classList.add("hide"); $("#sent").textContent = "✔ أُرسلت إجابتك، انتظر النتيجة…"; $("#sent").classList.remove("hide"); } }).catch(() => {});
+  getDoc(doc(db, "live", code, "answers", `${L.game}_${L.round}_${stu.id}`)).then(d => { if (d.exists() && L.status === "question") { sentRound = L.round; R.lock(); $("#send").classList.add("hide"); $("#sent").textContent = "✓ أُرسلت إجابتك، انتظر النتيجة…"; $("#sent").classList.remove("hide"); } }).catch(() => {});
 }
 let tbH = null;
 function tbar(on) {
@@ -260,7 +261,7 @@ async function send(auto) {
   myRev(round, { qid: L.qids[L.pick], ans });
   try {
     await setDoc(doc(db, "live", code, "answers", `${game}_${round}_${stu.id}`), { sid: stu.id, uid: user.uid, game, round, ans, at: serverTimestamp() });
-    $("#send").classList.add("hide"); $("#sent").textContent = "✔ أُرسلت إجابتك، انتظر النتيجة…"; $("#sent").classList.remove("hide"); ding(); vib(35);
+    $("#send").classList.add("hide"); $("#sent").textContent = "✓ أُرسلت إجابتك، انتظر النتيجة…"; $("#sent").classList.remove("hide"); ding(); vib(35);
   } catch (e) { $("#qErr").textContent = "لم تصل إجابتك (" + (e.code === "permission-denied" ? "انتهى وقت السؤال" : "تحقق من الإنترنت") + ")."; if (e.code !== "permission-denied") { sentRound = -1; $("#send").disabled = false; } }
 }
 $("#send").onclick = () => send(false);
@@ -299,13 +300,13 @@ function drawRev() {
   const rows = Object.keys(m).map(Number).sort((a, b) => a - b).map(r => ({ r, ...m[r] })).filter(x => x.qid && BY[x.qid]);
   if (!rows.length) return;
   $("#eRevL").innerHTML = rows.map((x, i) => { const q = BY[x.qid], my = x.ans == null ? "" : (() => { try { return rightText({ ...q, a: x.ans }); } catch (e) { return ""; } })();
-    const st = x.skipped ? ["", "تخطّاه المعلم"] : x.ok ? ["ok", "✔ صحيحة"] : ["no", x.answered || x.ans != null ? "✘ خطأ" : "⏰ لم تُجب"];
+    const st = x.skipped ? ["", "تخطّاه المعلم"] : x.ok ? ["ok", "✓ صحيحة"] : ["no", x.answered || x.ans != null ? "✕ خطأ" : "⏰ لم تُجب"];
     return `<div class="rvq ${st[0]}"><div class="h"><span>${i + 1}. ${esc(q.q)}${q.w ? ` «${esc(q.w)}»` : ""}</span><span>${st[1]}</span></div>
       <div class="a"><b>إجابتك:</b> ${my || "—"}</div>${x.ok || x.skipped ? "" : `<div class="a"><b>الصحيحة:</b> ${x.right || "—"}</div>`}${x.e && !x.ok ? `<div class="a mu">${esc(x.e).replace(/_/g, '<span class="u">_</span>')}</div>` : ""}</div>`; }).join("");
   $("#eRev").classList.remove("hide");
 }
 async function save(sc) {
-  const K = `mrmasLiveSaved_${code}_${L.game}_${stu.id}`; try { if (localStorage.getItem(K)) { $("#eSave").textContent = "✔ حُفظت نتيجتك في حسابك."; return; } } catch (e) {}
+  const K = `mrmasLiveSaved_${code}_${L.game}_${stu.id}`; try { if (localStorage.getItem(K)) { $("#eSave").textContent = "✓ حُفظت نتيجتك في حسابك."; return; } } catch (e) {}
   $("#eSave").textContent = "جارٍ حفظ النتيجة…";
   try {
     const qs = await getDoc(doc(db, "quizzes", L.quizId));
@@ -317,7 +318,7 @@ async function save(sc) {
     await setDoc(doc(db, "attempts", id), { quizId: L.quizId, studentId: stu.id, ownerUid: user.uid, studentName: stu.name, grade: stu.grade, section: stu.section, school: stu.school, phone: stu.phone || "", n, status: "started", startedAt: serverTimestamp() });
     await updateDoc(doc(db, "attempts", id), { status: "submitted", score: Math.min(sc, max), max, submittedAt: serverTimestamp(), durationSec: 0, answers: { code, game: L.game, rank: P.rank || 0, of: P.of || 0, team: L.mode === "teams" && P.team >= 0 ? L.teams[P.team] : "" } });
     try { localStorage.setItem(K, "1"); } catch (e) {}
-    $("#eSave").textContent = "✔ حُفظت نتيجتك في حسابك، ويراها معلمك.";
+    $("#eSave").textContent = "✓ حُفظت نتيجتك في حسابك، ويراها معلمك.";
   } catch (e) { $("#eSave").textContent = e.code === "permission-denied" ? "لم تُحفظ النتيجة: المسابقة مغلقة في لوحة التحكم." : "تعذّر حفظ النتيجة، تحقق من الإنترنت."; }
 }
 

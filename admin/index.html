@@ -20,7 +20,7 @@
 .side .hi{font-size:12.5px;color:var(--mut);padding:4px 10px 8px;line-height:1.7}
 .side button,.side a{display:flex;align-items:center;gap:10px;width:100%;font:inherit;font-weight:700;font-size:15px;color:var(--ink);background:none;border:0;border-radius:12px;padding:10px 12px;cursor:pointer;text-decoration:none;text-align:right}
 .side button:hover,.side a:hover{background:var(--tint)}.side button.on{background:var(--ink);color:var(--bg)}
-.side i{font-style:normal;width:24px;text-align:center}.side .pill{margin-inline-start:auto}
+.side i{font-style:normal;width:24px;text-align:center;display:inline-flex;justify-content:center}.side .pill{margin-inline-start:auto}
 .side hr{border:0;border-top:1px solid var(--line);margin:8px 6px}
 .sdim{position:fixed;inset:60px 0 0 0;z-index:54;background:rgba(7,9,26,.45)}
 body.sopen #main{margin-right:240px}
@@ -109,6 +109,7 @@ import { app, auth, db, firebaseConfig, authReady, getSite, getMe, GRADES, grade
   initializeApp, getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut,
   doc, getDoc, setDoc, updateDoc, deleteDoc, collection, query, where, getDocs, serverTimestamp } from "../assets/fb.js";
 import { FAB_ICONS, FAB_COLORS, drawFab } from "../assets/site-fab.js";
+import { icon } from "../assets/icons.js";
 import { setMsg, statusAr, genderHTML, bindGender, validId, genderIcon } from "../assets/ui.js";
 import { getFunctions, httpsCallable } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-functions.js";
 import { buildReport, aiPromptStudent, REPORT_PARTS, fmtDayY } from "../assets/fb.js";
@@ -171,9 +172,9 @@ if (!isAdmin && !isTeacher && !isPrincipal && !isSupervisor) { main.innerHTML = 
 
 /* ========== الهيكل ========== */
 const TABS = isSupervisor ? [SPERM.results && ["pr", "النتائج والتقارير"], SPERM.progress && ["sp", "تقدم المنهاج"], SPERM.content && ["sk", "الدروس والاختبارات"], SPERM.notes && ["no", "ملاحظاتي للمعلمين"], SPERM.compare && ["sm", "المقارنة بين المدارس"], SPERM.live && ["sl", "المسابقات المباشرة"]].filter(Boolean) : isPrincipal ? [["st", "الطلاب"], ["te", "المعلمون"], ["pr", "النتائج والتقارير"], ["sc", "بيانات المدرسة"], ["pg", "صفحات المدرسة"], ["no", "ملاحظات المشرفين"], ["sx", "الإحصاءات"]] : isAdmin ? [["st", "الطلاب"], ["ls", "الدروس والخطة"], ["qz", "الاختبارات"], ["lv", "المسابقات المباشرة"], ["rp", "التقارير"], ["nt", "التنبيهات المرسلة"], ["te", "المعلمون"], ["pg", "صفحات المدارس"], ["no", "ملاحظات المشرفين"], ["se", "الإعدادات"], ["sx", "الإحصاءات"]] : [["st", "الطلاب"], ["ls", "الدروس والخطة"], ["qz", "الاختبارات"], ["lv", "المسابقات المباشرة"], ["rp", "التقارير"], ["nt", "التنبيهات المرسلة"], ["pg", "اقتراحات لصفحات المدرسة"], ["no", "ملاحظات المشرف"], ["sx", "الإحصاءات"]];
-const ICO = { pg: "🏫", no: "📝", sm: "⚖️", sl: "🏆", sp: "📈", sk: "📚", pr: "📊", sc: "🏫", st: "👥", ls: "📚", qz: "📝", lv: "🏆", rp: "📊", nt: "🔔", sx: "📈", te: "🧑‍🏫", se: "⚙️" }, MAIN_K = ["st", "ls", "qz", "lv", "rp", "nt", "sx", "pr", "sc", "sp", "sk", "no", "sm", "sl", "pg"];
+const ICO = { pg: "school", no: "note", sm: "scale", sl: "trophy", sp: "trend", sk: "book", pr: "chart", sc: "school", st: "users", ls: "book", qz: "quiz", lv: "trophy", rp: "file", nt: "bell", sx: "chart", te: "teacher", se: "set" }, MAIN_K = ["st", "ls", "qz", "lv", "rp", "nt", "sx", "pr", "sc", "sp", "sk", "no", "sm", "sl", "pg"];
 const side = $("#side"), dim = $("#sdim"), mnu = $("#mnu"), wide = () => matchMedia("(min-width:901px)").matches;
-const navBtn = ([k, t]) => `<button type="button" data-k="${k}"><i>${ICO[k] || "•"}</i>${t}<span id="b_${k}"></span></button>`;
+const navBtn = ([k, t]) => `<button type="button" data-k="${k}"><i>${icon(ICO[k] || "list")}</i>${t}<span id="b_${k}"></span></button>`;
 side.innerHTML = `<div class="hi">مرحبًا ${esc(me.name || "")}<br>${isSupervisor ? `مشرف ${esc(me.subject || "")} – ${(me.schools || []).length ? me.schools.map(esc).join("، ") : "كل المدارس"}` : isPrincipal ? `مدير مدرسة: ${PS.map(esc).join("، ")}` : isAdmin ? "مدير الموقع" : `معلم ${esc(me.subject || "")} – ${(me.grades || []).map(gradeName).join("، ")}`}</div>
  <button type="button" class="vis" id="visQ" title="عرض إحصاءات الزوار"><span>👁 زوار اليوم</span><b id="visN">…</b></button>
  ${TABS.filter(x => MAIN_K.includes(x[0])).map(navBtn).join("")}
@@ -352,7 +353,7 @@ function editStudent(s) {
         const r = await fetch(site.pwService, { method: "POST", body: JSON.stringify({ idToken: await auth.currentUser.getIdToken(), studentId: s.id, password: pw }) }).then(x => x.json());
         if (!r.ok) { const e = new Error(r.error || ""); e.code = "svc"; throw e; }
       } else await httpsCallable(getFunctions(app, "europe-west1"), "setUserPassword")({ studentId: s.id, password: pw });
-      setMsg(m, "تم تغيير كلمة السر ✔ أبلغ صاحب الحساب بها.", "ok");
+      setMsg(m, "تم تغيير كلمة السر ✓ أبلغ صاحب الحساب بها.", "ok");
     } catch (er) {
       const c = String(er.code || "");
       setMsg(m, c.includes("not-found") && !String(er.message || "").includes("الطالب") ? "خدمة تغيير كلمة السر لم تُفعَّل بعد: أضف رابطها في «الإعدادات»." : c.includes("permission") ? "لا تملك صلاحية تغيير كلمة السر." : (er.message && /[\u0600-\u06FF]/.test(er.message) ? er.message : "تعذّر التغيير، حاول مرة أخرى."));
@@ -460,7 +461,7 @@ async function vLessons(v) {
      <td><small>${l.plannedFrom ? fmtDay(l.plannedFrom) + " – " + fmtDay(l.plannedTo) : "—"}</small></td>
      <td><span class="pill ${st.c}">${st.t}</span></td>
      <td><label class="sw"><input type="checkbox" data-vis="${l.id}" ${l.visible !== false ? "checked" : ""}><span></span></label></td>
-     <td><div class="acts"><button class="btn sm ${l.taughtAt ? "ghost" : "ok"}" data-tt="${l.id}">${l.taughtAt ? "إلغاء التدريس" : "✔ دُرِّس"}</button>
+     <td><div class="acts"><button class="btn sm ${l.taughtAt ? "ghost" : "ok"}" data-tt="${l.id}">${l.taughtAt ? "إلغاء التدريس" : "✓ دُرِّس"}</button>
       <button class="btn sm ghost" data-le="${l.id}">تعديل</button></div></td></tr>`; }).join("")
     : `<tr><td colspan="7" class="empty">لا توجد دروس لهذه المادة والصف بعد.</td></tr>`}</tbody></table></div>
    <p class="hint">تُرتَّب الدروس هنا وفي الصفحة الرئيسية حسب بداية «الفترة المخططة» في الخطة الفصلية، والأسهم ▲▼ للدروس التي بلا فترة أو بالفترة نفسها.</p>
@@ -830,7 +831,7 @@ async function quizResults(q, v) {
         const cur = by[inp.dataset.sid] ? String(by[inp.dataset.sid][0].score) : "";
         if (inp.value !== cur) { await saveScore(inp.dataset.sid, inp.value); n++; }
       }
-      setMsg(m, `تم حفظ ${n} درجة ✔`, true); draw();
+      setMsg(m, `تم حفظ ${n} درجة ✓`, true); draw();
     } catch (er) { setMsg(m, er.code ? errAr(er) : er.message); }
   };
   $("#tpl").onclick = () => downloadCSV(`نموذج درجات ${q.title}`, ["المعرف (لا تعدّله)", "الاسم", "الشعبة", "المدرسة", `الدرجة من ${q.max}`],
@@ -845,7 +846,7 @@ async function quizResults(q, v) {
         if (!roster.find(s => s.id === sid)) { skip++; continue; }
         await saveScore(sid, val); n++;
       }
-      setMsg(m, `تم استيراد ${n} درجة ✔${skip ? ` · تم تجاهل ${skip} صفًا غير معروف` : ""}`, true); draw();
+      setMsg(m, `تم استيراد ${n} درجة ✓${skip ? ` · تم تجاهل ${skip} صفًا غير معروف` : ""}`, true); draw();
     } catch (er) { setMsg(m, er.code ? errAr(er) : er.message); }
     e.target.value = "";
   };
@@ -907,7 +908,7 @@ async function vReports(v) {
     <div class="acts" style="flex-wrap:wrap;margin-top:14px"><button class="btn gold" id="rpGo">📄 إنشاء التقارير (مسودات)</button><button class="btn ghost" id="rpAI">🤖 تحليل أداء الشعبة بالذكاء الاصطناعي</button></div>
     <p class="msg" id="rpM"></p></div>
    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px"><b>${reports.length} تقارير · ${drafts} مسودات</b>
-    ${drafts ? `<button class="btn sm ok" id="rpAll">✔ تسليم كل المسودات الظاهرة</button>` : ""}</div>
+    ${drafts ? `<button class="btn sm ok" id="rpAll">✓ تسليم كل المسودات الظاهرة</button>` : ""}</div>
    <div class="tblw"><table class="tbl cards"><thead><tr><th>الطالب</th><th>الشعبة</th><th>التقرير</th><th>الفترة</th><th>التقدير</th><th>الحالة</th><th>إجراءات</th></tr></thead><tbody>
    ${reports.length ? reports.map(r => `<tr><td><b>${esc(r.studentName)}</b></td><td>${r.section}</td><td>${esc(r.title)}</td><td><small>${fmtDay(r.from)} – ${fmtDay(r.to)}</small></td>
      <td>${r.data && r.data.overall ? `${r.data.overall.pct}% · ${esc(r.data.overall.label)}` : "—"}</td>
@@ -933,7 +934,7 @@ async function vReports(v) {
           title: $("#rpT").value.trim() || "تقرير الأداء", from, to, parts: { ...RP.parts }, data, note: "", status: "draft", teacherName: me.name || "", createdBy: user.uid, createdAt: serverTimestamp() });
         setMsg(m, `جارٍ الإنشاء… ${++n} من ${targets.length}`, true);
       }
-      setMsg(m, `تم إنشاء ${n} تقرير ✔ راجعها واكتب ملاحظاتك ثم سلّمها.`, true); setTimeout(() => vReports(v), 900);
+      setMsg(m, `تم إنشاء ${n} تقرير ✓ راجعها واكتب ملاحظاتك ثم سلّمها.`, true); setTimeout(() => vReports(v), 900);
     } catch (er) { setMsg(m, er.code ? errAr(er) : er.message); }
     b.disabled = false;
   };
@@ -999,8 +1000,8 @@ function copyAI(text, keepModal) {
     <p class="msg good" id="aiM"></p></div>`;
   document.body.appendChild(box);
   const ta = box.querySelector("textarea");
-  (navigator.clipboard ? navigator.clipboard.writeText(text) : Promise.reject()).then(() => box.querySelector("#aiM").textContent = "✔ تم النسخ")
-    .catch(() => { ta.select(); try { document.execCommand("copy"); box.querySelector("#aiM").textContent = "✔ تم النسخ"; } catch (e) { box.querySelector("#aiM").textContent = "حدّد النص وانسخه يدويًا."; } });
+  (navigator.clipboard ? navigator.clipboard.writeText(text) : Promise.reject()).then(() => box.querySelector("#aiM").textContent = "✓ تم النسخ")
+    .catch(() => { ta.select(); try { document.execCommand("copy"); box.querySelector("#aiM").textContent = "✓ تم النسخ"; } catch (e) { box.querySelector("#aiM").textContent = "حدّد النص وانسخه يدويًا."; } });
   box.querySelector("#aiC").onclick = () => box.remove();
 }
 
@@ -1409,7 +1410,7 @@ async function vLive(v) {
    <div class="card"><div class="addrow" style="justify-content:space-between;align-items:center"><h2 style="margin:0">${isAdmin ? "كل المسابقات" : "مسابقاتي"}</h2>
      <select id="lvF" style="max-width:200px"><option value="act">الحالية والمجدولة</option><option value="all">الكل</option><option value="done">المنتهية</option></select></div>
      <div id="lvList" style="margin-top:10px"><p class="hint">جارٍ التحميل…</p></div></div>`;
-  v.querySelectorAll("[data-cp]").forEach(b => b.onclick = async () => { try { await navigator.clipboard.writeText(b.dataset.cp); b.textContent = "✔ نُسخ"; setTimeout(() => b.textContent = "نسخ", 1500); } catch (e) { prompt("انسخ الرابط:", b.dataset.cp); } });
+  v.querySelectorAll("[data-cp]").forEach(b => b.onclick = async () => { try { await navigator.clipboard.writeText(b.dataset.cp); b.textContent = "✓ نُسخ"; setTimeout(() => b.textContent = "نسخ", 1500); } catch (e) { prompt("انسخ الرابط:", b.dataset.cp); } });
   v.querySelectorAll("[data-lrm]").forEach(b => b.onclick = async () => { const n = [...L]; n.splice(+b.dataset.lrm, 1); await updateDoc(doc(db, "settings", "site"), { liveLinks: n }); site = await getSite(true); vLive(v); });
   if ($("#lkAdd")) $("#lkAdd").onclick = async () => {
     const t = $("#lkT").value.trim(), u = $("#lkU").value.trim();
@@ -1431,7 +1432,7 @@ async function vLive(v) {
         <td><span class="pill ${c}">${t}</span></td>
         <td><a class="btn sm" href="${mg}" target="_blank" rel="noopener">لوحة المسابقة</a> <button class="btn sm ghost" type="button" data-cp="${mg}">نسخ رابط اللوحة</button> ${done(x) ? "" : `<button class="btn sm ghost" type="button" data-cp="${st}">نسخ رابط الطلاب</button>`}</td></tr>`; }).join("")}</tbody></table></div>`
       : '<p class="hint">لا توجد مسابقات في هذا التصنيف. أنشئ مسابقة من «لوحة المعلم – المسابقة المباشرة».</p>';
-    $("#lvList").querySelectorAll("[data-cp]").forEach(b => b.onclick = async () => { const o = b.textContent; try { await navigator.clipboard.writeText(b.dataset.cp); b.textContent = "✔ نُسخ"; setTimeout(() => b.textContent = o, 1500); } catch (e) { prompt("انسخ الرابط:", b.dataset.cp); } });
+    $("#lvList").querySelectorAll("[data-cp]").forEach(b => b.onclick = async () => { const o = b.textContent; try { await navigator.clipboard.writeText(b.dataset.cp); b.textContent = "✓ نُسخ"; setTimeout(() => b.textContent = o, 1500); } catch (e) { prompt("انسخ الرابط:", b.dataset.cp); } });
   };
   $("#lvF").onchange = draw; draw();
 }
@@ -1632,8 +1633,8 @@ function vSettings(v) {
     if (!app || !key) { m.textContent = "اكتب اسم التطبيق والمفتاح أولًا."; return; }
     m.textContent = "جارٍ الاختبار…";
     try { const r = await fetch(`https://${app}.metered.live/api/v1/turn/credentials?apiKey=${encodeURIComponent(key)}`); const a = r.ok ? await r.json() : null;
-      m.textContent = Array.isArray(a) && a.length ? `✔ الخادم يعمل (${a.length} عناوين). لا تنسَ «حفظ الإعدادات».` : "✖ لم ينجح: تأكد من اسم التطبيق والمفتاح."; }
-    catch (e) { m.textContent = "✖ تعذّر الاتصال: تأكد من اسم التطبيق."; }
+      m.textContent = Array.isArray(a) && a.length ? `✓ الخادم يعمل (${a.length} عناوين). لا تنسَ «حفظ الإعدادات».` : "✕ لم ينجح: تأكد من اسم التطبيق والمفتاح."; }
+    catch (e) { m.textContent = "✕ تعذّر الاتصال: تأكد من اسم التطبيق."; }
   };
   $("#sclAdd").onclick = () => { S.scale.push({ min: 0, label: "" }); drawScale(); };
   drawScale();
@@ -1646,7 +1647,7 @@ function vSettings(v) {
     if (fab.from && fab.to && fab.to <= fab.from) return setMsg($("#smsg"), "موعد اختفاء الزر يجب أن يكون بعد موعد ظهوره.");
     if (!fab.pages.length) fab.pages = ["all"]; fab.v = Date.now();
     const data = { fab, scale, commChat: !!S.commChat, commReact: !!S.commReact, commVoice: !!S.commVoice, ppPrincipal: !!S.ppPrincipal, ppSupervisor: !!S.ppSupervisor, ppStudents: !!S.ppStudents, subjectGrades: Object.fromEntries(Object.entries(S.subjectGrades || {}).filter(([k, v]) => S.subjects.includes(k) && v.length)), guestAccess: !!S.guestAccess, autoApprove: !!S.autoApprove, smsVerify: false, sections: n, schools: S.schools, subjects: S.subjects, pwService: ($("#pwSvc").value || "").trim(), turn: { app: $("#turnApp").value.trim().replace(/^https?:\/\//, "").replace(/\.metered\.live.*$/, ""), key: $("#turnKey").value.trim() }, updatedAt: serverTimestamp() };
-    try { await updateDoc(doc(db, "settings", "site"), data); site = await getSite(true); setMsg($("#smsg"), "تم حفظ الإعدادات ✔", true); $("#save").classList.remove("dirty"); $("#save").textContent = "حفظ الإعدادات"; }
+    try { await updateDoc(doc(db, "settings", "site"), data); site = await getSite(true); setMsg($("#smsg"), "تم حفظ الإعدادات ✓", true); $("#save").classList.remove("dirty"); $("#save").textContent = "حفظ الإعدادات"; }
     catch (er) { setMsg($("#smsg"), errAr(er)); }
   };
 }

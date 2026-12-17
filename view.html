@@ -80,9 +80,9 @@ const K = mkey("view.html?g=" + gid);
   mark();
 })();
 function mark() {
-  if ($("#th")) $("#th").querySelectorAll("button").forEach((b, k) => { if (seen.has(k) && !b.querySelector(".sn")) b.insertAdjacentHTML("beforeend", '<span class="sn">✔</span>'); });
+  if ($("#th")) $("#th").querySelectorAll("button").forEach((b, k) => { if (seen.has(k) && !b.querySelector(".sn")) b.insertAdjacentHTML("beforeend", '<span class="sn">✓</span>'); });
   if (!save) return;
-  if (done) { $("#db").innerHTML = '<p class="donebar">✔ أنجزت هذه المادة</p>'; return; }
+  if (done) { $("#db").innerHTML = '<p class="donebar">✓ أنجزت هذه المادة</p>'; return; }
   if (seen.size === imgs.length) { done = true; save({ done: { [K]: serverTimestamp() } }); $("#db").innerHTML = '<p class="donebar">🎉 أحسنت! شاهدت كل الصور وسُجّل إنجازك</p>'; }
   else if (imgs.length > 1) $("#db").innerHTML = `<p class="cnt">شاهدت ${seen.size} من ${imgs.length} صور</p>`;
 }

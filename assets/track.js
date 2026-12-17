@@ -121,9 +121,9 @@ async function run() {
     if (mode === "resume" && pct() >= 0.85) { hide(); mode = "idle"; }
     if (endCard.dataset.st === (isDone ? "done" : "fin")) return;
     endCard.dataset.st = isDone ? "done" : "fin";
-    if (isDone) endShow(`<span>✔ ${g("أنجزت", "أنجزتِ")} هذا الدرس</span>${BACK}`, "ok");
+    if (isDone) endShow(`<span>✓ ${g("أنجزت", "أنجزتِ")} هذا الدرس</span>${BACK}`, "ok");
     else {
-      endShow(`<span>${g("وصلت", "وصلتِ")} إلى نهاية الدرس</span><button type="button" id="mtf">✔ ${g("أنهيت", "أنهيتُ")} الدرس</button>`);
+      endShow(`<span>${g("وصلت", "وصلتِ")} إلى نهاية الدرس</span><button type="button" id="mtf">✓ ${g("أنهيت", "أنهيتُ")} الدرس</button>`);
       endCard.querySelector("#mtf").onclick = async () => { isDone = true; endCard.dataset.st = "done"; await save({ done: { [K]: serverTimestamp() }, pos: { [K]: 1 } }); endShow(`<span>🎉 ${g("أحسنت", "أحسنتِ")}! سُجّل إنجازك</span>${BACK}`, "ok"); };
     }
   }

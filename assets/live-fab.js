@@ -60,7 +60,7 @@ export function planCard(list, stu) {
   const f = stu && stu.gender === "f";
   return `<div class="card" id="livePlan"><h2 style="margin:0 0 10px">🏆 مسابقات مباشرة قادمة</h2>${up.map(L => `<div class="lp-i" data-lp="${L.id}">
     <div><b>${esc(L.title)}</b>${L.movedFrom ? ' <span class="pill pending">مؤجّلة</span>' : ""}${L.status === "cancelled" ? ' <span class="pill">أُلغيت</span>' : ""}<br><small>${fdt(L.startMs)}${L.showCode !== false ? " · الرمز " + L.id : ""}</small></div>
-    ${L.status === "scheduled" ? `<div class="lp-b"><button type="button" class="btn sm ${L.going ? "" : "gold"}" data-lp-go>${L.going ? "✔ " + (f ? "ستحضرين" : "ستحضر") : "✋ سأحضر"}</button><button type="button" class="btn sm" data-lp-cal>📅 أضف إلى التقويم</button></div>` : ""}</div>`).join("")}</div>`;
+    ${L.status === "scheduled" ? `<div class="lp-b"><button type="button" class="btn sm ${L.going ? "" : "gold"}" data-lp-go>${L.going ? "✓ " + (f ? "ستحضرين" : "ستحضر") : "✋ سأحضر"}</button><button type="button" class="btn sm" data-lp-cal>📅 أضف إلى التقويم</button></div>` : ""}</div>`).join("")}</div>`;
 }
 export function bindPlan(root, list, stu) {
   const box = root.querySelector("#livePlan"); if (!box) return;
@@ -130,7 +130,7 @@ function draw() {
   if (st === "cx") { mid = `<p class="cdx">أُلغيت هذه المسابقة. ${f ? "سيُعلمكِ" : "سيُعلمك"} المعلم بالموعد الجديد إن وُجد.</p>`; }
   else if (st === "wait") {
     mid = `<div class="cd" data-cd>${cdText(L.startMs)}</div>`;
-    acts = `<button type="button" class="${L.going ? "on" : ""}" data-a="go">${L.going ? "✔ " + (f ? "ستحضرين" : "ستحضر") : "✋ سأحضر"}</button><button type="button" data-a="cal">📅 ذكّرني</button>`;
+    acts = `<button type="button" class="${L.going ? "on" : ""}" data-a="go">${L.going ? "✓ " + (f ? "ستحضرين" : "ستحضر") : "✋ سأحضر"}</button><button type="button" data-a="cal">📅 ذكّرني</button>`;
   } else if (st === "now") {
     mid = `<p class="cdx">${L.status === "lobby" ? "غرفة الانتظار مفتوحة الآن" : "تبدأ خلال دقائق"} <span data-cd>${L.status === "scheduled" ? cdText(L.startMs, 1) : ""}</span></p>`;
     acts = `<a class="go big" href="${esc(linkOf(L))}">${f ? "ادخلي" : "ادخل"} الآن ←</a>`;

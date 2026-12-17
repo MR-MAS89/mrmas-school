@@ -64,7 +64,7 @@ main.innerHTML = `<div class="ph"><h1>${KINDS[k][0]} ${KINDS[k][1]}</h1><p>${KIN
   ${shown.length ? `<div class="grid">${shown.map(p => { const w = k === "need" && !p.done ? wa(p) : "", lk = safeUrl(p.link), lg = S(p.school).logo;
     return `<article class="pc"><div class="im">${p.image ? `<img src="${esc(p.image)}" alt="" loading="lazy">` : lg ? `<img src="${esc(lg)}" alt="" style="object-fit:contain;padding:20px">` : KINDS[k][0]}</div>
       <div class="bd"><h2>${esc(p.title)}</h2><div class="mt">${esc(p.school)}${p.date ? " · " + esc(day(p.date)) : ""}</div>
-      ${k === "need" ? `<div>${p.done ? '<span class="tag ok">✔ تم توفيره، شكرًا للداعمين</span>' : `<span class="tag need">مطلوب${p.qty ? ": " + esc(p.qty) : ""}</span>`}</div>` : ""}
+      ${k === "need" ? `<div>${p.done ? '<span class="tag ok">✓ تم توفيره، شكرًا للداعمين</span>' : `<span class="tag need">مطلوب${p.qty ? ": " + esc(p.qty) : ""}</span>`}</div>` : ""}
       ${p.text ? `<p class="tx">${esc(p.text)}</p>` : ""}
       ${w || lk ? `<div class="ac">${w ? `<a class="btn gold" href="${esc(w)}" target="_blank" rel="noopener">🤝 أرغب في الدعم عبر واتساب</a>` : ""}${lk ? `<a class="btn sec" href="${esc(lk)}" target="_blank" rel="noopener">شاهد المحتوى ↗</a>` : ""}</div>` : ""}</div></article>`; }).join("")}</div>`
     : `<div class="card center"><p>لا يوجد محتوى هنا بعد.</p></div>`}`;
