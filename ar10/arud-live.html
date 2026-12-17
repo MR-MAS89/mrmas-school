@@ -59,6 +59,7 @@ main{max-width:720px}
     <p class="status" id="lTeam"></p>
     <button class="btn ac" id="here" style="font-size:1.4rem;padding:14px 40px"><svg class="ic " viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M8 13V6.5a1.5 1.5 0 0 1 3 0V11"/><path d="M11 10.5V5a1.5 1.5 0 0 1 3 0v6M14 6.5a1.5 1.5 0 0 1 3 0V12M17 9.5a1.5 1.5 0 0 1 3 0V15a6 6 0 0 1-6 6h-1a6 6 0 0 1-4.6-2.2L5 15.5a1.6 1.6 0 0 1 2.4-2L8 14"/></svg> أنا حاضر</button>
     <p class="status hide" id="hereOk"></p>
+    <p class="mu" id="lAuto" style="margin:8px 0 0;font-weight:700"></p>
   </div>
   <div id="gWheel" class="card center hide">
     <b id="wLbl"></b>
@@ -209,7 +210,7 @@ function render() {
     $("#here").classList.remove("hide"); $("#hereOk").classList.add("hide"); return;
   }
   const items = (L.left || []).map(i => ({ n: i + 1, l: (BY[L.qids[i]] || {}).l || 0 }));
-  if (L.status === "wheel") { gshow("gWheel"); $("#wLbl").textContent = `الجولة ${L.round + 1} من ${L.rounds}` + (team ? " · " + team : ""); $("#wMsg").textContent = "المعلم سيُدير العجلة…"; if (fresh) W.set(items); return; }
+  if (L.status === "wheel") { gshow("gWheel"); $("#wLbl").textContent = `الجولة ${L.round + 1} من ${L.rounds}` + (team ? " · " + team : ""); $("#wMsg").textContent = L.auto ? "ستدور العجلة بعد لحظات…" : "المعلم سيُدير العجلة…"; if (fresh) W.set(items); return; }
   if (L.status === "spin") { gshow("gWheel"); $("#wMsg").textContent = "العجلة تدور…"; if (spunRound !== L.round) { spunRound = L.round; W.set(items); W.spin(L.spinK, L.spinDur || 4800, ding, { dir: L.spinDir, turns: L.spinTurns, jit: L.spinJit }); } return; }
   if (L.status === "ready" || L.status === "count") { readyView(fresh); if (ackRound !== L.round) { ackRound = L.round; updateDoc(pref, { ack: L.round }).catch(() => {}); } return; }
   if (L.status === "question") { CD && CD.stop(); if (fresh) askQ(); else gshow("gQ"); return; }
@@ -340,7 +341,7 @@ function renderWatch() {
   const items = (L.left || []).map(i => ({ n: i + 1, l: (BY[L.qids[i]] || {}).l || 0 }));
   if (L.status === "closed") { $("#msgT").textContent = "انتهت المسابقة. شكرًا للمتابعة!"; return gshow("gMsg"); }
   if (L.status === "lobby") { gshow("gLobby"); $("#lTitle").textContent = "بانتظار بدء المسابقة…"; $("#lTeam").textContent = L.nPlayers ? `الحاضرون: ${L.nPlayers}` : ""; $("#hereOk").classList.add("hide"); return; }
-  if (L.status === "wheel") { gshow("gWheel"); $("#wLbl").textContent = `الجولة ${L.round + 1} من ${L.rounds}`; $("#wMsg").textContent = "المعلم سيُدير العجلة…"; if (fresh) W.set(items); return; }
+  if (L.status === "wheel") { gshow("gWheel"); $("#wLbl").textContent = `الجولة ${L.round + 1} من ${L.rounds}`; $("#wMsg").textContent = L.auto ? "ستدور العجلة بعد لحظات…" : "المعلم سيُدير العجلة…"; if (fresh) W.set(items); return; }
   if (L.status === "spin") { gshow("gWheel"); $("#wMsg").textContent = "العجلة تدور…"; if (wSpun !== L.round) { wSpun = L.round; W.set(items); W.spin(L.spinK, L.spinDur || 4800, ding, { dir: L.spinDir, turns: L.spinTurns, jit: L.spinJit }); } return; }
   if (L.status === "ready" || L.status === "count") return readyView(fresh);
   if (L.status === "question") { CD && CD.stop(); }
@@ -354,6 +355,9 @@ function renderWatch() {
 if ($("#wgo")) $("#wgo").onclick = () => { const c = $("#wcin").value.replace(/\D/g, ""); if (c.length !== 4) { $("#wErr").textContent = "الرمز من 4 أرقام."; return; } unlockAudio(); watch(c, primeAudio()); };
 if ($("#watchMe")) $("#watchMe").onclick = () => { const c = $("#cin").value; if (c.length !== 4) { $("#jErr").textContent = "اكتب الرمز أولًا."; return; } unlockAudio(); watch(c, primeAudio()); };
 
+/* عدّ تنازلي لبدء المسابقة في التشغيل التلقائي */
+setInterval(() => { const e = $("#lAuto"); if (!e) return; const on = L && L.auto && L.status === "lobby" && L.autoAt, r = on ? Math.ceil((L.autoAt - Date.now()) / 1000) : 0;
+  e.textContent = !on ? "" : r > 0 ? `⏳ تبدأ المسابقة تلقائيًا بعد ${Math.floor(r / 60)}:${String(r % 60).padStart(2, "0")}` : "⏳ تبدأ المسابقة الآن…"; }, 1000);
 /* ---------- انتظار مسابقة مجدولة ثم الدخول تلقائيًا ---------- */
 let wUn = null, wT = null;
 function waitOpen(c, d) {

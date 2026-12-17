@@ -143,6 +143,7 @@ body.proj .chip{font-size:2.4rem}body.proj .bx{height:70px;min-width:70px;font-s
   <div class="cd" id="schCd" aria-live="off"></div>
   <div class="codes"><div>رمز المسابقة<b id="schCode"></b></div><div class="hostOnly">رمز المشرفين<b id="schKey"></b></div></div>
   <p class="mu" id="schSum" style="margin:4px 0"></p>
+  <p class="msg st hide" id="schAuto" style="margin:6px auto;max-width:560px"></p>
   <p style="margin:10px 0 4px"><b>أكّد الحضور: <span id="rsvpN">0</span></b></p><p class="mu" id="rsvpL" style="margin:0 0 10px"></p>
   <div class="hostOnly">
     <div class="row c"><button class="btn sec" data-share="stu-copy">📋 نسخ رسالة الطلاب</button><button class="btn sec" data-share="stu-wa">واتساب للطلاب</button></div>
@@ -173,11 +174,15 @@ body.proj .chip{font-size:2.4rem}body.proj .bx{height:70px;min-width:70px;font-s
       <div id="tArea"></div>
       <div class="pls" id="pls"></div>
       <div class="err" id="lobErr"></div>
+      <p class="msg st hide autoMsg" style="margin:10px 0 0"></p>
       <div class="row c" style="margin-top:10px">
         <button class="btn sec hide hostOnly" id="dist">وزّع الحاضرين على الفرق</button>
         <button class="btn ac hostOnly" id="start" style="font-size:1.2rem;padding:12px 36px">ابدأ المسابقة</button>
         <button class="btn no hide hostOnly" id="force">ابدأ على أي حال</button>
       </div>
+      <div class="row c hostOnly" style="margin-top:8px"><button class="btn sec mini autoB" type="button"></button><button class="btn sec mini handB offHide" type="button">🔁 سلّم الإدارة لمشرف</button></div>
+      <div class="handBox hide"></div>
+      <div class="row c" style="margin-top:8px"><button class="btn ac hide takeB" type="button">↩️ استعد إدارة المسابقة</button></div>
     </div>
   </div>
 </section>
@@ -222,7 +227,11 @@ body.proj .chip{font-size:2.4rem}body.proj .bx{height:70px;min-width:70px;font-s
         <p class="mu hide" id="micMsg" style="margin:6px 0 0"></p>
       </div>
       <div class="card chcard hide" id="chatCard"></div>
+      <p class="msg st hide autoMsg center" style="margin:0 0 8px"></p>
       <div class="row c"><button class="btn sec" id="pause">إيقاف مؤقت</button><button class="btn no hostOnly" id="stop">إنهاء المسابقة</button></div>
+      <div class="row c hostOnly" style="margin-top:8px"><button class="btn sec mini autoB" type="button"></button><button class="btn sec mini handB offHide" type="button">🔁 سلّم الإدارة لمشرف</button></div>
+      <div class="handBox hide"></div>
+      <div class="row c" style="margin-top:8px"><button class="btn ac hide takeB" type="button">↩️ استعد إدارة المسابقة</button></div>
     </div>
   </div>
 </section>
@@ -259,8 +268,10 @@ import { hostVoice, joinVoice, micTest } from "../assets/live-voice.js";
 import { icon } from "../assets/icons.js";
 import { mountChat } from "../assets/live-chat.js";
 import { BANK } from "../assets/arud-bank.js";
+import { autoFields, bindAuto, readAuto, fillAuto, pilot } from "../assets/live-auto.js";
 import { addCss, $, esc, sy, shuf, fmt, ptsAr, LV, PTS, snd, unlockAudio, good, bad, fanfare, ding, party, CUP, HUB, wheel, timer, TIMER_HTML, renderQ, isRight, rightText, pickQs, AV, lbRow, teamRows, sndBtn, countdown, celebrate, congratsHTML } from "../assets/arud-game.js";
 addCss();
+$("#sCdM").closest("label").insertAdjacentHTML("afterend", autoFields()); bindAuto($);
 const BY = Object.fromEntries(BANK.map(q => [q.id, q]));
 const QUIZ_ID = "ar10-arud-live", GRADE = 10;
 const show = id => ["vLoad", "vDeny", "vSupJ", "vSet", "vSched", "vLobby", "vPlay", "vEnd"].forEach(v => $("#" + v).classList.toggle("hide", v !== id));
@@ -317,6 +328,7 @@ if (window.MRMAS_OFFLINE) {
   ["#sVoice", "#sChat", "#sChatQ"].forEach(id => { const e = $(id); if (e) { e.checked = false; e.closest("label").style.display = "none"; } });
   const sl = $("#supList"); if (sl) sl.closest("div").style.display = "none";
   ["#toSup"].forEach(id => { const e = $(id); if (e) e.style.display = "none"; });
+  document.querySelectorAll(".offHide").forEach(e => e.style.display = "none");
   $(".lobby .row.c.hostOnly") && ($(".lobby .row.c.hostOnly").style.display = "none");
   document.querySelectorAll("#supKey").forEach(e => { const p = e.closest("p"); if (p) p.style.display = "none"; });
 }
@@ -327,7 +339,8 @@ const fdt = ms => new Date(ms).toLocaleString("ar-EG-u-nu-latn", { weekday: "lon
 const STL = { scheduled: ["مجدولة", ""], lobby: ["غرفة الانتظار", "run"], wheel: ["جارية", "run"], spin: ["جارية", "run"], ready: ["جارية", "run"], count: ["جارية", "run"], question: ["جارية", "run"], reveal: ["جارية", "run"], end: ["انتهت", "done"], closed: ["مغلقة", "done"], cancelled: ["ملغاة", "cx"] };
 let MINE = [];
 async function loadMine() {
-  try { MINE = (await getDocs(query(collection(db, "live"), where("hostUid", "==", user.uid)))).docs.map(d => ({ id: d.id, ...d.data() }))
+  try { const [a, b] = await Promise.all([getDocs(query(collection(db, "live"), where("hostUid", "==", user.uid))), getDocs(query(collection(db, "live"), where("owner", "==", user.uid))).catch(() => ({ docs: [] }))]);
+    MINE = [...new Map([...a.docs, ...b.docs].map(d => [d.id, d])).values()].map(d => ({ id: d.id, ...d.data() }))
       .sort((a, b) => ((b.createdAt && b.createdAt.toMillis ? b.createdAt.toMillis() : 0) - (a.createdAt && a.createdAt.toMillis ? a.createdAt.toMillis() : 0))); drawMine(); } catch (e) {}
 }
 function drawMine() {
@@ -353,6 +366,7 @@ async function openComp(c) {
   if (!s || !s.exists()) { show("vSet"); loadTeachers(); $("#setErr").textContent = `لا توجد مسابقة بالرمز ${c}.`; try { history.replaceState(null, "", "?"); } catch (e) {} return; }
   const d = s.data();
   if (d.hostUid === user.uid) return resume(c);
+  if (d.owner === user.uid) return enterSup(c);
   if ((d.sups || []).includes(user.uid)) return enterSup(c);
   show("vSupJ"); $("#jCode").value = c; $("#jErr").textContent = "هذه المسابقة ليست لك. للإشراف عليها اكتب رمز المشرفين.";
 }
@@ -439,7 +453,7 @@ function startEdit(x) {
   v("#sWhen", x.status === "scheduled" ? "later" : "now"); $("#sWhen").onchange(); if (x.startMs) v("#sAt", dtl(new Date(x.startMs))); c("#sShow", x.showCode);
   v("#sSec", x.section || 0); v("#sGen", x.gender); v("#sMax", x.maxPlayers); v("#sRounds", x.rounds); v("#sTime", x.qTime); v("#sMode", x.mode); $("#sMode").dispatchEvent(new Event("change")); if (x.teams && x.teams.length) v("#sTeams", x.teams.length);
   const p = x.pts || PTS; v("#sPE", p[0]); v("#sPM", p[1]); v("#sPH", p[2]); c("#sSpeed", x.speed); v("#sSpeedV", x.speedV || 1); c("#sStreak", x.streak); c("#sVoice", x.voice); c("#sTop", x.top5); v("#sAud", x.audio || "all"); v("#sAudMax", x.audMax || 30); audBox();
-  v("#sCd", x.cd == null ? 3 : x.cd); c("#sCdM", x.cdM); c("#sChat", x.chatOn !== false); c("#sChatQ", x.chatQ);
+  v("#sCd", x.cd == null ? 3 : x.cd); c("#sCdM", x.cdM); fillAuto($, x); c("#sChat", x.chatOn !== false); c("#sChatQ", x.chatQ);
   $("#create").textContent = "حفظ التعديلات"; $("#editCancel").classList.remove("hide"); scrollTo(0, 0);
 }
 $("#editCancel").onclick = () => { EDIT = null; $("#editTag").classList.add("hide"); $("#editCancel").classList.add("hide"); $("#create").textContent = $("#sWhen").value === "later" ? "جدولة المسابقة" : "إنشاء المسابقة"; };
@@ -452,7 +466,7 @@ $("#create").onclick = async () => {
   const sups = [...document.querySelectorAll("#supList input:checked")].map(x => x.value);
   const later = $("#sWhen").value === "later", startMs = later ? new Date($("#sAt").value).getTime() : 0;
   if (later && !(startMs > Date.now() + 6e4)) { $("#setErr").textContent = "اختر موعدًا قادمًا للمسابقة."; return; }
-  const extra = { cd: +$("#sCd").value, cdM: $("#sCdM").checked, chatOn: $("#sChat").checked, chat: "open", chatQ: $("#sChatQ").checked };
+  const extra = { cd: +$("#sCd").value, cdM: $("#sCdM").checked, chatOn: $("#sChat").checked, chat: "open", chatQ: $("#sChatQ").checked, ...readAuto($, startMs) };
   $("#create").disabled = true; $("#setErr").textContent = "";
   if (EDIT) {
     try {
@@ -462,6 +476,7 @@ $("#create").onclick = async () => {
         status: x.status === "lobby" ? "lobby" : later ? "scheduled" : "lobby", startMs: later ? startMs : (x.startMs || 0), showCode: later && $("#sShow").checked,
         qids, left: sameQ ? x.left : qids.map((_, i) => i), maxScore: qids.reduce((a, id) => a + pts[BY[id].l], 0) };
       if (sups.length) upd.sups = arrayUnion(...sups);
+      if (x.status === "lobby" && upd.auto && x.auto && x.autoAt) upd.autoAt = x.autoAt;
       if (later && x.startMs && x.startMs !== startMs) upd.movedFrom = x.movedFrom || x.startMs;
       await updateDoc(doc(db, "live", x.id), upd); EDIT = null; $("#create").disabled = false; $("#editTag").classList.add("hide"); $("#editCancel").classList.add("hide");
       return resume(x.id);
@@ -471,7 +486,7 @@ $("#create").onclick = async () => {
     for (let i = 0; i < 20; i++) { const c = String(1000 + Math.floor(Math.random() * 9000)); const s = await getDoc(doc(db, "live", c)); if (!s.exists()) { code = c; break; } }
     if (!code) throw new Error("تعذّر توليد رمز، حاول مرة أخرى.");
     const qids = pickQs(BANK, rounds, "mrmasArudLiveSeen");
-    L = { hostUid: user.uid, grade: GRADE, subject: me.subject || "arabic", title: "المسابقة المباشرة – المقاطع الصوتية", quizId: QUIZ_ID,
+    L = { hostUid: user.uid, owner: user.uid, grade: GRADE, subject: me.subject || "arabic", title: "المسابقة المباشرة – المقاطع الصوتية", quizId: QUIZ_ID,
       section: +$("#sSec").value, gender: $("#sGen").value, maxPlayers: maxP, rounds, qTime: +$("#sTime").value, mode, teams: mode === "teams" ? teamNames(nT) : [],
       pts, speed, speedV, streak, voice: $("#sVoice").checked, ...audVals(), sups, talk: [], nPlayers: 0, skipped: [], top5: $("#sTop").checked, status: later ? "scheduled" : "lobby", startMs, showCode: later && $("#sShow").checked, paused: false, full: false, game: 1, round: -1, qids, left: qids.map((_, i) => i), pick: -1, spinK: -1,
       maxScore: qids.reduce((a, id) => a + pts[BY[id].l], 0),
@@ -481,8 +496,10 @@ $("#create").onclick = async () => {
     setUrl(code); hostListen(); if (later) sched(); else lobby();
   } catch (e) { $("#setErr").textContent = "تعذّر إنشاء المسابقة: " + (e.code === "permission-denied" ? "لم تُحدَّث قواعد قاعدة البيانات بعد (انظر التعليمات)." : e.message); $("#create").disabled = false; }
 };
+let unL = null;
 function listen() {
-  onSnapshot(ref, s => { if (s.exists()) { L = { ...L, ...s.data() }; afterLive(); } });
+  if (unL) unL(); if (unP) unP();
+  unL = onSnapshot(ref, s => { if (s.exists()) { L = { ...L, ...s.data() }; afterLive(); } });
   unP = onSnapshot(collection(db, "live", code, "players"), s => { P = {}; s.forEach(d => P[d.id] = { id: d.id, ...d.data() }); drawPlayers(); });
 }
 const active = () => Object.values(P).filter(p => !p.kicked && p.game === L.game);
@@ -562,11 +579,12 @@ async function doSpin(fl) {
   if (spinning || L.paused || ROLE !== "host" || L.status !== "wheel") return; spinning = true; $("#spin").disabled = true; $("#hub").disabled = true;
   const k = Math.floor(Math.random() * L.left.length), pick = L.left[k];
   const p = fl && fl.dir ? fl.power : .5, sp = { dir: fl && fl.dir ? fl.dir : -1, turns: 3 + Math.round(p * 5), dur: Math.round(3600 + p * 2600), jit: Math.random() - .5 };
-  W.spin(k, sp.dur, async () => { spinning = false; ding(); L.pick = pick; afterSpin(pick); }, sp);
+  const tok = ++spinTok;
+  W.spin(k, sp.dur, async () => { if (tok !== spinTok) return; spinning = false; ding(); L.pick = pick; afterSpin(pick); }, sp);
   await updateDoc(ref, { status: "spin", spinK: k, pick, rv: null, spinDir: sp.dir, spinTurns: sp.turns, spinDur: sp.dur, spinJit: sp.jit });
 }
 // بعد توقف العجلة: إما ينتظر المعلم ليضغط «ابدأ العدّ»، أو يبدأ العدّ مباشرة
-let CDN = null;
+let CDN = null, spinTok = 0;
 async function afterSpin(pick) {
   $("#pWheel").classList.add("hide"); $("#pQ").classList.add("hide"); $("#pReady").classList.remove("hide"); $("#cdBox").innerHTML = ""; drawPlayers();
   if (L.cdM) { if (L.status !== "ready") { await updateDoc(ref, { status: "ready" }); L.status = "ready"; } $("#rdyT").textContent = "استعدوا!"; $("#rdyT").classList.remove("hide"); $("#goQ").classList.remove("hide"); return; }
@@ -700,8 +718,8 @@ $("#again").onclick = async () => {
   active().forEach(p => b.update(doc(db, "live", code, "players", p.id), { game: g, score: 0, cs: 0, streak: 0, last: null, rank: null, ack: -1, hand: false }));
   await b.commit();
   L = { ...L, game: g, qids, left: qids.map((_, i) => i), round: -1, pick: -1, board: [], teamScores: [], rv: null, status: "lobby",
-    skipped: [], maxScore: qids.reduce((a, id) => a + PT(BY[id].l), 0) };
-  await updateDoc(ref, { game: g, qids, left: L.left, round: -1, pick: -1, board: [], teamScores: [], rv: null, status: "lobby", maxScore: L.maxScore, skipped: [] });
+    skipped: [], maxScore: qids.reduce((a, id) => a + PT(BY[id].l), 0), autoAt: L.auto ? Date.now() + (L.autoWait || 3) * 6e4 : 0 };
+  await updateDoc(ref, { game: g, qids, left: L.left, round: -1, pick: -1, board: [], teamScores: [], rv: null, status: "lobby", maxScore: L.maxScore, skipped: [], autoAt: L.autoAt });
   rep = []; forceOk = false; lobby();
 };
 $("#close").onclick = async () => { await updateDoc(ref, { status: "closed" }); location.href = "?"; };
@@ -714,6 +732,9 @@ async function enterSup(c) {
 }
 let supKeyState = "";
 function afterLive() {
+  if (user && L.hostUid === user.uid && ROLE !== "host") return promote();
+  if (user && ROLE === "host" && L.hostUid && L.hostUid !== user.uid) return demote();
+  handUi();
   if (L.status === "scheduled" || L.status === "cancelled") { if (!$("#vSched").classList.contains("hide")) schedInfo(); else if (ROLE === "sup") sched(); return; }
   if (ROLE === "host" && L.status === "lobby" && !$("#vSched").classList.contains("hide")) { lobby(); return; }
   if (ROLE === "host") supNames();
@@ -790,6 +811,7 @@ function schedInfo() {
   const cx = L.status === "cancelled";
   $("#schWhen").textContent = cx ? "أُلغيت هذه المسابقة" : fdt(L.startMs) + (L.movedFrom ? " (مؤجّلة)" : "");
   $("#schSum").textContent = `${L.rounds} أسئلة · ${L.qTime} ثانية · ${L.section ? "شعبة " + L.section : "كل الشعب"} · ${GEN[L.gender]} · ${L.mode === "teams" ? L.teams.length + " فرق" : "فردي"}`;
+  $("#schAuto").classList.toggle("hide", !L.auto || cx); if (L.auto) $("#schAuto").textContent = `🤖 التشغيل التلقائي مفعّل: تبدأ بعد الموعد بـ${L.autoWait || 3} د وتسير وحدها. أبقِ هذه الصفحة مفتوحة على جهازك أو جهاز العرض حتى الموعد.`;
   $("#rsvpN").textContent = RS.length; $("#rsvpL").textContent = RS.map(r => r.name).join("، ");
   $("#schShow").checked = !!L.showCode; $("#schCd").classList.toggle("hide", cx);
   document.querySelectorAll("#vSched .hostOnly button").forEach(b => b.disabled = cx);
@@ -819,6 +841,75 @@ document.addEventListener("click", async e => {
   if (how === "wa") window.open("https://wa.me/?text=" + encodeURIComponent(t), "_blank");
   else { try { await navigator.clipboard.writeText(t); note("تم النسخ ✓"); } catch (er) { prompt("انسخ النص:", t); } }
 });
+
+/* ---------- التشغيل التلقائي في غياب المعلم ---------- */
+const autoBtns = () => document.querySelectorAll(".autoB");
+function autoUi() {
+  autoBtns().forEach(b => { b.textContent = L.auto ? "✋ أوقف التشغيل التلقائي (أدير بنفسي)" : "🤖 شغّل تلقائيًا (لو اضطررت للمغادرة)"; b.classList.toggle("ac", !L.auto); b.classList.toggle("sec", !!L.auto); });
+}
+async function setAuto(on) {
+  if (!ref || ROLE !== "host") return;
+  const upd = { auto: on, autoWait: L.autoWait || 3, autoRev: L.autoRev || 8 };
+  if (on && L.status === "lobby") {
+    const w = prompt("بعد كم دقيقة تبدأ المسابقة تلقائيًا؟", String(upd.autoWait)); if (w === null) return;
+    upd.autoWait = Math.max(0, Math.min(60, Math.round(+w) || 0)); upd.autoAt = Date.now() + upd.autoWait * 6e4;
+  }
+  await updateDoc(ref, upd); Object.assign(L, upd); autoUi();
+}
+document.addEventListener("click", e => { if (e.target.closest(".autoB")) setAuto(!L.auto); });
+pilot({
+  L: () => L, host: () => ROLE === "host" && !!ref, present: () => present(), busy: () => spinning,
+  msg: t => document.querySelectorAll(".autoMsg").forEach(m => { m.textContent = t; m.classList.toggle("hide", !t); }),
+  on: {
+    begin: () => { if (L.status === "lobby" && present().length) begin(); },
+    spin: () => doSpin({ dir: Math.random() < .5 ? -1 : 1, power: .35 + Math.random() * .5 }),
+    unstick: () => { if (L.status !== "spin") return; spinTok++; spinning = false; afterSpin(L.pick); },
+    go: () => { if (!$("#goQ").classList.contains("hide")) $("#goQ").click(); },
+    next: () => { if (L.status === "reveal" && !$("#next").classList.contains("hide")) $("#next").click(); }
+  }
+});
+
+/* ---------- تسليم الإدارة لمشرف واستعادتها ---------- */
+// المشرف المؤهَّل: معلم أو مشرف بحسابه (لا الضيف)، حاضر في قائمة المشرفين
+const handable = () => (L.sups || []).filter(u => u !== user.uid && SUPN[u] && !/\(ضيف\)/.test(SUPN[u]));
+function handUi() {
+  const can = ROLE === "sup" && user && L.owner === user.uid && L.hostUid !== user.uid && !["end", "closed", "cancelled"].includes(L.status);
+  document.querySelectorAll(".takeB").forEach(b => b.classList.toggle("hide", !can));
+  autoUi();
+}
+document.addEventListener("click", async e => {
+  if (e.target.closest(".handB")) {
+    const box = e.target.closest(".row").nextElementSibling, open = box.classList.contains("hide");
+    document.querySelectorAll(".handBox").forEach(b => b.classList.add("hide")); if (!open) return;
+    const list = handable();
+    box.innerHTML = `<div class="msg st" style="margin-top:8px">${list.length ? "<b>اختر المشرف الذي سيدير المسابقة من جهازه</b> (تأكد أنه داخل المسابقة الآن):<div class=\"row c\" style=\"margin-top:8px\">" + list.map(u => `<button class="btn" data-hand="${u}">${esc(SUPN[u])}</button>`).join("") + "</div><p class=\"mu\" style=\"margin:6px 0 0\">تبقى أنت مشرفًا، وتستطيع استعادة الإدارة بزر «استعد إدارة المسابقة».</p>" : "لا يوجد مشرف بحسابه في هذه المسابقة. أرسل له «دعوة المشرفين» وانتظر دخوله، ثم أعد المحاولة."}</div>`;
+    box.classList.remove("hide"); return;
+  }
+  const h = e.target.closest("[data-hand]");
+  if (h) {
+    const u = h.dataset.hand; if (!confirm(`تسليم إدارة المسابقة إلى ${SUPN[u]}؟ ستُدار من جهازه من هذه اللحظة.`)) return;
+    try { await updateDoc(ref, { hostUid: u, owner: L.owner || user.uid, sups: arrayUnion(user.uid) }); }
+    catch (er) { alert("تعذّر التسليم: " + (er.code === "permission-denied" ? "قواعد قاعدة البيانات لم تُحدَّث بعد." : er.message)); }
+    return;
+  }
+  if (e.target.closest(".takeB")) {
+    try { await updateDoc(ref, { hostUid: user.uid }); } catch (er) { alert("تعذّر الاستعادة: " + (er.code || er.message)); }
+  }
+});
+// صار هذا الجهاز مدير المسابقة (تسلّمها مشرف، أو استعادها المعلم)
+async function promote() {
+  ROLE = "host"; document.body.classList.remove("sup"); supKeyState = "";
+  if (VC) { try { VC.close && VC.close(); } catch (e) {} VC = null; $("#vcOn").classList.remove("hide"); $("#ptt").classList.add("hide"); $("#vcSpk").classList.add("hide"); }
+  await resume(code); autoUi(); handUi();
+}
+// انتقلت الإدارة إلى جهاز آخر: يتوقف كل ما يديره هذا الجهاز ويصبح مشرفًا
+function demote() {
+  ROLE = "sup"; document.body.classList.add("sup");
+  T && T.stop(); CDN && CDN.stop(); if (unA) { unA(); unA = null; } qEnded = true; spinning = false; spinTok++;
+  if (VC) { try { VC.close && VC.close(); } catch (e) {} VC = null; $("#vcOn").classList.remove("hide"); $("#ptt").classList.add("hide"); $("#vcSpk").classList.add("hide"); }
+  document.querySelectorAll(".handBox").forEach(b => b.classList.add("hide"));
+  supKeyState = ""; supRender(true); handUi();
+}
 
 setInterval(() => { if (code && Object.keys(P).length) drawPlayers(); }, 15000);
 /* ---------- وضع العرض للصف ---------- */

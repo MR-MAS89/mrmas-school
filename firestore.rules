@@ -287,8 +287,14 @@ service cloud.firestore {
     match /live/{code} {
       allow read: if true;
       allow create: if code.matches('^[0-9]{4}$') && request.resource.data.hostUid == request.auth.uid
+        && request.resource.data.get('owner', request.auth.uid) == request.auth.uid
         && (isAdmin() || teachesGrade(request.resource.data.grade));
-      allow update: if anyAuth() && ((resource.data.hostUid == request.auth.uid && request.resource.data.hostUid == request.auth.uid)
+      // المدير الحالي يعدّل المسابقة، ويستطيع تسليم إدارتها لأحد مشرفيها؛ وصاحبها الأصلي (owner) يستعيدها متى شاء
+      allow update: if anyAuth() && ((resource.data.hostUid == request.auth.uid
+            && (request.resource.data.hostUid == request.auth.uid || (signedIn() && request.resource.data.hostUid in resource.data.get('sups', [])))
+            && (request.resource.data.get('owner', null) == resource.data.get('owner', null)
+              || (!('owner' in resource.data) && request.resource.data.owner == request.auth.uid)))
+        || (signedIn() && resource.data.get('owner', '') == request.auth.uid && changed().hasOnly(['hostUid']) && request.resource.data.hostUid == request.auth.uid)
         || (request.auth.uid in resource.data.get('sups', []) && changed().hasOnly(['paused'])));
       allow delete: if signedIn() && (resource.data.hostUid == request.auth.uid || isAdmin());
 

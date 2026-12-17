@@ -33,7 +33,7 @@ if OUT.exists(): shutil.rmtree(OUT)
 (SITE / "ar10").mkdir(parents=True); (SITE / "assets" / "off").mkdir(parents=True)
 for p in ["ar10/arud-live-host.html", "ar10/arud-live.html", "ar10/arud-wheel.html"]:
     (SITE / p).write_text(html(p), encoding="utf-8")
-for p in ["assets/arud-game.js", "assets/arud-bank.js", "assets/arud-bank-q.js", "assets/live-voice.js", "assets/live-chat.js"]:
+for p in ["assets/arud-game.js", "assets/live-auto.js", "assets/icons.js", "assets/voice-dock.js", "assets/arud-bank.js", "assets/arud-bank-q.js", "assets/live-voice.js", "assets/live-chat.js"]:
     (SITE / p).write_text(js(p), encoding="utf-8")
 src = R / "offline" / "src"
 for f in src.rglob("*"):
