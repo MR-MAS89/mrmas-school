@@ -106,8 +106,9 @@ export const teamRows = (L, ts) => [...ts].sort((a, b) => b.s - a.s).map((t, i) 
 export const vib = p => { try { navigator.vibrate && navigator.vibrate(p); } catch (e) {} };
 // زر الصوت: أيقونة مكبّر صوت تتحول إلى صامت
 export const SND_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.8 9.3h3.3l4.6-3.9a.6.6 0 0 1 1 .5v12.2a.6.6 0 0 1-1 .5l-4.6-3.9H3.8a.8.8 0 0 1-.8-.8V10.1a.8.8 0 0 1 .8-.8z" fill="currentColor" fill-opacity=".16"/><path class="w" d="M16 9.3a3.8 3.8 0 0 1 0 5.4"/><path class="w w2" d="M18.6 6.8a7.4 7.4 0 0 1 0 10.4"/><path class="x" d="M16.3 9.6l4.8 4.8M21.1 9.6l-4.8 4.8"/></svg>';
-export function sndBtn(b, get, set) {
-  const draw = () => { const on = get(); b.classList.toggle("off", !on); b.setAttribute("aria-pressed", String(on)); b.setAttribute("aria-label", on ? "المؤثرات الصوتية تعمل – اضغط للإيقاف" : "المؤثرات الصوتية متوقفة – اضغط للتشغيل"); b.title = on ? "إيقاف المؤثرات الصوتية" : "تشغيل المؤثرات الصوتية"; };
+export function sndBtn(b, get, set, what) {
+  const T = what ? [`${what} يعمل – اضغط للإيقاف`, `${what} متوقف – اضغط للتشغيل`, `إيقاف ${what}`, `تشغيل ${what}`] : ["المؤثرات الصوتية تعمل – اضغط للإيقاف", "المؤثرات الصوتية متوقفة – اضغط للتشغيل", "إيقاف المؤثرات الصوتية", "تشغيل المؤثرات الصوتية"];
+  const draw = () => { const on = get(); b.classList.toggle("off", !on); b.setAttribute("aria-pressed", String(on)); b.setAttribute("aria-label", on ? T[0] : T[1]); b.title = on ? T[2] : T[3]; };
   b.className = "sndb"; b.innerHTML = SND_SVG; b.onclick = () => { set(!get()); draw(); }; draw();
 }
 export function addCss() { const s = document.createElement("style"); s.textContent = CSS; document.head.appendChild(s); }

@@ -53,14 +53,14 @@ main{max-width:720px}
 <section id="vGame" class="hide">
   <div id="vbar" class="card hide" style="padding:10px 14px">
     <div class="row" style="justify-content:space-between"><b><svg class="ic " viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M15.5 9a4.5 4.5 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"/></svg> الصوت المباشر</b><span class="mu" id="vState"></span></div>
-    <div class="row c" style="margin-top:6px"><button class="btn sec" id="vOn">تفعيل الصوت</button><button class="btn ac hide" id="vHand"><svg class="ic " viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M8 13V6.5a1.5 1.5 0 0 1 3 0V11"/><path d="M11 10.5V5a1.5 1.5 0 0 1 3 0v6M14 6.5a1.5 1.5 0 0 1 3 0V12M17 9.5a1.5 1.5 0 0 1 3 0V15a6 6 0 0 1-6 6h-1a6 6 0 0 1-4.6-2.2L5 15.5a1.6 1.6 0 0 1 2.4-2L8 14"/></svg> أطلب الحديث</button><button class="btn sec hide" id="vSpk" type="button" aria-pressed="true"><svg class="ic " viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M16 9.5l5 5M21 9.5l-5 5"/></svg> إيقاف السماعة</button></div>
+    <div class="row c" style="margin-top:6px"><button class="btn sec" id="vOn">تفعيل الصوت</button><button class="btn ac hide" id="vHand"><svg class="ic " viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M8 13V6.5a1.5 1.5 0 0 1 3 0V11"/><path d="M11 10.5V5a1.5 1.5 0 0 1 3 0v6M14 6.5a1.5 1.5 0 0 1 3 0V12M17 9.5a1.5 1.5 0 0 1 3 0V15a6 6 0 0 1-6 6h-1a6 6 0 0 1-4.6-2.2L5 15.5a1.6 1.6 0 0 1 2.4-2L8 14"/></svg> أطلب الحديث</button></div>
     <p class="status hide" id="vTalk" style="color:var(--ok)"><svg class="ic " viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M8.5 21h7"/></svg> المايك مفتوح — تحدّث الآن</p>
     <div class="row c" style="margin-top:6px"><button class="btn sec" id="micT" style="font-size:.9rem;padding:6px 14px;min-height:36px">🎤 فحص المايك والسماعة</button><button class="btn sec hide" id="vRetry" style="font-size:.9rem;padding:6px 14px;min-height:36px">🔄 إعادة الاتصال</button></div>
     <div id="micBar" class="hide" style="height:10px;border-radius:6px;background:var(--bd);overflow:hidden;margin-top:6px"><i style="display:block;height:100%;width:0;background:var(--ok);transition:width .08s"></i></div>
     <p class="mu hide" id="micMsg" style="margin:6px 0 0;font-size:.92rem"></p>
   </div>
   <div id="watchTag" class="center mu hide" style="margin-bottom:6px">👀 أنت تشاهد كجمهور · <span id="nPl"></span></div>
-  <div id="wVoice" class="center hide" style="margin-bottom:8px"><button class="btn sec" id="wvOn" type="button"><svg class="ic " viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M15.5 9a4.5 4.5 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"/></svg> استمع للصوت</button><button class="btn sec hide" id="wvSpk" type="button" aria-pressed="true"><svg class="ic " viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M16 9.5l5 5M21 9.5l-5 5"/></svg> إيقاف السماعة</button> <span class="mu" id="wvState" aria-live="polite"></span></div>
+  <div id="wVoice" class="center hide" style="margin-bottom:8px"><button class="btn sec" id="wvOn" type="button"><svg class="ic " viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M15.5 9a4.5 4.5 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"/></svg> استمع للصوت</button> <span class="mu" id="wvState" aria-live="polite"></span></div>
   <div id="gLobby" class="card center hide">
     <div id="myAv"></div>
     <h2 id="lTitle">أهلًا بك</h2>
@@ -123,7 +123,8 @@ const G = ["gLobby", "gWheel", "gReady", "gQ", "gRev", "gEnd", "gMsg"], gshow = 
 const url = new URL(location.href), C0 = (url.searchParams.get("c") || "").replace(/\D/g, "").slice(0, 4);
 let user, stu, code, ref, pref, L = null, P = null, W, T, R = null, curKey = "", spunRound = -1, ackRound = -1, sentKey = "";
 const g = (m, f) => (stu && stu.gender === "f" ? f : m);
-sndBtn($("#snd"), () => snd.on, v => snd.on = v);
+// أيقونة السماعة أعلى الصفحة تتحكم بالمؤثرات وبصوت المسابقة المباشر معًا
+sndBtn($("#snd"), () => snd.on, v => { snd.on = v; if (VC) VC.speaker(v); if (WV) WV.speaker(v); }, "الصوت");
 
 user = await authReady();
 if (url.searchParams.get("w") && C0) { $("#wcin").value = C0; watch(C0); }
@@ -172,9 +173,7 @@ async function join() {
 }
 /* ---------- الصوت ---------- */
 let VC = null, CHAT = null;
-// السماعة مفتوحة افتراضيًا: يبدأ الصوت تلقائيًا عند الدخول، وزر «إيقاف السماعة» اختياري
-const spkBtn = (b, vc) => { const on = b.getAttribute("aria-pressed") !== "true"; b.setAttribute("aria-pressed", String(on)); b.innerHTML = on ? icon("mute") + " إيقاف السماعة" : icon("volume") + " تشغيل السماعة"; if (vc) vc.speaker(on); };
-$("#vSpk").onclick = () => spkBtn($("#vSpk"), VC);
+// السماعة مفتوحة افتراضيًا: يبدأ الصوت تلقائيًا عند الدخول، وأيقونة السماعة أعلى الصفحة تكتمه
 $("#vOn").onclick = () => startVoice();
 async function startVoice(out) {
   if (VC) return;
@@ -182,7 +181,7 @@ async function startVoice(out) {
   try { VC = await joinVoice(code, { out, pid: stu.id, uid: user.uid, name: stu.name, role: "student", onState: (x, i) => { $("#vState").textContent = vText(x, i) + (VC && VC.noMic ? " · استماع فقط (المايك غير متاح)" : ""); $("#vRetry").classList.toggle("hide", x === "connected" || x === "connecting"); },
       blocked: () => { $("#vRetry").innerHTML = icon("volume") + " اضغط لسماع الصوت"; $("#vRetry").classList.remove("hide"); } });
     document.addEventListener("click", () => VC && VC.unmute(), { capture: true });
-    $("#vOn").classList.add("hide"); $("#vHand").classList.remove("hide"); $("#vSpk").classList.remove("hide"); voiceUi();
+    $("#vOn").classList.add("hide"); $("#vHand").classList.remove("hide"); if (!snd.on) VC.speaker(false); voiceUi();
   } catch (e) { $("#vOn").disabled = false; $("#vState").textContent = "تعذّر تشغيل الصوت، اضغط «تفعيل الصوت»"; }
 }
 const vText = (s, i) => s === "connected" ? `متصل ✓ ${i && i.path === "relay" ? "(عبر الخادم)" : i && i.path === "direct" ? "(مباشر)" : ""}` : s === "failed" ? "تعذّر الاتصال – يُعاد المحاولة…" + (i && !i.turn ? " (خادم الصوت غير مضبوط)" : "") : s === "disconnected" ? "انقطع – يُعاد الاتصال…" : "جارٍ الاتصال…";
@@ -329,7 +328,7 @@ async function watch(c, pre) {
     code = c; show("vGame"); $("#watchTag").classList.remove("hide"); W = wheel($("#cv")); $("#hub").innerHTML = HUB + "<span>أدِر</span>"; $("#here").classList.add("hide");
     try { history.replaceState(null, "", "?w=1&c=" + c); } catch (e) {}
     onSnapshot(doc(db, "live", c), x => { if (x.exists()) { WL = x.data(); renderWatch(); if (CHAT) CHAT.refresh(); } });
-    $("#wvOn").onclick = () => listen(); $("#wvSpk").onclick = () => spkBtn($("#wvSpk"), WV);
+    $("#wvOn").onclick = () => listen();
     if (s.data().voice && s.data().audio !== "players") listen(pre);
     if (s.data().chatOn !== false) CHAT = chatFab({ code, role: "viewer", uid: "", name: "", getL: () => WL, AV });
   } catch (e) { ($("#wErr") || $("#jErr")).textContent = e.message; }
@@ -343,11 +342,11 @@ async function listen(pre) {
     WV = await joinVoice(code, { pid: "v_" + u.uid, uid: u.uid, name: "جمهور", role: "viewer", listenOnly: true, out,
       onState: (x, i) => { st.textContent = vText(x, i); }, blocked: () => { st.textContent = "اضغط في أي مكان لسماع الصوت"; } });
     document.addEventListener("click", () => WV && WV.unmute(), { capture: true });
-    b.classList.add("hide"); $("#wvSpk").classList.remove("hide");
+    b.classList.add("hide"); if (!snd.on) WV.speaker(false);
   } catch (e) { b.disabled = false; st.textContent = e.code === "auth/operation-not-allowed" || e.code === "auth/admin-restricted-operation" ? "سماع الجمهور غير مفعّل بعد في إعدادات الموقع." : "تعذّر تشغيل الصوت"; }
 }
 function renderWatch() {
-  L = WL; { const vo = !!L.voice && L.audio !== "players" && !["end", "closed"].includes(L.status); $("#wVoice").classList.toggle("hide", !vo); if (!vo && WV) { WV.close(); WV = null; $("#wvOn").classList.remove("hide"); $("#wvSpk").classList.add("hide"); $("#wvOn").disabled = false; $("#wvState").textContent = ""; } } $("#pause").classList.toggle("hide", !L.paused || ["end", "closed"].includes(L.status)); $("#nPl").textContent = L.nPlayers ? L.nPlayers + " متسابق" : "";
+  L = WL; { const vo = !!L.voice && L.audio !== "players" && !["end", "closed"].includes(L.status); $("#wVoice").classList.toggle("hide", !vo); if (!vo && WV) { WV.close(); WV = null; $("#wvOn").classList.remove("hide"); $("#wvOn").disabled = false; $("#wvState").textContent = ""; } } $("#pause").classList.toggle("hide", !L.paused || ["end", "closed"].includes(L.status)); $("#nPl").textContent = L.nPlayers ? L.nPlayers + " متسابق" : "";
   const k = L.game + "_" + L.status + "_" + L.round, fresh = k !== wKey; wKey = k;
   const items = (L.left || []).map(i => ({ n: i + 1, l: (BY[L.qids[i]] || {}).l || 0 }));
   if (L.status === "closed") { $("#msgT").textContent = "انتهت المسابقة. شكرًا للمتابعة!"; return gshow("gMsg"); }
