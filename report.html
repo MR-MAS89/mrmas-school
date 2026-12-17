@@ -56,7 +56,7 @@ main.innerHTML = `
   <div><span>المدرسة: </span><b>${esc(r.school || "")}</b></div><div><span>المعلم: </span><b>${esc(r.teacherName || "")}</b></div></div>
  ${P.official ? `<section class="rsec card"><h2>الاختبارات الرسمية</h2>
    ${d.overall ? `<div class="big" style="margin-bottom:14px"><div class="ring" style="--p:${d.overall.pct}"><i>${d.overall.pct}%</i></div>
-     <div style="flex:1;min-width:200px"><p style="margin:0;font-size:18px">المجموع: <b>${d.overall.score} من ${d.overall.max}</b></p><p style="margin:0;font-size:18px">التقدير العام: <b style="color:var(--gold)">${esc(d.overall.label)}</b></p>
+     <div style="flex:1;min-width:200px"><p style="margin:0;font-size:18px">المجموع: <b>${d.overall.score} من ${d.overall.max}</b></p><p style="margin:0;font-size:18px">التقدير العام: <b style="color:var(--goldt)">${esc(d.overall.label)}</b></p>
      ${P.compare && d.overall.classPct != null ? `<p class="hint">متوسط الصف: ${d.overall.classPct}%</p>` : ""}</div></div>` : ""}
    ${(d.official || []).length ? `<div class="tblw"><table class="tbl fit"><thead><tr><th>الاختبار</th><th>الدرجة</th><th>التقدير</th>${P.compare ? "<th>متوسط الصف</th>" : ""}<th>النوع</th></tr></thead><tbody>
     ${d.official.map(o => `<tr><td><b>${esc(o.title)}</b></td><td>${o.score == null ? '<span style="color:var(--no)">لم يُقدَّم</span>' : `<b>${o.score}</b> من ${o.max}`}</td><td>${esc(o.label || "")}</td>${P.compare ? `<td>${o.classPct}%</td>` : ""}<td>${o.type}</td></tr>`).join("")}

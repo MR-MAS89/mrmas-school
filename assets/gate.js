@@ -20,7 +20,7 @@ if (!ok) {
     <img src="${root}logo.png" alt="" style="height:70px"><h2 style="margin:8px 0">🔒 هذه المادة للمسجّلين</h2>
     <p style="color:#51607d;margin:0 0 16px">${user ? "لا يوجد طالب مقبول في حسابك بعد." : "سجّل الدخول برقم جوالك لمتابعة الدرس."}</p>
     <a href="${root}${user ? "account.html" : "login.html?next=" + next}" style="display:inline-block;background:#0b2a5b;color:#fff;text-decoration:none;font-weight:700;padding:9px 26px;border-radius:30px">${user ? "إلى حسابي" : "تسجيل الدخول"}</a>
-    ${user ? "" : `<a href="${root}login.html#new" style="display:block;margin-top:10px;color:#c8940f;font-weight:700">إنشاء حساب جديد</a>`}</div>`;
+    ${user ? "" : `<a href="${root}login.html#new" style="display:block;margin-top:10px;color:#8a6400;font-weight:700">إنشاء حساب جديد</a>`}</div>`;
   document.body.appendChild(d);
   document.documentElement.style.overflow = "hidden";
 }

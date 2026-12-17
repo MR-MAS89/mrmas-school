@@ -26,7 +26,7 @@ css.textContent = `
 .mq-b{display:block;box-sizing:border-box;width:100%;text-align:center;font:inherit;font-weight:700;padding:10px;border-radius:30px;border:2px solid #0b2a5b;background:#0b2a5b;color:#fff;cursor:pointer;text-decoration:none;margin-top:10px}
 .mq-b.g{background:#c8940f;border-color:#c8940f;color:#1a1a1a}.mq-b.o{background:#fff;color:#0b2a5b;border-color:#d6dcea}
 .mq-b:disabled{opacity:.6;cursor:wait}
-.mq-sc{font-size:46px;font-weight:800;color:#c8940f;line-height:1.3;margin:6px 0}
+.mq-sc{font-size:46px;font-weight:800;color:#8a6400;line-height:1.3;margin:6px 0}
 .mq-w{display:inline-block;background:#e9eef8;border-radius:20px;padding:2px 14px;font-weight:700}
 .mq-e{color:#b3261e;font-weight:700}
 .mq-tm{position:fixed;top:0;left:0;right:0;z-index:9997;background:#0b2a5b;color:#fff;font:700 16px Cairo,Tahoma,sans-serif;direction:rtl;display:flex;justify-content:center;align-items:center;gap:10px;padding:5px;box-shadow:0 2px 10px rgba(0,0,0,.3)}
