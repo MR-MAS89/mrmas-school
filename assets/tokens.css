@@ -1,0 +1,18 @@
+/* ملف الألوان الموحد لموقع MR.MAS: المصدر الوحيد للألوان المشتركة بين كل الصفحات.
+   تعديل لون هنا يغيّره في الموقع كله. الألوان الخاصة بصفحة معينة تبقى في صفحتها. */
+:root{
+  --ink:#0b2a5b;--mut:#51607d;--bg:#f6f8fc;--card:#fff;--line:#d6dcea;
+  --gold:#c8940f;--goldt:#8a6400;--soft:#fff3cf;
+  --ok:#1d7a43;--okb:#e2f4e8;--no:#b3261e;--nob:#fbe7e5;
+  --cy:#2ee6ff;--mg:#ff3fd8;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --ink:#eef2fb;--mut:#a9b6d3;--bg:#0b1428;--card:#13203d;--line:#2b3b60;
+  --gold:#f0b92e;--goldt:#f0b92e;--soft:#3a3115;
+  --ok:#7fd69c;--okb:#12341f;--no:#ff9b93;--nob:#3a1715;
+}}
+:root[data-theme="dark"]{
+  --ink:#eef2fb;--mut:#a9b6d3;--bg:#0b1428;--card:#13203d;--line:#2b3b60;
+  --gold:#f0b92e;--goldt:#f0b92e;--soft:#3a3115;
+  --ok:#7fd69c;--okb:#12341f;--no:#ff9b93;--nob:#3a1715;
+}
