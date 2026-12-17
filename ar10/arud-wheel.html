@@ -7,15 +7,15 @@
 <meta name="claude:search" content="لعبة عجلة حظ تعليمية لتدريب طلاب الصف العاشر على المقاطع الصوتية في علم العروض. تدير الفرق العجلة الملونة حسب مستوى السؤال، وتجيب عن أسئلة اختيار وصح وخطأ وتقطيع بالنقر وترتيب بالسحب، مع لوحة نقاط وفرصة سرقة. تشبه مسابقات الصف التنافسية.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap">
 <style>
-:root{--bg:#f3f0e8;--card:#fff;--tx:#1f2a2e;--mu:#667075;--pr:#1f6f5c;--pr2:#e3f1ed;--ac:#b4601a;--bd:#dcd8cf;
---e:#2e8b57;--eb:#e2f4e8;--m:#c98a12;--mb:#fbf0d9;--h:#c0392b;--hb:#fbe5e2;--ok:#1d7a43;--no:#b3261e}
-@media (prefers-color-scheme:dark){:root{--bg:#11171a;--card:#1b2427;--tx:#e8eceb;--mu:#9aa6a9;--pr:#5cc2a6;--pr2:#1f3a33;--ac:#f0a35e;--bd:#2f3c40;--eb:#183624;--mb:#3d2f12;--hb:#4a1f1c;--ok:#6fd49a;--no:#ff8a80}}
+:root{--bg:#f6f8fc;--card:#fff;--tx:#0b2a5b;--mu:#51607d;--pr:#0b2a5b;--prx:#fff;--pr2:#e9eef8;--ac:#8a6400;--acx:#fff;--bd:#d6dcea;
+--e:#1d7a43;--eb:#e2f4e8;--m:#8a6400;--mb:#fff3cf;--h:#b3261e;--hb:#fbe7e5;--ok:#1d7a43;--no:#b3261e}
+@media (prefers-color-scheme:dark){:root{--bg:#0b1428;--card:#13203d;--tx:#eef2fb;--mu:#a9b6d3;--pr:#f0b92e;--prx:#07091a;--pr2:#1a2b52;--ac:#2ee6ff;--acx:#07091a;--bd:#2b3b60;--eb:#12341f;--mb:#3a2c11;--hb:#3a1715;--e:#7fd69c;--m:#f0b92e;--h:#ff9b93;--ok:#7fd69c;--no:#ff9b93}}
 *{box-sizing:border-box}
 html,body{margin:0;background:var(--bg);color:var(--tx);font-family:'Cairo',Tahoma,sans-serif;line-height:1.7}
 main{max-width:1100px;margin:0 auto;padding:12px 14px 30px}
 .card{background:var(--card);border:1px solid var(--bd);border-radius:18px;padding:18px}
 .hide{display:none!important}
-.btn{font:inherit;font-weight:700;border:0;border-radius:12px;padding:10px 22px;background:var(--pr);color:#fff;cursor:pointer;font-size:1.05rem;touch-action:manipulation}
+.btn{font:inherit;font-weight:700;border:0;border-radius:12px;padding:10px 22px;background:var(--pr);color:var(--prx);cursor:pointer;font-size:1.05rem;touch-action:manipulation}
 .btn.sec{background:var(--pr2);color:var(--pr)}
 .btn.ac{background:var(--ac)}
 .btn:disabled{opacity:.4;cursor:not-allowed}
@@ -28,7 +28,7 @@ h1{margin:0;font-size:clamp(1.5rem,4vw,2.3rem);color:var(--pr)}
 #setup .logo{margin:0 auto 8px}
 .cnt{display:flex;gap:8px;justify-content:center;margin:10px 0}
 .cnt button{min-width:56px}
-.cnt button.on{background:var(--pr);color:#fff}
+.cnt button.on{background:var(--pr);color:var(--prx)}
 .names input{font:inherit;width:100%;padding:8px 12px;border-radius:10px;border:2px solid var(--bd);background:var(--card);color:var(--tx);margin:4px 0;text-align:center}
 .legend{display:flex;gap:14px;justify-content:center;flex-wrap:wrap;margin:10px 0;font-weight:600}
 .legend span::before{content:"";display:inline-block;width:14px;height:14px;border-radius:4px;margin-left:6px;vertical-align:-2px;background:var(--c)}
@@ -43,7 +43,7 @@ h1{margin:0;font-size:clamp(1.5rem,4vw,2.3rem);color:var(--pr)}
 .wheel{position:relative;width:min(92vw,520px);aspect-ratio:1}
 .wheel canvas{width:100%;height:100%;display:block}
 .pin{position:absolute;top:-6px;left:50%;transform:translateX(-50%);width:0;height:0;border-left:18px solid transparent;border-right:18px solid transparent;border-top:34px solid var(--ac);filter:drop-shadow(0 2px 2px rgba(0,0,0,.3));z-index:2}
-.hub{position:absolute;inset:0;margin:auto;width:25%;height:25%;border-radius:50%;background:var(--ac);border:6px solid #fff;box-shadow:0 0 0 4px var(--ac),0 6px 18px rgba(0,0,0,.35);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font:inherit;font-weight:800;color:#fff;font-size:clamp(.9rem,2.8vw,1.35rem);cursor:pointer;user-select:none;padding:0;animation:pulse 1.6s ease-in-out infinite;transition:transform .15s}
+.hub{position:absolute;inset:0;margin:auto;width:25%;height:25%;border-radius:50%;background:var(--ac);border:6px solid #fff;box-shadow:0 0 0 4px var(--ac),0 6px 18px rgba(0,0,0,.35);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font:inherit;font-weight:800;color:var(--acx);font-size:clamp(.9rem,2.8vw,1.35rem);cursor:pointer;user-select:none;padding:0;animation:pulse 1.6s ease-in-out infinite;transition:transform .15s}
 .hub svg{width:34%;height:auto}
 .hub:hover{transform:scale(1.06)}.hub:active{transform:scale(.95)}
 .hub.busy{animation:none;opacity:.8;cursor:default}
@@ -276,7 +276,7 @@ function fanfare(){seq([[523,.18],[523,.18],[523,.18],[659,.5],[587,.18],[659,.1
 var fx=$('fx'),fc=fx.getContext('2d'),parts=[],fxOn=false;
 function confetti(x,y,n,spread){
   if(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches)return;
-  var C=['#2e8b57','#c98a12','#c0392b','#1f6f5c','#d4a017','#3a7bd5','#e84393'];
+  var C=['#0b2a5b','#c8940f','#2ee6ff','#ff3fd8','#f0b92e','#3a7bd5','#1d7a43'];
   for(var i=0;i<n;i++){var a=-Math.PI/2+(Math.random()-.5)*(spread||2.4),v=8+Math.random()*10;parts.push({x:x,y:y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,r:Math.random()*6.28,vr:(Math.random()-.5)*.3,w:7+Math.random()*7,h:4+Math.random()*6,c:C[i%C.length],life:150+Math.random()*60})}
   if(!fxOn){fxOn=true;requestAnimationFrame(fxStep)}
 }
