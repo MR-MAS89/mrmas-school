@@ -267,11 +267,19 @@ function extras(r) {
   if (ok && r.fs.ratio < .5) { const u = lessonOf(r.q); if (u) out.push(`<a class="mini-btn warn" href="${esc(u)}">${I("book", "sm")} راجع الدرس</a>`); }
   return out.length ? `<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:4px">${out.join("")}</div>` : "";
 }
+// مقارنة القبلي والبعدي: تظهر بعد أن يرسلها المعلم، ولكل طالب نتيجته فقط
+function ppCard() {
+  if (site.ppStudents === false) return "";
+  const L = D.rows.filter(r => r.q.phase === "post" && r.q.ppSent && r.fs && r.n).map(r => ({ r, p: D.rows.find(x => x.q.id === r.q.preId) })).filter(x => x.p && x.p.fs);
+  if (!L.length) return "";
+  return `<div class="card"><h3 class="ih" style="margin:0 0 8px;font-size:17px">📈 التحسن بين الاختبار القبلي والبعدي</h3><div class="tblw"><table class="tbl fit"><thead><tr><th>الاختبار</th><th>القبلي</th><th>البعدي</th><th>التحسن</th></tr></thead><tbody>
+    ${L.map(({ r, p }) => { const a = Math.round(p.fs.ratio * 100), b = Math.round(r.fs.ratio * 100), g = b - a; return `<tr><td>${esc(r.q.title)}</td><td dir="ltr">${a}%</td><td dir="ltr">${b}%</td><td><b style="color:${g > 0 ? "var(--ok)" : g < 0 ? "var(--no)" : "inherit"}" dir="ltr">${g > 0 ? "+" : ""}${g}%</b></td></tr>`; }).join("")}</tbody></table></div></div>`;
+}
 function secResults() {
   const off = D.rows.filter(r => r.q.counted).reverse(), tr = D.rows.filter(r => !r.q.counted).reverse();
   const nTodo = D.rows.filter(r => !(r.fs && r.n)).length, nDone = D.rows.length - nTodo;
   const f = LS("masResF") || "all";
-  return header(`نتائج ${name1()}`) + `<div class="flt" id="flt" role="group" aria-label="تصفية النتائج">${[["all", `الكل (${D.rows.length})`], ["todo", `لم يُسلَّم (${nTodo})`], ["done", `مُسلَّم (${nDone})`]].map(([k, l]) => `<button type="button" data-f="${k}" class="${f === k ? "on" : ""}" aria-pressed="${f === k}">${l}</button>`).join("")}</div>
+  return header(`نتائج ${name1()}`) + ppCard() + `<div class="flt" id="flt" role="group" aria-label="تصفية النتائج">${[["all", `الكل (${D.rows.length})`], ["todo", `لم يُسلَّم (${nTodo})`], ["done", `مُسلَّم (${nDone})`]].map(([k, l]) => `<button type="button" data-f="${k}" class="${f === k ? "on" : ""}" aria-pressed="${f === k}">${l}</button>`).join("")}</div>
   <div class="card" id="rsl" data-f="${f}">
    <h3 class="ih" style="margin:0 0 8px;font-size:17px">${I("list")} النتائج الرسمية</h3>
    ${off.length ? `<div class="tblw"><table class="tbl fit"><thead><tr><th>الاختبار</th><th>الدرجة</th><th>التقدير</th><th>نوع الاختبار</th></tr></thead><tbody>

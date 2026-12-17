@@ -690,10 +690,15 @@ function quizForm(q, v) {
     <div class="row"><div><label>يبدأ في (اختياري)</label><input id="q_from" type="datetime-local" value="${dtl(d.openAt)}"></div><div><label>ينتهي في (اختياري)</label><input id="q_to" type="datetime-local" value="${dtl(d.closeAt)}"></div></div>
     <p class="hint">عند تحديد موعد البدء يصل للطلاب تنبيه بالموعد، ثم تنبيه حين يُفتح، وتذكير قبل الإغلاق بيوم لمن لم يسلّم.</p>
    </div>
+   <label for="q_phase">نوع الاختبار في مقارنة القبلي والبعدي</label><select id="q_phase"><option value="">عادي</option><option value="pre" ${d.phase === "pre" ? "selected" : ""}>قبلي</option><option value="post" ${d.phase === "post" ? "selected" : ""}>بعدي</option></select>
+   <div id="q_prebox"><label for="q_pre">الاختبار القبلي المرتبط به</label><select id="q_pre"><option value="">اختر…</option>${quizzes.filter(x => x.phase === "pre" && (!q || x.id !== q.id)).map(x => `<option value="${esc(x.id)}" ${d.preId === x.id ? "selected" : ""}>${esc(x.title)} – ${esc(gradeName(x.grade))}</option>`).join("")}</select>
+    <p class="hint">يظهر هنا كل اختبار نوعه «قبلي». تظهر المقارنة في نتائج هذا الاختبار.</p></div>
    ${secPickHTML("q_sec", d.sections)}`, async () => {
     const type = $("#q_type").value, title = $("#q_title").value.trim();
     if (!title) throw new Error("اكتب عنوان الاختبار.");
     const data = { type, title, sections: readSecPick("q_sec"), branch: $("#q_br").value.trim(), subject: $("#q_sub").value, grade: Number($("#q_grade").value), counted: $("#q_cnt").checked, asIs: $("#q_as").value === "as", weight: Number($("#q_w").value) || 0 };
+    data.phase = $("#q_phase").value; data.preId = data.phase === "post" ? $("#q_pre").value : "";
+    if (data.phase === "post" && !data.preId) throw new Error("اختر الاختبار القبلي المرتبط.");
     if (data.counted && !data.asIs && !(data.weight > 0)) throw new Error("اكتب درجة الاحتساب.");
     let id = q ? q.id : "";
     if (type === "online") {
@@ -726,6 +731,7 @@ function quizForm(q, v) {
     $("#q_att").disabled = $("#q_attO").checked; $("#q_tm").disabled = $("#q_tmO").checked;
   };
   ["#q_type", "#q_cnt", "#q_as", "#q_attO", "#q_tmO"].forEach(s => $(s).onchange = sync); sync(); bindSecPick("q_sec");
+  const ppSync = () => $("#q_prebox").classList.toggle("hide", $("#q_phase").value !== "post"); $("#q_phase").onchange = ppSync; ppSync();
 }
 
 /* ----- نتائج اختبار ----- */
@@ -757,11 +763,13 @@ async function quizResults(q, v) {
     <div><label>التسليم</label><select data-r="st"><option value="">الكل</option><option value="done">سلّموا</option><option value="none">لم يسلّموا</option></select></div>
    </div>
    <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;margin-bottom:10px">
+    ${q.phase === "post" && q.preId ? '<button class="btn sm gold" type="button" id="ppBtn">📈 مقارنة بالقبلي</button>' : ""}
     ${manual ? `<button class="btn sm ok" id="saveM">💾 حفظ الدرجات المعدّلة</button><button class="btn sm ghost" id="tpl">⬇ نموذج الإدخال (CSV)</button><label class="btn sm ghost" style="margin:0">⬆ استيراد الدرجات<input type="file" id="imp" accept=".csv,text/csv" hidden></label>` : ""}
     <button class="btn sm ghost" id="aiQ">🤖 تحليل النتائج بالذكاء الاصطناعي</button><button class="btn sm ghost" id="exp">⬇ تصدير النتائج (Excel)</button></div>
    <p class="msg" id="rmsg"></p>
    <div class="tblw"><table class="tbl cards"><thead><tr><th>#</th><th>الطالب</th><th>الشعبة</th><th>المدرسة</th>${manual ? "" : "<th>المحاولات</th>"}<th>الدرجة</th>${q.counted && !q.asIs ? `<th>من ${q.weight}</th>` : ""}<th>التقدير</th><th>آخر تسليم</th><th></th></tr></thead><tbody id="rt"></tbody></table></div>`;
   $("#back").onclick = e => { e.preventDefault(); vQuizzes(v); };
+  if ($("#ppBtn")) $("#ppBtn").onclick = () => vPrePost(q, v);
   v.querySelectorAll("[data-r]").forEach(el => el.onchange = () => { RF[el.dataset.r] = el.value; draw(); });
   function draw() {
     const R = rowsData(), done = R.filter(r => r.fs), pct = done.map(r => r.fs.ratio * 100);
@@ -1097,6 +1105,8 @@ async function vPResults(v) {
   if (isSupervisor && SPERM.hideNames) { const n = {}; let k = 0; const nm = id => n[id] || (n[id] = "طالب " + (++k));
     atts.forEach(x => { x.studentName = nm(x.studentId); }); reps.forEach(x => { x.studentName = nm(x.studentId); }); }
   const canExport = isPrincipal || (isSupervisor && SPERM.export);
+  const ppOn = isPrincipal ? site.ppPrincipal !== false : site.ppSupervisor !== false;
+  const ppHTML = ppOn ? Object.entries(qz).filter(([id, q]) => q.phase === "post" && q.preId && qz[q.preId]).map(([id, q]) => ppCard({ id, ...q }, { id: q.preId, ...qz[q.preId] }, atts.filter(a => a.quizId === q.preId), atts.filter(a => a.quizId === id))).filter(Boolean).join("") : "";
   const grades = [...new Set(atts.map(x => x.grade))].sort((a, b) => a - b), subs = [...new Set(atts.map(x => (qz[x.quizId] || {}).subject).filter(Boolean))];
   const F = { g: "", sub: "", q: "" };
   v.innerHTML = `<div class="kpis"><div class="kpi"><b>${atts.length}</b><span>نتيجة</span></div><div class="kpi"><b>${new Set(atts.map(x => x.studentId)).size}</b><span>طالبًا اختُبر</span></div><div class="kpi"><b>${reps.length}</b><span>تقريرًا</span></div></div>
@@ -1106,6 +1116,7 @@ async function vPResults(v) {
       <div style="flex:1;min-width:160px"><label for="prQ">بحث بالاسم</label><input id="prQ"></div>
       ${canExport ? '<button class="btn sm ghost" type="button" id="prX" style="align-self:flex-end">⬇ تصدير Excel</button>' : ""}</div>
     <div class="tblw" style="margin-top:10px"><table class="tbl cards"><thead><tr><th>الطالب</th><th>الصف / الشعبة</th><th>الاختبار</th><th>الدرجة</th><th>التاريخ</th></tr></thead><tbody id="prT"></tbody></table></div></div>
+    ${ppHTML}
     <div class="card"><h2>التقارير</h2><div class="tblw"><table class="tbl cards"><thead><tr><th>الطالب</th><th>الصف</th><th>المادة</th><th>الحالة</th></tr></thead><tbody>
     ${reps.length ? reps.map(r => `<tr><td>${esc(r.studentName || "")}</td><td>${esc(gradeName(r.grade))} / ${r.section || ""}</td><td>${esc(r.subject || "")}</td><td><span class="pill ${r.status === "delivered" ? "active" : "pending"}">${r.status === "delivered" ? "سُلّم" : "مسودة"}</span></td></tr>`).join("") : '<tr><td colspan="4" class="empty">لا توجد تقارير بعد.</td></tr>'}</tbody></table></div></div>`;
   const cur = () => atts.filter(x => (!F.g || x.grade == F.g) && (!F.sub || (qz[x.quizId] || {}).subject === F.sub) && (!F.q || (x.studentName || "").includes(F.q)));
@@ -1245,6 +1256,42 @@ async function vSLive(v) {
     : '<p class="hint">لا توجد مسابقات جارية أو مجدولة في مادتك الآن.</p>'}<p class="hint">تدخل دون رمز، وتظهر للمعلم باسمك «مشرف تربوي». يلزم أن تكون شاشة المعلم مفتوحة.</p></div>`;
 }
 
+/* ========== مقارنة الاختبار القبلي بالبعدي ========== */
+// يحسب لكل طالب نسبته في القبلي والبعدي (حسب طريقة اعتماد كل اختبار) ومقدار التحسن
+function ppData(pre, post, aPre, aPost) {
+  const grp = A => { const m = {}; A.forEach(a => (m[a.studentId] = m[a.studentId] || []).push(a)); return m; };
+  const P = grp(aPre), Q = grp(aPost), rows = [];
+  Object.keys(Q).forEach(sid => { const b = finalScore(Q[sid], post.scoreMode), a = P[sid] ? finalScore(P[sid], pre.scoreMode) : null; if (!a || !b) return;
+    const x = Q[sid][0]; rows.push({ sid, name: x.studentName || "", section: x.section, school: x.school, pre: Math.round(a.ratio * 100), post: Math.round(b.ratio * 100), gain: Math.round((b.ratio - a.ratio) * 100) }); });
+  rows.sort((a, b) => b.gain - a.gain);
+  const n = rows.length, avg = k => n ? Math.round(rows.reduce((t, r) => t + r[k], 0) / n) : 0;
+  return { rows, n, pre: avg("pre"), post: avg("post"), gain: avg("gain"), up: rows.filter(r => r.gain > 0).length };
+}
+function ppCard(post, pre, aPre, aPost, full) {
+  const d = ppData(pre, post, aPre, aPost); if (!d.n) return "";
+  const sg = g => `<b style="color:${g > 0 ? "var(--ok)" : g < 0 ? "var(--no)" : "inherit"}" dir="ltr">${g > 0 ? "+" : ""}${g}%</b>`;
+  return `<div class="card"><h2>📈 ${esc(pre.title)} ← ${esc(post.title)}</h2><p class="hint">${esc(gradeName(post.grade))} · ${esc(post.subject || "")} · يُقارن من أدّى الاختبارين فقط</p>
+    <div class="kpis"><div class="kpi"><b>${d.pre}%</b><span>متوسط القبلي</span></div><div class="kpi"><b>${d.post}%</b><span>متوسط البعدي</span></div><div class="kpi"><b>${sg(d.gain)}</b><span>متوسط التحسن</span></div><div class="kpi"><b>${d.up} من ${d.n}</b><span>تحسّنوا</span></div></div>
+    <div class="tblw"><table class="tbl cards"><thead><tr><th>الطالب</th><th>الشعبة</th>${full ? "" : "<th>المدرسة</th>"}<th>القبلي</th><th>البعدي</th><th>التحسن</th></tr></thead><tbody>
+    ${d.rows.map(r => `<tr><td><b>${esc(r.name)}</b></td><td>${r.section || ""}</td>${full ? "" : `<td>${esc(r.school || "")}</td>`}<td dir="ltr">${r.pre}%</td><td dir="ltr">${r.post}%</td><td>${sg(r.gain)}</td></tr>`).join("")}</tbody></table></div></div>`;
+}
+async function vPrePost(q, v) {
+  v.innerHTML = `<p class="loading">جارٍ حساب المقارنة…</p>`;
+  try {
+    const ps = await getDoc(doc(db, "quizzes", q.preId)); if (!ps.exists()) throw new Error("الاختبار القبلي المرتبط غير موجود.");
+    const pre = { id: ps.id, ...ps.data() };
+    const W = id => isAdmin ? [where("quizId", "==", id)] : [where("quizId", "==", id), where("grade", "==", q.grade), ...SCH()];
+    const [a, b] = await Promise.all([getDocs(query(collection(db, "attempts"), ...W(pre.id))), getDocs(query(collection(db, "attempts"), ...W(q.id)))]);
+    const card = ppCard(q, pre, a.docs.map(d => d.data()), b.docs.map(d => d.data()));
+    v.innerHTML = `<p><a href="#" id="ppBack">→ نتائج الاختبار</a></p>
+      <div class="card"><div class="tg"><div><b>إرسال المقارنة للطلاب وأولياء أمورهم</b><small>يرى كل طالب درجتيه وتحسنه هو فقط في صفحة حسابه${site.ppStudents === false ? " (معطّل حاليًا من الإعدادات)" : ""}.</small></div>
+        <label class="sw"><input type="checkbox" id="ppSent" ${q.ppSent ? "checked" : ""}><span></span></label></div></div>
+      ${card || '<div class="card center"><p class="hint">لا يوجد طلاب أدّوا الاختبارين بعد.</p></div>'}`;
+    $("#ppBack").onclick = e => { e.preventDefault(); quizResults(q, v); };
+    $("#ppSent").onchange = async e => { try { await updateDoc(doc(db, "quizzes", q.id), { ppSent: e.target.checked }); q.ppSent = e.target.checked; } catch (er) { alert(errAr(er)); e.target.checked = !e.target.checked; } };
+  } catch (er) { v.innerHTML = `<p class="msg err">${esc(errAr(er))}</p>`; }
+}
+
 /* ========== مدير المدرسة: بيانات المدرسة ========== */
 async function vPSchool(v) {
   v.innerHTML = `<p class="loading">جارٍ التحميل…</p>`;
@@ -1378,7 +1425,7 @@ async function fillSchools(btn, msg) {
 function vSettings(v) {
   const F = { ...(site.fab || {}) };
   const dtl = ms => { const d = new Date(ms), p = n => String(n).padStart(2, "0"); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`; };
-  const S = { ...site, fabOn: !!(site.fab && site.fab.on), schools: [...(site.schools || [])], subjects: [...(site.subjects || [])], scale: (site.scale && site.scale.length ? site.scale : DEFAULT_SCALE).map(x => ({ ...x })) };
+  const S = { ...site, ppPrincipal: site.ppPrincipal !== false, ppSupervisor: site.ppSupervisor !== false, ppStudents: site.ppStudents !== false, fabOn: !!(site.fab && site.fab.on), schools: [...(site.schools || [])], subjects: [...(site.subjects || [])], scale: (site.scale && site.scale.length ? site.scale : DEFAULT_SCALE).map(x => ({ ...x })) };
   const tg = (k, t, d, dis) => `<div class="tg"><div><b>${t}</b><small>${d}</small></div><label class="sw"><input type="checkbox" data-k="${k}" ${S[k] ? "checked" : ""} ${dis ? "disabled" : ""}><span></span></label></div>`;
   const chipsHTML = k => S[k].map((x, i) => `<span class="chip">${esc(x)}<button type="button" data-rm="${k}" data-i="${i}" aria-label="حذف">×</button></span>`).join("") || '<span class="hint">القائمة فارغة.</span>';
   v.innerHTML = `
@@ -1395,6 +1442,9 @@ function vSettings(v) {
     <p class="msg" id="bkFillMsg" aria-live="polite"></p>
    </div>
    <div class="card"><h2>الدخول والتسجيل</h2>
+    ${tg("ppPrincipal", "مدير المدرسة يرى مقارنة القبلي والبعدي", "لطلاب مدرسته.")}
+    ${tg("ppSupervisor", "المشرف التربوي يرى مقارنة القبلي والبعدي", "ضمن مفتاح النتائج، ومع إخفاء الأسماء إن فُعّل له.")}
+    ${tg("ppStudents", "الطالب وولي أمره يريان مقارنة القبلي والبعدي", "بعد أن يضغط المعلم «إرسال المقارنة للطلاب».")}
     ${tg("guestAccess", "السماح للزوار بتصفح المواد التعليمية", "عند الإيقاف لا تظهر المواد إلا بعد تسجيل الدخول.")}
     ${tg("autoApprove", "قبول الحسابات الجديدة تلقائيًا", "عند الإيقاف يبقى الطالب «بانتظار الموافقة» حتى تقبله أنت أو معلم صفه.")}
     ${tg("smsVerify", "التحقق من رقم الجوال برسالة SMS", "غير متاح حاليًا: يحتاج اشتراكًا مدفوعًا في Firebase. يُتحقق الآن من صحة صيغة الرقم فقط.", true)}
@@ -1496,7 +1546,7 @@ function vSettings(v) {
     const fab = readFab(); if (fab.on && (!fab.text || !fab.url)) return setMsg($("#smsg"), "اكتب عبارة الزر العائم ورابطه، أو أوقفه.");
     if (fab.from && fab.to && fab.to <= fab.from) return setMsg($("#smsg"), "موعد اختفاء الزر يجب أن يكون بعد موعد ظهوره.");
     if (!fab.pages.length) fab.pages = ["all"]; fab.v = Date.now();
-    const data = { fab, scale, guestAccess: !!S.guestAccess, autoApprove: !!S.autoApprove, smsVerify: false, sections: n, schools: S.schools, subjects: S.subjects, pwService: ($("#pwSvc").value || "").trim(), turn: { app: $("#turnApp").value.trim().replace(/^https?:\/\//, "").replace(/\.metered\.live.*$/, ""), key: $("#turnKey").value.trim() }, updatedAt: serverTimestamp() };
+    const data = { fab, scale, ppPrincipal: !!S.ppPrincipal, ppSupervisor: !!S.ppSupervisor, ppStudents: !!S.ppStudents, guestAccess: !!S.guestAccess, autoApprove: !!S.autoApprove, smsVerify: false, sections: n, schools: S.schools, subjects: S.subjects, pwService: ($("#pwSvc").value || "").trim(), turn: { app: $("#turnApp").value.trim().replace(/^https?:\/\//, "").replace(/\.metered\.live.*$/, ""), key: $("#turnKey").value.trim() }, updatedAt: serverTimestamp() };
     try { await updateDoc(doc(db, "settings", "site"), data); site = await getSite(true); setMsg($("#smsg"), "تم حفظ الإعدادات ✔", true); $("#save").classList.remove("dirty"); $("#save").textContent = "حفظ الإعدادات"; }
     catch (er) { setMsg($("#smsg"), errAr(er)); }
   };
