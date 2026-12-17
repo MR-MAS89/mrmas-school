@@ -332,9 +332,22 @@ service cloud.firestore {
         allow create: if anyAuth() && liveDoc(code).get('chatOn', true) != false
           && request.resource.data.uid == request.auth.uid && request.resource.data.at == request.time
           && (isLiveHost(code) || site().get('commReact', true) != false)
-          && request.resource.data.keys().hasOnly(['uid', 'e', 'at']) && request.resource.data.e in ['👏', '🔥', '😂', '❤️', '😮', '👍']
-          && getAfter(/databases/$(database)/documents/live/$(code)/rate/$(request.auth.uid)).data.at == request.time;
+          && request.resource.data.keys().hasOnly(['uid', 'e', 'n', 't', 'at']) && request.resource.data.e in ['👏', '🔥', '😂', '❤️', '😮', '👍']
+          && (!('n' in request.resource.data) || (request.resource.data.n is int && request.resource.data.n >= 1 && request.resource.data.n <= 15))
+          && (!('t' in request.resource.data) || (request.resource.data.t is string && request.resource.data.t.size() <= 60))
+          && getAfter(/databases/$(database)/documents/live/$(code)/rrate/$(request.auth.uid)).data.at == request.time;
         allow delete: if isLiveHost(code);
+      }
+      // حدّ سرعة مستقل للتفاعلات (دفعة واحدة كل ثانيتين على الأكثر لكل جهاز) حتى لا يعطّل الدردشة
+      match /rrate/{uid} {
+        allow read: if false;
+        allow create, update: if anyAuth() && uid == request.auth.uid && request.resource.data.keys().hasOnly(['at']) && request.resource.data.at == request.time
+          && (resource == null || request.time > resource.data.at + duration.value(2, 's'));
+      }
+      // مؤشر الحماس لكل متسابق/فريق: يجمعه جهاز المعلم ويقرؤه الجميع
+      match /cheer/{d} {
+        allow read: if true;
+        allow write: if isLiveHost(code) && d == 'main' && request.resource.data.keys().hasOnly(['g', 'c']) && request.resource.data.c is map && request.resource.data.c.size() <= 60;
       }
       // رمز المشرفين (لا يقرؤه إلا المعلم) وطلبات دخول المشرفين
       match /secret/{d} { allow read, write: if isLiveHost(code); }

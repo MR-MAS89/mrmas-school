@@ -1,11 +1,15 @@
 // الدردشة الكتابية والتفاعلات السريعة في المسابقة المباشرة – MR.MAS
 // live/{code}/chat/{id}  رسائل  ·  live/{code}/react/{id}  تفاعلات  ·  live/{code}/rate/{uid}  حدّ السرعة
-import { db, doc, collection, serverTimestamp, updateDoc, getSite } from "./fb.js";
+import { db, auth, doc, collection, serverTimestamp, updateDoc, setDoc, getSite } from "./fb.js";
+import { signInAnonymously } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { icon } from "./icons.js";
 import { onSnapshot, query, orderBy, limit, writeBatch, deleteDoc, arrayUnion, arrayRemove } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 export const REACTS = ["👏", "🔥", "😂", "❤️", "😮", "👍"];
 const GAP = 3000, MAXLEN = 200;
+// التفاعل السريع: 5 نقرات في الثانية لكل شخص، و30 رمزًا على الشاشة كحد أقصى، وتُرسل النقرات دفعة واحدة كل 3 ثوانٍ
+const RX_RATE = 5, RX_MAX = 30, RX_FLUSH = 3000, RX_N = 15;
+const RM = typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 // فلتر كلمات غير لائقة (يُستبدل بنجوم) + منع الروابط
 const BAD = ["كلب", "حمار", "غبي", "تافه", "حقير", "زفت", "خرا", "قذر", "وسخ", "منيوك", "شرموط", "شرموطه", "عرص", "كس", "طيز", "زب", "يلعن", "خول", "fuck", "shit", "bitch", "stupid", "idiot"];
@@ -38,33 +42,51 @@ function css() {
 .chx .m .mx button{border:0;background:none;cursor:pointer;font-size:.95rem;padding:2px 4px;border-radius:6px}
 .chx .m .mx button:hover{background:var(--bd)}
 .chx .empty{color:var(--mu);text-align:center;margin:auto;font-size:.92rem}
+.rxbar[hidden]{display:none!important}
 .rxbar{display:flex;gap:4px;align-items:center;justify-content:center;flex-wrap:wrap;margin-top:10px;padding:4px 8px;border:1px solid var(--bd);border-radius:18px;background:var(--card);position:relative}
 .rxbar .lb{font-size:.8rem;font-weight:700;color:var(--mu);margin-inline-end:4px}
 .rxbar button{min-width:44px;min-height:44px;font-size:1.35rem;line-height:1;border:0;background:transparent;border-radius:12px;cursor:pointer;transition:transform .1s}
 .rxbar button:hover{background:var(--bg)}.rxbar button:active{transform:scale(.88)}
+.rxbar button.bump{animation:rxNo .25s}
+@keyframes rxNo{25%{transform:translateX(-3px)}75%{transform:translateX(3px)}}
+.rxbar .rxto{flex-basis:100%;display:flex;gap:4px;justify-content:center;overflow-x:auto;padding-bottom:2px;scrollbar-width:none}
+.rxbar .rxto[hidden]{display:none}
+.rxbar .rxto button{min-width:0;min-height:40px;font:inherit;font-size:.82rem;font-weight:700;white-space:nowrap;border:1.5px solid var(--bd);border-radius:99px;padding:0 10px;color:var(--tx)}
+.rxbar .rxto button[aria-pressed="true"]{background:var(--pr2);border-color:var(--pr);color:var(--pr)}
+.rxbar .rxto i{font-style:normal;font-size:.78rem;color:var(--mu);margin-inline-start:3px}
 .rxbar .rm{position:absolute;bottom:calc(100% + 6px);inset-inline:0;text-align:center;font-size:.8rem;color:var(--mu);pointer-events:none}
-.rxbar.fl{position:fixed;z-index:54;margin:0;bottom:calc(16px + env(safe-area-inset-bottom,0px));inset-inline-start:84px;inset-inline-end:10px;max-width:400px;flex-wrap:nowrap;box-shadow:0 10px 24px rgba(0,0,0,.18)}
+.rxbar.fl{position:fixed;z-index:54;margin:0;bottom:calc(16px + env(safe-area-inset-bottom,0px));inset-inline-start:84px;inset-inline-end:10px;max-width:400px;box-shadow:0 10px 24px rgba(0,0,0,.18)}
 .rxbar.fl .lb{display:none}
+.rxbar.fl > button{min-width:40px}
 .chx .mx .ic{vertical-align:-3px}.chfab .ic{width:26px;height:26px}
 .chx form{display:flex;gap:6px}.chx form input{flex:1;min-width:0;font:inherit;padding:9px 12px;border:1.5px solid var(--bd);border-radius:12px;background:var(--card);color:var(--tx)}
 .chx form button{font:inherit;font-weight:800;border:0;border-radius:12px;padding:0 16px;background:var(--pr);color:#fff;cursor:pointer}
 .chx form button:disabled{opacity:.5}
 .chx .note{font-size:.85rem;color:var(--mu);text-align:center;margin:0}
-.rxfly{position:fixed;bottom:80px;z-index:60;font-size:2.2rem;pointer-events:none;animation:rxUp 2.6s ease-out forwards}
-@keyframes rxUp{0%{transform:translateY(0) scale(.6);opacity:0}12%{opacity:1;transform:translateY(-30px) scale(1.15)}100%{transform:translateY(-62vh) scale(1);opacity:0}}
-body.proj .rxfly{font-size:3.6rem}
+/* الرموز تطفو في شريط ضيّق عند حافة الشاشة فقط، ولا تمرّ فوق السؤال أو الخيارات */
+.rxfly{position:fixed;bottom:calc(140px + env(safe-area-inset-bottom,0px));z-index:53;font-size:1.7rem;line-height:1;pointer-events:none;opacity:0;animation:rxUp 2.6s ease-out forwards}
+@keyframes rxUp{0%{transform:translate(0,0) scale(.6);opacity:0}12%{opacity:.9;transform:translate(0,-24px) scale(1.1)}100%{transform:translate(var(--dx,0),-48vh) scale(.95);opacity:0}}
+@keyframes rxFade{0%,100%{opacity:0}30%,70%{opacity:.85}}
+body.proj .rxfly{font-size:2.8rem}
 .chfab{position:fixed;bottom:calc(16px + env(safe-area-inset-bottom,0px));inset-inline-start:14px;z-index:55;width:58px;height:58px;border-radius:50%;border:0;background:var(--pr);color:#fff;font-size:1.6rem;box-shadow:0 10px 24px rgba(0,0,0,.25);cursor:pointer}
 .chfab i{position:absolute;top:-4px;inset-inline-end:-4px;min-width:22px;height:22px;border-radius:11px;background:var(--no);color:#fff;font:800 12px/22px Cairo,sans-serif;font-style:normal;padding:0 5px}
 .chsheet[hidden]{display:none!important}
 .chsheet{position:fixed;inset-inline:10px;bottom:calc(84px + env(safe-area-inset-bottom,0px));z-index:56;max-width:440px;margin-inline-end:auto;background:var(--card);border:1px solid var(--bd);border-radius:20px;box-shadow:0 18px 44px rgba(0,0,0,.28);padding:12px}
-@media (prefers-reduced-motion:reduce){.chx .m,.rxfly{animation:none}}`;
+@media (prefers-reduced-motion:reduce){.chx .m{animation:none}.rxfly{animation:rxFade 1.6s ease forwards}.rxbar button.bump{animation:none}}`;
   document.head.appendChild(st);
 }
 
+let flying = 0, RXOFF = false;
 function fly(e) {
-  const d = document.createElement("div"); d.className = "rxfly"; d.textContent = e;
-  d.style.insetInlineStart = (8 + Math.random() * 70) + "vw"; document.body.appendChild(d); setTimeout(() => d.remove(), 2700);
+  if (RXOFF || document.hidden || flying >= (RM ? 6 : RX_MAX)) return;
+  flying++;
+  const d = document.createElement("div"); d.className = "rxfly"; d.textContent = e; d.setAttribute("aria-hidden", "true");
+  d.style.insetInlineEnd = (4 + Math.random() * 32) + "px"; d.style.setProperty("--dx", (Math.random() * 24 - 12) + "px");
+  if (!RM) d.style.animationDuration = (2.2 + Math.random() * .8).toFixed(2) + "s";
+  document.body.appendChild(d); setTimeout(() => { d.remove(); flying--; }, 3100);
 }
+// دفعة رموز موزّعة على مدة قصيرة (تفاعلات الآخرين، ولقطة الحماس بعد الإجابة الصحيحة)
+function burst(list, k, span) { for (let i = 0; i < k; i++) setTimeout(() => fly(list[i % list.length]), Math.round(i * span / k)); }
 
 /**
  * يركّب واجهة الدردشة داخل box.
@@ -83,28 +105,83 @@ export function mountChat(box, opt) {
   let last = 0, unread = 0, first = true, msgs = [], visible = true;
   const say = t => { if (note) note.textContent = t || ""; if (rm) { rm.textContent = t || ""; clearTimeout(rmT); if (t) rmT = setTimeout(() => rm.textContent = "", 2500); } };
   // أزرار التفاعل في شريط مستقل عن مربع الدردشة حتى لا تُربك الكتابة (عائم عند الطالب، وتحت الدردشة عند المعلم)
-  let bar = null, rm = null, rmT = 0;
-  if (canWrite) {
+  // يتفاعل الجميع، ومنهم الجمهور غير المسجّل (بدخول ضيف تلقائي عند أول نقرة)
+  let bar = null, rm = null, rmT = 0, rxTo = null, UID = opt.uid || "";
+  let taps = [], pend = {}, pendN = 0, flushT = 0, lastRx = 0, tgt = "", rxSig = "";
+  let CHEER = { g: 0, c: {} }, cDirty = false, cT = 0;
+  if (canWrite || role === "viewer") {
     bar = document.createElement("div"); bar.className = "rxbar" + (opt.rxFloat ? " fl" : ""); bar.setAttribute("role", "group"); bar.setAttribute("aria-label", "تفاعل سريع");
-    bar.innerHTML = `<span class="lb">تفاعل سريع</span>${REACTS.map(e => `<button type="button" data-r="${e}" aria-label="تفاعل ${e}">${e}</button>`).join("")}<span class="rm" aria-live="polite"></span>`;
-    rm = bar.querySelector(".rm");
+    bar.innerHTML = `<div class="rxto" role="group" aria-label="لمن تشجيعك؟" hidden></div><span class="lb">تفاعل سريع</span>${REACTS.map(e => `<button type="button" data-r="${e}" aria-label="تفاعل ${e}">${e}</button>`).join("")}<span class="rm" aria-live="polite"></span>`;
+    rm = bar.querySelector(".rm"); rxTo = bar.querySelector(".rxto");
     if (opt.rxFloat) document.body.appendChild(bar); else box.after(bar);
-    bar.onclick = async e => { const r = e.target.closest("[data-r]"); if (r) { const ok = await write("react", { e: r.dataset.r }); if (ok) fly(r.dataset.r); } };
+    bar.onclick = e => {
+      const c = e.target.closest("[data-t]"); if (c) { tgt = c.dataset.t; rxSig = ""; drawRx(); return; }
+      const r = e.target.closest("[data-r]"); if (!r || RXOFF) return;
+      const now = Date.now(); taps = taps.filter(t => now - t < 1000);
+      if (taps.length >= RX_RATE) { r.classList.remove("bump"); void r.offsetWidth; r.classList.add("bump"); return; }
+      taps.push(now); fly(r.dataset.r);
+      pend[r.dataset.r] = (pend[r.dataset.r] || 0) + 1; pendN++;
+      if (!flushT) flushT = setTimeout(flush, Math.max(1200, RX_FLUSH - (now - lastRx)));
+    };
   }
+  async function me() {
+    if (UID) return UID;
+    try { const u = auth.currentUser || (await signInAnonymously(auth)).user; UID = u.uid; return UID; }
+    catch (e) { say(e.code === "auth/operation-not-allowed" || e.code === "auth/admin-restricted-operation" ? "تفاعل الجمهور غير مفعّل بعد في إعدادات الموقع" : "تعذّر التفاعل، تحقق من الاتصال"); return ""; }
+  }
+  async function flush() {
+    flushT = 0; if (!pendN) return;
+    const e = Object.keys(pend).sort((a, b) => pend[b] - pend[a])[0], n = Math.min(pendN, RX_N), t = tgt;
+    pend = {}; pendN = 0; lastRx = Date.now();
+    const uid = await me(); if (!uid) return;
+    const b = writeBatch(db);
+    b.set(doc(db, "live", code, "rrate", uid), { at: serverTimestamp() });
+    b.set(doc(collection(db, "live", code, "react")), { uid, e, n, ...(t ? { t } : {}), at: serverTimestamp() });
+    try { await b.commit(); lastRx = Date.now(); } catch (er) { say(er.code === "permission-denied" ? "التفاعل غير متاح الآن" : "تعذّر إرسال التفاعل، تحقق من الاتصال"); }
+  }
+  // لمن التشجيع: الفرق في وضع الفرق، وإلا المتسابقون الظاهرون في الترتيب؛ مع مؤشر حماس لكل واحد
+  const num = n => n >= 1000 ? (n / 1000).toFixed(1).replace(/\.0$/, "") + "k" : String(n);
+  function drawRx() {
+    if (!rxTo) return; const l = L();
+    const names = (l.mode === "teams" ? (l.teams || []) : (l.board || []).map(p => p.n)).filter(Boolean).slice(0, 8);
+    if (tgt && !names.includes(tgt)) tgt = "";
+    const cc = CHEER.g === (l.game || 1) ? CHEER.c : {};
+    const sig = tgt + "|" + names.map(n => n + ":" + (cc[n] || 0)).join(",");
+    if (sig === rxSig) return; rxSig = sig;
+    rxTo.hidden = !names.length;
+    rxTo.innerHTML = names.length ? `<button type="button" data-t="" aria-pressed="${!tgt}">تشجيع للجميع</button>` + names.map(n => `<button type="button" data-t="${esc(n)}" aria-pressed="${tgt === n}">${esc(n)}${cc[n] ? `<i>🔥${num(cc[n])}</i>` : ""}</button>`).join("") : "";
+  }
+  function tally(d) {
+    if (!d.t) return; const g = L().game || 1;
+    if (CHEER.g !== g) CHEER = { g, c: {} };
+    CHEER.c[d.t] = (CHEER.c[d.t] || 0) + Math.min(d.n || 1, RX_N); cDirty = true; drawRx();
+    if (!cT) cT = setTimeout(saveCheer, 4000);
+  }
+  async function saveCheer() { cT = 0; if (!cDirty) return; cDirty = false; await setDoc(doc(db, "live", code, "cheer", "main"), { g: CHEER.g, c: CHEER.c }).catch(() => {}); }
   // الحد العام من لوحة التحكم: كتابة الطلاب والتفاعلات
   let G = {}; getSite().then(s => { G = s || {}; if (bar && G.commReact === false && role !== "host") { bar.remove(); bar = null; } state(); }).catch(() => {});
 
+  let revK = null;
   function state() {
     const l = L(), muted = (l.muted || []).includes(opt.sid);
+    // المتسابق لا يرى الرموز ولا الشريط وهو يجيب؛ تعود بين الأسئلة وبعد كشف الإجابة
+    const off = role === "student" && l.status === "question";
+    if (off !== RXOFF) { RXOFF = off; if (off) document.querySelectorAll(".rxfly").forEach(x => x.remove()); }
+    if (bar) { bar.hidden = off; drawRx(); }
+    // لقطة حماس قصيرة عند كشف إجابة صحيحة (محلية، بلا أي كتابة في قاعدة البيانات)
+    const rk = l.status === "reveal" ? l.game + "_" + l.round : "";
+    if (revK === null) revK = rk;
+    else if (rk && rk !== revK) { revK = rk; if (l.rv && l.rv.ok > 0) burst(["🎉", "👏", "🔥", "⭐"], 14, 1600); }
+    else if (!rk) revK = "";
     const lockQ = l.chatQ && l.status === "question";
-    const off = (l.chat || "open") !== "open";
-    st.textContent = off ? "مغلقة" : lockQ ? "مقفلة أثناء السؤال" : "";
-    box.querySelectorAll("[data-c]").forEach(b => { const k = b.dataset.c, on = k === "chat" ? !off : !!l.chatQ; b.classList.toggle("on", on); if (k === "chat") b.textContent = on ? "الدردشة مفتوحة" : "الدردشة مغلقة"; });
+    const cOff = (l.chat || "open") !== "open";
+    st.textContent = cOff ? "مغلقة" : lockQ ? "مقفلة أثناء السؤال" : "";
+    box.querySelectorAll("[data-c]").forEach(b => { const k = b.dataset.c, on = k === "chat" ? !cOff : !!l.chatQ; b.classList.toggle("on", on); if (k === "chat") b.textContent = on ? "الدردشة مفتوحة" : "الدردشة مغلقة"; });
     if (!inp) return;
     const gOff = role === "student" && G.commChat === false;
-    const blocked = role === "student" && (off || lockQ || muted || gOff);
+    const blocked = role === "student" && (cOff || lockQ || muted || gOff);
     inp.disabled = sendB.disabled = blocked;
-    inp.placeholder = gOff ? "الكتابة غير متاحة للطلاب في المسابقات" : role === "student" && muted ? "أوقف المعلم كتابتك مؤقتًا" : blocked ? (off ? "الدردشة مغلقة" : "الدردشة مقفلة أثناء السؤال") : "اكتب رسالة…";
+    inp.placeholder = gOff ? "الكتابة غير متاحة للطلاب في المسابقات" : role === "student" && muted ? "أوقف المعلم كتابتك مؤقتًا" : blocked ? (cOff ? "الدردشة مغلقة" : "الدردشة مقفلة أثناء السؤال") : "اكتب رسالة…";
   }
   function draw() {
     const l = L(), mutedL = l.muted || [];
@@ -120,8 +197,15 @@ export function mountChat(box, opt) {
     first = false;
   }, () => {});
   let rFirst = true;
-  const un2 = onSnapshot(query(collection(db, "live", code, "react"), orderBy("at", "desc"), limit(20)), s => {
-    if (!rFirst) s.docChanges().forEach(c => { if (c.type === "added") fly(c.doc.data().e); }); rFirst = false;
+  const un2 = onSnapshot(query(collection(db, "live", code, "react"), orderBy("at", "desc"), limit(40)), s => {
+    if (!rFirst) s.docChanges().forEach(c => { if (c.type !== "added") return; const d = c.doc.data();
+      if (role === "host") tally(d);
+      if (d.uid && d.uid === UID) return; // رموزي ظهرت عندي لحظة النقر
+      burst([d.e], Math.min(d.n || 1, 6), 1500); });
+    rFirst = false;
+  }, () => {});
+  const un3 = onSnapshot(doc(db, "live", code, "cheer", "main"), s => {
+    if (!s.exists() || (role === "host" && cDirty)) return; const d = s.data(); CHEER = { g: d.g || 0, c: d.c || {} }; rxSig = ""; drawRx();
   }, () => {});
 
   async function write(kind, data) {
@@ -147,7 +231,7 @@ export function mountChat(box, opt) {
   return {
     refresh() { state(); draw(); },
     setVisible(v) { visible = v; if (v) { unread = 0; opt.onUnread && opt.onUnread(0); ls.scrollTop = ls.scrollHeight; } },
-    close() { un1(); un2(); if (bar) bar.remove(); }
+    close() { un1(); un2(); un3(); clearTimeout(flushT); if (cT) { clearTimeout(cT); saveCheer(); } if (bar) bar.remove(); }
   };
 }
 
