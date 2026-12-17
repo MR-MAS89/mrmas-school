@@ -433,13 +433,13 @@ function lessonStatus(l, now = new Date()) {
 }
 async function vLessons(v) {
   v.innerHTML = `<p class="loading">جارٍ التحميل…</p>`;
-  if (!LF.sub) LF.sub = mySubjects()[0] || ""; if (!LF.g) LF.g = String(isAdmin ? 10 : (myGrades()[0] || ""));
+  if (!LF.g) LF.g = String(isAdmin ? 10 : (myGrades()[0] || "")); if (!LF.sub || !subjFor(LF.g).includes(LF.sub)) LF.sub = subjFor(LF.g)[0] || "";
   const all = await getLessons();
   lessons = all.filter(l => l.subject === LF.sub && l.grade == LF.g);
   const view = lessons.filter(l => !LF.term || (l.term || 1) == LF.term);
   const ps = planStatus(view);
   v.innerHTML = `<div class="filters">
-    <div><label>المادة</label><select data-l="sub">${mySubjects().map(x => `<option ${x === LF.sub ? "selected" : ""}>${esc(x)}</option>`).join("")}</select></div>
+    <div><label>المادة</label><select data-l="sub">${subjFor(LF.g).map(x => `<option ${x === LF.sub ? "selected" : ""}>${esc(x)}</option>`).join("")}</select></div>
     <div><label>الصف</label><select data-l="g">${myGrades().map(g => `<option value="${g}" ${g == LF.g ? "selected" : ""}>${GRADES[g - 1]}</option>`).join("")}</select></div>
     <div><label>الفصل الدراسي</label><select data-l="term"><option value="">الكل</option><option value="1" ${LF.term == 1 ? "selected" : ""}>الأول</option><option value="2" ${LF.term == 2 ? "selected" : ""}>الثاني</option></select></div>
    </div>
@@ -620,6 +620,9 @@ let quizzes = [];
 const QDEF = { type: "online", title: "", subject: "", grade: 10, page: "", max: 0, counted: false, weight: 5, attempts: 1, timer: 0, scoreMode: "max", reveal: "answers", open: false, openAt: null, closeAt: null };
 const myGrades = () => isAdmin ? GRADES.map((_, i) => i + 1) : (me.grades || []);
 const mySubjects = () => isAdmin ? (site.subjects || []) : [me.subject];
+// المواد المتاحة لكل صف (من الإعدادات). المادة بلا صفوف محددة متاحة لكل الصفوف
+const offered = (sub, g) => { const m = (site.subjectGrades || {})[sub]; return !m || !m.length || m.includes(Number(g)); };
+const subjFor = g => { const l = mySubjects().filter(x => offered(x, g)); return l.length ? l : mySubjects(); };
 const dtl = d => { d = toDate(d); if (!d) return ""; const z = new Date(d.getTime() - d.getTimezoneOffset() * 60000); return z.toISOString().slice(0, 16); };
 async function loadQuizzes() {
   const all = (await getDocs(collection(db, "quizzes"))).docs.map(d => ({ id: d.id, ...d.data() }));
@@ -663,7 +666,7 @@ function quizForm(q, v) {
   openModal(q ? "تعديل الاختبار" : "إضافة اختبار", `
    <label>نوع الاختبار</label><select id="q_type" ${q ? "disabled" : ""}><option value="online" ${d.type === "online" ? "selected" : ""}>إلكتروني (صفحة على الموقع)</option><option value="manual" ${d.type === "manual" ? "selected" : ""}>ورقي / خارجي (إدخال الدرجات)</option></select>
    <label>عنوان الاختبار</label><input id="q_title" value="${esc(d.title)}" placeholder="مثال: اختبار درس صلاح الدين الأيوبي">
-   <div class="row"><div><label>المادة</label><select id="q_sub">${mySubjects().map(x => `<option ${x === d.subject ? "selected" : ""}>${esc(x)}</option>`).join("")}</select></div>
+   <div class="row"><div><label>المادة</label><select id="q_sub">${subjFor(d.grade).map(x => `<option ${x === d.subject ? "selected" : ""}>${esc(x)}</option>`).join("")}</select></div>
    <div><label>الصف</label><select id="q_grade">${myGrades().map(g => `<option value="${g}" ${g == d.grade ? "selected" : ""}>${GRADES[g - 1]}</option>`).join("")}</select></div></div>
    <label>الفرع (اختياري)</label><input id="q_br" value="${esc(d.branch || "")}" list="q_brs" placeholder="القواعد اللغوية، المطالعة، العروض…"><datalist id="q_brs"><option>القواعد اللغوية</option><option>المطالعة</option><option>النص الشعري</option><option>البلاغة</option><option>العروض</option><option>التعبير</option><option>الإملاء</option></datalist>
    <p class="hint">يُستخدم في تقارير الأداء لحساب نقاط القوة والضعف. إن تركته فارغًا يُؤخذ من الدرس المرتبط بالاختبار.</p>
@@ -731,6 +734,7 @@ function quizForm(q, v) {
     $("#q_att").disabled = $("#q_attO").checked; $("#q_tm").disabled = $("#q_tmO").checked;
   };
   ["#q_type", "#q_cnt", "#q_as", "#q_attO", "#q_tmO"].forEach(s => $(s).onchange = sync); sync(); bindSecPick("q_sec");
+  $("#q_grade").addEventListener("change", () => { const cur = $("#q_sub").value, l = subjFor($("#q_grade").value); $("#q_sub").innerHTML = l.map(x => `<option ${x === cur ? "selected" : ""}>${esc(x)}</option>`).join(""); });
   const ppSync = () => $("#q_prebox").classList.toggle("hide", $("#q_phase").value !== "post"); $("#q_phase").onchange = ppSync; ppSync();
 }
 
@@ -882,7 +886,7 @@ async function reportContext(sub, g) {
   return { quizzes, attsByQuiz, lessons, progByStudent, roster, scale: site.scale };
 }
 async function vReports(v) {
-  if (!RP.sub) RP.sub = mySubjects()[0] || ""; if (!RP.g) RP.g = String(isAdmin ? 10 : (myGrades()[0] || ""));
+  if (!RP.g) RP.g = String(isAdmin ? 10 : (myGrades()[0] || "")); if (!RP.sub || !subjFor(RP.g).includes(RP.sub)) RP.sub = subjFor(RP.g)[0] || "";
   if (!RP.from) { const d = new Date(); RP.from = new Date(d.getFullYear(), d.getMonth(), 1).toISOString().slice(0, 10); } if (!RP.to) RP.to = today0();
   v.innerHTML = `<p class="loading">جارٍ التحميل…</p>`;
   const all = (await getDocs(isAdmin ? collection(db, "reports") : query(collection(db, "reports"), where("grade", "==", Number(RP.g)), ...SCH()))).docs.map(d => ({ id: d.id, ...d.data() }));
@@ -892,7 +896,7 @@ async function vReports(v) {
   const drafts = reports.filter(r => r.status !== "delivered").length;
   v.innerHTML = `<div class="card"><h2>إنشاء تقارير أداء</h2>
     <div class="filters">
-     <div><label>المادة</label><select data-r="sub">${mySubjects().map(x => `<option ${x === RP.sub ? "selected" : ""}>${esc(x)}</option>`).join("")}</select></div>
+     <div><label>المادة</label><select data-r="sub">${subjFor(RP.g).map(x => `<option ${x === RP.sub ? "selected" : ""}>${esc(x)}</option>`).join("")}</select></div>
      <div><label>الصف</label><select data-r="g">${myGrades().map(g => `<option value="${g}" ${g == RP.g ? "selected" : ""}>${GRADES[g - 1]}</option>`).join("")}</select></div>
      <div><label>الشعبة</label><select data-r="sec"><option value="">الكل</option>${secs.map(x => `<option ${x == RP.sec ? "selected" : ""}>${x}</option>`).join("")}</select></div>
      <div><label>من</label><input type="date" data-r="from" value="${RP.from}"></div><div><label>إلى</label><input type="date" data-r="to" value="${RP.to}"></div>
@@ -1035,6 +1039,7 @@ async function vTeachers(v) {
       if (!name) throw new Error("اكتب اسم المعلم."); if (!ph) throw new Error("رقم الجوال غير صحيح.");
       if (pw.length < 6) throw new Error("كلمة المرور قصيرة."); if (!subject) throw new Error("أضف المواد أولًا من الإعدادات."); if (!grades.length) throw new Error("اختر صفًا واحدًا على الأقل.");
       if (isPrincipal && !readSchools().length) throw new Error("اختر مدرسة واحدة على الأقل.");
+      { const bad = grades.filter(g => !offered(subject, g)); if (bad.length) throw new Error(`مادة «${subject}» غير متاحة في: ${bad.map(gradeName).join("، ")}. عدّل الصفوف أو المواد من الإعدادات.`); }
       const sec = initializeApp(firebaseConfig, "sec" + Date.now()), sa = getAuth(sec);
       const c = await createUserWithEmailAndPassword(sa, phoneEmail(ph), pw); await signOut(sa);
       await setDoc(doc(db, "users", c.user.uid), { name, phone: ph, subject, grades, schools: readSchools(), role: "teacher", status: "active", createdAt: serverTimestamp() });
@@ -1045,6 +1050,7 @@ async function vTeachers(v) {
     openModal("تعديل المعلم", `<label>الاسم</label><input id="t_name" value="${esc(t.name)}"><label>المادة</label><select id="t_sub">${subjOpts(t.subject)}</select><label>الصفوف</label>${gradeChecks(t.grades)}<label>المدارس</label>${isPrincipal ? schoolChecks(t.schools, PS, true) : schoolChecks(t.schools)}`, async () => {
       const grades = readGrades(); if (!grades.length) throw new Error("اختر صفًا واحدًا على الأقل.");
       if (isPrincipal && !readSchools().length) throw new Error("اختر مدرسة واحدة على الأقل.");
+      { const sub = $("#t_sub").value, bad = grades.filter(g => !offered(sub, g)); if (bad.length) throw new Error(`مادة «${sub}» غير متاحة في: ${bad.map(gradeName).join("، ")}. عدّل الصفوف أو المواد من الإعدادات.`); }
       await updateDoc(doc(db, "users", t.id), { name: $("#t_name").value.trim(), subject: $("#t_sub").value, grades, schools: readSchools() }); vTeachers(v);
     });
   });
@@ -1477,13 +1483,23 @@ function vSettings(v) {
    <div class="card"><h2>المدارس</h2><div class="chips" id="c_schools">${chipsHTML("schools")}</div><div class="addrow"><input id="n_schools" placeholder="اسم مدرسة جديدة"><button class="btn sm" type="button" data-add="schools">إضافة</button></div><div id="schData" style="margin-top:12px"><p class="hint">جارٍ تحميل بيانات المدارس…</p></div><p class="hint">تظهر للطالب عند التسجيل، ومعها خيار «مدرسة أخرى».</p></div>
    <div class="card"><h2>سُلّم التقديرات</h2><p class="hint" style="margin-top:-6px">النسبة المئوية الدنيا لكل تقدير. يظهر التقدير في نتائج الطلاب.</p>
     <div id="scl"></div><button class="btn sm ghost" type="button" id="sclAdd" style="margin-top:8px">+ إضافة تقدير</button></div>
-   <div class="card"><h2>المواد الدراسية</h2><div class="chips" id="c_subjects">${chipsHTML("subjects")}</div><div class="addrow"><input id="n_subjects" placeholder="اسم مادة جديدة"><button class="btn sm" type="button" data-add="subjects">إضافة</button></div></div>
+   <div class="card"><h2>المواد الدراسية</h2><div class="chips" id="c_subjects">${chipsHTML("subjects")}</div><div class="addrow"><input id="n_subjects" placeholder="اسم مادة جديدة"><button class="btn sm" type="button" data-add="subjects">إضافة</button></div>
+    <div id="sgM" style="margin-top:12px"></div><p class="hint">حدد لكل مادة الصفوف التي تُدرَّس فيها. المادة التي لا تحدد لها صفوفًا تظهر في كل الصفوف. احفظ الإعدادات بعد التعديل.</p></div>
    <button class="btn gold full" id="save">حفظ الإعدادات</button><p class="msg" id="smsg"></p>`;
   const rebind = () => {
     ["schools", "subjects"].forEach(k => $("#c_" + k).innerHTML = chipsHTML(k));
     v.querySelectorAll("[data-rm]").forEach(b => b.onclick = () => { S[b.dataset.rm].splice(b.dataset.i, 1); rebind(); });
-    drawSch();
+    drawSch(); drawSG();
   };
+  // مصفوفة المواد والصفوف
+  S.subjectGrades = JSON.parse(JSON.stringify(site.subjectGrades || {}));
+  const drawSG = () => { const box = $("#sgM"); if (!box) return;
+    box.innerHTML = S.subjects.map((sub, i) => { const m = S.subjectGrades[sub] || [];
+      return `<div style="border-top:1px solid var(--bd);padding:8px 0"><b>${esc(sub)}</b> <small class="hint">${m.length ? m.length + " صفوف" : "كل الصفوف"}</small>
+        <div class="gchk" style="margin-top:4px">${GRADES.map((g, j) => `<label title="${esc(g)}"><input type="checkbox" data-sg="${i}" value="${j + 1}" ${m.includes(j + 1) ? "checked" : ""}>${j + 1}</label>`).join("")}</div></div>`; }).join("");
+    box.querySelectorAll("[data-sg]").forEach(c => c.onchange = () => { const sub = S.subjects[+c.dataset.sg];
+      S.subjectGrades[sub] = [...box.querySelectorAll(`[data-sg="${c.dataset.sg}"]:checked`)].map(x => +x.value); drawSG(); }); };
+  drawSG();
   // بيانات المدارس: الشرائح أعلاه هي المدارس الظاهرة في التسجيل، والجدول يعرض بيانات كل مدرسة
   let SDOCS = null;
   const drawSch = () => {
@@ -1546,7 +1562,7 @@ function vSettings(v) {
     const fab = readFab(); if (fab.on && (!fab.text || !fab.url)) return setMsg($("#smsg"), "اكتب عبارة الزر العائم ورابطه، أو أوقفه.");
     if (fab.from && fab.to && fab.to <= fab.from) return setMsg($("#smsg"), "موعد اختفاء الزر يجب أن يكون بعد موعد ظهوره.");
     if (!fab.pages.length) fab.pages = ["all"]; fab.v = Date.now();
-    const data = { fab, scale, ppPrincipal: !!S.ppPrincipal, ppSupervisor: !!S.ppSupervisor, ppStudents: !!S.ppStudents, guestAccess: !!S.guestAccess, autoApprove: !!S.autoApprove, smsVerify: false, sections: n, schools: S.schools, subjects: S.subjects, pwService: ($("#pwSvc").value || "").trim(), turn: { app: $("#turnApp").value.trim().replace(/^https?:\/\//, "").replace(/\.metered\.live.*$/, ""), key: $("#turnKey").value.trim() }, updatedAt: serverTimestamp() };
+    const data = { fab, scale, ppPrincipal: !!S.ppPrincipal, ppSupervisor: !!S.ppSupervisor, ppStudents: !!S.ppStudents, subjectGrades: Object.fromEntries(Object.entries(S.subjectGrades || {}).filter(([k, v]) => S.subjects.includes(k) && v.length)), guestAccess: !!S.guestAccess, autoApprove: !!S.autoApprove, smsVerify: false, sections: n, schools: S.schools, subjects: S.subjects, pwService: ($("#pwSvc").value || "").trim(), turn: { app: $("#turnApp").value.trim().replace(/^https?:\/\//, "").replace(/\.metered\.live.*$/, ""), key: $("#turnKey").value.trim() }, updatedAt: serverTimestamp() };
     try { await updateDoc(doc(db, "settings", "site"), data); site = await getSite(true); setMsg($("#smsg"), "تم حفظ الإعدادات ✔", true); $("#save").classList.remove("dirty"); $("#save").textContent = "حفظ الإعدادات"; }
     catch (er) { setMsg($("#smsg"), errAr(er)); }
   };
