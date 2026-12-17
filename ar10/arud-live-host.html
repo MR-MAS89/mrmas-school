@@ -258,6 +258,7 @@ import { onSnapshot, writeBatch, arrayUnion, arrayRemove, deleteDoc } from "http
 import { hostVoice, joinVoice, micTest } from "../assets/live-voice.js";
 import { icon } from "../assets/icons.js";
 import { mountChat } from "../assets/live-chat.js";
+import { autoHonor } from "../assets/honor.js";
 import { BANK } from "../assets/arud-bank.js";
 import { addCss, $, esc, sy, shuf, fmt, ptsAr, LV, PTS, snd, unlockAudio, good, bad, fanfare, ding, party, CUP, HUB, wheel, timer, TIMER_HTML, renderQ, isRight, rightText, pickQs, AV, lbRow, teamRows, sndBtn, countdown, celebrate, congratsHTML } from "../assets/arud-game.js";
 addCss();
@@ -668,6 +669,8 @@ async function finish() {
   await updateDoc(ref, { status: "end", board: board.slice(0, 50), paused: false, maxScore, talk: [] });
   L.board = board.slice(0, 50); L.status = "end"; L.maxScore = maxScore;
   endView(true);
+  // لوحة الشرف: أصحاب المراكز الثلاثة الأولى (الوضع الفردي، بنقاط أكثر من صفر) يُضافون تلقائيًا
+  if (ROLE === "host" && L.mode !== "teams") autoHonor({ code, game: L.game, title: L.title || "المسابقة المباشرة", grade: L.grade, top: pl.map((p, i) => ({ id: p.id, rank: pod[i], s: p.score })).filter(x => x.rank <= 2 && x.s > 0) }).catch(() => {});
 }
 function endView(live) {
   show("vEnd"); setUrl(code);

@@ -5,6 +5,7 @@
 import { db, auth, collection, query, where, getDocs, toDate, quizState } from "./fb.js";
 import { fetchLive, startFab } from "./live-fab.js";
 import "./site-fab.js";
+import { honorPop } from "./honor.js";
 
 const DAY = 864e5, KEEP = 21 * DAY;
 const LS = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { return null; } };
@@ -155,12 +156,14 @@ function toast() {
   document.body.appendChild(d); setTimeout(close, 9000);
 }
 
+let honorShown = false;
 async function start(stu) {
   if (!stu || stu.status !== "active") return;
   CUR = stu; css();
   try { LIST = await collect(stu); } catch (e) { LIST = []; }
   draw(); if (!booted) toast(); booted = true;
   startFab(stu, LIVE);
+  if (!honorShown) { honorShown = true; honorPop(stu).catch(() => {}); }
 }
 document.addEventListener("click", () => { const p = document.querySelector("[data-bell] .nt-p"); if (p && !p.hidden) { p.hidden = true; const b = document.querySelector("[data-bell] .nt-b"); if (b) b.setAttribute("aria-expanded", "false"); } });
 document.addEventListener("keydown", e => { if (e.key === "Escape") document.dispatchEvent(new Event("click")); });

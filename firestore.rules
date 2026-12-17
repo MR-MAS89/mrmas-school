@@ -262,6 +262,49 @@ service cloud.firestore {
       allow delete: if false;
     }
 
+    // لوحات الشرف: لوحة لكل صف في كل مدرسة، ولوحة عامة للموقع يختار أسماءها مدير الموقع
+    // honors عامة (الاسم الأول فقط)، والاسم الثنائي في honorNames ولا يقرؤه إلا المسجّلون
+    function honorBase(d) {
+      return d.keys().hasOnly(['kind', 'first', 'school', 'grade', 'sid', 'tuid', 'ach', 'term', 'by', 'auto', 'site', 'src', 'at'])
+        && d.kind in ['student', 'teacher'] && d.first is string && d.first.size() >= 2 && d.first.size() <= 30
+        && d.ach is string && d.ach.size() >= 3 && d.ach.size() <= 140
+        && d.school is string && d.school.size() >= 2 && d.school.size() <= 100
+        && d.grade is int && d.grade >= 0 && d.grade <= 12
+        && d.term is string && d.term.matches('^[0-9]{4}-[0-9]{4}-[12]$')
+        && d.by == request.auth.uid && d.at == request.time && d.auto is bool && d.site is bool && (d.site == false || isAdmin())
+        && (!('src' in d) || d.src == 'live');
+    }
+    function supSchool(s) { return isSupervisor() && (me().get('schools', []).size() == 0 || s in me().schools); }
+    function honorStu(d) {
+      let st = get(/databases/$(database)/documents/students/$(d.sid)).data;
+      return st.school == d.school && st.grade == d.grade && st.name.split(' ')[0] == d.first
+        && (isAdmin() || teachesRec(st) || inPSchools(st) || supSchool(st.school));
+    }
+    function honorTea(d) {
+      let t = get(/databases/$(database)/documents/users/$(d.tuid)).data;
+      return t.role == 'teacher' && t.name.split(' ')[0] == d.first && d.grade == 0
+        && (t.get('schools', []).size() == 0 || d.school in t.schools)
+        && (isAdmin() || inPSchools(d) || supSchool(d.school));
+    }
+    match /honors/{id} {
+      allow read: if true;
+      allow create: if signedIn() && honorBase(request.resource.data) && (
+        (request.resource.data.kind == 'student' && 'sid' in request.resource.data && honorStu(request.resource.data))
+        || (request.resource.data.kind == 'student' && !('sid' in request.resource.data) && !('tuid' in request.resource.data) && request.resource.data.grade >= 1
+            && request.resource.data.auto == false && (isAdmin() || supSchool(request.resource.data.school)))
+        || (request.resource.data.kind == 'teacher' && 'tuid' in request.resource.data && !('sid' in request.resource.data) && honorTea(request.resource.data)));
+      allow update: if isAdmin() && changed().hasOnly(['site']) && request.resource.data.site is bool;
+      allow delete: if isAdmin() || (signedIn() && resource.data.by == request.auth.uid) || inPSchools(resource.data);
+    }
+    match /honorNames/{id} {
+      allow read: if signedIn();
+      allow create: if signedIn() && request.resource.data.keys().hasOnly(['name2']) && request.resource.data.name2 is string
+        && request.resource.data.name2.size() >= 2 && request.resource.data.name2.size() <= 60
+        && getAfter(/databases/$(database)/documents/honors/$(id)).data.by == request.auth.uid;
+      allow delete: if isAdmin() || !existsAfter(/databases/$(database)/documents/honors/$(id));
+      allow update: if false;
+    }
+
     // المسابقة المباشرة (المقاطع الصوتية وغيرها): ينشئها المعلم برمز من 4 أرقام، ويدخلها طلاب الصف بحساباتهم
     function liveDoc(code) { return get(/databases/$(database)/documents/live/$(code)).data; }
     function isLiveHost(code) { return signedIn() && liveDoc(code).hostUid == request.auth.uid; }

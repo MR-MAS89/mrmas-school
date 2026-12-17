@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><script>try{var t=localStorage.getItem("masTheme");if(t)document.documentElement.dataset.theme=t}catch(e){}</script><link rel="manifest" href="/manifest.webmanifest"><link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>لوحة الشرف | MR.MAS</title>
+<link rel="icon" type="image/png" href="/favicon.png">
+<meta name="theme-color" content="#07091a">
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/assets/tokens.css"><link rel="stylesheet" href="assets/app.css">
+<style>
+.pw{max-width:1100px;margin:0 auto;padding:16px 14px 48px}
+.ph{text-align:center;margin:6px 0 14px}.ph h1{margin:0;font-size:clamp(24px,5.5vw,34px)}.ph p{margin:4px 0 0;color:var(--mut)}
+.ph .tr{font-size:44px;line-height:1}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-bottom:12px}
+.tabs button{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:8px 18px;border-radius:30px;border:1px solid var(--line);background:var(--card);color:inherit;font:inherit;font-weight:700;cursor:pointer}
+.tabs button[aria-selected="true"]{background:var(--navy,#0b2a5b);color:#fff;border-color:transparent}
+.fl{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-bottom:8px}
+.fl div{display:flex;flex-direction:column;min-width:170px}.fl label{font-size:13px;color:var(--mut);margin:0 0 2px}
+.fl select{min-height:44px}
+.arch{text-align:center;margin:6px 0 0;color:var(--mut);font-size:14px}
+.empty{text-align:center;padding:28px 16px}
+.empty .e{font-size:40px}
+.note{text-align:center;color:var(--mut);font-size:14px;margin-top:18px}
+</style>
+</head>
+<body>
+<header class="bar"><div class="in"><a href="./"><img src="logo.png" alt="MR.MAS – الصفحة الرئيسية"></a><nav><a href="./">→ الصفحة الرئيسية</a></nav></div></header>
+<main class="pw" id="main">
+  <div class="ph"><div class="tr" aria-hidden="true">🏆</div><h1>لوحة الشرف</h1><p>نفخر بطلابنا ومعلمينا المتميزين</p></div>
+  <div class="tabs" role="tablist" aria-label="نوع اللوحة">
+    <button type="button" role="tab" id="tS" aria-selected="true" aria-controls="out">🏫 لوحة المدرسة والصف</button>
+    <button type="button" role="tab" id="tW" aria-selected="false" aria-controls="out">⭐ لوحة الموقع</button>
+  </div>
+  <div class="fl">
+    <div id="fSch"><label for="sSch">المدرسة</label><select id="sSch"></select></div>
+    <div id="fGr"><label for="sGr">الصف</label><select id="sGr"></select></div>
+    <div><label for="sTerm">الفصل الدراسي</label><select id="sTerm"></select></div>
+  </div>
+  <p class="arch" id="arch" hidden>📁 أنت تتصفح الأرشيف</p>
+  <section id="out" role="tabpanel" aria-live="polite"><p class="loading">جارٍ التحميل…</p></section>
+  <p class="note" id="note"></p>
+</main>
+<script type="module">
+import { db, authReady, getSite, esc, GRADES, gradeName, collection, getDocs } from "./assets/fb.js";
+import { termKey, termLabel, recentTerms, loadHonors, withNames, honorCss, honorCard } from "./assets/honor.js";
+honorCss();
+const $ = s => document.querySelector(s), U = new URL(location.href);
+const [user, site] = await Promise.all([authReady(), getSite().catch(() => ({}))]);
+let schools = [];
+try { schools = (await getDocs(collection(db, "schools"))).docs.map(d => d.data().name).filter(Boolean); } catch (e) {}
+schools = [...new Set([...(site.schools || []), ...schools])].sort();
+const S = { tab: U.searchParams.get("t") === "site" ? "site" : "school", sch: U.searchParams.get("s") || schools[0] || "", g: Number(U.searchParams.get("g")) || 0, term: termKey() };
+if (!schools.includes(S.sch) && S.sch) schools.push(S.sch);
+$("#sSch").innerHTML = schools.map(n => `<option ${n === S.sch ? "selected" : ""}>${esc(n)}</option>`).join("");
+$("#sGr").innerHTML = `<option value="0">كل الصفوف</option>` + GRADES.map((n, i) => `<option value="${i + 1}" ${S.g === i + 1 ? "selected" : ""}>${esc(gradeName(i + 1))}</option>`).join("");
+$("#sTerm").innerHTML = recentTerms().map((k, i) => `<option value="${k}">${termLabel(k)}${i ? " (أرشيف)" : " (الحالي)"}</option>`).join("");
+$("#note").textContent = user ? "" : "تظهر الأسماء الأولى فقط للزوار. سجّل الدخول لرؤية الاسم الثنائي.";
+
+async function draw() {
+  const isSite = S.tab === "site";
+  $("#tS").setAttribute("aria-selected", !isSite); $("#tW").setAttribute("aria-selected", isSite);
+  $("#fSch").hidden = isSite; $("#fGr").hidden = isSite; $("#arch").hidden = S.term === termKey();
+  try { history.replaceState(null, "", `?${isSite ? "t=site" : `s=${encodeURIComponent(S.sch)}${S.g ? "&g=" + S.g : ""}`}`); } catch (e) {}
+  const out = $("#out"); out.innerHTML = '<p class="loading">جارٍ التحميل…</p>';
+  let list;
+  try { list = await withNames(await loadHonors({ school: S.sch, term: S.term, site: isSite })); }
+  catch (e) { out.innerHTML = `<div class="card empty"><p>تعذّر تحميل لوحة الشرف. حاول مرة أخرى بعد قليل.</p></div>`; return; }
+  if (isSite) {
+    out.innerHTML = list.length ? `<div class="hn-grid">${list.map(h => honorCard(h, { showSchool: true, showGrade: true })).join("")}</div>` : empty("لم يُضف أحد إلى لوحة الموقع في هذا الفصل بعد.");
+    return;
+  }
+  const tea = list.filter(h => h.kind === "teacher"), stu = list.filter(h => h.kind === "student" && (!S.g || h.grade === S.g));
+  const grades = [...new Set(stu.map(h => h.grade))].sort((a, b) => b - a);
+  let html = "";
+  if (tea.length && !S.g) html += `<h2 class="hn-h">🎖️ معلمونا المتميزون</h2><div class="hn-grid">${tea.map(h => honorCard(h)).join("")}</div>`;
+  html += grades.map(g => `<h2 class="hn-h">🏅 ${esc(gradeName(g))}</h2><div class="hn-grid">${stu.filter(h => h.grade === g).map(h => honorCard(h)).join("")}</div>`).join("");
+  out.innerHTML = html || empty(S.g ? `لا أسماء على لوحة ${gradeName(S.g)} في هذا الفصل بعد.` : "لا أسماء على لوحة هذه المدرسة في هذا الفصل بعد.");
+}
+const empty = t => `<div class="card empty"><div class="e" aria-hidden="true">🌱</div><p>${esc(t)}</p></div>`;
+$("#tS").onclick = () => { S.tab = "school"; draw(); };
+$("#tW").onclick = () => { S.tab = "site"; draw(); };
+$("#sSch").onchange = e => { S.sch = e.target.value; draw(); };
+$("#sGr").onchange = e => { S.g = Number(e.target.value); draw(); };
+$("#sTerm").onchange = e => { S.term = e.target.value; draw(); };
+document.querySelector(".tabs").onkeydown = e => { if (e.key === "ArrowLeft" || e.key === "ArrowRight") { const b = S.tab === "site" ? $("#tS") : $("#tW"); b.click(); b.focus(); } };
+draw();
+</script>
+</body>
+</html>

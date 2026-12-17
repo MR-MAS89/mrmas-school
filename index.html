@@ -391,7 +391,7 @@ const lessonsP = getLessons().catch(() => []);
 const [user, site] = await Promise.all([authReady(), getSite()]);
 // روابط صفحات المدارس الظاهرة (المبدعون، الاحتياجات، المبادرات، الإنجازات)
 { const PK = [["creator", "🌟", "المبدعون وصناع المحتوى"], ["need", "🤝", "احتياجات المدارس"], ["initiative", "🌱", "المبادرات والأنشطة"], ["achievement", "🏆", "الإنجازات"]].filter(([k]) => ((site || {}).pages || {})[k]);
-  if (PK.length) { document.getElementById("spL").innerHTML = PK.map(([k, i, t]) => `<a class="btn sec" href="pages.html?k=${k}">${i} ${t}</a>`).join(""); document.getElementById("schoolPages").hidden = false; } }
+  document.getElementById("spL").innerHTML = `<a class="btn gold" href="honor.html">🏆 لوحة الشرف</a>` + PK.map(([k, i, t]) => `<a class="btn sec" href="pages.html?k=${k}">${i} ${t}</a>`).join(""); document.getElementById("schoolPages").hidden = false; }
 let me = null, st = null, staff = false;
 if (user) {
   try { me = await getMe(user.uid); } catch (e) {}
