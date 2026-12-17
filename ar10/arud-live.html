@@ -51,11 +51,6 @@ main{max-width:720px}
 </section>
 <div id="tbar" class="hide" aria-hidden="true"><i></i></div>
 <section id="vGame" class="hide">
-  <div id="vbar" class="card hide" style="padding:10px 14px">
-    <div class="row" style="justify-content:space-between"><b><svg class="ic " viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M15.5 9a4.5 4.5 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"/></svg> الصوت المباشر</b><span class="mu" id="vState"></span></div>
-    <div class="row c" style="margin-top:6px"><button class="btn sec" id="vOn">تفعيل الصوت</button><button class="btn sec hide" id="vRetry" style="font-size:.9rem;padding:6px 14px;min-height:36px">🔄 إعادة الاتصال</button></div>
-    <p class="mu" style="margin:6px 0 0;font-size:.88rem;text-align:center">أزرار فحص الصوت وطلب الحديث فوق أيقونة الدردشة أسفل الشاشة</p>
-  </div>
   <div id="watchTag" class="center mu hide" style="margin-bottom:6px">👀 أنت تشاهد كجمهور · <span id="nPl"></span></div>
   <div id="wVoice" class="center hide" style="margin-bottom:8px"><button class="btn sec" id="wvOn" type="button"><svg class="ic " viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M15.5 9a4.5 4.5 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"/></svg> استمع للصوت</button> <span class="mu" id="wvState" aria-live="polite"></span></div>
   <div id="gLobby" class="card center hide">
@@ -167,29 +162,30 @@ async function join() {
     beat(); setInterval(beat, 20000); document.addEventListener("visibilitychange", beat);
     if (d.voice) startVoice(pre);
     if (d.chatOn !== false) { CHAT = chatFab({ code, role: "student", uid: user.uid, sid: stu.id, name: stu.name, av: (() => { try { return (localStorage.getItem("masAv_" + stu.id) || "").slice(0, 8); } catch (e) { return ""; } })(), getL: () => L, AV }); CHAT.el.addEventListener("click", () => voiceUi()); }
-    DOCK = voiceDock({ icon, micTest, vib, onHand: () => updateDoc(pref, { hand: !(P && P.hand) }).catch(() => {}), talk: on => { if (VC) VC.talk(on && (L.talk || []).includes(stu.id)); } }); voiceUi();
+    DOCK = voiceDock({ icon, micTest, vib, onConn, onHand: () => updateDoc(pref, { hand: !(P && P.hand) }).catch(() => {}), talk: on => { if (VC) VC.talk(on && (L.talk || []).includes(stu.id)); } }); voiceUi();
   } catch (e) { $("#jErr").textContent = e.code === "permission-denied" ? "لا يمكنك الدخول إلى هذه المسابقة (تحقق من الشعبة أو أن المسابقة لم تبدأ)." : e.message; $("#join").disabled = false; }
 }
 /* ---------- الصوت ---------- */
 let VC = null, CHAT = null, DOCK = null;
 // السماعة مفتوحة افتراضيًا: يبدأ الصوت تلقائيًا عند الدخول، وأيقونة السماعة أعلى الصفحة تكتمه
-$("#vOn").onclick = () => startVoice();
 async function startVoice(out) {
   if (VC) return;
-  $("#vOn").disabled = true; $("#vState").textContent = "جارٍ الاتصال…";
-  try { VC = await joinVoice(code, { out, pid: stu.id, uid: user.uid, name: stu.name, role: "student", onState: (x, i) => { $("#vState").textContent = vText(x, i) + (VC && VC.noMic ? " · استماع فقط (المايك غير متاح)" : ""); $("#vRetry").classList.toggle("hide", x === "connected" || x === "connecting"); },
-      blocked: () => { $("#vRetry").innerHTML = icon("volume") + " اضغط لسماع الصوت"; $("#vRetry").classList.remove("hide"); } });
+  VS = { text: "جارٍ الاتصال بالصوت…", act: "wait" }; voiceUi();
+  try { VC = await joinVoice(code, { out, pid: stu.id, uid: user.uid, name: stu.name, role: "student", onState: (x, i) => { VS = x === "connected" ? (VC && VC.noMic ? { text: "متصل · استماع فقط (المايك غير متاح)", act: "", brief: true } : { text: "", act: "" }) : x === "connecting" ? { text: "جارٍ الاتصال بالصوت…", act: "wait" } : { text: vText(x, i), sub: "اضغط لإعادة الاتصال", act: "retry" }; voiceUi(); },
+      blocked: () => { VS = { text: "اضغط لسماع الصوت", sub: "المتصفح أوقف الصوت حتى تلمس الشاشة", act: "unmute" }; voiceUi(); } });
     document.addEventListener("click", () => VC && VC.unmute(), { capture: true });
-    $("#vOn").classList.add("hide"); if (!snd.on) VC.speaker(false); voiceUi();
-  } catch (e) { $("#vOn").disabled = false; $("#vState").textContent = "تعذّر تشغيل الصوت، اضغط «تفعيل الصوت»"; }
+    if (!snd.on) VC.speaker(false); voiceUi();
+  } catch (e) { VS = { text: "تعذّر تشغيل الصوت", sub: "اضغط لتفعيل الصوت", act: "start" }; voiceUi(); }
 }
 const vText = (s, i) => s === "connected" ? `متصل ✓ ${i && i.path === "relay" ? "(عبر الخادم)" : i && i.path === "direct" ? "(مباشر)" : ""}` : s === "failed" ? "تعذّر الاتصال – يُعاد المحاولة…" + (i && !i.turn ? " (خادم الصوت غير مضبوط)" : "") : s === "disconnected" ? "انقطع – يُعاد الاتصال…" : "جارٍ الاتصال…";
-$("#vRetry").onclick = () => { if (!VC) return; if ($("#vRetry").textContent.includes("لسماع")) { VC.unmute(); $("#vRetry").textContent = "🔄 إعادة الاتصال"; $("#vRetry").classList.add("hide"); } else { VC.retry(); VC.unmute(); } };
+// حالة الاتصال بالصوت تظهر في زر عائم مع باقي أزرار الصوت (بدل المربع أعلى الصفحة)
+let VS = { text: "", act: "start", sub: "اضغط لتفعيل الصوت" };
+function onConn(a) { if (a === "start") startVoice(); else if (a === "unmute" && VC) { VC.unmute(); VS = { text: "", act: "" }; voiceUi(); } else if (a === "retry" && VC) { VC.retry(); VC.unmute(); } }
 function voiceUi() {
-  if (!L || !P) return; const show = !!L.voice && !["end", "closed"].includes(L.status); $("#vbar").classList.toggle("hide", !show);
+  if (!L || !P) return; const show = !!L.voice && !["end", "closed"].includes(L.status);
   // الحديث بالضغط المطول: إذن المعلم وحده لا يفتح المايك، بل الضغط على الزر
   const on = (L.talk || []).includes(stu.id); if (VC && !on) VC.talk(false);
-  if (DOCK) DOCK.update({ show, chat: !!CHAT, chatOpen: !!(CHAT && CHAT.sheet && !CHAT.sheet.hidden), voice: !!VC, noMic: !!(VC && VC.noMic), granted: on, hand: !!P.hand });
+  if (DOCK) DOCK.update({ show, chat: !!CHAT, chatOpen: !!(CHAT && CHAT.sheet && !CHAT.sheet.hidden), voice: !!VC, noMic: !!(VC && VC.noMic), granted: on, hand: !!P.hand, conn: VS });
 }
 $("#here").onclick = async () => { unlockAudio(); $("#here").disabled = true; try { await updateDoc(pref, { present: true }); ding(); } catch (e) { $("#here").disabled = false; } };
 

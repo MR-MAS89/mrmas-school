@@ -14,6 +14,9 @@ function css() {
 .vdock .rb:focus-visible{outline:3px solid var(--ac,#c9a227);outline-offset:3px}
 .vdock .hp .rb{width:34px;height:34px;margin-inline-start:12px;font-weight:800;font-size:18px;background:var(--card,#fff);color:var(--tx,#111);border:1.5px solid var(--bd,#ccc);box-shadow:0 4px 12px rgba(0,0,0,.15)}
 .vdock .ts .rb{background:#2f6f9f}
+.vdock .cn .rb{background:#b45309}.vdock .cn.wait .rb{background:var(--mu,#666);cursor:default}
+.vdock .cn.wait .rb .ic{animation:vdSpin 1.4s linear infinite}
+@keyframes vdSpin{to{transform:rotate(360deg)}}
 .vdock .hd .rb{background:var(--ac,#c9a227);color:#1a1a1a}
 .vdock .hd.on .rb{background:#1d7a46;color:#fff}
 .vdock .pt .rb{width:60px;height:60px;margin-inline-start:-1px;background:#1d7a46;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
@@ -24,7 +27,7 @@ function css() {
 .vdock .pl small{display:block;font-weight:500;color:var(--mu,#666);font-size:.82rem}
 .vdock .lv{height:8px;border-radius:5px;background:var(--bd,#ddd);overflow:hidden;margin-top:5px}
 .vdock .lv i{display:block;height:100%;width:0;background:#1d7a46;transition:width .08s}
-@media (prefers-reduced-motion:reduce){.vdock .pl{transition:none}.vdock .pt.live .rb{animation:none;outline:4px solid #c62828;outline-offset:2px}}`;
+@media (prefers-reduced-motion:reduce){.vdock .pl{transition:none}.vdock .cn.wait .rb .ic{animation:none}.vdock .pt.live .rb{animation:none;outline:4px solid #c62828;outline-offset:2px}}`;
   document.head.appendChild(st);
 }
 
@@ -37,6 +40,7 @@ export function voiceDock(opt) {
   const d = document.createElement("div"); d.className = "vdock"; d.hidden = true; d.setAttribute("role", "group"); d.setAttribute("aria-label", "أزرار الصوت");
   d.innerHTML = `
    <div class="vd hp"><button type="button" class="rb" aria-label="شرح أزرار الصوت" aria-expanded="false">؟</button><span class="pl">اضغط مرة أخرى لإخفاء الشرح</span></div>
+   <div class="vd cn" hidden><button type="button" class="rb" aria-label="حالة الصوت">${opt.icon("volume")}</button><span class="pl" aria-live="polite"></span></div>
    <div class="vd ts"><button type="button" class="rb" aria-label="فحص المايك والسماعة">${opt.icon("volume")}</button><span class="pl" aria-live="polite"></span></div>
    <div class="vd hd" hidden><button type="button" class="rb" aria-label="أطلب الحديث">${opt.icon("hand")}</button><span class="pl" aria-live="polite"></span></div>
    <div class="vd pt" hidden><button type="button" class="rb" aria-label="اضغط مطولًا للتحدث">${opt.icon("mic")}</button><span class="pl" aria-live="assertive"></span></div>`;
@@ -51,7 +55,7 @@ export function voiceDock(opt) {
     hd: "أطلب الحديث<small>يصل طلبك إلى المعلم، فيسمح لك بالكلام</small>",
     pt: "اضغط مطولًا وتكلّم<small>المايك يعمل ما دمت ضاغطًا، ويُغلق عند الإفلات</small>"
   };
-  let S = {}, help = false, testing = false, holding = false, seenHd = false, seenPt = false;
+  let S = {}, lastC = "", help = false, testing = false, holding = false, seenHd = false, seenPt = false;
 
   // شرح كل الأزرار
   btn("hp").onclick = () => { help = !help; btn("hp").setAttribute("aria-expanded", help); btn("hp").textContent = help ? "✕" : "؟";
@@ -70,6 +74,8 @@ export function voiceDock(opt) {
 
   // طلب الحديث
   btn("hd").onclick = () => opt.onHand();
+  // حالة الاتصال: تفعيل الصوت أو إعادة الاتصال أو السماح بالتشغيل
+  btn("cn").onclick = () => { const c = S.conn || {}; if (c.act && c.act !== "wait" && opt.onConn) opt.onConn(c.act); };
 
   // التحدث بالضغط المطول (لمس أو فأرة أو مسافة/إدخال من لوحة المفاتيح)
   const ptB = btn("pt");
@@ -92,6 +98,13 @@ export function voiceDock(opt) {
     it("hd").hidden = !hdOn; it("pt").hidden = !ptOn;
     if (!ptOn && holding) up();
     it("hd").classList.toggle("on", !!S.hand); btn("hd").setAttribute("aria-label", S.hand ? "طلبك مُرسل، اضغط للإلغاء" : "أطلب الحديث"); btn("hd").setAttribute("aria-pressed", !!S.hand);
+    const c = S.conn || {}, cnOn = !!(c.act || c.brief);
+    it("cn").hidden = !cnOn; it("cn").classList.toggle("wait", c.act === "wait");
+    btn("cn").innerHTML = opt.icon(c.act === "retry" ? "refresh" : c.act === "wait" ? "refresh" : "volume");
+    btn("cn").setAttribute("aria-label", (c.text || "حالة الصوت") + (c.sub ? "، " + c.sub : ""));
+    const cKey = c.act + "|" + c.text;
+    if (cnOn && cKey !== lastC) { lastC = cKey; open("cn", `${c.text || ""}${c.sub ? `<small>${c.sub}</small>` : ""}`, c.act === "wait" || c.brief ? 6000 : 0); if (c.brief) setTimeout(() => { if (S.conn === c) { S.conn = {}; draw(); } }, 6000); }
+    if (!cnOn) { lastC = ""; close("cn"); }
     if (help) return;
     if (hdOn && S.hand) open("hd", "✋ طلبك مُرسل<small>انتظر إذن المعلم · اضغط للإلغاء</small>", 0);
     else if (hdOn && !seenHd) { seenHd = true; open("hd", HELP.hd, 5000); }
