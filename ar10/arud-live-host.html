@@ -768,7 +768,7 @@ function drawPeers() {
 }
 $("#micT").onclick = async () => {
   const b = $("#micT"), bar = $("#micBar"), m = $("#micMsg"); b.disabled = true; bar.classList.remove("hide"); m.classList.remove("hide"); m.textContent = "ستسمع نغمة قصيرة الآن، ثم تكلّم ليتحرك الشريط…";
-  try { const mx = await micTest(v => bar.firstElementChild.style.width = (v * 100) + "%"); m.textContent = mx > .06 ? "✓ المايك يعمل. إن سمعت النغمة فالسماعة تعمل أيضًا." : "⚠️ لم يلتقط المايك صوتًا. تأكد من اختيار المايك الصحيح ورفع مستواه."; }
+  try { const mx = await micTest(v => bar.firstElementChild.style.width = (v * 100) + "%"); m.textContent = mx > .06 ? "✓ المايك يعمل. إن سمعت النغمات الثلاث فالسماعة تعمل أيضًا." : "⚠️ لم يلتقط المايك صوتًا. تأكد من اختيار المايك الصحيح ورفع مستواه."; }
   catch (e) { m.textContent = e.name === "NotAllowedError" ? "اسمح للمتصفح باستخدام المايك من إعدادات الموقع (رمز القفل بجانب العنوان)." : "تعذّر فتح المايك: " + (e.message || e.name); }
   b.disabled = false; setTimeout(() => bar.classList.add("hide"), 1500);
 };
