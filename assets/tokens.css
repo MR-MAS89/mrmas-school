@@ -5,14 +5,20 @@
   --gold:#c8940f;--goldt:#8a6400;--soft:#fff3cf;
   --ok:#1d7a43;--okb:#e2f4e8;--no:#b3261e;--nob:#fbe7e5;
   --cy:#2ee6ff;--mg:#ff3fd8;
+  /* ألوان الرسوم البيانية من ألوان الشعار (تباين 3:1 على الأقل مع البطاقة) */
+  --c1:#0b2a5b;--c2:#a37500;--c3:#0e7c99;--c4:#b0277f;--c5:#1d7a43;--ctrack:#e9eef8;
+  /* سُلّم استدارة الزوايا */
+  --r-s:8px;--r-m:12px;--r-l:16px;--r-pill:999px;
 }
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
   --ink:#eef2fb;--mut:#a9b6d3;--bg:#0b1428;--card:#13203d;--line:#2b3b60;
   --gold:#f0b92e;--goldt:#f0b92e;--soft:#3a3115;
   --ok:#7fd69c;--okb:#12341f;--no:#ff9b93;--nob:#3a1715;
+  --c1:#8fb3ff;--c2:#f0b92e;--c3:#2ee6ff;--c4:#ff7ae0;--c5:#7fd69c;--ctrack:#1a2b52;
 }}
 :root[data-theme="dark"]{
   --ink:#eef2fb;--mut:#a9b6d3;--bg:#0b1428;--card:#13203d;--line:#2b3b60;
   --gold:#f0b92e;--goldt:#f0b92e;--soft:#3a3115;
   --ok:#7fd69c;--okb:#12341f;--no:#ff9b93;--nob:#3a1715;
+  --c1:#8fb3ff;--c2:#f0b92e;--c3:#2ee6ff;--c4:#ff7ae0;--c5:#7fd69c;--ctrack:#1a2b52;
 }

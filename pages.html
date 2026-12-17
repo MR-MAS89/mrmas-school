@@ -12,11 +12,11 @@
 .pw{max-width:1100px;margin:0 auto;padding:16px 14px 48px}
 .ph{text-align:center;margin:6px 0 14px}.ph h1{margin:0;font-size:clamp(22px,5vw,30px)}.ph p{margin:4px 0 0;color:var(--mut)}
 .tabs{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-bottom:12px}
-.tabs a{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:8px 16px;border-radius:30px;border:1px solid var(--line);background:var(--card);color:inherit;text-decoration:none;font-weight:700}
-.tabs a[aria-current="page"]{background:var(--navy,#0b2a5b);color:#fff;border-color:transparent}
+.tabs a{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:8px 16px;border-radius:var(--r-pill);border:1px solid var(--line);background:var(--card);color:inherit;text-decoration:none;font-weight:700}
+.tabs a[aria-current="page"]{background:var(--gold);color:#0b2a5b;border-color:transparent}
 .fl{display:flex;justify-content:center;margin-bottom:16px}.fl select{max-width:320px;min-height:44px}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px}
-.pc{background:var(--card);border:1px solid var(--line);border-radius:18px;overflow:hidden;display:flex;flex-direction:column}
+.pc{background:var(--card);border:1px solid var(--line);border-radius:var(--r-l);overflow:hidden;display:flex;flex-direction:column}
 .pc .im{aspect-ratio:16/10;background:var(--line);display:grid;place-items:center;font-size:44px}
 .pc .im img{width:100%;height:100%;object-fit:cover;display:block}
 .pc .bd{padding:12px 14px 14px;display:flex;flex-direction:column;gap:6px;flex:1}
@@ -25,9 +25,9 @@
 .pc .tx{margin:0;white-space:pre-wrap;line-height:1.8}
 .pc .ac{margin-top:auto;display:flex;gap:8px;flex-wrap:wrap;padding-top:6px}
 .pc .ac .btn{min-height:44px}
-.tag{display:inline-block;border-radius:30px;padding:2px 12px;font-weight:700;font-size:13px}
+.tag{display:inline-block;border-radius:var(--r-pill);padding:2px 12px;font-weight:700;font-size:13px}
 .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
-.tag.ok{background:var(--okb);color:var(--ok)}.tag.need{background:#fff4d6;color:#7a5200}
+.tag.ok{background:var(--okb);color:var(--ok)}.tag.need{background:var(--soft);color:var(--goldt)}
 </style>
 </head>
 <body>

@@ -15,7 +15,7 @@
 .ttl b{display:block;font-size:17px;line-height:1.3}.ttl small{display:block;font-size:12px;opacity:.7}
 .side{position:fixed;top:60px;bottom:0;right:0;width:240px;z-index:55;background:var(--card);border-left:1px solid var(--line);padding:10px 8px;overflow-y:auto;transition:transform .25s}
 .side .hi{font-size:12.5px;color:var(--mut);padding:4px 10px 8px;line-height:1.7}
-.side button,.side a{display:flex;align-items:center;gap:10px;width:100%;font:inherit;font-weight:700;font-size:15px;color:var(--ink);background:none;border:0;border-radius:12px;padding:10px 12px;cursor:pointer;text-decoration:none;text-align:right}
+.side button,.side a{display:flex;align-items:center;gap:10px;width:100%;font:inherit;font-weight:700;font-size:15px;color:var(--ink);background:none;border:0;border-radius:var(--r-m);padding:10px 12px;cursor:pointer;text-decoration:none;text-align:right}
 .side button:hover,.side a:hover{background:var(--tint)}.side button.on{background:var(--ink);color:var(--bg)}
 .side i{font-style:normal;width:24px;text-align:center;display:inline-flex;justify-content:center}.side .pill{margin-inline-start:auto}
 .side hr{border:0;border-top:1px solid var(--line);margin:8px 6px}
@@ -24,22 +24,22 @@ body.sopen #main{margin-right:240px}
 @media (min-width:901px){body.sopen #main{max-width:calc(100% - 260px)}.sdim{display:none}}
 @media (max-width:900px){body.sopen #main{margin-right:0}.side{box-shadow:-8px 0 24px rgba(0,0,0,.25)}}
 /* عداد الزوار */
-.vc{position:relative;overflow:hidden;border-radius:22px;padding:20px 22px;margin-bottom:16px;color:#fff;background:radial-gradient(ellipse at 85% 0%,#2a1b5e 0%,#0b1230 45%,#07091a 100%);box-shadow:0 18px 40px rgba(7,9,26,.3);border:1px solid rgba(240,185,46,.35)}
+.vc{position:relative;overflow:hidden;border-radius:var(--r-l);padding:20px 22px;margin-bottom:16px;color:#fff;background:radial-gradient(ellipse at 85% 0%,#2a1b5e 0%,#0b1230 45%,#07091a 100%);box-shadow:0 18px 40px rgba(7,9,26,.3);border:1px solid rgba(240,185,46,.35)}
 .vc::before{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(115deg,transparent 40%,rgba(240,185,46,.10) 50%,transparent 60%)}
 .vc .hd{display:flex;align-items:center;gap:10px;margin-bottom:14px}.vc .hd b{font-size:18px}
-.vc .ey{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;background:linear-gradient(135deg,#f6d27a,#c8940f);color:#1a1a1a;font-size:18px}
+.vc .ey{width:34px;height:34px;border-radius:var(--r-s);display:grid;place-items:center;background:linear-gradient(135deg,#f6d27a,#c8940f);color:#1a1a1a;font-size:18px}
 .vc .live{margin-inline-start:auto;font-size:12px;color:#7fe0a3;display:flex;align-items:center;gap:6px}.vc .live i{width:8px;height:8px;border-radius:50%;background:#3ddc84;box-shadow:0 0 0 4px rgba(61,220,132,.2)}
 .vc .g{display:grid;grid-template-columns:1.4fr 1fr 1fr 1fr;gap:12px}
-.vc .k{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);border-radius:16px;padding:12px 14px}
+.vc .k{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);border-radius:var(--r-l);padding:12px 14px}
 .vc .k small{display:block;font-size:12.5px;color:#c9d2ec}
 .vc .k b{display:block;font-size:30px;font-weight:800;line-height:1.3;color:#f0b92e;background:linear-gradient(180deg,#ffe7a3,#e0a91c);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
 .vc .k.big b{font-size:44px}.vc .k em{font-style:normal;font-size:12px}.vc .up{color:#7fe0a3}.vc .dn{color:#ff9b93}
 .vc .sp{display:flex;align-items:flex-end;gap:5px;height:60px;margin-top:14px}
 .vc .sp i{flex:1;min-height:3px;border-radius:4px 4px 0 0;background:linear-gradient(180deg,#f0b92e,rgba(240,185,46,.25));position:relative}
-.vc .sp i:hover::after{content:attr(data-t);position:absolute;bottom:100%;left:50%;transform:translateX(-50%);background:#fff;color:#0b2a5b;font:700 11px Cairo,Tahoma;border-radius:6px;padding:1px 6px;white-space:nowrap;margin-bottom:4px}
+.vc .sp i:hover::after{content:attr(data-t);position:absolute;bottom:100%;left:50%;transform:translateX(-50%);background:#fff;color:#0b2a5b;font:700 11px Cairo,Tahoma;border-radius:var(--r-s);padding:1px 6px;white-space:nowrap;margin-bottom:4px}
 .vc .cap{font-size:11.5px;color:#9aa7c7;margin-top:6px}
 @media (max-width:640px){.vc .g{grid-template-columns:1fr 1fr}.vc .k.big{grid-column:1/-1}.vc .k b{font-size:26px}.vc .k.big b{font-size:38px}}
-.side .vis{display:flex;align-items:center;gap:8px;margin:0 4px 8px;padding:7px 12px;border-radius:12px;font-size:13.5px;font-weight:700;color:#f0b92e;background:linear-gradient(135deg,#0b1230,#1a1240);border:1px solid rgba(240,185,46,.35);cursor:pointer;width:calc(100% - 8px)}
+.side .vis{display:flex;align-items:center;gap:8px;margin:0 4px 8px;padding:7px 12px;border-radius:var(--r-m);font-size:13.5px;font-weight:700;color:#f0b92e;background:linear-gradient(135deg,#0b1230,#1a1240);border:1px solid rgba(240,185,46,.35);cursor:pointer;width:calc(100% - 8px)}
 .side .vis b{margin-inline-start:auto;font-size:16px}
 .side .vis:hover{background:linear-gradient(135deg,#131c45,#251a58);border-color:#f0b92e}
 /* رأس مضغوط */
@@ -55,7 +55,7 @@ body.sopen #main{margin-right:240px}
  .tblw:has(.tbl.cards){overflow:visible;border:0;background:transparent}
  .tbl.cards,.tbl.cards tbody,.tbl.cards tr,.tbl.cards td{display:block;width:100%}
  .tbl.cards thead{display:none}
- .tbl.cards tr{background:var(--card);border:1px solid var(--line);border-radius:14px;margin:0 0 10px;padding:8px 12px;box-shadow:0 2px 8px rgba(11,42,91,.06)}
+ .tbl.cards tr{background:var(--card);border:1px solid var(--line);border-radius:var(--r-m);margin:0 0 10px;padding:8px 12px;box-shadow:0 2px 8px rgba(11,42,91,.06)}
  .tbl.cards td{border:0;padding:3px 0;white-space:normal}
  .tbl.cards td[data-l]::before{content:attr(data-l);display:block;color:var(--mut);font-size:12.5px;font-weight:700;margin-inline-end:8px}
  .tbl.cards td[data-l=""]::before,.tbl.cards td[data-l="#"]::before,.tbl.cards td[data-l="إجراءات"]::before,.tbl.cards td.empty::before{display:none}
@@ -69,22 +69,22 @@ body.sopen #main{margin-right:240px}
  .tbl.cards td[data-l]::before{min-width:0}
  .tbl.cards .acts{flex-wrap:wrap}
 }
-.pwbox{margin-top:12px;border:1px solid var(--line);border-radius:12px;padding:8px 12px}.pwbox summary{cursor:pointer;font-weight:700}
+.pwbox{margin-top:12px;border:1px solid var(--line);border-radius:var(--r-m);padding:8px 12px}.pwbox summary{cursor:pointer;font-weight:700}
 .mhead{display:flex;align-items:center;gap:8px;margin-bottom:6px}.mhead b{flex:1}
-.mhd{cursor:grab;font-size:20px;line-height:1;color:var(--mut);padding:2px 6px;border-radius:8px;user-select:none;letter-spacing:-3px}.mhd:hover{background:var(--tint);color:var(--goldt)}
+.mhd{cursor:grab;font-size:20px;line-height:1;color:var(--mut);padding:2px 6px;border-radius:var(--r-s);user-select:none;letter-spacing:-3px}.mhd:hover{background:var(--tint);color:var(--goldt)}
 .morder{display:flex;gap:4px}.mcard.drag{opacity:.45}.mcard.over{outline:2px dashed var(--gold);outline-offset:2px}
-.morder .mv{font-size:15px;padding:6px 10px;border:1px solid var(--line);border-radius:8px}
+.morder .mv{font-size:15px;padding:6px 10px;border:1px solid var(--line);border-radius:var(--r-s)}
 @media (min-width:761px){.morder{display:none}}@media (max-width:760px){.mhd{display:none}}
 .nmi{display:inline-flex;align-items:center;gap:8px}.nmi .gico{width:30px;height:30px;flex:0 0 30px}
 .secp{display:flex;flex-wrap:wrap;gap:6px;margin:2px 0}
-.secp button{font:inherit;font-weight:700;min-width:42px;height:38px;padding:0 12px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);border-radius:10px;cursor:pointer}
+.secp button{font:inherit;font-weight:700;min-width:42px;height:38px;padding:0 12px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);border-radius:var(--r-s);cursor:pointer}
 .secp button.on{border:2px solid var(--gold);background:var(--tint);color:var(--ink)}
 .secp button.on::before{content:"✓ ";color:var(--goldt)}
-.fbI{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 8px}.fbI button{width:40px;height:40px;border-radius:12px;border:2px solid var(--line,#e3e8f2);background:none;cursor:pointer;display:grid;place-items:center;color:inherit}
+.fbI{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 8px}.fbI button{width:40px;height:40px;border-radius:var(--r-m);border:2px solid var(--line,#e3e8f2);background:none;cursor:pointer;display:grid;place-items:center;color:inherit}
 .fbI button svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}.fbI button.on{border-color:#c8940f;box-shadow:0 0 0 3px rgba(200,148,15,.3)}
-#fbColor button{border-radius:50%}.fbC{display:flex;flex-wrap:wrap;gap:6px 16px;margin:4px 0 8px}.fbC label{display:inline-flex;align-items:center;gap:6px;font-weight:600;margin:0}
+#fbColor button{border-radius:50%}.fbC{display:flex;flex-wrap:wrap;gap:6px 16px;margin:4px 0 8px}.fbC label{display:inline-flex;align-items:center;gap:6px;font-weight:700;margin:0}
 .lvl{display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--line,#e3e8f2)}.lvl:first-of-type{border-top:0}
-.lvl .ic{font-size:26px;width:44px;height:44px;border-radius:12px;display:grid;place-items:center;background:rgba(200,148,15,.12);flex:none}
+.lvl .ic{font-size:26px;width:44px;height:44px;border-radius:var(--r-m);display:grid;place-items:center;background:rgba(200,148,15,.12);flex:none}
 .lvl .tx{flex:1;min-width:0;display:flex;flex-direction:column}.lvl .tx small{color:var(--mut,#51607d)}.lvl .tx .u{font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:right}
 .lvl .ac{display:flex;gap:6px;flex-wrap:wrap}
 @media (max-width:600px){.lvl{flex-wrap:wrap}.lvl .ac{width:100%}}
@@ -682,9 +682,9 @@ function quizForm(q, v) {
     <p class="hint" id="q_ash">تُسجَّل درجة الطالب كما حصل عليها، مثل 24 من 30.</p></div>
    <div class="on-online">
     <div class="row"><div><label>عدد المحاولات</label><input id="q_att" type="number" min="1" max="50" value="${d.attempts || 1}" ${d.attempts ? "" : "disabled"}>
-      <label style="font-weight:600;display:flex;gap:6px;align-items:center;margin-top:4px"><input type="checkbox" id="q_attO" style="width:auto" ${d.attempts ? "" : "checked"}>مفتوح</label></div>
+      <label style="font-weight:700;display:flex;gap:6px;align-items:center;margin-top:4px"><input type="checkbox" id="q_attO" style="width:auto" ${d.attempts ? "" : "checked"}>مفتوح</label></div>
      <div><label>المؤقت (بالدقائق)</label><input id="q_tm" type="number" min="1" max="600" value="${d.timer || 20}" ${d.timer ? "" : "disabled"}>
-      <label style="font-weight:600;display:flex;gap:6px;align-items:center;margin-top:4px"><input type="checkbox" id="q_tmO" style="width:auto" ${d.timer ? "" : "checked"}>بدون مؤقت</label></div></div>
+      <label style="font-weight:700;display:flex;gap:6px;align-items:center;margin-top:4px"><input type="checkbox" id="q_tmO" style="width:auto" ${d.timer ? "" : "checked"}>بدون مؤقت</label></div></div>
     <label>الدرجة المعتمدة عند تعدد المحاولات</label><select id="q_mode">${Object.entries(MODES).map(([k, t]) => `<option value="${k}" ${d.scoreMode === k ? "selected" : ""}>${t}</option>`).join("")}</select>
     <label>بعد التسليم يرى الطالب</label><select id="q_rev"><option value="answers" ${d.reveal === "answers" ? "selected" : ""}>الدرجة والإجابات الصحيحة</option><option value="score" ${d.reveal === "score" ? "selected" : ""}>الدرجة فقط</option></select>
     <div class="tg"><div><b>الاختبار مفتوح</b><small>إذا حددت موعدًا فلن يُفتح إلا خلاله.</small></div><label class="sw"><input type="checkbox" id="q_open" ${d.open ? "checked" : ""}><span></span></label></div>
@@ -1321,7 +1321,7 @@ async function vPages(v) {
       <div id="pgL" style="margin-top:10px"></div></div>`;
   const draw = () => { const l = list.filter(p => (!F.k || p.kind === F.k) && (!F.st || p.status === F.st));
     $("#pgL").innerHTML = l.length ? `<div class="tblw"><table class="tbl cards"><thead><tr><th>العنوان</th><th>الصفحة</th><th>المدرسة</th><th>الحالة</th><th>إجراءات</th></tr></thead><tbody>${l.map(p => `<tr>
-      <td>${p.image ? `<img src="${esc(p.image)}" alt="" style="width:40px;height:40px;object-fit:cover;border-radius:8px;vertical-align:middle;margin-inline-end:6px">` : ""}<b>${esc(p.title)}</b>${p.byName && p.by !== user.uid ? `<br><small class="hint">من: ${esc(p.byName)}</small>` : ""}</td>
+      <td>${p.image ? `<img src="${esc(p.image)}" alt="" style="width:40px;height:40px;object-fit:cover;border-radius:var(--r-s);vertical-align:middle;margin-inline-end:6px">` : ""}<b>${esc(p.title)}</b>${p.byName && p.by !== user.uid ? `<br><small class="hint">من: ${esc(p.byName)}</small>` : ""}</td>
       <td>${PG_KINDS[p.kind] || ""}</td><td>${esc(p.school)}</td><td><span class="pill ${(PG_ST[p.status] || [])[1] || ""}">${(PG_ST[p.status] || [p.status])[0]}</span></td>
       <td><div class="acts">${isAdmin || isPrincipal ? (p.status !== "published" ? `<button class="btn sm ok" type="button" data-pp="${p.id}" data-to="published">${p.status === "pending" ? "موافقة ونشر" : "نشر"}</button>` : `<button class="btn sm ghost" type="button" data-pp="${p.id}" data-to="hidden">إخفاء</button>`) : ""}
         ${isAdmin || isPrincipal || p.status === "pending" ? `<button class="btn sm ghost" type="button" data-pe="${p.id}">تعديل</button>` : ""}</div></td></tr>`).join("")}</tbody></table></div>` : '<p class="hint">لا يوجد محتوى بعد.</p>'; 
@@ -1338,7 +1338,7 @@ async function vPages(v) {
       <div id="po_need"><label for="po_q">الكمية أو التفاصيل (اختياري)</label><input id="po_q" maxlength="80" value="${esc(p.qty || "")}" placeholder="مثال: 20 كرسيًا">
         <label class="ck"><input type="checkbox" id="po_done" ${p.done ? "checked" : ""}> تم توفيره</label><p class="hint">يظهر للداعم زر واتساب برقم هاتف المدرسة من بياناتها.</p></div>
       <div id="po_cr"><label for="po_l">رابط المحتوى (اختياري)</label><input id="po_l" type="url" dir="ltr" value="${esc(p.link || "")}" placeholder="https://"></div>
-      <label for="po_i">صورة (اختياري)</label>${p.image ? `<img src="${esc(p.image)}" alt="الصورة الحالية" style="width:90px;height:60px;object-fit:cover;border-radius:8px;display:block;margin-bottom:6px">` : ""}<input id="po_i" type="file" accept="image/*">
+      <label for="po_i">صورة (اختياري)</label>${p.image ? `<img src="${esc(p.image)}" alt="الصورة الحالية" style="width:90px;height:60px;object-fit:cover;border-radius:var(--r-s);display:block;margin-bottom:6px">` : ""}<input id="po_i" type="file" accept="image/*">
       ${p.image ? '<label class="ck"><input type="checkbox" id="po_ri"> حذف الصورة الحالية</label>' : ""}
       <p class="hint">لا تنشر صور وجوه الطلاب ولا بياناتهم الشخصية دون إذن وليّ الأمر.</p>
       ${isAdmin || isPrincipal ? `<label for="po_st">الحالة</label><select id="po_st">${["published", "hidden"].map(k => `<option value="${k}" ${(p.status || "published") === k ? "selected" : ""}>${PG_ST[k][0]}</option>`).join("")}</select>` : ""}`, async () => {
