@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><script>try{var t=localStorage.getItem("masTheme");if(t)document.documentElement.dataset.theme=t}catch(e){}</script><link rel="manifest" href="/manifest.webmanifest"><link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>صفحات المدارس | MR.MAS</title>
+<link rel="icon" type="image/png" href="/favicon.png">
+<meta name="theme-color" content="#07091a">
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/app.css">
+<style>
+.pw{max-width:1100px;margin:0 auto;padding:16px 14px 48px}
+.ph{text-align:center;margin:6px 0 14px}.ph h1{margin:0;font-size:clamp(22px,5vw,30px)}.ph p{margin:4px 0 0;color:var(--mut)}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-bottom:12px}
+.tabs a{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:8px 16px;border-radius:30px;border:1px solid var(--line);background:var(--card);color:inherit;text-decoration:none;font-weight:700}
+.tabs a[aria-current="page"]{background:var(--navy,#0b2a5b);color:#fff;border-color:transparent}
+.fl{display:flex;justify-content:center;margin-bottom:16px}.fl select{max-width:320px;min-height:44px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px}
+.pc{background:var(--card);border:1px solid var(--line);border-radius:18px;overflow:hidden;display:flex;flex-direction:column}
+.pc .im{aspect-ratio:16/10;background:var(--line);display:grid;place-items:center;font-size:44px}
+.pc .im img{width:100%;height:100%;object-fit:cover;display:block}
+.pc .bd{padding:12px 14px 14px;display:flex;flex-direction:column;gap:6px;flex:1}
+.pc h2{margin:0;font-size:18px;line-height:1.5}
+.pc .mt{color:var(--mut);font-size:14px}
+.pc .tx{margin:0;white-space:pre-wrap;line-height:1.8}
+.pc .ac{margin-top:auto;display:flex;gap:8px;flex-wrap:wrap;padding-top:6px}
+.pc .ac .btn{min-height:44px}
+.tag{display:inline-block;border-radius:30px;padding:2px 12px;font-weight:700;font-size:13px}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.tag.ok{background:var(--okb);color:var(--ok)}.tag.need{background:#fff4d6;color:#7a5200}
+</style>
+</head>
+<body>
+<header class="bar"><div class="in"><a href="./"><img src="logo.png" alt="MR.MAS – الصفحة الرئيسية"></a><nav><a href="./">→ الصفحة الرئيسية</a></nav></div></header>
+<main class="pw" id="main"><p class="loading">جارٍ التحميل…</p></main>
+<script type="module">
+import { db, getSite, esc, collection, query, where, getDocs } from "./assets/fb.js";
+const $ = s => document.querySelector(s), main = $("#main");
+const KINDS = { creator: ["🌟", "المبدعون وصناع المحتوى الهادف", "طلاب صنعوا محتوى نافعًا ومبدعًا"], need: ["🤝", "احتياجات المدارس", "ساهم في توفير ما تحتاجه مدارسنا"],
+  initiative: ["🌱", "مبادرات المدارس وأنشطتها", "ما تقوم به مدارسنا داخل الصف وخارجه"], achievement: ["🏆", "إنجازات المدارس", "نجاحات نفخر بها"] };
+const U = new URL(location.href);
+const site = (await getSite().catch(() => null)) || {}, on = Object.keys(KINDS).filter(k => (site.pages || {})[k]);
+let k = U.searchParams.get("k"); if (!on.includes(k)) k = on[0];
+if (!k) { main.innerHTML = `<div class="card center"><h1>هذه الصفحات غير متاحة حاليًا</h1><a class="btn" href="./">الصفحة الرئيسية</a></div>`; throw 0; }
+const sch = U.searchParams.get("s") || "";
+document.title = KINDS[k][1] + " | MR.MAS";
+let schools = []; try { schools = (await getDocs(collection(db, "schools"))).docs.map(d => d.data()); } catch (e) {}
+const S = n => schools.find(x => x.name === n) || {};
+const off = n => (S(n).pagesOff || []).includes(k);
+let list = [];
+try { list = (await getDocs(query(collection(db, "posts"), where("status", "==", "published"), where("kind", "==", k)))).docs.map(d => ({ id: d.id, ...d.data() })).filter(p => !off(p.school)); }
+catch (e) { main.innerHTML = `<div class="card center"><h2>تعذّر تحميل المحتوى</h2><p>حاول مرة أخرى بعد قليل.</p></div>`; throw 0; }
+const names = [...new Set(list.map(p => p.school))].sort();
+const shown = list.filter(p => !sch || p.school === sch).sort((a, b) => String(b.date || "").localeCompare(String(a.date || "")));
+const day = d => { try { return d ? new Date(d).toLocaleDateString("ar-EG", { dateStyle: "long" }) : ""; } catch (e) { return ""; } };
+const safeUrl = u => /^https?:\/\//i.test(u || "") ? u : "";
+const wa = p => { const ph = String(S(p.school).phone || "").replace(/\D/g, ""); if (!ph) return "";
+  const n = ph.startsWith("0") ? "970" + ph.slice(1) : ph, msg = `السلام عليكم، أرغب في دعم احتياج «${p.title}» في ${p.school}. (عبر موقع mrmas.school)`;
+  return `https://wa.me/${n}?text=${encodeURIComponent(msg)}`; };
+const href = (kk, s) => `pages.html?k=${kk}${s ? "&s=" + encodeURIComponent(s) : ""}`;
+main.innerHTML = `<div class="ph"><h1>${KINDS[k][0]} ${KINDS[k][1]}</h1><p>${KINDS[k][2]}</p></div>
+  ${on.length > 1 ? `<nav class="tabs" aria-label="صفحات المدارس">${on.map(x => `<a href="${href(x, sch)}" ${x === k ? 'aria-current="page"' : ""}>${KINDS[x][0]} ${KINDS[x][1]}</a>`).join("")}</nav>` : ""}
+  ${names.length > 1 ? `<div class="fl"><label class="sr-only" for="fs">المدرسة</label><select id="fs"><option value="">كل المدارس</option>${names.map(n => `<option ${n === sch ? "selected" : ""}>${esc(n)}</option>`).join("")}</select></div>` : ""}
+  ${shown.length ? `<div class="grid">${shown.map(p => { const w = k === "need" && !p.done ? wa(p) : "", lk = safeUrl(p.link), lg = S(p.school).logo;
+    return `<article class="pc"><div class="im">${p.image ? `<img src="${esc(p.image)}" alt="" loading="lazy">` : lg ? `<img src="${esc(lg)}" alt="" style="object-fit:contain;padding:20px">` : KINDS[k][0]}</div>
+      <div class="bd"><h2>${esc(p.title)}</h2><div class="mt">${esc(p.school)}${p.date ? " · " + esc(day(p.date)) : ""}</div>
+      ${k === "need" ? `<div>${p.done ? '<span class="tag ok">✔ تم توفيره، شكرًا للداعمين</span>' : `<span class="tag need">مطلوب${p.qty ? ": " + esc(p.qty) : ""}</span>`}</div>` : ""}
+      ${p.text ? `<p class="tx">${esc(p.text)}</p>` : ""}
+      ${w || lk ? `<div class="ac">${w ? `<a class="btn gold" href="${esc(w)}" target="_blank" rel="noopener">🤝 أرغب في الدعم عبر واتساب</a>` : ""}${lk ? `<a class="btn sec" href="${esc(lk)}" target="_blank" rel="noopener">شاهد المحتوى ↗</a>` : ""}</div>` : ""}</div></article>`; }).join("")}</div>`
+    : `<div class="card center"><p>لا يوجد محتوى هنا بعد.</p></div>`}`;
+if ($("#fs")) $("#fs").onchange = e => location.href = href(k, e.target.value);
+</script>
+</body>
+</html>

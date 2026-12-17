@@ -170,8 +170,8 @@ const isOwner = site.ownerUid === user.uid;
 if (!isAdmin && !isTeacher && !isPrincipal && !isSupervisor) { main.innerHTML = `<div class="card center"><h2>لا تملك صلاحية الدخول إلى لوحة التحكم</h2><a class="btn" href="../account.html">إلى حسابي</a></div>`; await new Promise(() => {}); }
 
 /* ========== الهيكل ========== */
-const TABS = isSupervisor ? [SPERM.results && ["pr", "النتائج والتقارير"], SPERM.progress && ["sp", "تقدم المنهاج"], SPERM.content && ["sk", "الدروس والاختبارات"], SPERM.notes && ["no", "ملاحظاتي للمعلمين"], SPERM.compare && ["sm", "المقارنة بين المدارس"], SPERM.live && ["sl", "المسابقات المباشرة"]].filter(Boolean) : isPrincipal ? [["st", "الطلاب"], ["te", "المعلمون"], ["pr", "النتائج والتقارير"], ["sc", "بيانات المدرسة"], ["no", "ملاحظات المشرفين"], ["sx", "الإحصاءات"]] : isAdmin ? [["st", "الطلاب"], ["ls", "الدروس والخطة"], ["qz", "الاختبارات"], ["lv", "المسابقات المباشرة"], ["rp", "التقارير"], ["nt", "التنبيهات المرسلة"], ["te", "المعلمون"], ["no", "ملاحظات المشرفين"], ["se", "الإعدادات"], ["sx", "الإحصاءات"]] : [["st", "الطلاب"], ["ls", "الدروس والخطة"], ["qz", "الاختبارات"], ["lv", "المسابقات المباشرة"], ["rp", "التقارير"], ["nt", "التنبيهات المرسلة"], ["no", "ملاحظات المشرف"], ["sx", "الإحصاءات"]];
-const ICO = { no: "📝", sm: "⚖️", sl: "🏆", sp: "📈", sk: "📚", pr: "📊", sc: "🏫", st: "👥", ls: "📚", qz: "📝", lv: "🏆", rp: "📊", nt: "🔔", sx: "📈", te: "🧑‍🏫", se: "⚙️" }, MAIN_K = ["st", "ls", "qz", "lv", "rp", "nt", "sx", "pr", "sc", "sp", "sk", "no", "sm", "sl"];
+const TABS = isSupervisor ? [SPERM.results && ["pr", "النتائج والتقارير"], SPERM.progress && ["sp", "تقدم المنهاج"], SPERM.content && ["sk", "الدروس والاختبارات"], SPERM.notes && ["no", "ملاحظاتي للمعلمين"], SPERM.compare && ["sm", "المقارنة بين المدارس"], SPERM.live && ["sl", "المسابقات المباشرة"]].filter(Boolean) : isPrincipal ? [["st", "الطلاب"], ["te", "المعلمون"], ["pr", "النتائج والتقارير"], ["sc", "بيانات المدرسة"], ["pg", "صفحات المدرسة"], ["no", "ملاحظات المشرفين"], ["sx", "الإحصاءات"]] : isAdmin ? [["st", "الطلاب"], ["ls", "الدروس والخطة"], ["qz", "الاختبارات"], ["lv", "المسابقات المباشرة"], ["rp", "التقارير"], ["nt", "التنبيهات المرسلة"], ["te", "المعلمون"], ["pg", "صفحات المدارس"], ["no", "ملاحظات المشرفين"], ["se", "الإعدادات"], ["sx", "الإحصاءات"]] : [["st", "الطلاب"], ["ls", "الدروس والخطة"], ["qz", "الاختبارات"], ["lv", "المسابقات المباشرة"], ["rp", "التقارير"], ["nt", "التنبيهات المرسلة"], ["pg", "اقتراحات لصفحات المدرسة"], ["no", "ملاحظات المشرف"], ["sx", "الإحصاءات"]];
+const ICO = { pg: "🏫", no: "📝", sm: "⚖️", sl: "🏆", sp: "📈", sk: "📚", pr: "📊", sc: "🏫", st: "👥", ls: "📚", qz: "📝", lv: "🏆", rp: "📊", nt: "🔔", sx: "📈", te: "🧑‍🏫", se: "⚙️" }, MAIN_K = ["st", "ls", "qz", "lv", "rp", "nt", "sx", "pr", "sc", "sp", "sk", "no", "sm", "sl", "pg"];
 const side = $("#side"), dim = $("#sdim"), mnu = $("#mnu"), wide = () => matchMedia("(min-width:901px)").matches;
 const navBtn = ([k, t]) => `<button type="button" data-k="${k}"><i>${ICO[k] || "•"}</i>${t}<span id="b_${k}"></span></button>`;
 side.innerHTML = `<div class="hi">مرحبًا ${esc(me.name || "")}<br>${isSupervisor ? `مشرف ${esc(me.subject || "")} – ${(me.schools || []).length ? me.schools.map(esc).join("، ") : "كل المدارس"}` : isPrincipal ? `مدير مدرسة: ${PS.map(esc).join("، ")}` : isAdmin ? "مدير الموقع" : `معلم ${esc(me.subject || "")} – ${(me.grades || []).map(gradeName).join("، ")}`}</div>
@@ -246,7 +246,7 @@ async function loadTeachers() {
 
 function show() {
   const v = $("#v");
-  try { ({ st: vStudents, ls: vLessons, qz: vQuizzes, lv: vLive, rp: vReports, nt: vNotices, te: vTeachers, se: vSettings, sx: vStats, pr: vPResults, sc: vPSchool, sp: vSProgress, sk: vSContent, no: vNotes, sm: vSCompare, sl: vSLive, none: x => x.innerHTML = '<div class="card center"><h2>لم تُحدَّد لك صلاحيات بعد</h2><p class="hint">تواصل مع مالك الموقع.</p></div>' })[tab](v); }
+  try { ({ st: vStudents, ls: vLessons, qz: vQuizzes, lv: vLive, rp: vReports, nt: vNotices, te: vTeachers, se: vSettings, sx: vStats, pr: vPResults, sc: vPSchool, sp: vSProgress, sk: vSContent, no: vNotes, pg: vPages, sm: vSCompare, sl: vSLive, none: x => x.innerHTML = '<div class="card center"><h2>لم تُحدَّد لك صلاحيات بعد</h2><p class="hint">تواصل مع مالك الموقع.</p></div>' })[tab](v); }
   catch (er) { v.innerHTML = `<p class="msg err">${esc(errAr(er))}</p>`; }
 }
 
@@ -1298,6 +1298,84 @@ async function vPrePost(q, v) {
   } catch (er) { v.innerHTML = `<p class="msg err">${esc(errAr(er))}</p>`; }
 }
 
+/* ========== صفحات المدارس: المبدعون، الاحتياجات، المبادرات، الإنجازات ========== */
+const PG_KINDS = { creator: "المبدعون وصناع المحتوى", need: "احتياجات المدرسة", initiative: "المبادرات والأنشطة", achievement: "الإنجازات" };
+const PG_ST = { published: ["منشور", "active"], pending: ["بانتظار الموافقة", "pending"], hidden: ["مخفي", "blocked"] };
+async function vPages(v) {
+  v.innerHTML = `<p class="loading">جارٍ التحميل…</p>`;
+  const myScs = isAdmin ? (site.schools || []) : isPrincipal ? PS : ((me.schools || []).length ? me.schools : (site.schools || []));
+  const Q = isAdmin ? collection(db, "posts") : isPrincipal ? query(collection(db, "posts"), where("school", "in", PS)) : query(collection(db, "posts"), where("by", "==", user.uid));
+  let list = [], sdocs = [];
+  try { [list, sdocs] = await Promise.all([getDocs(Q).then(r => r.docs.map(d => ({ id: d.id, ...d.data() }))), loadSchoolDocs().then(x => x || [])]); }
+  catch (er) { v.innerHTML = `<p class="msg err">${esc(errAr(er))}</p>`; return; }
+  list.sort((a, b) => (a.status === "pending" ? -1 : 0) - (b.status === "pending" ? -1 : 0) || String(b.date || "").localeCompare(String(a.date || "")));
+  const P = site.pages || {}, F = { k: "", st: "" };
+  const offOf = n => (sdocs.find(x => x.name === n) || {}).pagesOff || [];
+  v.innerHTML = `${isAdmin ? `<div class="card"><h2>إظهار الصفحات في الموقع</h2>
+      ${Object.entries(PG_KINDS).map(([k, t]) => `<div class="tg"><div><b>${t}</b><small>${P[k] ? "ظاهرة للزوار" : "مخفية عن الزوار"}</small></div><label class="sw"><input type="checkbox" data-pk="${k}" ${P[k] ? "checked" : ""}><span></span></label></div>`).join("")}
+      <p class="hint">الرابط العام: <a href="../pages.html" target="_blank" rel="noopener">mrmas.school/pages.html</a> · يمكن لكل مدير مدرسة إخفاء صفحة لمدرسته فقط.</p></div>` : ""}
+    ${isPrincipal ? `<div class="card"><h2>صفحات مدرستي</h2>${PS.map((n, i) => `<p style="margin:10px 0 4px"><b>${esc(n)}</b></p>${Object.entries(PG_KINDS).map(([k, t]) => `<div class="tg"><div><b>${t}</b><small>${!P[k] ? "مخفية من مدير الموقع" : offOf(n).includes(k) ? "مخفية لمدرستك" : "ظاهرة"}</small></div><label class="sw"><input type="checkbox" data-po="${i}" data-k="${k}" ${!offOf(n).includes(k) ? "checked" : ""} ${P[k] ? "" : "disabled"}><span></span></label></div>`).join("")}`).join("")}</div>` : ""}
+    <div class="card"><div class="addrow" style="flex-wrap:wrap;align-items:flex-end">
+      <div><label for="pgK">الصفحة</label><select id="pgK"><option value="">الكل</option>${Object.entries(PG_KINDS).map(([k, t]) => `<option value="${k}">${t}</option>`).join("")}</select></div>
+      <div><label for="pgS">الحالة</label><select id="pgS"><option value="">الكل</option>${Object.entries(PG_ST).map(([k, t]) => `<option value="${k}">${t[0]}</option>`).join("")}</select></div>
+      <button class="btn gold sm" type="button" id="pgAdd" style="margin-inline-start:auto">+ ${isTeacher && !isAdmin ? "اقتراح محتوى" : "إضافة محتوى"}</button></div>
+      ${isTeacher && !isAdmin ? '<p class="hint">ما تقترحه يظهر للزوار بعد موافقة مدير المدرسة أو مدير الموقع.</p>' : ""}
+      <div id="pgL" style="margin-top:10px"></div></div>`;
+  const draw = () => { const l = list.filter(p => (!F.k || p.kind === F.k) && (!F.st || p.status === F.st));
+    $("#pgL").innerHTML = l.length ? `<div class="tblw"><table class="tbl cards"><thead><tr><th>العنوان</th><th>الصفحة</th><th>المدرسة</th><th>الحالة</th><th>إجراءات</th></tr></thead><tbody>${l.map(p => `<tr>
+      <td>${p.image ? `<img src="${esc(p.image)}" alt="" style="width:40px;height:40px;object-fit:cover;border-radius:8px;vertical-align:middle;margin-inline-end:6px">` : ""}<b>${esc(p.title)}</b>${p.byName && p.by !== user.uid ? `<br><small class="hint">من: ${esc(p.byName)}</small>` : ""}</td>
+      <td>${PG_KINDS[p.kind] || ""}</td><td>${esc(p.school)}</td><td><span class="pill ${(PG_ST[p.status] || [])[1] || ""}">${(PG_ST[p.status] || [p.status])[0]}</span></td>
+      <td><div class="acts">${isAdmin || isPrincipal ? (p.status !== "published" ? `<button class="btn sm ok" type="button" data-pp="${p.id}" data-to="published">${p.status === "pending" ? "موافقة ونشر" : "نشر"}</button>` : `<button class="btn sm ghost" type="button" data-pp="${p.id}" data-to="hidden">إخفاء</button>`) : ""}
+        ${isAdmin || isPrincipal || p.status === "pending" ? `<button class="btn sm ghost" type="button" data-pe="${p.id}">تعديل</button>` : ""}</div></td></tr>`).join("")}</tbody></table></div>` : '<p class="hint">لا يوجد محتوى بعد.</p>'; 
+    v.querySelectorAll("[data-pp]").forEach(b => b.onclick = async () => { b.disabled = true; try { await updateDoc(doc(db, "posts", b.dataset.pp), { status: b.dataset.to, updatedAt: serverTimestamp() }); vPages(v); } catch (er) { alert(errAr(er)); b.disabled = false; } });
+    v.querySelectorAll("[data-pe]").forEach(b => b.onclick = () => editPost(list.find(x => x.id === b.dataset.pe))); };
+  const editPost = p => {
+    p = p || {}; const kOpt = Object.entries(PG_KINDS).map(([k, t]) => `<option value="${k}" ${p.kind === k ? "selected" : ""}>${t}</option>`).join("");
+    modalDel = p.id ? async () => { if (!confirm(`حذف «${p.title}» نهائيًا؟`)) return false; await deleteDoc(doc(db, "posts", p.id)); vPages(v); } : null;
+    openModal(p.id ? "تعديل المحتوى" : (isTeacher && !isAdmin ? "اقتراح محتوى" : "إضافة محتوى"), `<label for="po_k">الصفحة</label><select id="po_k">${kOpt}</select>
+      <label for="po_s">المدرسة</label><select id="po_s">${myScs.map(n => `<option ${n === p.school ? "selected" : ""}>${esc(n)}</option>`).join("")}</select>
+      <label for="po_t">العنوان</label><input id="po_t" maxlength="150" value="${esc(p.title || "")}">
+      <label for="po_d">التاريخ</label><input id="po_d" type="date" value="${esc(p.date || new Date().toISOString().slice(0, 10))}">
+      <label for="po_x">الوصف</label><textarea id="po_x" rows="4" maxlength="5000">${esc(p.text || "")}</textarea>
+      <div id="po_need"><label for="po_q">الكمية أو التفاصيل (اختياري)</label><input id="po_q" maxlength="80" value="${esc(p.qty || "")}" placeholder="مثال: 20 كرسيًا">
+        <label class="ck"><input type="checkbox" id="po_done" ${p.done ? "checked" : ""}> تم توفيره</label><p class="hint">يظهر للداعم زر واتساب برقم هاتف المدرسة من بياناتها.</p></div>
+      <div id="po_cr"><label for="po_l">رابط المحتوى (اختياري)</label><input id="po_l" type="url" dir="ltr" value="${esc(p.link || "")}" placeholder="https://"></div>
+      <label for="po_i">صورة (اختياري)</label>${p.image ? `<img src="${esc(p.image)}" alt="الصورة الحالية" style="width:90px;height:60px;object-fit:cover;border-radius:8px;display:block;margin-bottom:6px">` : ""}<input id="po_i" type="file" accept="image/*">
+      ${p.image ? '<label class="ck"><input type="checkbox" id="po_ri"> حذف الصورة الحالية</label>' : ""}
+      <p class="hint">لا تنشر صور وجوه الطلاب ولا بياناتهم الشخصية دون إذن وليّ الأمر.</p>
+      ${isAdmin || isPrincipal ? `<label for="po_st">الحالة</label><select id="po_st">${["published", "hidden"].map(k => `<option value="${k}" ${(p.status || "published") === k ? "selected" : ""}>${PG_ST[k][0]}</option>`).join("")}</select>` : ""}`, async () => {
+        const kind = $("#po_k").value, title = $("#po_t").value.trim(); if (title.length < 2) throw new Error("اكتب العنوان.");
+        const link = kind === "creator" ? $("#po_l").value.trim() : ""; if (link && !/^https?:\/\//i.test(link)) throw new Error("الرابط يبدأ بـ https://");
+        const f = $("#po_i").files[0];
+        const data = { kind, school: $("#po_s").value, title, date: $("#po_d").value, text: $("#po_x").value.trim(), link, qty: kind === "need" ? $("#po_q").value.trim() : "", done: kind === "need" && $("#po_done").checked,
+          status: isAdmin || isPrincipal ? $("#po_st").value : "pending", by: p.by || user.uid, byName: p.byName || me.name || "", updatedAt: serverTimestamp() };
+        if (f) data.image = await shrinkImg(f, 900); else if ($("#po_ri") && $("#po_ri").checked) data.image = ""; else if (p.image) data.image = p.image;
+        if (p.id) await setDoc(doc(db, "posts", p.id), data); else await addDoc(collection(db, "posts"), { ...data, createdAt: serverTimestamp() });
+        vPages(v);
+      });
+    const sync = () => { const k = $("#po_k").value; $("#po_need").classList.toggle("hide", k !== "need"); $("#po_cr").classList.toggle("hide", k !== "creator"); }; $("#po_k").onchange = sync; sync();
+  };
+  $("#pgK").onchange = e => { F.k = e.target.value; draw(); }; $("#pgS").onchange = e => { F.st = e.target.value; draw(); };
+  $("#pgAdd").onclick = () => editPost(null);
+  v.querySelectorAll("[data-pk]").forEach(c => c.onchange = async () => { const pages = { ...(site.pages || {}), [c.dataset.pk]: c.checked };
+    try { await updateDoc(doc(db, "settings", "site"), { pages }); site.pages = pages; vPages(v); } catch (er) { alert(errAr(er)); c.checked = !c.checked; } });
+  v.querySelectorAll("[data-po]").forEach(c => c.onchange = async () => { const n = PS[+c.dataset.po], d = sdocs.find(x => x.name === n), cur = (d && d.pagesOff) || [];
+    const pagesOff = c.checked ? cur.filter(x => x !== c.dataset.k) : [...new Set([...cur, c.dataset.k])];
+    try { if (d) await updateDoc(doc(db, "schools", d.id), { name: n, pagesOff }); else await addDoc(collection(db, "schools"), { name: n, pagesOff, createdAt: serverTimestamp() }); vPages(v); }
+    catch (er) { alert(errAr(er)); c.checked = !c.checked; } });
+  draw();
+}
+// تصغير صورة المحتوى (أقصى ضلع N بكسل، JPEG) حتى تبقى خفيفة
+function shrinkImg(file, N) {
+  return new Promise((res, rej) => { const r = new FileReader(); r.onerror = () => rej(new Error("تعذّرت قراءة الصورة."));
+    r.onload = () => { const im = new Image(); im.onerror = () => rej(new Error("الملف ليس صورة.")); im.onload = () => {
+      let q = .8, k = Math.min(1, N / Math.max(im.width, im.height)), c = document.createElement("canvas"), out = "";
+      for (let i = 0; i < 6; i++) { c.width = Math.round(im.width * k); c.height = Math.round(im.height * k); const x = c.getContext("2d"); x.fillStyle = "#fff"; x.fillRect(0, 0, c.width, c.height); x.drawImage(im, 0, 0, c.width, c.height);
+        out = c.toDataURL("image/jpeg", q); if (out.length < 280000) break; q -= .12; k *= .85; }
+      out.length < 300000 ? res(out) : rej(new Error("الصورة كبيرة جدًا.")); }; im.src = r.result; };
+    r.readAsDataURL(file); });
+}
+
 /* ========== مدير المدرسة: بيانات المدرسة ========== */
 async function vPSchool(v) {
   v.innerHTML = `<p class="loading">جارٍ التحميل…</p>`;
@@ -1392,7 +1470,7 @@ function editSchool(name, d, done) {
 }
 
 /* ========== النسخ الاحتياطي وإكمال المدرسة ========== */
-const BK_COLS = ["settings", "schools", "users", "students", "studentIds", "quizzes", "attempts", "lessons", "progress", "reports", "notices", "media", "visits", "live"];
+const BK_COLS = ["settings", "schools", "posts", "notes", "summaries", "users", "students", "studentIds", "quizzes", "attempts", "lessons", "progress", "reports", "notices", "media", "visits", "live"];
 async function backupAll(btn, msg) {
   btn.disabled = true; msg.className = "msg"; msg.textContent = "جارٍ تجهيز النسخة…";
   const out = { app: "mrmas-school", at: new Date().toISOString(), by: user.uid, collections: {} }, fails = [];

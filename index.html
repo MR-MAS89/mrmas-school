@@ -320,6 +320,7 @@ footer .logo{height:120px;margin:0 auto 10px}
   </div>
  </div>
 
+ <section class="sec" id="schoolPages" hidden aria-labelledby="spT"><h2 id="spT">صفحات المدارس</h2><div id="spL" style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center"></div></section>
  <section class="sec" id="materials">
   <h2>المواد التعليمية</h2>
   <div class="lock" id="lock" hidden></div>
@@ -386,6 +387,9 @@ const thisWeek = l => { const a = l.plannedFrom && toDate(l.plannedFrom), b = l.
 const lock = document.getElementById("lock"), acct = document.getElementById("acct"), sec = document.getElementById("materials");
 const lessonsP = getLessons().catch(() => []);
 const [user, site] = await Promise.all([authReady(), getSite()]);
+// روابط صفحات المدارس الظاهرة (المبدعون، الاحتياجات، المبادرات، الإنجازات)
+{ const PK = [["creator", "🌟", "المبدعون وصناع المحتوى"], ["need", "🤝", "احتياجات المدارس"], ["initiative", "🌱", "المبادرات والأنشطة"], ["achievement", "🏆", "الإنجازات"]].filter(([k]) => ((site || {}).pages || {})[k]);
+  if (PK.length) { document.getElementById("spL").innerHTML = PK.map(([k, i, t]) => `<a class="btn sec" href="pages.html?k=${k}">${i} ${t}</a>`).join(""); document.getElementById("schoolPages").hidden = false; } }
 let me = null, st = null, staff = false;
 if (user) {
   try { me = await getMe(user.uid); } catch (e) {}

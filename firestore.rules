@@ -91,6 +91,32 @@ service cloud.firestore {
       allow write: if isAdmin();
     }
 
+    // صفحات المدارس: المبدعون، الاحتياجات، المبادرات، الإنجازات
+    // المنشور يراه الجميع؛ ينشره مدير الموقع ومدير المدرسة، ويقترحه المعلم فيبقى «بانتظار الموافقة»
+    function validPost(d) {
+      return d.kind in ['creator', 'need', 'initiative', 'achievement']
+        && d.school is string && d.school.size() >= 2 && d.school.size() <= 100
+        && d.title is string && d.title.size() >= 2 && d.title.size() <= 150
+        && (!('text' in d) || (d.text is string && d.text.size() <= 5000))
+        && (!('image' in d) || (d.image is string && d.image.size() < 300000))
+        && d.status in ['published', 'pending', 'hidden'];
+    }
+    function teacherSchoolOk(d) { return isTeacher() && (me().get('schools', []).size() == 0 || d.school in me().schools); }
+    match /posts/{pid} {
+      allow read: if resource.data.status == 'published' || isAdmin()
+        || (isPrincipal() && resource.data.school in me().schools)
+        || (signedIn() && resource.data.by == request.auth.uid);
+      allow create: if validPost(request.resource.data) && request.resource.data.by == request.auth.uid && (isAdmin()
+        || (isPrincipal() && request.resource.data.school in me().schools)
+        || (teacherSchoolOk(request.resource.data) && request.resource.data.status == 'pending'));
+      allow update: if validPost(request.resource.data) && (isAdmin()
+        || (isPrincipal() && resource.data.school in me().schools && request.resource.data.school in me().schools)
+        || (teacherSchoolOk(request.resource.data) && resource.data.by == request.auth.uid
+            && resource.data.status == 'pending' && request.resource.data.status == 'pending' && request.resource.data.by == resource.data.by));
+      allow delete: if isAdmin() || (isPrincipal() && resource.data.school in me().schools)
+        || (isTeacher() && resource.data.by == request.auth.uid && resource.data.status == 'pending');
+    }
+
     // الطلاب
     match /students/{sid} {
       allow read: if signedIn() && (resource.data.ownerUid == request.auth.uid || isAdmin() || teachesRec(resource.data) || inPSchools(resource.data));
