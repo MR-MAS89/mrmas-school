@@ -293,6 +293,7 @@ service cloud.firestore {
           && ((request.resource.data.role == 'host' && isLiveHost(code))
             || (request.resource.data.role == 'sup' && isLiveSup(code))
             || (request.resource.data.role == 'student' && liveDoc(code).get('chat', 'open') == 'open'
+              && site().get('commChat', true) != false
               && !(liveDoc(code).get('chatQ', false) == true && liveDoc(code).status == 'question')
               && !(request.resource.data.sid in liveDoc(code).get('muted', []))
               && get(/databases/$(database)/documents/live/$(code)/players/$(request.resource.data.sid)).data.uid == request.auth.uid
@@ -304,6 +305,7 @@ service cloud.firestore {
         allow read: if true;
         allow create: if anyAuth() && liveDoc(code).get('chatOn', true) != false
           && request.resource.data.uid == request.auth.uid && request.resource.data.at == request.time
+          && (isLiveHost(code) || site().get('commReact', true) != false)
           && request.resource.data.keys().hasOnly(['uid', 'e', 'at']) && request.resource.data.e in ['👏', '🔥', '😂', '❤️', '😮', '👍']
           && getAfter(/databases/$(database)/documents/live/$(code)/rate/$(request.auth.uid)).data.at == request.time;
         allow delete: if isLiveHost(code);
@@ -320,7 +322,7 @@ service cloud.firestore {
       // إشارات الصوت المباشر
       match /rtc/{pid} {
         allow read: if anyAuth() && (resource == null || resource.data.uid == request.auth.uid || isLiveHost(code));
-        allow create, update: if anyAuth() && liveDoc(code).get('voice', false) == true && (
+        allow create, update: if anyAuth() && liveDoc(code).get('voice', false) == true && site().get('commVoice', true) != false && (
           ((resource == null || resource.data.uid == request.auth.uid) && request.resource.data.uid == request.auth.uid && request.resource.data.answer == null
             && request.resource.data.keys().hasOnly(['pid', 'uid', 'name', 'role', 'offer', 'answer', 't']))
           || (isLiveHost(code) && resource != null && changed().hasOnly(['answer'])));

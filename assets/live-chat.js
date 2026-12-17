@@ -1,6 +1,6 @@
 // الدردشة الكتابية والتفاعلات السريعة في المسابقة المباشرة – MR.MAS
 // live/{code}/chat/{id}  رسائل  ·  live/{code}/react/{id}  تفاعلات  ·  live/{code}/rate/{uid}  حدّ السرعة
-import { db, doc, collection, serverTimestamp, updateDoc } from "./fb.js";
+import { db, doc, collection, serverTimestamp, updateDoc, getSite } from "./fb.js";
 import { onSnapshot, query, orderBy, limit, writeBatch, deleteDoc, arrayUnion, arrayRemove } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 export const REACTS = ["👏", "🔥", "😂", "❤️", "😮", "👍"];
@@ -77,6 +77,8 @@ export function mountChat(box, opt) {
   const ls = box.querySelector(".ls"), st = box.querySelector(".st"), note = box.querySelector(".note"), inp = box.querySelector("form input"), sendB = box.querySelector("form button");
   let last = 0, unread = 0, first = true, msgs = [], visible = true;
   const say = t => { if (note) note.textContent = t || ""; };
+  // الحد العام من لوحة التحكم: كتابة الطلاب والتفاعلات
+  let G = {}; getSite().then(s => { G = s || {}; const rx = box.querySelector(".rx"); if (rx && G.commReact === false && role !== "host") rx.remove(); state(); }).catch(() => {});
 
   function state() {
     const l = L(), muted = (l.muted || []).includes(opt.sid);
@@ -85,9 +87,10 @@ export function mountChat(box, opt) {
     st.textContent = off ? "مغلقة" : lockQ ? "مقفلة أثناء السؤال" : "";
     box.querySelectorAll("[data-c]").forEach(b => { const k = b.dataset.c, on = k === "chat" ? !off : !!l.chatQ; b.classList.toggle("on", on); if (k === "chat") b.textContent = on ? "الدردشة مفتوحة" : "الدردشة مغلقة"; });
     if (!inp) return;
-    const blocked = role === "student" && (off || lockQ || muted);
+    const gOff = role === "student" && G.commChat === false;
+    const blocked = role === "student" && (off || lockQ || muted || gOff);
     inp.disabled = sendB.disabled = blocked;
-    inp.placeholder = role === "student" && muted ? "أوقف المعلم كتابتك مؤقتًا" : blocked ? (off ? "الدردشة مغلقة" : "الدردشة مقفلة أثناء السؤال") : "اكتب رسالة…";
+    inp.placeholder = gOff ? "الكتابة غير متاحة للطلاب في المسابقات" : role === "student" && muted ? "أوقف المعلم كتابتك مؤقتًا" : blocked ? (off ? "الدردشة مغلقة" : "الدردشة مقفلة أثناء السؤال") : "اكتب رسالة…";
   }
   function draw() {
     const l = L(), mutedL = l.muted || [];

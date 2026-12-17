@@ -253,7 +253,7 @@ body.proj .chip{font-size:2.4rem}body.proj .bx{height:70px;min-width:70px;font-s
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <script type="module">
 import { signInAnonymously } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import { db, auth, authReady, getMe, doc, getDoc, setDoc, updateDoc, collection, query, where, getDocs, serverTimestamp } from "../assets/fb.js";
+import { db, auth, authReady, getMe, getSite, doc, getDoc, setDoc, updateDoc, collection, query, where, getDocs, serverTimestamp } from "../assets/fb.js";
 import { onSnapshot, writeBatch, arrayUnion, arrayRemove, deleteDoc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { hostVoice, joinVoice, micTest } from "../assets/live-voice.js";
 import { mountChat } from "../assets/live-chat.js";
@@ -429,6 +429,8 @@ let EDIT = null;
 function audVals() { return { audio: $("#sAud").value === "players" ? "players" : "all", audMax: Math.min(100, Math.max(1, Math.round(+$("#sAudMax").value || 30))) }; }
 function audBox() { $("#sAudBox").classList.toggle("hide", !$("#sVoice").checked); $("#sAudMax").disabled = $("#sAud").value === "players"; }
 $("#sVoice").addEventListener("change", audBox); $("#sAud").addEventListener("change", audBox); audBox();
+// الحد العام من لوحة التحكم: إن مُنع الصوت لا يُفعَّل في أي مسابقة
+getSite().then(s => { if (s && s.commVoice === false) { const c = $("#sVoice"); c.checked = false; c.disabled = true; c.parentElement.insertAdjacentHTML("beforeend", ' <small class="mu">(غير متاح من إعدادات الموقع)</small>'); audBox(); } }).catch(() => {});
 function startEdit(x) {
   if (!x) return; EDIT = x; show("vSet"); loadTeachers();
   $("#editTag").textContent = `✏️ تعديل المسابقة ${x.id} – ${STL[x.status] ? STL[x.status][0] : ""}`; $("#editTag").classList.remove("hide");

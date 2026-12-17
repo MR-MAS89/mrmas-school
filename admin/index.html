@@ -1431,7 +1431,7 @@ async function fillSchools(btn, msg) {
 function vSettings(v) {
   const F = { ...(site.fab || {}) };
   const dtl = ms => { const d = new Date(ms), p = n => String(n).padStart(2, "0"); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`; };
-  const S = { ...site, ppPrincipal: site.ppPrincipal !== false, ppSupervisor: site.ppSupervisor !== false, ppStudents: site.ppStudents !== false, fabOn: !!(site.fab && site.fab.on), schools: [...(site.schools || [])], subjects: [...(site.subjects || [])], scale: (site.scale && site.scale.length ? site.scale : DEFAULT_SCALE).map(x => ({ ...x })) };
+  const S = { ...site, commChat: site.commChat !== false, commReact: site.commReact !== false, commVoice: site.commVoice !== false, ppPrincipal: site.ppPrincipal !== false, ppSupervisor: site.ppSupervisor !== false, ppStudents: site.ppStudents !== false, fabOn: !!(site.fab && site.fab.on), schools: [...(site.schools || [])], subjects: [...(site.subjects || [])], scale: (site.scale && site.scale.length ? site.scale : DEFAULT_SCALE).map(x => ({ ...x })) };
   const tg = (k, t, d, dis) => `<div class="tg"><div><b>${t}</b><small>${d}</small></div><label class="sw"><input type="checkbox" data-k="${k}" ${S[k] ? "checked" : ""} ${dis ? "disabled" : ""}><span></span></label></div>`;
   const chipsHTML = k => S[k].map((x, i) => `<span class="chip">${esc(x)}<button type="button" data-rm="${k}" data-i="${i}" aria-label="حذف">×</button></span>`).join("") || '<span class="hint">القائمة فارغة.</span>';
   v.innerHTML = `
@@ -1448,6 +1448,11 @@ function vSettings(v) {
     <p class="msg" id="bkFillMsg" aria-live="polite"></p>
    </div>
    <div class="card"><h2>الدخول والتسجيل</h2>
+    <h3 style="margin:14px 0 4px;font-size:15px">التواصل في المسابقات المباشرة (حد عام لكل المسابقات)</h3>
+    ${tg("commChat", "كتابة الطلاب في دردشة المسابقات", "عند الإيقاف يكتب المعلم والمشرفون فقط، ويقرأ الطلاب والجمهور.")}
+    ${tg("commReact", "أزرار التفاعل في المسابقات", "👏 🔥 😂 وغيرها.")}
+    ${tg("commVoice", "الصوت المباشر في المسابقات", "عند الإيقاف لا يُفعَّل الصوت في أي مسابقة مهما اختار منشئها.")}
+    <h3 style="margin:14px 0 4px;font-size:15px">مقارنة القبلي والبعدي</h3>
     ${tg("ppPrincipal", "مدير المدرسة يرى مقارنة القبلي والبعدي", "لطلاب مدرسته.")}
     ${tg("ppSupervisor", "المشرف التربوي يرى مقارنة القبلي والبعدي", "ضمن مفتاح النتائج، ومع إخفاء الأسماء إن فُعّل له.")}
     ${tg("ppStudents", "الطالب وولي أمره يريان مقارنة القبلي والبعدي", "بعد أن يضغط المعلم «إرسال المقارنة للطلاب».")}
@@ -1562,7 +1567,7 @@ function vSettings(v) {
     const fab = readFab(); if (fab.on && (!fab.text || !fab.url)) return setMsg($("#smsg"), "اكتب عبارة الزر العائم ورابطه، أو أوقفه.");
     if (fab.from && fab.to && fab.to <= fab.from) return setMsg($("#smsg"), "موعد اختفاء الزر يجب أن يكون بعد موعد ظهوره.");
     if (!fab.pages.length) fab.pages = ["all"]; fab.v = Date.now();
-    const data = { fab, scale, ppPrincipal: !!S.ppPrincipal, ppSupervisor: !!S.ppSupervisor, ppStudents: !!S.ppStudents, subjectGrades: Object.fromEntries(Object.entries(S.subjectGrades || {}).filter(([k, v]) => S.subjects.includes(k) && v.length)), guestAccess: !!S.guestAccess, autoApprove: !!S.autoApprove, smsVerify: false, sections: n, schools: S.schools, subjects: S.subjects, pwService: ($("#pwSvc").value || "").trim(), turn: { app: $("#turnApp").value.trim().replace(/^https?:\/\//, "").replace(/\.metered\.live.*$/, ""), key: $("#turnKey").value.trim() }, updatedAt: serverTimestamp() };
+    const data = { fab, scale, commChat: !!S.commChat, commReact: !!S.commReact, commVoice: !!S.commVoice, ppPrincipal: !!S.ppPrincipal, ppSupervisor: !!S.ppSupervisor, ppStudents: !!S.ppStudents, subjectGrades: Object.fromEntries(Object.entries(S.subjectGrades || {}).filter(([k, v]) => S.subjects.includes(k) && v.length)), guestAccess: !!S.guestAccess, autoApprove: !!S.autoApprove, smsVerify: false, sections: n, schools: S.schools, subjects: S.subjects, pwService: ($("#pwSvc").value || "").trim(), turn: { app: $("#turnApp").value.trim().replace(/^https?:\/\//, "").replace(/\.metered\.live.*$/, ""), key: $("#turnKey").value.trim() }, updatedAt: serverTimestamp() };
     try { await updateDoc(doc(db, "settings", "site"), data); site = await getSite(true); setMsg($("#smsg"), "تم حفظ الإعدادات ✔", true); $("#save").classList.remove("dirty"); $("#save").textContent = "حفظ الإعدادات"; }
     catch (er) { setMsg($("#smsg"), errAr(er)); }
   };
