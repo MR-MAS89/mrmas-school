@@ -54,8 +54,11 @@ const keepAlive = s => { const a = new Audio(); a.muted = true; a.srcObject = s;
 // cap(): أقصى عدد للاتصالات كلها؛ عند بلوغه يُفصل أحدث مستمع من الجمهور لإفساح مكان لمن هو أولى.
 export async function hostVoice(code, { allowed, onChange, maxListeners, cap }) {
   // يُنشأ مسار الصوت فورًا داخل ضغطة الزر (قبل أي انتظار)، وإلا أوقفه المتصفح وصار كل شيء صامتًا
-  const ctx = new (window.AudioContext || window.webkitAudioContext)(); const rs = ctx.resume();
-  const ICE = await getIce(); await rs.catch(() => {});
+  const ctx = new (window.AudioContext || window.webkitAudioContext)(); const rs = ctx.resume().catch(() => {});
+  // عند التشغيل التلقائي (بلا ضغطة) يبقى المتصفح موقفًا للصوت حتى أول لمسة: لا ننتظره، بل نستأنف عند أول تفاعل
+  const wake0 = () => { if (ctx.state !== "running") ctx.resume().catch(() => {}); };
+  ["touchend", "click", "keydown", "pointerdown"].forEach(ev => document.addEventListener(ev, wake0, { capture: true, passive: true }));
+  const ICE = await getIce(); await Promise.race([rs, new Promise(r => setTimeout(r, 400))]);
   const local = ctx.createGain(); local.connect(ctx.destination);
   // المايك يُفتح عند أول ضغطة «تحدث» فقط؛ وإن رُفض يبقى المعلم مستمعًا ويدير الصوت دون أن يتكلم
   let mic = null, msrc = null, idle = 0, want = false, denied = await micDenied();
