@@ -78,6 +78,9 @@ details.grp summary{cursor:pointer;min-height:36px;display:flex;align-items:cent
 .lnk{border:0;background:none;color:var(--pr);font:inherit;font-weight:800;text-decoration:underline;cursor:pointer;padding:0}
 .attCard{margin-top:12px}
 #editLive .set{margin-top:8px}
+.tbox h3{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.tfold{border:1.5px solid var(--tc,var(--bd));background:var(--card);color:var(--tc,var(--tx));border-radius:99px;font:inherit;font-size:.78rem;font-weight:800;padding:2px 10px;min-height:30px;cursor:pointer}
+.tbox.tfd .pls{display:none}
 .pp.sel{outline:3px solid var(--ac);outline-offset:2px}.pp[draggable]{cursor:grab}
 [data-team].dropOn{outline:3px dashed var(--ac);outline-offset:2px}
 .trows{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:8px}
@@ -812,11 +815,11 @@ function drawPlayers() {
   if (ROLE === "host" && L.mode === "teams" && L.status !== "lobby" && ref && L.bal === "eq") pr.filter(p => p.team < 0 && !p._as).forEach(p => { p._as = 1; updateDoc(doc(db, "live", code, "players", p.id), { spect: true, present: false }).catch(() => {}); });
   else if (ROLE === "host" && L.mode === "teams" && L.status !== "lobby" && ref) pr.filter(p => p.team < 0 && !p._as).forEach(p => { p._as = 1; const c = L.teams.map((_, i) => pr.filter(x => x.team === i).length), i = c.indexOf(Math.min(...c)); updateDoc(doc(db, "live", code, "players", p.id), { team: i }).catch(() => {}); });
   if (L.mode === "teams") {
-    $("#tArea").innerHTML = '<div class="teams">' + L.teams.map((t, i) => `<div class="tbox tc${i}" data-team="${i}"><h3>${esc(t)} (${a.filter(p => p.team === i && p.present).length})</h3><div class="pls">${a.filter(p => p.team === i).map(p => chip(p)).join("") || '<span class="mu">لا أحد بعد</span>'}</div></div>`).join("") + "</div>" + (a.some(p => p.team < 0) ? '<p class="mu" style="margin:8px 0 4px">لم يُوزَّعوا بعد:</p>' : "");
+    $("#tArea").innerHTML = '<div class="teams">' + L.teams.map((t, i) => `<div class="tbox tc${i}${TF.has(i) ? " tfd" : ""}" data-team="${i}"><h3>${esc(t)} (${a.filter(p => p.team === i && p.present).length})${tfB(i)}</h3><div class="pls">${a.filter(p => p.team === i).map(p => chip(p)).join("") || '<span class="mu">لا أحد بعد</span>'}</div></div>`).join("") + "</div>" + (a.some(p => p.team < 0) ? '<p class="mu" style="margin:8px 0 4px">لم يُوزَّعوا بعد:</p>' : "");
     $("#pls").innerHTML = a.filter(p => p.team < 0).map(p => chip(p)).join("");
   } else $("#pls").innerHTML = a.map(p => chip(p)).join("") || '<span class="mu">ننتظر دخول المتسابقين…</span>';
   // أثناء اللعب في وضع الفرق: اللاعبون مجمّعون في صناديق فرقهم (مع السحب والنقل)
-  $("#pls2").innerHTML = L.mode === "teams" ? '<div class="teams">' + L.teams.map((t, i) => { const m = a.filter(p => p.team === i); return `<div class="tbox tc${i}" data-team="${i}"><h3>${esc(t)} (${m.filter(p => p.present).length})</h3><div class="pls">${m.map(p => chip(p, true)).join("") || '<span class="mu">لا أحد</span>'}</div></div>`; }).join("") + "</div>" + (a.some(p => p.team < 0) ? `<div class="pls" data-team="-1" style="margin-top:8px">${a.filter(p => p.team < 0).map(p => chip(p, true)).join("")}</div>` : "")
+  $("#pls2").innerHTML = L.mode === "teams" ? '<div class="teams">' + L.teams.map((t, i) => { const m = a.filter(p => p.team === i); return `<div class="tbox tc${i}${TF.has(i) ? " tfd" : ""}" data-team="${i}"><h3>${esc(t)} (${m.filter(p => p.present).length})${tfB(i)}</h3><div class="pls">${m.map(p => chip(p, true)).join("") || '<span class="mu">لا أحد</span>'}</div></div>`; }).join("") + "</div>" + (a.some(p => p.team < 0) ? `<div class="pls" data-team="-1" style="margin-top:8px">${a.filter(p => p.team < 0).map(p => chip(p, true)).join("")}</div>` : "")
     : a.map(p => chip(p, true)).join(""); a.forEach(p => SEEN.add(p.id));
   $("#pls").dataset.team = "-1";
   const acked = a.filter(p => p.ack === L.round).length;
@@ -841,6 +844,10 @@ document.addEventListener("click", async e => {
 });
 // النقل بين الفرق: سحب بالفأرة، أو ضغطة على اللاعب ثم على الفريق (للمس)
 let MOVE = "";
+// طيّ أسماء أعضاء الفريق (يُحفظ على هذا الجهاز)
+const TF = new Set((() => { try { return JSON.parse(localStorage.getItem("mrmasTF") || "[]"); } catch (e) { return []; } })());
+const tfB = i => `<button type="button" class="tfold" data-tf="${i}" aria-expanded="${!TF.has(i)}" aria-label="${TF.has(i) ? "إظهار" : "طيّ"} أسماء الفريق">${TF.has(i) ? "إظهار ▾" : "طيّ ▴"}</button>`;
+document.addEventListener("click", e => { const b = e.target.closest("[data-tf]"); if (!b) return; e.stopPropagation(); const i = +b.dataset.tf; TF.has(i) ? TF.delete(i) : TF.add(i); try { localStorage.setItem("mrmasTF", JSON.stringify([...TF])); } catch (er) {} drawPlayers(); }, true);
 async function moveTeam(id, t) { const p = P[id]; if (!p || p.team === t) { drawPlayers(); return; } p.team = t; drawPlayers(); await updateDoc(doc(db, "live", code, "players", id), { team: t }).catch(er => alert("تعذّر النقل: " + (er.code || er.message))); }
 function moveHint() { const t = MOVE && P[MOVE] ? `اختر الفريق الذي تنقل إليه «${P[MOVE].name}»` : ""; document.querySelectorAll(".moveHint").forEach(m => { m.textContent = t; m.classList.toggle("hide", !t); }); }
 document.addEventListener("dragstart", e => { const c = e.target.closest && e.target.closest(".pp[draggable]"); if (c) { e.dataTransfer.setData("text/plain", c.dataset.sid); e.dataTransfer.effectAllowed = "move"; } });
@@ -1169,7 +1176,7 @@ function supRender(first) {
     CDN = L.qAt ? syncCount($("#cdBox"), L.qAt, L.cdN || 0, countdown, { onCd: () => $("#rdyT").classList.add("hide") }) : countdown($("#cdBox"), L.cdN || 3, () => {}); }
   else { const q = BY[L.qids[L.pick]]; $("#pQ").classList.remove("hide"); $("#qLv").textContent = LV[q.l] + " – " + ptsAr(PT(q.l)); $("#qLv").className = "tag l" + q.l; $("#qNo").textContent = `السؤال ${L.pick + 1}`; $("#qT").textContent = q.q;
     renderQ($("#qBody"), q.t === "ord" ? { ...q, p: q.a } : q).lock();
-    if (L.status === "question") { const el = L.startedAt && L.startedAt.toMillis ? (Date.now() - L.startedAt.toMillis()) / 1000 : 0; $("#tmBox").innerHTML = TIMER_HTML; T && T.stop(); T = timer(L.qTime, null, false); T.start(qLeft(L) ?? Math.max(0, Math.ceil(L.qTime - el))); $("#qStat").textContent = "السؤال جارٍ…"; $("#qRev").innerHTML = ""; }
+    if (L.status === "question") { const el = L.startedAt && L.startedAt.toMillis ? (Date.now() - L.startedAt.toMillis()) / 1000 : 0; $("#tmBox").innerHTML = TIMER_HTML; T && T.stop(); T = timer(L.qTime, null); T.start(qLeft(L) ?? Math.max(0, Math.ceil(L.qTime - el))); $("#qStat").textContent = "السؤال جارٍ…"; $("#qRev").innerHTML = ""; }
     else { T && T.stop(); $("#tmBox").innerHTML = ""; const rv = L.rv || {}; if (!first && !rv.skipped) { rv.ok > 0 ? (good(), party()) : bad(); } $("#qStat").innerHTML = rv.skipped ? "تم تخطي السؤال." : `أجاب ${rv.n} من ${rv.total} · الصحيحة: ${rv.ok}`; $("#qRev").innerHTML = rv.txt && !rv.skipped ? `<div class="msg ok"><b>الإجابة الصحيحة:</b> ${rv.txt}<br>${sy(rv.e || "")}</div>` : ""; } }
   drawBoard(); pauseUi(); drawPlayers();
 }
