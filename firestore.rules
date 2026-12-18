@@ -272,6 +272,7 @@ service cloud.firestore {
       return st.ownerUid == request.auth.uid && st.status == 'active'
         && st.grade == L.grade && d.name == st.name
         && (L.section == 0 || st.section == L.section)
+        && (L.get('school', '') == '' || st.get('school', '') == L.school)
         && (L.gender == 'all' || st.get('gender', '') == L.gender)
         && ((L.status == 'lobby' && L.get('full', false) != true) || sid in L.get('allow', []))
         && d.game == L.game;
@@ -296,11 +297,31 @@ service cloud.firestore {
             && request.time <= timestamp.value(L.qAt) + duration.value(int(L.qTime) + 5, 's'))
           : (L.status == 'question' && request.time <= L.startedAt + duration.value(int(L.qTime) + 5, 's')));
     }
+    // تحدٍّ ينشئه طالب: مسموح من معلم المادة لهذه المسابقة (chalcfg)، وضمن النطاق والحدود
+    function chalOk(d) {
+      let st = get(/databases/$(database)/documents/students/$(d.chal.by)).data;
+      let cf = get(/databases/$(database)/documents/chalcfg/$(d.quizId)).data;
+      return signedIn() && st.ownerUid == request.auth.uid && st.status == 'active'
+        && st.grade == d.grade && cf.allow == true
+        && d.chal.type in ['duel', 'group', 'teams'] && d.maxPlayers <= 20 && d.rounds <= 7
+        && d.status in ['lobby', 'scheduled'] && d.get('sups', []).size() == 0
+        && (d.voice == false || cf.get('voice', false) == true)
+        && (d.gender == 'all' || d.gender == st.get('gender', ''))
+        && (cf.get('scope', 'grade') == 'all' || d.get('school', '') == st.get('school', ''))
+        && (cf.get('scope', 'grade') != 'sec' || d.section == st.get('section', 0));
+    }
+    // إعدادات تحديات الطلاب لكل مسابقة: يضبطها المالك أو معلم المادة لهذا الصف، ويقرؤها الجميع
+    match /chalcfg/{id} {
+      allow read: if true;
+      allow write: if isAdmin() || (isTeacher() && request.resource.data.subject == me().subject && request.resource.data.grade in me().grades);
+    }
     match /live/{code} {
       allow read: if true;
       allow create: if code.matches('^[0-9]{4}$') && request.resource.data.hostUid == request.auth.uid
         && request.resource.data.get('owner', request.auth.uid) == request.auth.uid
-        && (isAdmin() || teachesGrade(request.resource.data.grade));
+        && (isAdmin() || teachesGrade(request.resource.data.grade) || chalOk(request.resource.data))
+        // زر المالك: إن مُنعت مشاركة الجنسين معًا فكل مسابقة وتحدٍّ للطلاب فقط أو للطالبات فقط
+        && (site().get('mixGender', true) != false || request.resource.data.gender in ['m', 'f']);
       // المدير الحالي يعدّل المسابقة، ويستطيع تسليم إدارتها لأحد مشرفيها؛ وصاحبها الأصلي (owner) يستعيدها متى شاء
       allow update: if anyAuth() && ((resource.data.hostUid == request.auth.uid
             && (request.resource.data.hostUid == request.auth.uid || (signedIn() && request.resource.data.hostUid in resource.data.get('sups', [])))
@@ -308,7 +329,10 @@ service cloud.firestore {
               || (!('owner' in resource.data) && request.resource.data.owner == request.auth.uid)))
         || (signedIn() && resource.data.get('owner', '') == request.auth.uid && changed().hasOnly(['hostUid']) && request.resource.data.hostUid == request.auth.uid)
         // المشرفون (ومنهم المدير والمشرف التربوي) يوقفون مؤقتًا ويأذنون للطلاب بالحديث، حتى في التشغيل التلقائي
-        || (request.auth.uid in resource.data.get('sups', []) && changed().hasOnly(['paused', 'talk'])));
+        || (request.auth.uid in resource.data.get('sups', []) && changed().hasOnly(['paused', 'talk']))
+        // معلم المادة (أو المالك) يوقف تحديًا أنشأه طالب
+        || (resource.data.get('chal', null) != null && changed().hasOnly(['status', 'stopBy']) && request.resource.data.status == 'closed'
+            && (isAdmin() || (isTeacher() && resource.data.get('subject', '') == me().subject && resource.data.grade in me().grades))));
       allow delete: if signedIn() && (resource.data.hostUid == request.auth.uid || isAdmin());
 
       // «سأحضر»: يؤكده ولي الأمر/الطالب صاحب الحساب لمسابقة مجدولة، ويرى المعلم العدد والأسماء

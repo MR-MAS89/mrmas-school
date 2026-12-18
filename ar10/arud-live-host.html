@@ -393,8 +393,12 @@ import { attHTML, audBeat, audHere, lobbyCd, cheerHTML, teamCss, TEAM_COLORS } f
 import { clockStart, now, syncCount, qLeft, NETQ } from "../assets/live-clock.js";
 import { BANK } from "../assets/arud-bank.js";
 import { autoFields, bindAuto, readAuto, fillAuto, pilot } from "../assets/live-auto.js";
+import { CHAL_TYPES } from "../assets/chal.js";
 import { addCss, $, esc, sy, shuf, fmt, ptsAr, LV, PTS, snd, unlockAudio, good, bad, fanfare, ding, party, CUP, HUB, wheel, timer, TIMER_HTML, renderQ, isRight, rightText, pickQs, AV, lbRow, teamRows, sndBtn, countdown, celebrate, congratsHTML } from "../assets/arud-game.js";
 addCss();
+// وضع التضمين: محرك التحدي يعمل مخفيًا على جهاز منشئ التحدي داخل صفحة اللعب، بلا أصوات ولا واجهة حتى لا تتكرر الأصوات
+const EMBED = new URL(location.href).searchParams.get("embed") === "1";
+if (EMBED) { document.documentElement.style.display = "none"; }
 ["pointerdown", "keydown", "touchend"].forEach(ev => document.addEventListener(ev, () => unlockAudio(), { capture: true, once: true }));
 $("#sCdM").closest("label").insertAdjacentHTML("afterend", autoFields()); bindAuto($);
 const BY = Object.fromEntries(BANK.map(q => [q.id, q]));
@@ -691,7 +695,7 @@ const teamVals = () => { const r = [...document.querySelectorAll("#teamRows .tro
 $("#sMode").onchange = () => { const t = $("#sMode").value === "teams"; $("#lTeams").classList.toggle("hide", !t); $("#teamOpts").classList.toggle("hide", !t); if (t && !$("#teamRows").children.length) teamRowsUi(); };
 $("#sTeams").addEventListener("change", () => teamRowsUi());
 // زر السماعة أعلى الصفحة يتحكم بصوت المحادثة فقط؛ أصوات المسابقة نفسها تبقى تعمل دائمًا
-snd.on = true; let SPK = true;
+snd.on = !EMBED; let SPK = !EMBED;
 function setSpk(on) { SPK = on; if (VC && VC.speaker) VC.speaker(on); const b = $("#vcSpk"); b.setAttribute("aria-pressed", String(on)); b.innerHTML = on ? icon("mute") + " إيقاف صوت المحادثة" : icon("volume") + " تشغيل صوت المحادثة"; }
 sndBtn($("#snd"), () => SPK, v => setSpk(v), "صوت المحادثة");
 $("#fs").onclick = () => { try { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen(); } catch (e) {} };
@@ -733,6 +737,7 @@ $("#vSet").addEventListener("change", dep); $("#vSet").addEventListener("input",
 setTimeout(() => { if (!EDIT) loadLast(); else dep(); }, 0);
 // الحد العام من لوحة التحكم: إن مُنع الصوت لا يُفعَّل في أي مسابقة
 let GVOFF = false;
+getSite().then(s => { if (s && s.mixGender === false) { const o = $("#sGen option[value=all]"); if (o) { o.disabled = true; o.textContent += " (ممنوع من إعدادات الموقع)"; } if ($("#sGen").value === "all") $("#sGen").value = "m"; } }).catch(() => {});
 getSite().then(s => { if (s && s.commVoice === false) { GVOFF = true; const c = $("#sVoice"); c.checked = false; c.disabled = true; c.parentElement.insertAdjacentHTML("beforeend", ' <small class="mu">(غير متاح من إعدادات الموقع)</small>'); audBox(); } }).catch(() => {});
 function startEdit(x) {
   if (!x) return; EDIT = x; show("vSet"); loadTeachers();
@@ -818,6 +823,8 @@ function chip(p, inPlay) {
 function drawPlayers() {
   const a = active(), pr = a.filter(p => p.present);
   if (ROLE === "host" && L.status === "lobby" && L.full !== (a.length >= L.maxPlayers) && ref) updateDoc(ref, { full: a.length >= L.maxPlayers }).catch(() => {});
+  // تحدي الطلاب يبدأ وحده فور اكتمال العدد وتأكيد الجميع حضورهم
+  if (ROLE === "host" && L.chal && L.status === "lobby" && !CHGO && pr.length >= L.maxPlayers) { CHGO = true; setTimeout(() => { if (L.status === "lobby") begin(); }, 3000); }
   if (ROLE === "host" && ref && L.nPlayers !== pr.length) { L.nPlayers = pr.length; updateDoc(ref, { nPlayers: pr.length }).catch(() => {}); }
   drawHands(a);
   $("#cnt").textContent = `${pr.length} حاضر / ${a.length}`;
@@ -852,7 +859,7 @@ document.addEventListener("click", async e => {
   }
 });
 // النقل بين الفرق: سحب بالفأرة، أو ضغطة على اللاعب ثم على الفريق (للمس)
-let MOVE = "";
+let MOVE = "", CHGO = false;
 // طيّ أسماء أعضاء الفريق (يُحفظ على هذا الجهاز)
 const TF = new Set((() => { try { return JSON.parse(localStorage.getItem("mrmasTF") || "[]"); } catch (e) { return []; } })());
 const tfB = i => `<button type="button" class="tfold" data-tf="${i}" aria-expanded="${!TF.has(i)}" aria-label="${TF.has(i) ? "إظهار" : "طيّ"} أسماء الفريق">${TF.has(i) ? "إظهار ▾" : "طيّ ▴"}</button>`;
@@ -1296,7 +1303,10 @@ pilot({
   L: () => L, host: () => ROLE === "host" && !!ref, present: () => present(), busy: () => spinning,
   msg: t => document.querySelectorAll(".autoMsg").forEach(m => { m.textContent = t; m.classList.toggle("hide", !t); }),
   on: {
-    begin: () => { if (L.status === "lobby" && present().length) begin(); },
+    begin: () => { if (L.status !== "lobby") return;
+      // تحدي الطلاب: إن لم يكتمل أقل عدد عند انتهاء الانتظار يُغلق التحدي
+      if (L.chal && present().length < (CHAL_TYPES[L.chal.type] || { min: 2 }).min) { updateDoc(ref, { status: "closed", chalEnd: "none" }).catch(() => {}); return; }
+      if (present().length) begin(); },
     spin: () => doSpin({ dir: Math.random() < .5 ? -1 : 1, power: .35 + Math.random() * .5 }),
     unstick: () => { if (L.status !== "spin") return; spinTok++; spinning = false; afterSpin(L.pick); },
     go: () => { if (!$("#goQ").classList.contains("hide")) $("#goQ").click(); },

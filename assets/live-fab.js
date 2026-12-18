@@ -13,6 +13,7 @@ const PAGE = "/ar10/arud-live.html";
 
 const forStu = (L, stu) => Number(L.grade) === Number(stu.grade)
   && (!L.section || Number(L.section) === Number(stu.section))
+  && (!L.school || L.school === stu.school)
   && (L.gender === "all" || !L.gender || L.gender === stu.gender);
 const keep = (L, now) => L.status === "cancelled" ? (L.startMs || 0) > now - 12 * 36e5
   : L.status === "scheduled" ? (L.startMs || 0) > now - DAY && L.startMs < now + 45 * DAY : true;

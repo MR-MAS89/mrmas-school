@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ساحة التحديات | MAS School</title>
+<script>try{var t=localStorage.getItem("masTheme");if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<link rel="icon" type="image/png" href="/favicon.png">
+<link rel="manifest" href="/manifest.webmanifest"><link rel="apple-touch-icon" href="/icons/apple-touch-icon.png"><meta name="apple-mobile-web-app-title" content="MAS School"><meta name="apple-mobile-web-app-capable" content="yes"><script src="/assets/pwa.js" defer></script>
+<meta name="theme-color" content="#07091a">
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/assets/tokens.css"><link rel="stylesheet" href="/assets/app.css">
+<style>
+body{font-family:Cairo,Tahoma,sans-serif}
+.chw{max-width:1100px;margin:0 auto;padding:14px 14px 90px}
+.chtop{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.chtop img{width:clamp(78px,18vw,110px)}
+.hero{position:relative;overflow:hidden;border-radius:22px;padding:18px 20px;margin-bottom:14px;color:#fff;background:linear-gradient(135deg,#0b2a5b 0%,#16407f 55%,#c8940f 140%);box-shadow:0 14px 30px -14px rgba(11,42,91,.6)}
+.hero h1{margin:0;font-size:clamp(1.5rem,5vw,2.2rem);font-weight:800}
+.hero p{margin:4px 0 0;opacity:.92}
+.hero .me{display:inline-flex;align-items:center;gap:6px;margin-top:10px;background:rgba(255,255,255,.14);border-radius:99px;padding:4px 12px;font-weight:700}
+.hero::after{content:"⚔️";position:absolute;inset-inline-end:16px;bottom:-14px;font-size:96px;opacity:.16;pointer-events:none}
+.grid2{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:14px;align-items:start}
+@media (max-width:860px){.grid2{grid-template-columns:minmax(0,1fr)}}
+.sec h2{margin:0 0 10px;font-size:1.2rem;display:flex;align-items:center;gap:8px;justify-content:space-between;flex-wrap:wrap}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr));gap:10px}
+.cc{border:1.5px solid var(--line);border-radius:18px;padding:12px 14px;background:var(--card);display:flex;flex-direction:column;gap:6px}
+.cc.mine{border-color:var(--gold);box-shadow:0 0 0 3px color-mix(in srgb,var(--gold) 22%,transparent)}
+.cc .h{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.cc .ty{font-weight:800;font-size:1.05rem}
+.cc .tag{font-size:.78rem;font-weight:800;border-radius:99px;padding:1px 10px;background:var(--tint);color:var(--ink)}
+.cc .by{color:var(--mut);font-size:.92rem}
+.seats{display:flex;gap:4px;flex-wrap:wrap}.seats i{width:14px;height:14px;border-radius:50%;background:var(--line);display:inline-block}.seats i.on{background:var(--gold)}
+.cc .cd{font-weight:800;font-variant-numeric:tabular-nums;color:var(--ink)}
+.cc .acts{display:flex;gap:6px;flex-wrap:wrap;margin-top:4px}
+.cc .btn{min-height:44px}
+.empty2{border:2px dashed var(--line);border-radius:18px;padding:22px;text-align:center;color:var(--mut)}
+.form label{display:flex;flex-direction:column;gap:4px;font-weight:700;margin-bottom:10px}
+.form select,.form input{min-height:44px}
+.types{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;margin-bottom:10px}
+.types label{border:2px solid var(--line);border-radius:16px;padding:10px;text-align:center;cursor:pointer;font-weight:800;margin:0}
+.types label .e{display:block;font-size:1.8rem}.types label small{display:block;color:var(--mut);font-weight:600}
+.types input{position:absolute;opacity:0;pointer-events:none}
+.types label:has(input:checked){border-color:var(--gold);background:color-mix(in srgb,var(--gold) 12%,var(--card))}
+.types label:has(input:focus-visible){outline:3px solid var(--gold);outline-offset:2px}
+.seg{display:flex;gap:6px;flex-wrap:wrap}.seg label{flex:1;min-width:64px;flex-direction:row;justify-content:center;align-items:center;border:2px solid var(--line);border-radius:12px;min-height:44px;margin:0;cursor:pointer}
+.seg input{position:absolute;opacity:0;pointer-events:none}.seg label:has(input:checked){border-color:var(--gold);background:color-mix(in srgb,var(--gold) 12%,var(--card))}
+.mine-list .it{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 0;border-top:1px solid var(--line)}.mine-list .it:first-child{border-top:0}
+.hide{display:none!important}
+.types label,.seg label{position:relative}
+.types input,.seg input{inset:0;width:1px;height:1px;margin:0}
+html,body{overflow-x:hidden}
+</style>
+</head>
+<body>
+<div class="chw">
+  <div class="chtop"><a href="/"><img src="/logo.png" alt="MR.MAS"></a><a class="btn sec" href="/account.html">حسابي</a></div>
+  <section class="hero" aria-labelledby="hT"><h1 id="hT">ساحة التحديات</h1><p>أنشئ تحديًا لزملائك، أو انضم إلى تحدٍّ مفتوح الآن. النتائج للمتعة!</p><span class="me hide" id="meTag"></span></section>
+  <div id="vMsg" class="card center hide"><p id="msgT" style="margin:0"></p><div class="row c" id="msgA" style="margin-top:10px"></div></div>
+  <div id="vPick" class="card center hide"><h2>من سيشارك؟</h2><div class="row c" id="stuList" style="gap:8px;flex-wrap:wrap"></div></div>
+  <div id="vMain" class="grid2 hide">
+    <section class="card sec" aria-labelledby="oT">
+      <h2 id="oT"><span>🔥 تحديات مفتوحة الآن</span><span class="hint" id="oN"></span></h2>
+      <div class="cards" id="open"></div>
+    </section>
+    <div>
+      <section class="card sec form" aria-labelledby="cT">
+        <h2 id="cT">⚔️ أنشئ تحديًا</h2>
+        <div id="noCfg" class="msg hide">لم يفعّل معلمك التحديات في أي مسابقة لصفك بعد.</div>
+        <form id="cf" class="hide" novalidate>
+          <label>المسابقة<select id="fComp"></select></label>
+          <fieldset style="border:0;padding:0;margin:0"><legend style="font-weight:700;margin-bottom:6px">نوع التحدي</legend><div class="types" id="fType"></div></fieldset>
+          <fieldset style="border:0;padding:0;margin:0 0 10px"><legend style="font-weight:700;margin-bottom:6px">عدد الأسئلة</legend><div class="seg" id="fRounds"></div></fieldset>
+          <label>من يستطيع الانضمام<select id="fScope"></select></label>
+          <label>المشاركون<select id="fGen"></select></label>
+          <label>مدة انتظار المنافسين<select id="fWait"><option value="2">دقيقتان</option><option value="3" selected>3 دقائق</option><option value="5">5 دقائق</option><option value="10">10 دقائق</option></select><small class="hint">يبدأ التحدي فور اكتمال العدد، أو عند انتهاء الانتظار إن حضر العدد الأدنى.</small></label>
+          <label class="hide" id="lVoice" style="flex-direction:row;align-items:center;gap:8px"><input type="checkbox" id="fVoice" style="width:22px;height:22px;min-height:0"> الصوت المباشر</label>
+          <p class="msg err hide" id="fErr" role="alert"></p>
+          <button class="btn" id="fGo" type="submit" style="width:100%;min-height:52px;font-size:1.1rem">⚔️ أنشئ التحدي وانتظر المنافسين</button>
+        </form>
+      </section>
+      <section class="card sec" aria-labelledby="mT" style="margin-top:14px"><h2 id="mT">🗂️ تحدياتي</h2><div class="mine-list" id="mine"><p class="hint">جارٍ التحميل…</p></div></section>
+    </div>
+  </div>
+</div>
+<script type="module">
+import { db, authReady, getSite, myStudents, activeSid, esc, doc, getDoc, setDoc, collection, query, where, getDocs, serverTimestamp } from "./assets/fb.js";
+import { onSnapshot } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import { CHAL_COMPS, CHAL_TYPES, SCOPES, SCOPE_ORDER, CHAL_LIMITS, compOf } from "./assets/chal.js";
+import { pickQs, PTS } from "./assets/arud-game.js";
+import { BANKQ } from "./assets/arud-bank-q.js";
+
+const $ = s => document.querySelector(s);
+const BANKS = { "ar10-arud-live": BANKQ };
+const show = id => ["vMsg", "vPick", "vMain"].forEach(v => $("#" + v).classList.toggle("hide", v !== id));
+const msg = (t, a) => { $("#msgT").textContent = t; $("#msgA").innerHTML = a || ""; show("vMsg"); };
+const user = await authReady();
+if (!user || user.isAnonymous) { msg("سجّل الدخول بحسابك لتنشئ تحديًا أو تنضم إليه.", '<a class="btn" href="/login.html?next=challenges.html">تسجيل الدخول</a>'); await new Promise(() => {}); }
+const site = await getSite().catch(() => ({})) || {};
+const MIX = site.mixGender !== false;
+const list = (await myStudents(user.uid).catch(() => [])).filter(s => s.status === "active");
+let stu = null, CFG = {};
+if (!list.length) msg("لا يوجد طالب مقبول في حسابك.", '<a class="btn" href="/account.html">إلى حسابي</a>');
+else { const a = list.find(s => s.id === activeSid.get()); if (a || list.length === 1) pick(a || list[0]);
+  else { $("#stuList").innerHTML = list.map(s => `<button class="btn sec" data-s="${s.id}">${esc(s.name)}</button>`).join(""); $("#stuList").onclick = e => { const b = e.target.closest("[data-s]"); if (b) pick(list.find(s => s.id === b.dataset.s)); }; show("vPick"); } }
+
+async function pick(s) {
+  stu = s; activeSid.set(s.id);
+  $("#meTag").textContent = `👤 ${s.name} · ${s.section ? "الشعبة " + s.section : ""}`; $("#meTag").classList.remove("hide");
+  const comps = CHAL_COMPS.filter(c => Number(c.grade) === Number(s.grade));
+  await Promise.all(comps.map(async c => { try { const d = await getDoc(doc(db, "chalcfg", c.id)); CFG[c.id] = d.exists() ? d.data() : {}; } catch (e) { CFG[c.id] = {}; } }));
+  const ok = comps.filter(c => CFG[c.id].allow);
+  show("vMain"); $("#noCfg").classList.toggle("hide", !!ok.length); $("#cf").classList.toggle("hide", !ok.length);
+  if (ok.length) buildForm(ok);
+  watchOpen(); loadMine();
+}
+
+/* ---------- نموذج الإنشاء ---------- */
+function buildForm(ok) {
+  $("#fComp").innerHTML = ok.map(c => `<option value="${c.id}">${esc(c.subjectName)} · ${esc(c.title)}</option>`).join("");
+  $("#fType").innerHTML = Object.entries(CHAL_TYPES).map(([k, t], i) => `<label><input type="radio" name="ty" value="${k}"${i === 0 ? " checked" : ""}><span class="e" aria-hidden="true">${t.ic}</span>${t.t}<small>${k === "duel" ? "أنت ومنافس واحد" : k === "group" ? "كل لاعب لنفسه" : "فريقان متوازنان"}</small></label>`).join("");
+  $("#fRounds").innerHTML = CHAL_LIMITS.rounds.map((n, i) => `<label><input type="radio" name="rd" value="${n}"${i === 1 ? " checked" : ""}>${n} أسئلة</label>`).join("");
+  const g = stu.gender === "f" ? "الطالبات فقط" : "الطلاب فقط";
+  $("#fGen").innerHTML = (MIX ? `<option value="all">الطلاب والطالبات</option>` : "") + `<option value="${stu.gender || "m"}">${g}</option>`;
+  const upd = () => { const c = CFG[$("#fComp").value] || {}, mx = SCOPE_ORDER.indexOf(c.scope || "grade");
+    $("#fScope").innerHTML = SCOPE_ORDER.filter((k, i) => i <= mx).map(k => `<option value="${k}">${SCOPES[k]}</option>`).join("");
+    $("#fScope").value = SCOPE_ORDER[Math.max(0, mx)] || "grade";
+    $("#lVoice").classList.toggle("hide", !c.voice); if (!c.voice) $("#fVoice").checked = false; };
+  $("#fComp").onchange = upd; upd();
+}
+$("#cf").onsubmit = async e => {
+  e.preventDefault(); const err = t => { $("#fErr").textContent = t; $("#fErr").classList.toggle("hide", !t); }; err("");
+  const comp = compOf($("#fComp").value), cf = CFG[comp.id] || {}, type = $("#fType input:checked").value, T = CHAL_TYPES[type];
+  const rounds = +$("#fRounds input:checked").value, scope = $("#fScope").value, gender = $("#fGen").value, wait = +$("#fWait").value;
+  $("#fGo").disabled = true; $("#fGo").textContent = "جارٍ الإنشاء…";
+  try {
+    // تحدٍّ مفتوح واحد لكل طالب في الوقت نفسه
+    const mine = (await getDocs(query(collection(db, "live"), where("chalBy", "==", stu.id)))).docs.map(d => ({ id: d.id, ...d.data() }));
+    const open = mine.find(x => ["lobby", "scheduled"].includes(x.status) && (!x.autoAt || x.autoAt > Date.now() - 15 * 6e4));
+    if (open) { err(`لديك تحدٍّ مفتوح الآن (الرمز ${open.id}). ادخل إليه أو انتظر انتهاءه.`); return; }
+    let code = ""; for (let i = 0; i < 20; i++) { const c = String(1000 + Math.floor(Math.random() * 9000)); const s = await getDoc(doc(db, "live", c)); if (!s.exists()) { code = c; break; } }
+    if (!code) throw new Error("تعذّر توليد رمز، حاول مرة أخرى.");
+    const bank = BANKS[comp.id], qids = pickQs(bank, rounds, "mrmasChalSeen"), lv = Object.fromEntries(bank.map(q => [q.id, q.l])), pts = [...PTS];
+    const now = Date.now();
+    const L = { hostUid: user.uid, owner: user.uid, grade: Number(stu.grade), subject: comp.subject, quizId: comp.id, title: `تحدي ${comp.title}`,
+      section: scope === "sec" ? Number(stu.section) || 0 : 0, school: scope === "all" ? "" : (stu.school || ""), gender, maxPlayers: T.max, rounds, qTime: 30, mode: T.mode,
+      teams: T.mode === "teams" ? ["الفريق الأول", "الفريق الثاني"] : [], tcol: [], bal: "one", pts, speed: true, speedV: 1, streak: true, streakN: 3,
+      voice: !!(cf.voice && $("#fVoice").checked), audio: "players", audMax: 0, sups: [], talk: [], nPlayers: 0, skipped: [], top5: false,
+      status: "lobby", startMs: 0, showCode: false, paused: false, full: false, game: 1, round: -1, qids, left: qids.map((_, i) => i), pick: -1, spinK: -1,
+      maxScore: qids.reduce((a, id) => a + pts[lv[id]], 0), board: [], teamScores: [], rv: null,
+      cd: 3, cdM: false, chatOn: cf.chat !== "off", chat: cf.chat === "on" ? "open" : "off", chatQ: true, mix: "bal", vib: true, cheerN: 5, toast: { h: true, s: true, v: true, p: true },
+      auto: true, autoWait: wait, autoRev: 6, autoAt: now + wait * 6e4, createdAt: serverTimestamp(),
+      chal: { by: stu.id, byName: stu.name, type, scope }, chalG: Number(stu.grade), chalBy: stu.id, hostName: stu.name, hostDesc: "منشئ التحدي" };
+    await setDoc(doc(db, "live", code), L);
+    location.href = `${comp.play}?c=${code}`;
+  } catch (er) { err(er.code === "permission-denied" ? "لا يمكنك إنشاء هذا التحدي (قد يكون المعلم أوقف التحديات أو غيّر الإعدادات)." : "تعذّر الإنشاء: " + (er.message || er)); }
+  finally { $("#fGo").disabled = false; $("#fGo").textContent = "⚔️ أنشئ التحدي وانتظر المنافسين"; }
+};
+
+/* ---------- التحديات المفتوحة ---------- */
+let OPEN = [];
+const fits = x => (!x.section || Number(x.section) === Number(stu.section)) && (!x.school || x.school === stu.school) && (x.gender === "all" || x.gender === stu.gender);
+function watchOpen() {
+  onSnapshot(query(collection(db, "live"), where("chalG", "==", Number(stu.grade))), s => {
+    OPEN = s.docs.map(d => ({ id: d.id, ...d.data() })).filter(x => x.status === "lobby" && fits(x) && (!x.autoAt || x.autoAt > Date.now() - 6e4) && CFG[x.quizId] && CFG[x.quizId].allow);
+    drawOpen();
+  }, () => { $("#open").innerHTML = '<p class="msg err">تعذّر تحميل التحديات.</p>'; });
+}
+function drawOpen() {
+  const now = Date.now(), share = x => `https://wa.me/?text=${encodeURIComponent(`⚔️ ${x.chal.byName} يتحداك في ${x.title}!\n🔢 الرمز: ${x.id}\n🔗 ${location.origin}/ar10/arud-live.html?c=${x.id}`)}`;
+  $("#oN").textContent = OPEN.length ? `${OPEN.length}` : "";
+  $("#open").innerHTML = OPEN.length ? OPEN.sort((a, b) => (b.chal.by === stu.id) - (a.chal.by === stu.id) || (a.autoAt || 0) - (b.autoAt || 0)).map(x => {
+    const T = CHAL_TYPES[x.chal.type] || {}, n = x.nPlayers || 0, r = Math.max(0, Math.ceil(((x.autoAt || now) - now) / 1000)), my = x.chal.by === stu.id, full = n >= x.maxPlayers;
+    return `<article class="cc${my ? " mine" : ""}"><div class="h"><span class="ty">${T.ic || "⚔️"} ${esc(T.t || "تحدٍّ")}</span><span class="tag">${esc((compOf(x.quizId) || {}).subjectName || "")}</span></div>
+      <div>${esc((compOf(x.quizId) || {}).title || x.title)} · ${x.rounds} أسئلة</div>
+      <div class="by">${my ? "تحدّيك" : "المتحدي: " + esc(x.chal.byName)} · ${esc(SCOPES[x.chal.scope] || "")}${x.gender !== "all" ? (x.gender === "f" ? " · طالبات" : " · طلاب") : ""}</div>
+      <div class="seats" aria-label="الحاضرون ${n} من ${x.maxPlayers}">${Array.from({ length: Math.min(x.maxPlayers, 20) }, (_, i) => `<i class="${i < n ? "on" : ""}"></i>`).join("")}</div>
+      <div class="cd">⏳ يبدأ خلال ${Math.floor(r / 60)}:${String(r % 60).padStart(2, "0")} أو عند اكتمال العدد</div>
+      <div class="acts"><a class="btn${full && !my ? " sec" : ""}" href="${(compOf(x.quizId) || {}).play || "/ar10/arud-live.html"}?c=${x.id}">${my ? "ادخل تحدّيك" : full ? "اكتمل العدد" : "⚔️ انضم"}</a><a class="btn sec" href="${share(x)}" target="_blank" rel="noopener">واتساب</a></div></article>`; }).join("")
+    : '<div class="empty2"><b>لا توجد تحديات مفتوحة الآن</b><br>كن أول من يتحدى زملاءه!</div>';
+}
+setInterval(() => { if (OPEN.length) drawOpen(); }, 1000);
+
+/* ---------- تحدياتي ---------- */
+async function loadMine() {
+  try { const r = (await getDocs(query(collection(db, "live"), where("chalBy", "==", stu.id)))).docs.map(d => ({ id: d.id, ...d.data() }))
+      .sort((a, b) => ((b.createdAt && b.createdAt.toMillis ? b.createdAt.toMillis() : 0) - (a.createdAt && a.createdAt.toMillis ? a.createdAt.toMillis() : 0))).slice(0, 10);
+    const ST = { lobby: "ينتظر المنافسين", end: "انتهى", closed: "أُغلق" };
+    $("#mine").innerHTML = r.length ? r.map(x => `<div class="it"><span><b>${esc((CHAL_TYPES[x.chal.type] || {}).t || "تحدٍّ")}</b> · ${esc(x.title || "")}<br><small class="hint">الرمز ${x.id} · ${ST[x.status] || "جارٍ"}${x.chalEnd === "none" ? " (لم ينضم أحد)" : ""}${x.stopBy ? " (أوقفه المعلم)" : ""}</small></span>${["end", "closed"].includes(x.status) ? "" : `<a class="btn sm" href="/ar10/arud-live.html?c=${x.id}">ادخل</a>`}</div>`).join("") : '<p class="hint">لم تنشئ أي تحدٍّ بعد.</p>';
+  } catch (e) { $("#mine").innerHTML = '<p class="hint">تعذّر التحميل.</p>'; }
+}
+</script>
+</body>
+</html>
