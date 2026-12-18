@@ -37,7 +37,7 @@ main{max-width:720px}
 </head>
 <body>
 <main>
-<div class="hd"><img class="logo" src="/logo.png" alt="MR.MAS" style="width:clamp(80px,22vw,110px)"><div class="row"><span id="netDot" class="hide" role="status"></span><span class="me" id="me"></span><button id="snd" type="button"></button></div></div>
+<div class="hd"><img class="logo" src="/logo.png" alt="MR.MAS" style="width:clamp(80px,22vw,110px)"><div class="row"><span id="netDot" class="hide" role="status"></span><span class="me" id="me"></span><button id="vibB" type="button" class="sndb hide" aria-pressed="true"></button><button id="snd" type="button"></button></div></div>
 
 <section id="vLoad" class="card center"><p>جارٍ التحميل…</p></section>
 <section id="vLogin" class="card center hide"><h2>المسابقة المباشرة</h2><p>سجّل الدخول بحسابك لتشارك في المسابقة وتُحفظ نتيجتك.</p><a class="btn" id="loginA" href="/login.html">تسجيل الدخول</a>
@@ -133,6 +133,12 @@ const g = (m, f) => (stu && stu.gender === "f" ? f : m);
 // أيقونة السماعة أعلى الصفحة تتحكم بالمؤثرات وبصوت المسابقة المباشر معًا
 // زر السماعة يتحكم بصوت المحادثة فقط؛ أصوات المسابقة نفسها تبقى تعمل دائمًا
 snd.on = true; let SPK = true;
+// الاهتزاز: يفعّله المعلم من خيارات المسابقة، ويستطيع المتسابق إيقافه على جهازه
+let MYVIB = true; try { MYVIB = localStorage.getItem("mrmasVib") !== "0"; } catch (e) {}
+const VB = p => { if (MYVIB && (!L || L.vib !== false)) vib(p); };
+function vibUi() { const b = $("#vibB"), ok = !!navigator.vibrate && !!L && L.vib !== false && !WL; b.classList.toggle("hide", !ok); if (!ok) return;
+  b.textContent = MYVIB ? "📳" : "📴"; b.setAttribute("aria-pressed", String(MYVIB)); b.title = b.ariaLabel = MYVIB ? "الاهتزاز يعمل – اضغط للإيقاف" : "الاهتزاز متوقف – اضغط للتشغيل"; }
+$("#vibB").onclick = () => { MYVIB = !MYVIB; try { localStorage.setItem("mrmasVib", MYVIB ? "1" : "0"); } catch (e) {} vibUi(); if (MYVIB) vib(40); };
 sndBtn($("#snd"), () => SPK, v => { SPK = v; if (VC) VC.speaker(v); if (WV) WV.speaker(v); }, "صوت المحادثة");
 
 user = await authReady();
@@ -252,6 +258,7 @@ function attL(lv) {
   $("#attL").classList.toggle("hide", !on); if (on) $("#attL .attBox").innerHTML = attHTML(lv, { players: lv.nPlayers || 0, here: HERE });
 }
 function render() {
+  vibUi();
   if (!L || !P) return; voiceUi(); if (CHAT) CHAT.refresh();
   $("#pause").classList.toggle("hide", !L.paused || ["end", "closed"].includes(L.status));
   $("#backIn").classList.toggle("hide", !P.kicked || !!P.ban);
@@ -323,7 +330,7 @@ async function send(auto) {
   myRev(round, { qid: L.qids[L.pick], ans });
   try {
     await setDoc(doc(db, "live", code, "answers", `${game}_${round}_${stu.id}`), { sid: stu.id, uid: user.uid, game, round, ans, at: serverTimestamp() });
-    $("#send").classList.add("hide"); $("#sent").textContent = "✓ أُرسلت إجابتك، انتظر النتيجة…"; $("#sent").classList.remove("hide"); ding(); vib(35);
+    $("#send").classList.add("hide"); $("#sent").textContent = "✓ أُرسلت إجابتك، انتظر النتيجة…"; $("#sent").classList.remove("hide"); ding(); VB(35);
   } catch (e) { $("#qErr").textContent = "لم تصل إجابتك (" + (e.code === "permission-denied" ? "انتهى وقت السؤال" : "تحقق من الإنترنت") + ")."; if (e.code !== "permission-denied") { sentRound = -1; $("#send").disabled = false; } }
 }
 $("#send").onclick = () => send(false);
@@ -337,8 +344,8 @@ function reveal() {
   gshow("gRev"); const l = P.last && P.last.round === L.round ? P.last : null, rv = L.rv || {}; $("#gRev").dataset.r = l ? String(L.round) : "";
   if (rv.skipped) $("#rMsg").innerHTML = '<div class="msg st">تخطّى المعلم هذا السؤال.</div>';
   else if (!l) $("#rMsg").innerHTML = '<div class="msg st">جارٍ التصحيح…</div>';
-  else if (l.ok) { $("#rMsg").innerHTML = `<div class="msg ok"><b>${g("أحسنتَ! إجابتك صحيحة", "أحسنتِ! إجابتك صحيحة")} 🎉</b> +${fmt(l.base != null ? l.base : l.gain)}${l.sp ? ` <span class="mu">+${fmt(l.sp)} سرعة</span>` : ""}${l.fire ? " · 🔥 +1 ثلاث إجابات صحيحة متتالية!" : ""}</div>`; good(); party(); vib([40, 60, 40]); }
-  else { $("#rMsg").innerHTML = `<div class="msg no"><b>${l.answered ? "إجابة غير صحيحة" : g("لم تُجب في الوقت", "لم تُجيبي في الوقت")}</b></div>`; bad(); vib(220); const c = $("#gRev"); c.classList.remove("shake"); void c.offsetWidth; c.classList.add("shake"); }
+  else if (l.ok) { $("#rMsg").innerHTML = `<div class="msg ok"><b>${g("أحسنتَ! إجابتك صحيحة", "أحسنتِ! إجابتك صحيحة")} 🎉</b> +${fmt(l.base != null ? l.base : l.gain)}${l.sp ? ` <span class="mu">+${fmt(l.sp)} سرعة</span>` : ""}${l.fire ? ` · 🔥 +1 ${(L.streakN || 3) === 2 ? "إجابتان صحيحتان متتاليتان" : (L.streakN || 3) + " إجابات صحيحة متتالية"}!` : ""}</div>`; good(); party(); VB([40, 60, 40]); }
+  else { $("#rMsg").innerHTML = `<div class="msg no"><b>${l.answered ? "إجابة غير صحيحة" : g("لم تُجب في الوقت", "لم تُجيبي في الوقت")}</b></div>`; bad(); VB(220); const c = $("#gRev"); c.classList.remove("shake"); void c.offsetWidth; c.classList.add("shake"); }
   if (l) myRev(L.round, { qid: L.qids[L.pick], ok: !!l.ok, answered: !!l.answered, skipped: !!rv.skipped, right: rv.txt || "", e: rv.e || "" });
   $("#rScore").textContent = fmt(P.score || 0) + " نقطة";
   $("#rRank").textContent = P.rank ? `ترتيبك: ${P.rank} من ${P.of || "؟"}` + (L.mode === "teams" && P.team >= 0 ? ` · فريقك: ${L.teams[P.team]}` : "") : "";
@@ -351,7 +358,7 @@ async function end() {
   if (L.mode === "teams") { const ts = [...(L.teamScores || [])].sort((a, b) => b.s - a.s); win = P.team >= 0 && ts.length && ts.filter(t => t.s === ts[0].s).some(t => t.n === L.teams[P.team]); $("#eRank").textContent = (P.team >= 0 ? `فريقك: ${L.teams[P.team]} · ` : "") + (P.rank ? `ترتيبك الشخصي: ${P.rank} من ${P.of}` : ""); }
   else { win = P.rank === 1; $("#eRank").textContent = P.rank ? `ترتيبك: ${P.rank} من ${P.of}` : ""; }
   $("#eCup").innerHTML = win ? CUP + `<p class="status" style="color:var(--ac)">${L.mode === "teams" ? "فاز فريقك! 🏆" : g("أنت الفائز! 🏆", "أنتِ الفائزة! 🏆")}</p>` : "";
-  if (win) { celebrate(true); vib([60, 80, 60, 80, 120]); [0, 700, 1400, 2200].forEach(d => setTimeout(party, d)); } else { celebrate(false); setTimeout(party, 300); }
+  if (win) { celebrate(true); VB([60, 80, 60, 80, 120]); [0, 700, 1400, 2200].forEach(d => setTimeout(party, d)); } else { celebrate(false); VB([50, 70, 50]); setTimeout(party, 300); }
   $("#eBoard").innerHTML = L.mode === "teams" ? teamRows(L, L.teamScores || []).join("") : (L.board || []).slice(0, L.top5 ? 5 : 50).map((p, i) => lbRow(p, i)).join("");
   $("#eSave").insertAdjacentHTML("beforebegin", ""); $("#eRank").insertAdjacentHTML("afterend", `<p class="status" id="eGrade">درجتك: ${fmt(sc)} من ${fmt(L.maxScore || 0)}</p>`);
   $("#cong").innerHTML = congratsHTML(L);
