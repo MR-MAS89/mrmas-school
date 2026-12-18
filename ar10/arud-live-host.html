@@ -512,6 +512,7 @@ async function resume(c, force) {
   try { const r = await getDoc(doc(db, "live", c, "secret", "rep")); rep = r.exists() && r.data().game === L.game ? r.data().rep || [] : []; } catch (e) { rep = []; }
   hostListen();
   const st = L.status;
+  if (L.plan) { if (L.voice) vcAuto(); return; }
   if (st === "scheduled" || st === "cancelled") return sched();
   if (st === "lobby") return lobby();
   if (st === "end" || st === "closed") return endView();
@@ -830,7 +831,7 @@ function drawPlayers() {
   const a = active(), pr = a.filter(p => p.present);
   if (ROLE === "host" && L.status === "lobby" && L.full !== (a.length >= L.maxPlayers) && ref) updateDoc(ref, { full: a.length >= L.maxPlayers }).catch(() => {});
   // تحدي الطلاب يبدأ وحده فور اكتمال العدد وتأكيد الجميع حضورهم
-  if (ROLE === "host" && L.chal && L.status === "lobby" && !CHGO && pr.length >= L.maxPlayers) { CHGO = true; setTimeout(() => { if (L.status === "lobby") begin(); }, 3000); }
+  if (ROLE === "host" && L.chal && !L.plan && L.status === "lobby" && !CHGO && pr.length >= L.maxPlayers) { CHGO = true; setTimeout(() => { if (L.status === "lobby") begin(); }, 3000); }
   if (ROLE === "host" && ref && L.nPlayers !== pr.length) { L.nPlayers = pr.length; updateDoc(ref, { nPlayers: pr.length }).catch(() => {}); }
   drawHands(a);
   $("#cnt").textContent = `${pr.length} حاضر / ${a.length}`;
@@ -1181,7 +1182,7 @@ function afterLive() {
   if (ROLE === "host") supNames();
   if (CH) CH.refresh(); if (L.voice && !VC) { $("#vcCard").classList.remove("hide"); vcAuto(); }
   const tk = JSON.stringify(L.talk || []); if (tk !== lastTalk) { lastTalk = tk; if (VC && ROLE === "host") VC.refresh(); drawPlayers(); }
-  if (ROLE === "host") { if (VC) VC.refresh(); if (["wheel", "spin", "ready", "question", "reveal"].includes(L.status)) pauseUi(); return; }
+  if (ROLE === "host") { if (VC) VC.refresh(); if (L.plan) return; if (["wheel", "spin", "ready", "question", "reveal"].includes(L.status)) pauseUi(); return; }
   supRender(false);
 }
 function supRender(first) {
@@ -1215,7 +1216,7 @@ function drawHands(a) {
 }
 // يبدأ الصوت تلقائيًا عند المعلم والمشرفين متى كان مفعّلًا في المسابقة؛ والزر للإعادة إن رفض المتصفح
 let VCB = false;
-function vcAuto() { if (L.voice && !VC && !VCB && code && !GVOFF && ["lobby", "scheduled", "wheel", "spin", "ready", "count", "question", "reveal"].includes(L.status)) $("#vcOn").onclick(); }
+function vcAuto() { if (L.voice && !VC && !VCB && code && !GVOFF && ["lobby", "scheduled", "wheel", "spin", "ready", "count", "question", "reveal", "plan"].includes(L.status)) $("#vcOn").onclick(); }
 $("#vcOn").onclick = async () => {
   if (VCB) return; VCB = true;
   $("#vcOn").disabled = true; $("#vcState").textContent = "جارٍ التشغيل…";
@@ -1306,7 +1307,7 @@ async function setAuto(on) {
 }
 document.addEventListener("click", e => { if (e.target.closest(".autoB")) setAuto(!L.auto); });
 pilot({
-  L: () => L, host: () => ROLE === "host" && !!ref, present: () => present(), busy: () => spinning,
+  L: () => L, host: () => ROLE === "host" && !!ref && !L.plan, present: () => present(), busy: () => spinning,
   msg: t => document.querySelectorAll(".autoMsg").forEach(m => { m.textContent = t; m.classList.toggle("hide", !t); }),
   on: {
     begin: () => { if (L.status !== "lobby") return;
