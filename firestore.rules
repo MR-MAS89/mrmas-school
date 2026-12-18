@@ -287,10 +287,14 @@ service cloud.firestore {
       let L = liveDoc(code);
       let p = get(/databases/$(database)/documents/live/$(code)/players/$(d.sid)).data;
       return d.uid == request.auth.uid && p.uid == request.auth.uid && p.kicked == false && p.game == L.game
-        && L.status == 'question' && d.round == L.round && d.game == L.game
+        && d.round == L.round && d.game == L.game
         && aid == string(d.game) + '_' + string(d.round) + '_' + d.sid
         && d.at == request.time
-        && request.time <= L.startedAt + duration.value(int(L.qTime) + 5, 's');
+        // الموعد الموحّد qAt: يُقبل الجواب منذ ظهور السؤال على الأجهزة وحتى نهاية وقته (+5 ث سماحية)
+        && (L.get('qAt', 0) > 0
+          ? ((L.status == 'question' || (L.status == 'count' && request.time >= timestamp.value(L.qAt) - duration.value(2, 's')))
+            && request.time <= timestamp.value(L.qAt) + duration.value(int(L.qTime) + 5, 's'))
+          : (L.status == 'question' && request.time <= L.startedAt + duration.value(int(L.qTime) + 5, 's')));
     }
     match /live/{code} {
       allow read: if true;
@@ -364,6 +368,12 @@ service cloud.firestore {
         allow write: if isLiveHost(code) && d == 'main' && request.resource.data.keys().hasOnly(['g', 'c']) && request.resource.data.c is map && request.resource.data.c.size() <= 60;
       }
       // رمز المشرفين (لا يقرؤه إلا المعلم) وطلبات دخول المشرفين
+      // ضبط الساعة: كل جهاز يكتب وقت الخادم في وثيقته ثم يقرؤه ليعرف فرق ساعته وسرعة اتصاله
+      match /clk/{uid} {
+        allow read: if anyAuth() && uid == request.auth.uid;
+        allow create, update: if anyAuth() && uid == request.auth.uid && request.resource.data.keys().hasOnly(['at']) && request.resource.data.at == request.time;
+        allow delete: if isLiveHost(code);
+      }
       // نبض الزوار (الجمهور) لعدّهم في قائمة الحضور: وقت فقط دون أي بيانات شخصية
       match /aud/{uid} {
         allow read: if true;
@@ -415,7 +425,7 @@ service cloud.firestore {
           || (signedIn() && resource.data.uid == request.auth.uid && resource.data.kicked == true && resource.data.get('ban', false) != true
               && changed().hasOnly(['kicked', 'present']) && request.resource.data.kicked == false && request.resource.data.present == false)
           || (signedIn() && resource.data.uid == request.auth.uid && resource.data.kicked == false
-              && changed().hasOnly(['present', 'ack', 'hand', 'seen'])
+              && changed().hasOnly(['present', 'ack', 'hand', 'seen', 'net', 'lag'])
               && (!('seen' in changed()) || request.resource.data.seen == request.time));
         allow delete: if isLiveHost(code);
       }

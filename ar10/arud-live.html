@@ -30,11 +30,14 @@ main{max-width:720px}
 
 .rvq{border:1.5px solid var(--bd);border-radius:14px;padding:10px 12px;margin:8px 0;background:var(--card)}.rvq.ok{border-color:var(--ok)}.rvq.no{border-color:var(--no)}
 .rvq .h{display:flex;justify-content:space-between;gap:8px;font-weight:800}.rvq .a{margin-top:4px}.rvq .a b{color:var(--mu);font-weight:700}
+.netx{margin:12px auto 0;max-width:460px;padding:10px 14px;border-radius:14px;border:1.5px solid var(--bd);text-align:start;line-height:1.7}
+.netx.bad{border-color:var(--no);background:var(--hb)}.netx .row{margin-top:8px}.netx .btn{min-height:48px}.netx ul{margin:6px 0 0;padding-inline-start:20px}
+#netDot{font-size:.85rem;font-weight:700;color:var(--mu);white-space:nowrap}
 </style>
 </head>
 <body>
 <main>
-<div class="hd"><img class="logo" src="/logo.png" alt="MR.MAS" style="width:clamp(80px,22vw,110px)"><div class="row"><span class="me" id="me"></span><button id="snd" type="button"></button></div></div>
+<div class="hd"><img class="logo" src="/logo.png" alt="MR.MAS" style="width:clamp(80px,22vw,110px)"><div class="row"><span id="netDot" class="hide" role="status"></span><span class="me" id="me"></span><button id="snd" type="button"></button></div></div>
 
 <section id="vLoad" class="card center"><p>جارٍ التحميل…</p></section>
 <section id="vLogin" class="card center hide"><h2>المسابقة المباشرة</h2><p>سجّل الدخول بحسابك لتشارك في المسابقة وتُحفظ نتيجتك.</p><a class="btn" id="loginA" href="/login.html">تسجيل الدخول</a>
@@ -65,6 +68,7 @@ main{max-width:720px}
     <button class="btn ac" id="here" style="font-size:1.4rem;padding:14px 40px"><svg class="ic " viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M8 13V6.5a1.5 1.5 0 0 1 3 0V11"/><path d="M11 10.5V5a1.5 1.5 0 0 1 3 0v6M14 6.5a1.5 1.5 0 0 1 3 0V12M17 9.5a1.5 1.5 0 0 1 3 0V15a6 6 0 0 1-6 6h-1a6 6 0 0 1-4.6-2.2L5 15.5a1.6 1.6 0 0 1 2.4-2L8 14"/></svg> أنا حاضر</button>
     <p class="status hide" id="hereOk"></p>
     <div id="lCd"></div>
+    <div id="netBox" class="netx hide" aria-live="polite"></div>
     <div id="attL" class="hide" style="margin:14px auto 0;max-width:420px;padding:10px 14px;border:1.5px solid var(--bd);border-radius:14px"><b style="display:block;margin-bottom:6px">الحضور</b><div class="attBox"></div></div>
   </div>
   <div id="gWheel" class="card center hide">
@@ -77,6 +81,7 @@ main{max-width:720px}
     <div class="qh"><span class="tag" id="qLv"></span><b id="qNo"></b><span id="tmBox"></span></div>
     <div class="qt" id="qT"></div>
     <div id="qBody"></div>
+    <p class="msg st hide" id="qLate" style="margin:8px 0 0"></p>
     <div class="err" id="qErr"></div>
     <div class="row c" style="margin-top:12px"><button class="btn" id="send" style="font-size:1.2rem;padding:12px 40px">أرسل إجابتي</button></div>
     <div class="status hide" id="sent">✓ أُرسلت إجابتك، انتظر النتيجة…</div>
@@ -115,6 +120,7 @@ import { voiceDock } from "../assets/voice-dock.js";
 import { signInAnonymously } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { chatFab } from "../assets/live-chat.js";
 import { attHTML, audBeat, audHere, lobbyCd } from "../assets/live-att.js";
+import { clockStart, onNet, NET, NETQ, now, syncCount, qLeft } from "../assets/live-clock.js";
 import { icon } from "../assets/icons.js";
 import { addCss, $, esc, fmt, ptsAr, LV, PTS, snd, unlockAudio, good, bad, fanfare, ding, party, CUP, HUB, wheel, timer, TIMER_HTML, renderQ, AV, lbRow, teamRows, vib, sndBtn, countdown, rightText, celebrate, congratsHTML } from "../assets/arud-game.js";
 addCss();
@@ -178,7 +184,8 @@ async function join() {
     show("vGame"); W = wheel($("#cv")); $("#hub").innerHTML = HUB + "<span>أدِر</span>";
     onSnapshot(ref, x => { if (x.exists()) { L = x.data(); render(); } });
     onSnapshot(pref, x => { if (x.exists()) { P = x.data(); render(); } });
-    const beat = () => { if (!document.hidden && P && !P.kicked) updateDoc(pref, { seen: serverTimestamp() }).catch(() => {}); };
+    clockStart(code, user.uid); onNet(netUi);
+    const beat = () => { if (!document.hidden && P && !P.kicked) updateDoc(pref, { seen: serverTimestamp(), ...(NET.q ? { net: { r: NET.rtt, q: NET.q } } : {}) }).catch(() => {}); };
     beat(); setInterval(beat, 20000); document.addEventListener("visibilitychange", beat);
     if (d.voice) startVoice(pre);
     if (d.chatOn !== false) { CHAT = chatFab({ code, role: "student", uid: user.uid, sid: stu.id, name: stu.name, av: (() => { try { return (localStorage.getItem("masAv_" + stu.id) || "").slice(0, 8); } catch (e) { return ""; } })(), getL: () => L, AV }); CHAT.el.addEventListener("click", () => voiceUi()); }
@@ -207,6 +214,25 @@ function voiceUi() {
   const on = (L.talk || []).includes(stu.id); if (VC && !on) VC.talk(false);
   if (DOCK) DOCK.update({ show, chat: !!CHAT, chatOpen: !!(CHAT && CHAT.sheet && !CHAT.sheet.hidden), voice: !!VC, noMic: !!(VC && VC.noMic), granted: on, hand: !!P.hand, conn: VS });
 }
+/* ---------- حالة الاتصال ---------- */
+let NETOK = false;
+const netBlock = () => !!P && !P.present && NET.q === "r" && !NETOK && !WL;
+const TIPS = `<ul><li>اقترب من الراوتر، وقلّل الجدران بينكما.</li><li>إن كان الراوتر يبث شبكتين، فاختر شبكة 5 جيجاهيرتز (غالبًا في اسمها 5G).</li><li>أوقف التنزيلات والفيديو على الأجهزة الأخرى في البيت أثناء المسابقة.</li><li>إن كانت بيانات الجوال أقوى من الواي فاي عندك فجرّبها.</li><li>أبقِ هذه الصفحة مفتوحة، ولا تنتقل إلى تطبيق آخر.</li></ul>`;
+function netUi() {
+  const d = $("#netDot"); if (NET.q) { const [e, w] = NETQ[NET.q]; d.textContent = e + " " + w; d.title = `اتصالك: ${w} (${(NET.rtt / 1000).toFixed(1)} ثانية)`; d.classList.remove("hide"); }
+  const b = $("#netBox"), lv = L || WL, inLobby = lv && lv.status === "lobby" && !(P && P.present);
+  if (!inLobby || WL) { b.classList.add("hide"); return; }
+  b.classList.remove("hide"); b.classList.toggle("bad", NET.q === "r");
+  if (!NET.q) b.innerHTML = "⏳ جارٍ فحص اتصالك…";
+  else if (NET.q === "r" && !NETOK) b.innerHTML = `<b>🔴 اتصالك ضعيف الآن.</b><br>قد تصلك الأسئلة متأخرة فيقل وقتك. ماذا ${g("تختار", "تختارين")}؟<div class="row c"><button class="btn ac" type="button" id="netGo">${g("أشارك", "أشارك")} رغم ذلك</button><button class="btn sec" type="button" id="netW">👀 ${g("أتابع", "أتابع")} كجمهور</button></div>`;
+  else if (NET.q === "r") b.innerHTML = `<b>نصائح لتحسين اتصالك:</b>${TIPS}`;
+  else b.innerHTML = `${NETQ[NET.q][0]} حالة اتصالك: <b>${NETQ[NET.q][1]}</b>` + (NET.q === "y" ? `<details style="margin-top:4px"><summary style="cursor:pointer">نصائح لتحسين الاتصال</summary>${TIPS}</details>` : "");
+  $("#here").classList.toggle("hide", !!(P && P.present) || netBlock());
+}
+document.addEventListener("click", e => {
+  if (e.target.closest("#netGo")) { NETOK = true; netUi(); }
+  if (e.target.closest("#netW")) location.href = "?w=1&c=" + code;
+});
 $("#backIn").onclick = async () => { $("#backIn").disabled = true; try { await updateDoc(pref, { kicked: false, present: false }); } catch (e) { $("#msgT").textContent = "تعذّرت العودة الآن."; } $("#backIn").disabled = false; };
 $("#here").onclick = async () => { unlockAudio(); $("#here").disabled = true; try { await updateDoc(pref, { present: true }); ding(); } catch (e) { $("#here").disabled = false; } };
 
@@ -231,7 +257,7 @@ function render() {
   if (L.status === "lobby") {
     gshow("gLobby"); $("#lTitle").textContent = `أهلًا ${stu.name.split(" ")[0]}`;
     $("#lTeam").innerHTML = team ? `فريقك: <span class="tpill tc${P.team}">${esc(team)}</span>` : L.mode === "teams" ? "سيوزّعك المعلم على فريق" : "";
-    $("#here").classList.toggle("hide", !!P.present); $("#hereOk").classList.toggle("hide", !P.present);
+    $("#here").classList.toggle("hide", !!P.present || netBlock()); $("#hereOk").classList.toggle("hide", !P.present); netUi();
     $("#hereOk").textContent = `✓ تم تأكيد حضورك، ${g("انتظر", "انتظري")} بدء المسابقة`;
     return;
   }
@@ -243,27 +269,37 @@ function render() {
   if (L.status === "wheel") { gshow("gWheel"); $("#wLbl").textContent = `الجولة ${L.round + 1} من ${L.rounds}` + (team ? " · " + team : ""); $("#wMsg").textContent = L.auto ? "ستدور العجلة بعد لحظات…" : "المعلم سيُدير العجلة…"; if (fresh) W.set(items); return; }
   if (L.status === "spin") { gshow("gWheel"); $("#wMsg").textContent = "العجلة تدور…"; if (spunRound !== L.round) { spunRound = L.round; W.set(items); W.spin(L.spinK, L.spinDur || 4800, ding, { dir: L.spinDir, turns: L.spinTurns, jit: L.spinJit }); } return; }
   if (L.status === "ready" || L.status === "count") { readyView(fresh); if (ackRound !== L.round) { ackRound = L.round; updateDoc(pref, { ack: L.round }).catch(() => {}); } return; }
-  if (L.status === "question") { CD && CD.stop(); if (fresh) askQ(); else gshow("gQ"); return; }
-  if (L.status !== "question") tbar(false);
+  if (L.status === "question") { CD && CD.stop(); askQ(); return; }
+  if (!["question", "count"].includes(L.status)) tbar(false);
   if (L.status === "reveal") { T && T.stop(); if (fresh || (P.last && P.last.round === L.round && $("#gRev").dataset.r !== String(L.round))) reveal(); return; }
   if (L.status === "end") { T && T.stop(); if (fresh) end(); return; }
 }
 let CD = null;
 function readyView(fresh) {
+  // ظهر السؤال عند موعده الموحّد ولم تصل حالة «السؤال» بعد: يبقى السؤال ظاهرًا
+  const k = L.game + "_" + L.round; if (L.status === "count" && (askedK === k || wqK === k)) { gshow("gQ"); return; }
   gshow("gReady"); if (!fresh) return; CD && CD.stop(); $("#sCd").innerHTML = "";
-  if (L.status === "count") { $("#rdyT").classList.add("hide"); $("#rdyM").textContent = ""; CD = countdown($("#sCd"), L.cdN || 3, () => {}); }
+  if (L.status === "count" && L.qAt) { $("#rdyT").classList.remove("hide"); $("#rdyM").textContent = ""; const wq = !!WL;
+    CD = syncCount($("#sCd"), L.qAt, L.cdN || 0, countdown, { onCd: () => $("#rdyT").classList.add("hide"), done: () => (wq ? wQ() : askQ()) }); }
+  else if (L.status === "count") { $("#rdyT").classList.add("hide"); $("#rdyM").textContent = ""; CD = countdown($("#sCd"), L.cdN || 3, () => {}); }
   else { $("#rdyT").classList.remove("hide"); $("#rdyM").textContent = L.cdM ? g("سيبدأ المعلم السؤال بعد لحظات…", "سيبدأ المعلم السؤال بعد لحظات…") : ""; }
 }
 let sentRound = -1;
+let askedK = "";
 function askQ() {
+  const k = L.game + "_" + L.round; if (askedK === k) { gshow("gQ"); return; } askedK = k;
   const q = BY[L.qids[L.pick]]; gshow("gQ"); $("#qErr").textContent = "";
+  // وصل السؤال بعد موعده الموحّد؟ يُبلَّغ الطالب ويُسجَّل التأخير ليراه المعلم في التقرير
+  const lag = L.qAt ? (now() - L.qAt) / 1000 : 0, lagS = Math.round(lag * 10) / 10;
+  $("#qLate").classList.toggle("hide", !(lag > 0.8)); if (lag > 0.8) { $("#qLate").textContent = `⚠️ وصلك السؤال متأخرًا ${fmt(lagS)} ثانية بسبب الاتصال، فوقتك هو المتبقي فقط.`; updateDoc(pref, { lag: { g: L.game, r: L.round, s: lagS } }).catch(() => {}); }
   $("#qLv").textContent = LV[q.l] + " – " + ptsAr((L.pts || PTS)[q.l]); $("#qLv").className = "tag l" + q.l; $("#qNo").textContent = `السؤال ${L.pick + 1}`;
   $("#qT").textContent = q.q; $("#tmBox").innerHTML = TIMER_HTML;
   R = renderQ($("#qBody"), q, () => $("#qErr").textContent = "");
   $("#send").classList.remove("hide"); $("#send").disabled = false; $("#sent").classList.add("hide");
   T = timer(L.qTime, () => { if (sentRound !== L.round && !R.empty()) send(true); else if (sentRound !== L.round) { R.lock(); $("#send").classList.add("hide"); $("#sent").textContent = "⏰ انتهى الوقت"; $("#sent").classList.remove("hide"); } });
-  const el = L.startedAt && L.startedAt.toMillis ? (Date.now() - L.startedAt.toMillis()) / 1000 : 0, left = Math.max(1, Math.ceil(L.qTime - el));
+  const el = L.startedAt && L.startedAt.toMillis ? (Date.now() - L.startedAt.toMillis()) / 1000 : 0, ql = qLeft(L), left = ql != null ? ql : Math.max(1, Math.ceil(L.qTime - el));
   T.start(left); tbar(true);
+  if (left <= 0) { R.lock(); $("#send").classList.add("hide"); $("#sent").textContent = "⏰ انتهى وقت هذا السؤال قبل وصوله إلى جهازك"; $("#sent").classList.remove("hide"); }
   // إن عاد الطالب بعد انقطاع وكان قد أجاب: لا يُطلب منه الإجابة مرة أخرى
   getDoc(doc(db, "live", code, "answers", `${L.game}_${L.round}_${stu.id}`)).then(d => { if (d.exists() && L.status === "question") { sentRound = L.round; R.lock(); $("#send").classList.add("hide"); $("#sent").textContent = "✓ أُرسلت إجابتك، انتظر النتيجة…"; $("#sent").classList.remove("hide"); } }).catch(() => {});
 }
@@ -271,7 +307,7 @@ let tbH = null;
 function tbar(on) {
   const b = $("#tbar"), i = b.firstElementChild; clearInterval(tbH); b.classList.toggle("hide", !on); if (!on) return;
   i.style.transition = "none"; i.style.width = "100%"; void i.offsetWidth; i.style.transition = "";
-  tbH = setInterval(() => { if (!T || L.status !== "question") { tbar(false); return; } const f = Math.max(0, T.left - 1) / L.qTime; i.style.width = (f * 100) + "%"; b.className = f <= 1 / 3 ? "low" : f <= 2 / 3 ? "mid" : ""; }, 250);
+  tbH = setInterval(() => { if (!T || !["question", "count"].includes(L.status)) { tbar(false); return; } const f = Math.max(0, T.left - 1) / L.qTime; i.style.width = (f * 100) + "%"; b.className = f <= 1 / 3 ? "low" : f <= 2 / 3 ? "mid" : ""; }, 250);
 }
 async function send(auto) {
   if (sentRound === L.round) return;
@@ -353,7 +389,7 @@ async function watch(c, pre) {
     if (s.data().voice && s.data().audio !== "players") listen(pre);
     if (s.data().chatOn !== false) CHAT = chatFab({ code, role: "viewer", uid: "", name: "", getL: () => WL, AV });
     // يُحسب الزائر في قائمة الحضور (دخول ضيف تلقائي دون اسم)
-    (async () => { try { const u = auth.currentUser || (await signInAnonymously(auth)).user; audBeat(c, u.uid); partInit(c, u); } catch (e) {} })();
+    (async () => { try { const u = auth.currentUser || (await signInAnonymously(auth)).user; audBeat(c, u.uid); clockStart(c, u.uid); onNet(netUi); partInit(c, u); } catch (e) {} })();
   } catch (e) { ($("#wErr") || $("#jErr")).textContent = e.message; }
 }
 /* ---------- المشاركة من وضع المشاهدة: طالب بحسابه أو زائر بلا حساب ---------- */
@@ -408,12 +444,17 @@ function renderWatch() {
   if (L.status === "spin") { gshow("gWheel"); $("#wMsg").textContent = "العجلة تدور…"; if (wSpun !== L.round) { wSpun = L.round; W.set(items); W.spin(L.spinK, L.spinDur || 4800, ding, { dir: L.spinDir, turns: L.spinTurns, jit: L.spinJit }); } return; }
   if (L.status === "ready" || L.status === "count") return readyView(fresh);
   if (L.status === "question") { CD && CD.stop(); }
-  if (L.status === "question" && fresh) { const q = BY[L.qids[L.pick]]; gshow("gQ"); $("#qLv").textContent = LV[q.l] + " – " + ptsAr((L.pts || PTS)[q.l]); $("#qLv").className = "tag l" + q.l; $("#qNo").textContent = `السؤال ${L.pick + 1}`; $("#qT").textContent = q.q; $("#tmBox").innerHTML = TIMER_HTML; renderQ($("#qBody"), q).lock(); $("#send").classList.add("hide"); $("#sent").classList.add("hide"); T && T.stop(); T = timer(L.qTime, null); T.start(); return; }
+  if (L.status === "question") { wQ(); return; }
   if (L.status === "reveal" && fresh) { T && T.stop(); gshow("gRev"); const rv = L.rv || {}; $("#rMsg").innerHTML = rv.skipped ? '<div class="msg st">تم تخطي السؤال.</div>' : `<div class="msg st">أجاب صحيحًا ${rv.ok} من ${rv.total}</div>`; $("#rScore").textContent = ""; $("#rRank").textContent = "";
     $("#rAns").innerHTML = rv.txt && !rv.skipped ? `<b>الإجابة الصحيحة:</b> ${rv.txt}<br>${esc(rv.e || "").replace(/_/g, '<span class="u">_</span>')}` : ""; $("#rAns").classList.toggle("hide", !rv.txt || rv.skipped); $("#board").innerHTML = boardHtml(); return; }
   if (L.status === "end" && fresh) { T && T.stop(); gshow("gEnd"); $("#eScore").textContent = ""; $("#eRank").textContent = ""; $("#eSave").textContent = "";
     const b = L.mode === "teams" ? [...(L.teamScores || [])].sort((a, b) => b.s - a.s) : (L.board || []); $("#eCup").innerHTML = b[0] ? CUP + `<p class="status" style="color:var(--ac)">الفائز: ${esc(b[0].n)} 🏆</p>` : "";
     $("#eBoard").innerHTML = L.mode === "teams" ? teamRows(L, b).join("") : b.slice(0, L.top5 ? 5 : 50).map((p, i) => lbRow(p, i)).join(""); $("#cong").innerHTML = congratsHTML(L); celebrate(true); [0, 700, 1400].forEach(d => setTimeout(party, d)); }
+}
+let wqK = "";
+function wQ() {
+  const k = L.game + "_" + L.round; if (wqK === k) { gshow("gQ"); return; } wqK = k; CD && CD.stop();
+  { const q = BY[L.qids[L.pick]]; gshow("gQ"); $("#qLv").textContent = LV[q.l] + " – " + ptsAr((L.pts || PTS)[q.l]); $("#qLv").className = "tag l" + q.l; $("#qNo").textContent = `السؤال ${L.pick + 1}`; $("#qT").textContent = q.q; $("#tmBox").innerHTML = TIMER_HTML; renderQ($("#qBody"), q).lock(); $("#send").classList.add("hide"); $("#sent").classList.add("hide"); $("#qLate").classList.add("hide"); T && T.stop(); T = timer(L.qTime, null); T.start(qLeft(L) ?? L.qTime); return; }
 }
 if ($("#wgo")) $("#wgo").onclick = () => { const c = $("#wcin").value.replace(/\D/g, ""); if (c.length !== 4) { $("#wErr").textContent = "الرمز من 4 أرقام."; return; } unlockAudio(); watch(c, primeAudio()); };
 if ($("#watchMe")) $("#watchMe").onclick = () => { const c = $("#cin").value; if (c.length !== 4) { $("#jErr").textContent = "اكتب الرمز أولًا."; return; } unlockAudio(); watch(c, primeAudio()); };

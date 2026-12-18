@@ -30,10 +30,10 @@ export function attCss() {
 .att .bd{display:inline-flex;align-items:center;gap:4px;font-size:.78rem;font-weight:800;padding:1px 9px;border-radius:99px;border:1.5px solid currentColor;background:var(--card)}
 .att .ds{flex-basis:100%;font-size:.82rem;color:var(--mu);margin-top:-4px}
 .att .sm{font-size:.88rem;color:var(--mu)}
-.lcd{margin:10px auto 4px;text-align:center}.lcd .lb{font-weight:800;color:var(--mu);font-size:.95rem}
-.lcd .bx{display:flex;gap:8px;justify-content:center;direction:ltr;margin-top:4px}
-.lcd .bx div{min-width:64px;padding:6px 4px;border-radius:14px;background:var(--pr2);border:1.5px solid var(--bd)}
-.lcd .bx b{display:block;font-size:1.9rem;line-height:1.1;color:var(--pr);font-variant-numeric:tabular-nums}.lcd .bx small{font-weight:700;color:var(--mu);font-size:.8rem}
+.lcd{margin:10px auto 4px;text-align:center}.lcd .lt{font-weight:800;color:var(--mu);font-size:.95rem}
+.lcd .lx{display:flex;gap:8px;justify-content:center;direction:ltr;margin-top:4px}
+.lcd .lx>div{min-width:64px;padding:6px 4px;border-radius:14px;background:var(--pr2);border:1.5px solid var(--bd)}
+.lcd .lx b{display:block;font-size:1.9rem;line-height:1.1;color:var(--pr);font-variant-numeric:tabular-nums}.lcd .lx small{font-weight:700;color:var(--mu);font-size:.8rem}
 .lcd.now b{color:var(--ok)}`;
   document.head.appendChild(st);
 }
@@ -97,6 +97,6 @@ export function lobbyCd(box, L, endText) {
   if (!box) return; attCss(); const t = lobbyTarget(L);
   if (!t) { if (box.innerHTML) box.innerHTML = ""; return; }
   const r = Math.max(0, Math.ceil((t.at - Date.now()) / 1000)), m = Math.floor(r / 60), x = r % 60;
-  box.innerHTML = r > 0 ? `<div class="lcd" role="timer" aria-live="off"><div class="lb">⏳ ${t.lb}</div><div class="bx"><div><b>${String(m).padStart(2, "0")}</b><small>دقيقة</small></div><div><b>${String(x).padStart(2, "0")}</b><small>ثانية</small></div></div></div>`
-    : `<div class="lcd now"><div class="lb" style="color:var(--ok)">⏰ ${(endText && L.goAt && !L.auto) ? endText : t.end}</div></div>`;
+  box.innerHTML = r > 0 ? `<div class="lcd" role="timer" aria-live="off"><div class="lt">⏳ ${t.lb}</div><div class="lx"><div><b>${String(m).padStart(2, "0")}</b><small>دقيقة</small></div><div><b>${String(x).padStart(2, "0")}</b><small>ثانية</small></div></div></div>`
+    : `<div class="lcd now"><div class="lt" style="color:var(--ok)">⏰ ${(endText && L.goAt && !L.auto) ? endText : t.end}</div></div>`;
 }

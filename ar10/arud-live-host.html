@@ -90,6 +90,8 @@ details.grp summary{cursor:pointer;min-height:36px;display:flex;align-items:cent
   body.hasPtt .ksheet{bottom:calc(88px + env(safe-area-inset-bottom,0px))}
   #vPlay,#vLobby,#vSched{padding-bottom:150px}
 }
+.pp .sig{border:0;background:none;cursor:pointer;font-size:.8rem;padding:2px;min-width:28px;min-height:28px;display:inline-flex;align-items:center;gap:2px}.pp .sig small{font-weight:800;color:var(--mu)}
+.nw{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-top:8px;padding:8px 10px;border-radius:12px;border:1.5px solid var(--no);background:var(--hb);font-weight:700}.nw.ok{border-color:var(--bd);background:var(--pr2)}
 </style>
 </head>
 <body>
@@ -208,7 +210,7 @@ details.grp summary{cursor:pointer;min-height:36px;display:flex;align-items:cent
       <p class="mu" style="margin:0 0 8px">الأخضر: ضغط «أنا حاضر». الرمادي: دخل ولم يؤكد بعد (اضغط ✓ لتجعله مشاركًا). اضغط × للإخراج أو الحظر.</p>
       <div id="tArea"></div>
       <div class="pls" id="pls"></div>
-      <div class="reqBox"></div><div class="kickBox"></div>
+      <div class="netBox"></div><div class="reqBox"></div><div class="kickBox"></div>
       <div class="err" id="lobErr"></div>
       <p class="msg st hide autoMsg" style="margin:10px 0 0"></p>
       <div class="row c" style="margin-top:10px">
@@ -251,7 +253,7 @@ details.grp summary{cursor:pointer;min-height:36px;display:flex;align-items:cent
       <div class="card pcard">
         <div class="row" style="justify-content:space-between"><h2 style="margin:0">المتسابقون</h2><span class="mu" id="pcnt"></span></div>
         <div class="pls" id="pls2" style="margin-top:8px"></div>
-        <div class="reqBox"></div><div class="kickBox"></div>
+        <div class="netBox"></div><div class="reqBox"></div><div class="kickBox"></div>
       </div>
       <div class="card hide" id="vcCard">
         <div class="row" style="justify-content:space-between"><h2 style="margin:0">الصوت المباشر</h2><span class="mu" id="vcState"></span></div>
@@ -326,6 +328,7 @@ import { hostVoice, joinVoice, micTest } from "../assets/live-voice.js";
 import { icon } from "../assets/icons.js";
 import { mountChat, chatFab } from "../assets/live-chat.js";
 import { attHTML, audBeat, audHere, lobbyCd } from "../assets/live-att.js";
+import { clockStart, now, syncCount, qLeft, NETQ } from "../assets/live-clock.js";
 import { BANK } from "../assets/arud-bank.js";
 import { autoFields, bindAuto, readAuto, fillAuto, pilot } from "../assets/live-auto.js";
 import { addCss, $, esc, sy, shuf, fmt, ptsAr, LV, PTS, snd, unlockAudio, good, bad, fanfare, ding, party, CUP, HUB, wheel, timer, TIMER_HTML, renderQ, isRight, rightText, pickQs, AV, lbRow, teamRows, sndBtn, countdown, celebrate, congratsHTML } from "../assets/arud-game.js";
@@ -443,7 +446,7 @@ async function resume(c) {
   play();
   if (st === "wheel" || st === "spin") { if (st === "spin") await updateDoc(ref, { status: "wheel" }); L.status = "wheel"; return wheelView(); }
   if (st === "ready" || st === "count") return afterSpin(L.pick);
-  if (st === "question") { const el = L.startedAt && L.startedAt.toMillis ? (Date.now() - L.startedAt.toMillis()) / 1000 : 0; return qView(L.pick, Math.max(0, Math.ceil(L.qTime - el))); }
+  if (st === "question") { const el = L.startedAt && L.startedAt.toMillis ? (Date.now() - L.startedAt.toMillis()) / 1000 : 0; return qView(L.pick, qLeft(L) ?? Math.max(0, Math.ceil(L.qTime - el))); }
   if (st === "reveal") return revealView();
 }
 function hostListen() {
@@ -451,7 +454,7 @@ function hostListen() {
   onSnapshot(collection(db, "live", code, "supReq"), s => { s.forEach(d => { const r = d.data(); SUPN[r.uid] = r.name; if (!(L.sups || []).includes(r.uid)) updateDoc(ref, { sups: arrayUnion(r.uid) }).catch(() => {});
     const a = attOf(r), o = (L.att || {})[r.uid]; if (!o || o.n !== a.n || o.r !== a.r || o.d !== a.d) { L.att = { ...(L.att || {}), [r.uid]: a }; updateDoc(ref, { ["att." + r.uid]: a }).catch(() => {}); } }); supNames(); });
   if (!L.hostName && me && me.name) updateDoc(ref, { hostName: me.name, hostDesc: "منشئ المسابقة · " + subjName(me.subject) }).catch(() => {});
-  listen(); chatOn(); attOn(); reqOn();
+  listen(); chatOn(); attOn(); reqOn(); clockStart(code, user.uid);
 }
 $("#newGame").onclick = () => { show("vSet"); loadTeachers(); };
 /* ---------- الإخراج والحظر وطلبات المشاركة ---------- */
@@ -463,6 +466,21 @@ $("#kSheet").onclick = async e => {
   await updateDoc(doc(db, "live", code, "players", p.id), a === "ban" ? { kicked: true, ban: true, present: false } : { kicked: true, ban: false, present: false }).catch(er => alert("تعذّر: " + (er.code || er.message)));
 };
 document.addEventListener("keydown", e => { if (e.key === "Escape" && !$("#kSheet").hidden) { $("#kSheet").hidden = true; KP = null; } });
+// مؤشر اتصال المتسابق: لونه حسب سرعة اتصاله، والضغط عليه يُظهر رقم التأخير
+const SIGS = new Set();
+function sig(p) { const n = p.net; if (!n || !NETQ[n.q]) return ""; const [e, w] = NETQ[n.q];
+  return `<button class="sig" type="button" data-sig="${p.id}" title="الاتصال: ${w} (${n.r} ملّي ثانية)" aria-label="اتصال ${esc(p.name)}: ${w}">${e}${SIGS.has(p.id) ? `<small>${(n.r / 1000).toFixed(1)}ث</small>` : ""}</button>`; }
+function netWarn() {
+  const w = present().filter(p => p.net && p.net.q === "r");
+  const h = w.length ? `<div class="nw">⚠️ ${w.length === 1 ? "متسابق واحد اتصاله ضعيف" : w.length === 2 ? "متسابقان اتصالهما ضعيف" : w.length + " متسابقين اتصالهم ضعيف"}: ${w.slice(0, 4).map(p => esc(p.name.split(" ")[0])).join("، ")}${w.length > 4 ? "…" : ""}
+    <button class="btn mini ${L.waitSlow ? "sec" : "ac"} hostOnly" type="button" data-wslow>${L.waitSlow ? "✓ ننتظر الأبطأ (إلغاء)" : "⏳ انتظر الأبطأ"}</button></div>`
+    : L.waitSlow ? `<div class="nw ok">⏳ «انتظر الأبطأ» مفعّل: مهلة أطول قبل كل سؤال. <button class="btn sec mini hostOnly" type="button" data-wslow>إلغاء</button></div>` : "";
+  document.querySelectorAll(".netBox").forEach(b => { if (b.innerHTML !== h) b.innerHTML = h; });
+}
+document.addEventListener("click", async e => {
+  const s = e.target.closest("[data-sig]"); if (s) { e.stopPropagation(); const id = s.dataset.sig; SIGS.has(id) ? SIGS.delete(id) : SIGS.add(id); drawPlayers(); return; }
+  if (e.target.closest("[data-wslow]") && ROLE === "host") { L.waitSlow = !L.waitSlow; netWarn(); await updateDoc(ref, { waitSlow: L.waitSlow }).catch(() => {}); }
+});
 function drawKicked() {
   const k = Object.values(P).filter(p => p.kicked && p.game === L.game);
   const h = k.length ? '<p class="mu" style="margin:10px 0 0">المُخرَجون:</p>' + k.map(p => `<div class="kq"><span>${esc(p.name)} · <span class="mu">${p.ban ? "⛔ محظور" : "🚪 يستطيع العودة"}</span></span><span class="acts">${p.ban ? `<button class="btn sec mini" data-unban="${p.id}">إلغاء الحظر</button>` : `<button class="btn no mini" data-ban="${p.id}">حظر</button>`}</span></div>`).join("") : "";
@@ -670,7 +688,7 @@ function lobby() {
 function chip(p, inPlay) {
   const st = p.present ? (inPlay && L.status !== "lobby" && L.round >= 0 && p.ack !== L.round && L.status === "ready" ? "away" : "on") : "off";
   const mic = L.voice && inPlay && ROLE === "host" ? `<button class="mic${(L.talk || []).includes(p.id) ? " on" : ""}" data-mic="${p.id}" aria-label="مايك ${esc(p.name)}">${icon("mic", "", 18)}</button>` : "";
-  return `<span class="pp ${st}${SEEN.has(p.id) ? "" : " pop-in"}" data-sid="${p.id}" title="${L.mode === "teams" && !inPlay ? "اضغط لنقله إلى فريق آخر" : ""}">${AV(p)}<span>${L.status !== "scheduled" ? `<i class="dot${p.seen && p.seen.toMillis && Date.now() - p.seen.toMillis() > 45000 ? " off" : ""}" title="${p.seen && p.seen.toMillis && Date.now() - p.seen.toMillis() > 45000 ? "غير متصل الآن" : "متصل"}"></i> ` : ""}${p.hand ? icon("hand", "", 16) + " " : ""}${esc(p.name)}</span>${p.gender === "f" ? " <i>♀</i>" : ""}${p.section ? ` <i>${p.section}</i>` : ""}${p.guest ? " <i>زائر</i>" : ""}${mic}${!p.present ? `<button class="ok2" type="button" data-pres="${p.id}" title="اجعله مشاركًا" aria-label="اجعل ${esc(p.name)} مشاركًا">✓</button>` : ""}<button class="x" data-kick="${p.id}" aria-label="إخراج أو حظر ${esc(p.name)}">×</button></span>`;
+  return `<span class="pp ${st}${SEEN.has(p.id) ? "" : " pop-in"}" data-sid="${p.id}" title="${L.mode === "teams" && !inPlay ? "اضغط لنقله إلى فريق آخر" : ""}">${AV(p)}<span>${L.status !== "scheduled" ? `<i class="dot${p.seen && p.seen.toMillis && Date.now() - p.seen.toMillis() > 45000 ? " off" : ""}" title="${p.seen && p.seen.toMillis && Date.now() - p.seen.toMillis() > 45000 ? "غير متصل الآن" : "متصل"}"></i> ` : ""}${p.hand ? icon("hand", "", 16) + " " : ""}${esc(p.name)}</span>${p.gender === "f" ? " <i>♀</i>" : ""}${p.section ? ` <i>${p.section}</i>` : ""}${p.guest ? " <i>زائر</i>" : ""}${sig(p)}${mic}${!p.present ? `<button class="ok2" type="button" data-pres="${p.id}" title="اجعله مشاركًا" aria-label="اجعل ${esc(p.name)} مشاركًا">✓</button>` : ""}<button class="x" data-kick="${p.id}" aria-label="إخراج أو حظر ${esc(p.name)}">×</button></span>`;
 }
 function drawPlayers() {
   const a = active(), pr = a.filter(p => p.present);
@@ -685,7 +703,7 @@ function drawPlayers() {
   } else $("#pls").innerHTML = a.map(p => chip(p)).join("") || '<span class="mu">ننتظر دخول المتسابقين…</span>';
   $("#pls2").innerHTML = a.map(p => chip(p, true)).join(""); a.forEach(p => SEEN.add(p.id));
   const acked = a.filter(p => p.ack === L.round).length;
-  drawAtt(); drawKicked(); drawReq(); $("#pcnt").textContent = `${pr.length} حاضر`; if (L.status === "ready") $("#ackLbl").textContent = `جاهز الآن: ${acked} من ${pr.length}`;
+  drawAtt(); drawKicked(); drawReq(); netWarn(); $("#pcnt").textContent = `${pr.length} حاضر`; if (L.status === "ready") $("#ackLbl").textContent = `جاهز الآن: ${acked} من ${pr.length}`;
   if (L.status === "question") qStat();
 }
 document.addEventListener("click", async e => {
@@ -758,16 +776,23 @@ async function afterSpin(pick) {
   countQ(pick);
 }
 $("#goQ").onclick = () => { $("#goQ").classList.add("hide"); countQ(L.pick); };
+// موعد ظهور موحّد: يُرسل قبل السؤال بمهلة تكفي لوصوله إلى كل الأجهزة، فيظهر السؤال عند الجميع في اللحظة نفسها
+function leadMs() {
+  let ms = 2500;
+  if (L.waitSlow) { const r = present().map(p => (p.net && p.net.r) || 0); ms = Math.min(10000, Math.max(ms, Math.max(0, ...r) * 2 + 1500)); }
+  return ms;
+}
 async function countQ(pick) {
   const n = L.cd == null ? 3 : L.cd; $("#goQ").classList.add("hide");
-  if (!n) { await updateDoc(ref, { status: "ready" }); L.status = "ready"; $("#rdyT").textContent = "استعدوا!"; return setTimeout(() => startQ(pick), 1500); }
-  await updateDoc(ref, { status: "count", cdN: n }); L.status = "count"; $("#rdyT").classList.add("hide");
-  CDN && CDN.stop(); CDN = countdown($("#cdBox"), n, () => { $("#rdyT").classList.remove("hide"); startQ(pick); });
+  const qAt = Math.round(now() + Math.max(n * 1000 + 300, leadMs()));
+  L.qAt = qAt; await updateDoc(ref, { status: "count", cdN: n, qAt }); L.status = "count";
+  $("#rdyT").textContent = "استعدوا!"; $("#rdyT").classList.remove("hide");
+  CDN && CDN.stop(); CDN = syncCount($("#cdBox"), qAt, n, countdown, { onCd: () => $("#rdyT").classList.add("hide"), done: () => { $("#rdyT").classList.remove("hide"); startQ(pick); } });
 }
 $("#spin").onclick = () => doSpin(); $("#hub").onclick = () => doSpin();
 async function startQ(pick) {
-  await updateDoc(ref, { status: "question", startedAt: serverTimestamp() }); L.status = "question"; L.startedAt = null;
-  qView(pick, L.qTime);
+  L.status = "question"; qView(pick, qLeft(L) ?? L.qTime);
+  await updateDoc(ref, { status: "question", startedAt: serverTimestamp() }).catch(() => {}); L.startedAt = null;
 }
 function qView(pick, left) {
   const q = BY[L.qids[pick]]; ansMap = {}; qEnded = false; if (!$("#vPlay").classList.contains("hide")) {} else play();
@@ -793,7 +818,7 @@ async function endQ(skipped) {
   await new Promise(r => setTimeout(r, 2500));
   try { (await getDocs(query(collection(db, "live", code, "answers"), where("game", "==", L.game), where("round", "==", L.round)))).forEach(d => ansMap[d.data().sid] = d.data()); } catch (e) {}
   if (unA) { unA(); unA = null; }
-  const pick = L.pick, q = BY[L.qids[pick]], pts = PT(q.l), t0 = L.startedAt && L.startedAt.toMillis ? L.startedAt.toMillis() : Date.now();
+  const pick = L.pick, q = BY[L.qids[pick]], pts = PT(q.l), t0 = L.qAt || (L.startedAt && L.startedAt.toMillis ? L.startedAt.toMillis() : Date.now());
   const res = {}, b = writeBatch(db), pl = active();
   let okN = 0, aN = 0;
   pl.forEach(p => {
@@ -804,7 +829,7 @@ async function endQ(skipped) {
       else st = 0;
     }
     p.score = Math.round(((p.score || 0) + gain) * 100) / 100; p.streak = st;
-    res[p.id] = { ok, gain, ans: a ? a.ans : null };
+    res[p.id] = { ok, gain, ans: a ? a.ans : null, ...(p.lag && p.lag.g === L.game && p.lag.r === L.round ? { lag: p.lag.s } : {}) };
     p._last = { round: L.round, ok, gain: Math.round(gain * 100) / 100, base: ok ? pts : 0, sp, fire, skipped: !!skipped, answered: !!a };
   });
   const sorted = pl.filter(p => p.present).sort((x, y) => y.score - x.score); let rk = 0, prev = null;
@@ -872,10 +897,11 @@ function endView(live) {
 let csvRows = [];
 function report() {
   const pl = active().filter(p => p.present).sort((a, b) => b.score - a.score);
-  const hd = ["المتسابق", "الشعبة", ...(L.mode === "teams" ? ["الفريق"] : []), ...rep.map(r => "س" + (L.qids.indexOf(r.qid) + 1)), "النقاط", "الترتيب"];
+  const hd = ["المتسابق", "الشعبة", ...(L.mode === "teams" ? ["الفريق"] : []), ...rep.map(r => "س" + (L.qids.indexOf(r.qid) + 1)), "النقاط", "الترتيب", "تأخر الاستلام"];
+  const lagOf = p => { const l = rep.filter(r => r.res[p.id] && r.res[p.id].lag).map(r => `س${L.qids.indexOf(r.qid) + 1}: ${r.res[p.id].lag} ث`); return l.join("، ") || "—"; };
   csvRows = [hd];
-  $("#rep").innerHTML = "<tr>" + hd.map(h => `<th>${esc(h)}</th>`).join("") + "</tr>" + pl.map(p => { const cells = [p.name, p.section || "", ...(L.mode === "teams" ? [L.teams[p.team] || ""] : []), ...rep.map(r => r.skipped ? "تخطٍ" : r.res[p.id] && r.res[p.id].ok ? "✓ " + fmt(r.res[p.id].gain) : r.res[p.id] && r.res[p.id].ans != null ? "✕" : "—"), fmt(p.score), p.rank || ""]; csvRows.push(cells); return "<tr>" + cells.map(c => `<td>${esc(c)}</td>`).join("") + "</tr>"; }).join("");
-  $("#repSum").textContent = `${pl.length} متسابق · ${rep.length} أسئلة · ✓ صحيح (مع النقاط) · ✕ خطأ · — لم يُجب`;
+  $("#rep").innerHTML = "<tr>" + hd.map(h => `<th>${esc(h)}</th>`).join("") + "</tr>" + pl.map(p => { const cells = [p.name, p.section || "", ...(L.mode === "teams" ? [L.teams[p.team] || ""] : []), ...rep.map(r => r.skipped ? "تخطٍ" : r.res[p.id] && r.res[p.id].ok ? "✓ " + fmt(r.res[p.id].gain) : r.res[p.id] && r.res[p.id].ans != null ? "✕" : "—"), fmt(p.score), p.rank || "", lagOf(p)]; csvRows.push(cells); return "<tr>" + cells.map(c => `<td>${esc(c)}</td>`).join("") + "</tr>"; }).join("");
+  $("#repSum").textContent = `${pl.length} متسابق · ${rep.length} أسئلة · ✓ صحيح (مع النقاط) · ✕ خطأ · — لم يُجب · «تأخر الاستلام»: أسئلة وصلت إلى جهاز الطالب بعد موعدها بسبب الاتصال`;
   $("#qRate").innerHTML = rep.filter(r => !r.skipped).map(r => { const q = BY[r.qid], v = Object.values(r.res), ok = v.filter(x => x.ok).length, p = pl.length ? Math.round(ok / pl.length * 100) : 0; return { q, p, n: L.qids.indexOf(r.qid) + 1 }; }).sort((a, b) => a.p - b.p)
     .map(x => `<div><span>س${x.n} (${LV[x.q.l]}): ${esc(x.q.q)} ${x.q.w ? "«" + esc(x.q.w) + "»" : ""}</span><span>${x.p}%</span></div>`).join("");
 }
@@ -895,7 +921,7 @@ $("#close").onclick = async () => { await updateDoc(ref, { status: "closed" }); 
 async function enterSup(c) {
   ROLE = "sup"; document.body.classList.add("sup"); code = c; ref = doc(db, "live", c);
   const s = await getDoc(ref); if (!s.exists()) { $("#jErr").textContent = "لا توجد مسابقة بهذا الرمز."; return; }
-  L = s.data(); listen(); chatOn(); attOn(); reqOn(); if (!SUPBEAT) SUPBEAT = audBeat(c, user.uid); setUrl(c); supRender(true);
+  L = s.data(); listen(); chatOn(); attOn(); reqOn(); clockStart(c, user.uid); if (!SUPBEAT) SUPBEAT = audBeat(c, user.uid); setUrl(c); supRender(true);
 }
 let supKeyState = "", SUPBEAT = null;
 function afterLive() {
@@ -920,10 +946,11 @@ function supRender(first) {
   ["pWheel", "pReady", "pQ"].forEach(x => $("#" + x).classList.add("hide"));
   if (L.status === "wheel" || L.status === "spin") { $("#pWheel").classList.remove("hide"); $("#rLbl").textContent = `الجولة ${L.round + 1} من ${L.rounds}`; $("#lLbl").textContent = ""; W.set(items); if (L.status === "spin") W.spin(L.spinK, L.spinDur || 4800, null, { dir: L.spinDir, turns: L.spinTurns, jit: L.spinJit }); }
   else if (L.status === "ready") { $("#pReady").classList.remove("hide"); $("#cdBox").innerHTML = ""; $("#rdyT").classList.remove("hide"); }
-  else if (L.status === "count") { $("#pReady").classList.remove("hide"); $("#rdyT").classList.add("hide"); CDN && CDN.stop(); CDN = countdown($("#cdBox"), L.cdN || 3, () => {}); }
+  else if (L.status === "count") { $("#pReady").classList.remove("hide"); $("#rdyT").classList.remove("hide"); CDN && CDN.stop();
+    CDN = L.qAt ? syncCount($("#cdBox"), L.qAt, L.cdN || 0, countdown, { onCd: () => $("#rdyT").classList.add("hide") }) : countdown($("#cdBox"), L.cdN || 3, () => {}); }
   else { const q = BY[L.qids[L.pick]]; $("#pQ").classList.remove("hide"); $("#qLv").textContent = LV[q.l] + " – " + ptsAr(PT(q.l)); $("#qLv").className = "tag l" + q.l; $("#qNo").textContent = `السؤال ${L.pick + 1}`; $("#qT").textContent = q.q;
     renderQ($("#qBody"), q.t === "ord" ? { ...q, p: q.a } : q).lock();
-    if (L.status === "question") { const el = L.startedAt && L.startedAt.toMillis ? (Date.now() - L.startedAt.toMillis()) / 1000 : 0; $("#tmBox").innerHTML = TIMER_HTML; T && T.stop(); T = timer(L.qTime, null, false); T.start(Math.max(0, Math.ceil(L.qTime - el))); $("#qStat").textContent = "السؤال جارٍ…"; $("#qRev").innerHTML = ""; }
+    if (L.status === "question") { const el = L.startedAt && L.startedAt.toMillis ? (Date.now() - L.startedAt.toMillis()) / 1000 : 0; $("#tmBox").innerHTML = TIMER_HTML; T && T.stop(); T = timer(L.qTime, null, false); T.start(qLeft(L) ?? Math.max(0, Math.ceil(L.qTime - el))); $("#qStat").textContent = "السؤال جارٍ…"; $("#qRev").innerHTML = ""; }
     else { T && T.stop(); $("#tmBox").innerHTML = ""; const rv = L.rv || {}; $("#qStat").innerHTML = rv.skipped ? "تم تخطي السؤال." : `أجاب ${rv.n} من ${rv.total} · الصحيحة: ${rv.ok}`; $("#qRev").innerHTML = rv.txt && !rv.skipped ? `<div class="msg ok"><b>الإجابة الصحيحة:</b> ${rv.txt}<br>${sy(rv.e || "")}</div>` : ""; } }
   drawBoard(); pauseUi(); drawPlayers();
 }
