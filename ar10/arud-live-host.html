@@ -536,7 +536,7 @@ function chatOn() {
 }
 // بطاقتا الصوت والدردشة تظهران في غرفة الانتظار وأثناء اللعب (للمعلم والمشرفين)
 function chatPlace() {
-  const vc = $("#vcCard"), ch = $("#chatCard"); vc.classList.toggle("hide", !L.voice);
+  const vc = $("#vcCard"), ch = $("#chatCard"); vc.classList.toggle("hide", !L.voice); setTimeout(vcAuto, 0);
   if (!$("#vSched").classList.contains("hide")) { const d = $("#schComm"); [vc, ch].forEach(c => { if (c && c.parentElement !== d) d.appendChild(c); }); }
   else if (!$("#vLobby").classList.contains("hide")) { const d = $("#vLobby .lobby"); [vc, ch].forEach(c => { if (c && c.parentElement !== d) d.appendChild(c); }); }
   else { const row = $("#pause").parentElement; [vc, ch].forEach(c => { if (c && c.nextElementSibling !== row && c !== row) row.parentElement.insertBefore(c, row); }); }
@@ -570,7 +570,10 @@ async function svJoin(c) {
   } catch (e) { $("#jErr").textContent = e.code === "permission-denied" ? "لا تملك صلاحية حضور هذه المسابقة." : "تعذّر الدخول: " + e.message; }
 }
 $("#sMode").onchange = () => $("#lTeams").classList.toggle("hide", $("#sMode").value !== "teams");
-sndBtn($("#snd"), () => snd.on, v => snd.on = v);
+// زر السماعة أعلى الصفحة يتحكم بصوت المحادثة فقط؛ أصوات المسابقة نفسها تبقى تعمل دائمًا
+snd.on = true; let SPK = true;
+function setSpk(on) { SPK = on; if (VC && VC.speaker) VC.speaker(on); const b = $("#vcSpk"); b.setAttribute("aria-pressed", String(on)); b.innerHTML = on ? icon("mute") + " إيقاف صوت المحادثة" : icon("volume") + " تشغيل صوت المحادثة"; }
+sndBtn($("#snd"), () => SPK, v => setSpk(v), "صوت المحادثة");
 $("#fs").onclick = () => { try { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen(); } catch (e) {} };
 const teamNames = n => ["الفريق الأول", "الفريق الثاني", "الفريق الثالث", "الفريق الرابع"].slice(0, n);
 
@@ -687,7 +690,7 @@ function lobby() {
 }
 function chip(p, inPlay) {
   const st = p.present ? (inPlay && L.status !== "lobby" && L.round >= 0 && p.ack !== L.round && L.status === "ready" ? "away" : "on") : "off";
-  const mic = L.voice && inPlay && ROLE === "host" ? `<button class="mic${(L.talk || []).includes(p.id) ? " on" : ""}" data-mic="${p.id}" aria-label="مايك ${esc(p.name)}">${icon("mic", "", 18)}</button>` : "";
+  const mic = L.voice && (ROLE === "host" || ROLE === "sup") ? `<button class="mic${(L.talk || []).includes(p.id) ? " on" : ""}" data-mic="${p.id}" aria-label="مايك ${esc(p.name)}">${icon("mic", "", 18)}</button>` : "";
   return `<span class="pp ${st}${SEEN.has(p.id) ? "" : " pop-in"}" data-sid="${p.id}" title="${L.mode === "teams" && !inPlay ? "اضغط لنقله إلى فريق آخر" : ""}">${AV(p)}<span>${L.status !== "scheduled" ? `<i class="dot${p.seen && p.seen.toMillis && Date.now() - p.seen.toMillis() > 45000 ? " off" : ""}" title="${p.seen && p.seen.toMillis && Date.now() - p.seen.toMillis() > 45000 ? "غير متصل الآن" : "متصل"}"></i> ` : ""}${p.hand ? icon("hand", "", 16) + " " : ""}${esc(p.name)}</span>${p.gender === "f" ? " <i>♀</i>" : ""}${p.section ? ` <i>${p.section}</i>` : ""}${p.guest ? " <i>زائر</i>" : ""}${sig(p)}${mic}${!p.present ? `<button class="ok2" type="button" data-pres="${p.id}" title="اجعله مشاركًا" aria-label="اجعل ${esc(p.name)} مشاركًا">✓</button>` : ""}<button class="x" data-kick="${p.id}" aria-label="إخراج أو حظر ${esc(p.name)}">×</button></span>`;
 }
 function drawPlayers() {
@@ -931,7 +934,7 @@ function afterLive() {
   if (L.status === "scheduled" || L.status === "cancelled") { if (!$("#vSched").classList.contains("hide")) schedInfo(); else if (ROLE === "sup") sched(); return; }
   if (ROLE === "host" && L.status === "lobby" && !$("#vSched").classList.contains("hide")) { lobby(); return; }
   if (ROLE === "host") supNames();
-  if (CH) CH.refresh();
+  if (CH) CH.refresh(); if (L.voice && !VC) { $("#vcCard").classList.remove("hide"); vcAuto(); }
   const tk = JSON.stringify(L.talk || []); if (tk !== lastTalk) { lastTalk = tk; if (VC && ROLE === "host") VC.refresh(); drawPlayers(); }
   if (ROLE === "host") { if (VC) VC.refresh(); if (["wheel", "spin", "ready", "question", "reveal"].includes(L.status)) pauseUi(); return; }
   supRender(false);
@@ -957,23 +960,29 @@ function supRender(first) {
 
 /* ---------- الصوت المباشر ---------- */
 async function setTalk(pid, on) {
-  const t = new Set(L.talk || []); on ? t.add(pid) : t.delete(pid); L.talk = [...t]; if (VC) VC.refresh(); drawPlayers();
+  const t = new Set(L.talk || []); on ? t.add(pid) : t.delete(pid); L.talk = [...t]; if (VC && VC.refresh) VC.refresh(); drawPlayers();
   await updateDoc(ref, { talk: on ? arrayUnion(pid) : arrayRemove(pid) }).catch(() => {}); if (on && P[pid] && P[pid].hand) updateDoc(doc(db, "live", code, "players", pid), { hand: false }).catch(() => {}); }
 function drawHands(a) {
   if (!L.voice) return; const h = a.filter(p => p.hand && !(L.talk || []).includes(p.id)), t = a.filter(p => (L.talk || []).includes(p.id));
-  $("#hands").innerHTML = h.map(p => `<div class="hand"><span>${icon("hand", "", 18)} ${esc(p.name)} يطلب الحديث</span>${ROLE === "host" ? `<button class="btn mini" data-mic="${p.id}">افتح المايك</button>` : ""}</div>`).join("")
-    + t.map(p => `<div class="hand" style="border-color:var(--ok);background:var(--eb)"><span>${icon("mic", "", 18)} ${esc(p.name)} يتحدث الآن</span>${ROLE === "host" ? `<button class="btn no mini" data-mic="${p.id}">أغلق</button>` : ""}</div>`).join("");
+  $("#hands").innerHTML = h.map(p => `<div class="hand"><span>${icon("hand", "", 18)} ${esc(p.name)} يطلب الحديث</span><button class="btn mini" data-mic="${p.id}">افتح المايك</button></div>`).join("")
+    + t.map(p => `<div class="hand" style="border-color:var(--ok);background:var(--eb)"><span>${icon("mic", "", 18)} ${esc(p.name)} يُسمح له بالحديث</span><button class="btn no mini" data-mic="${p.id}">أغلق المايك</button></div>`).join("");
   if (VC && ROLE === "host") VC.refresh();
 }
+// يبدأ الصوت تلقائيًا عند المعلم والمشرفين متى كان مفعّلًا في المسابقة؛ والزر للإعادة إن رفض المتصفح
+let VCB = false;
+function vcAuto() { if (L.voice && !VC && !VCB && code && !GVOFF && ["lobby", "scheduled", "wheel", "spin", "ready", "count", "question", "reveal"].includes(L.status)) $("#vcOn").onclick(); }
 $("#vcOn").onclick = async () => {
+  if (VCB) return; VCB = true;
   $("#vcOn").disabled = true; $("#vcState").textContent = "جارٍ التشغيل…";
   try {
-    if (ROLE === "host") VC = await hostVoice(code, { allowed: (id, role) => role === "sup" || (L.talk || []).includes(id), onChange: drawPeers, maxListeners: () => L.audio === "players" ? 0 : (L.audMax || 30) });
+    if (ROLE === "host") VC = await hostVoice(code, { allowed: (id, role) => role === "sup" || (L.talk || []).includes(id), onChange: drawPeers, maxListeners: () => L.audio === "players" ? 0 : (L.audMax || 30),
+      cap: () => (L.maxPlayers || 40) + (L.sups || []).length + (L.audio === "players" ? 0 : (L.audMax || 30)) });
     else VC = await joinVoice(code, { pid: "u_" + user.uid, uid: user.uid, name: (me && me.name) || "مشرف", role: "sup", onState: (s, i) => $("#vcState").textContent = vText(s, i) });
+    if (!SPK && VC.speaker) VC.speaker(false); VCB = false;
     $("#vcOn").classList.add("hide"); $("#ptt").classList.remove("hide"); document.body.classList.add("hasPtt"); $("#vcSpk").classList.remove("hide"); if (ROLE === "host") { $("#vcState").textContent = "بانتظار المتصلين…"; if (!VC.turn) $("#vPeers").innerHTML = '<span style="color:var(--no)">⚠️ خادم الصوت (TURN) غير مضبوط في لوحة التحكم، فقد يفشل الاتصال على شبكات الجوال.</span>'; }
-  } catch (e) { $("#vcOn").disabled = false; $("#vcState").textContent = e.name === "NotAllowedError" ? "اسمح للمتصفح باستخدام المايك" : "تعذّر تشغيل الصوت"; }
+  } catch (e) { VCB = false; $("#vcOn").disabled = false; $("#vcState").textContent = e.name === "NotAllowedError" ? "اسمح للمتصفح باستخدام المايك" : "تعذّر تشغيل الصوت"; }
 };
-$("#vcSpk").onclick = () => { const b = $("#vcSpk"), on = b.getAttribute("aria-pressed") !== "true"; b.setAttribute("aria-pressed", String(on)); b.innerHTML = on ? icon("mute") + " إيقاف السماعة" : icon("volume") + " تشغيل السماعة"; if (VC && VC.speaker) VC.speaker(on); };
+$("#vcSpk").onclick = () => { setSpk(!SPK); sndBtn($("#snd"), () => SPK, v => setSpk(v), "صوت المحادثة"); };
 const vText = (s, i) => s === "connected" ? `متصل ✓ ${i && i.path === "relay" ? "(عبر الخادم)" : i && i.path === "direct" ? "(مباشر)" : ""}` : s === "failed" ? "تعذّر الاتصال – يُعاد المحاولة…" + (i && !i.turn ? " (خادم الصوت غير مضبوط)" : "") : s === "disconnected" ? "انقطع – يُعاد الاتصال…" : "جارٍ الاتصال…";
 function drawPeers() {
   const all = VC ? VC.peers() : [], p = all.filter(x => x.role !== "viewer"), aud = all.filter(x => x.role === "viewer" && x.state === "connected").length;

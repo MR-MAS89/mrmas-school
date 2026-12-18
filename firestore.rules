@@ -307,7 +307,8 @@ service cloud.firestore {
             && (request.resource.data.get('owner', null) == resource.data.get('owner', null)
               || (!('owner' in resource.data) && request.resource.data.owner == request.auth.uid)))
         || (signedIn() && resource.data.get('owner', '') == request.auth.uid && changed().hasOnly(['hostUid']) && request.resource.data.hostUid == request.auth.uid)
-        || (request.auth.uid in resource.data.get('sups', []) && changed().hasOnly(['paused'])));
+        // المشرفون (ومنهم المدير والمشرف التربوي) يوقفون مؤقتًا ويأذنون للطلاب بالحديث، حتى في التشغيل التلقائي
+        || (request.auth.uid in resource.data.get('sups', []) && changed().hasOnly(['paused', 'talk'])));
       allow delete: if signedIn() && (resource.data.hostUid == request.auth.uid || isAdmin());
 
       // «سأحضر»: يؤكده ولي الأمر/الطالب صاحب الحساب لمسابقة مجدولة، ويرى المعلم العدد والأسماء
@@ -420,7 +421,7 @@ service cloud.firestore {
           && request.resource.data.present == false && request.resource.data.team == -1
           && (sid.matches('^g_.+') ? liveGuestOk(code, sid, request.resource.data) : liveJoinOk(code, sid, request.resource.data));
         allow update: if isLiveHost(code)
-          || (isLiveSup(code) && changed().hasOnly(['kicked', 'ban', 'present']))
+          || (isLiveSup(code) && changed().hasOnly(['kicked', 'ban', 'present', 'hand']))
           // «الإخراج» دون حظر: يعود المتسابق بنفسه متى شاء (ويبقى رصيده)، أما المحظور فلا يعود
           || (signedIn() && resource.data.uid == request.auth.uid && resource.data.kicked == true && resource.data.get('ban', false) != true
               && changed().hasOnly(['kicked', 'present']) && request.resource.data.kicked == false && request.resource.data.present == false)

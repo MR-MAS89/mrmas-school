@@ -131,7 +131,9 @@ const url = new URL(location.href), C0 = (url.searchParams.get("c") || "").repla
 let user, stu, code, ref, pref, L = null, P = null, W, T, R = null, curKey = "", spunRound = -1, ackRound = -1, sentKey = "";
 const g = (m, f) => (stu && stu.gender === "f" ? f : m);
 // أيقونة السماعة أعلى الصفحة تتحكم بالمؤثرات وبصوت المسابقة المباشر معًا
-sndBtn($("#snd"), () => snd.on, v => { snd.on = v; if (VC) VC.speaker(v); if (WV) WV.speaker(v); }, "الصوت");
+// زر السماعة يتحكم بصوت المحادثة فقط؛ أصوات المسابقة نفسها تبقى تعمل دائمًا
+snd.on = true; let SPK = true;
+sndBtn($("#snd"), () => SPK, v => { SPK = v; if (VC) VC.speaker(v); if (WV) WV.speaker(v); }, "صوت المحادثة");
 
 user = await authReady();
 if (url.searchParams.get("w") && C0) { $("#wcin").value = C0; watch(C0); }
@@ -195,21 +197,26 @@ async function join() {
 /* ---------- الصوت ---------- */
 let VC = null, CHAT = null, DOCK = null;
 // السماعة مفتوحة افتراضيًا: يبدأ الصوت تلقائيًا عند الدخول، وأيقونة السماعة أعلى الصفحة تكتمه
+let VBUSY = false;
 async function startVoice(out) {
-  if (VC) return;
+  if (VC || VBUSY) return; VBUSY = true; VSTART = true;
   VS = { text: "جارٍ الاتصال بالصوت…", act: "wait" }; voiceUi();
   try { VC = await joinVoice(code, { out, pid: stu.id, uid: user.uid, name: stu.name, role: "student", onState: (x, i) => { VS = x === "connected" ? (VC && VC.noMic ? { text: "متصل · استماع فقط (المايك غير متاح)", act: "", brief: true } : { text: "", act: "" }) : x === "connecting" ? { text: "جارٍ الاتصال بالصوت…", act: "wait" } : { text: vText(x, i), sub: "اضغط لإعادة الاتصال", act: "retry" }; voiceUi(); },
       blocked: () => { VS = { text: "اضغط لسماع الصوت", sub: "المتصفح أوقف الصوت حتى تلمس الشاشة", act: "unmute" }; voiceUi(); } });
     document.addEventListener("click", () => VC && VC.unmute(), { capture: true });
-    if (!snd.on) VC.speaker(false); voiceUi();
-  } catch (e) { VS = { text: "تعذّر تشغيل الصوت", sub: "اضغط لتفعيل الصوت", act: "start" }; voiceUi(); }
+    if (!SPK) VC.speaker(false); voiceUi();
+  } catch (e) { VS = { text: "تعذّر تشغيل الصوت", sub: "اضغط لتفعيل الصوت", act: "start" }; }
+  VBUSY = false; voiceUi();
 }
 const vText = (s, i) => s === "connected" ? `متصل ✓ ${i && i.path === "relay" ? "(عبر الخادم)" : i && i.path === "direct" ? "(مباشر)" : ""}` : s === "failed" ? "تعذّر الاتصال – يُعاد المحاولة…" + (i && !i.turn ? " (خادم الصوت غير مضبوط)" : "") : s === "disconnected" ? "انقطع – يُعاد الاتصال…" : "جارٍ الاتصال…";
 // حالة الاتصال بالصوت تظهر في زر عائم مع باقي أزرار الصوت (بدل المربع أعلى الصفحة)
 let VS = { text: "", act: "start", sub: "اضغط لتفعيل الصوت" };
 function onConn(a) { if (a === "start") startVoice(); else if (a === "unmute" && VC) { VC.unmute(); VS = { text: "", act: "" }; voiceUi(); } else if (a === "retry" && VC) { VC.retry(); VC.unmute(); } }
+let VSTART = false;
 function voiceUi() {
   if (!L || !P) return; const show = !!L.voice && !["end", "closed"].includes(L.status);
+  // إن فعّل المعلم الصوت أثناء المسابقة يتصل جهاز الطالب تلقائيًا
+  if (show && !VC && !VSTART && !P.kicked) { VSTART = true; startVoice(); }
   // الحديث بالضغط المطول: إذن المعلم وحده لا يفتح المايك، بل الضغط على الزر
   const on = (L.talk || []).includes(stu.id); if (VC && !on) VC.talk(false);
   if (DOCK) DOCK.update({ show, chat: !!CHAT, chatOpen: !!(CHAT && CHAT.sheet && !CHAT.sheet.hidden), voice: !!VC, noMic: !!(VC && VC.noMic), granted: on, hand: !!P.hand, conn: VS });
@@ -423,7 +430,7 @@ function partCheck() {
   if (PSTU) { activeSid.set(PSTU.id); location.href = "?c=" + code; } else location.href = "?c=" + code + "&g=1";
 }
 /* سماع الجمهور: استماع فقط عبر جهاز المعلم، بدخول ضيف تلقائي */
-let WV = null;
+let WV = null, WVT = false;
 async function listen(pre) {
   if (WV) return; const out = pre || primeAudio(), b = $("#wvOn"), st = $("#wvState"); b.disabled = true; st.textContent = "جارٍ الاتصال…";
   try {
@@ -431,11 +438,11 @@ async function listen(pre) {
     WV = await joinVoice(code, { pid: "v_" + u.uid, uid: u.uid, name: "جمهور", role: "viewer", listenOnly: true, out,
       onState: (x, i) => { st.textContent = vText(x, i); }, blocked: () => { st.textContent = "اضغط في أي مكان لسماع الصوت"; } });
     document.addEventListener("click", () => WV && WV.unmute(), { capture: true });
-    b.classList.add("hide"); if (!snd.on) WV.speaker(false);
+    b.classList.add("hide"); if (!SPK) WV.speaker(false);
   } catch (e) { b.disabled = false; st.textContent = e.code === "auth/operation-not-allowed" || e.code === "auth/admin-restricted-operation" ? "سماع الجمهور غير مفعّل بعد في إعدادات الموقع." : "تعذّر تشغيل الصوت"; }
 }
 function renderWatch() {
-  L = WL; attL(WL); partCheck(); $("#wPart").classList.toggle("hide", !PU || ["end", "closed", "cancelled"].includes(WL.status) || PGO); { const vo = !!L.voice && L.audio !== "players" && !["end", "closed"].includes(L.status); $("#wVoice").classList.toggle("hide", !vo); if (!vo && WV) { WV.close(); WV = null; $("#wvOn").classList.remove("hide"); $("#wvOn").disabled = false; $("#wvState").textContent = ""; } } $("#pause").classList.toggle("hide", !L.paused || ["end", "closed"].includes(L.status)); $("#nPl").textContent = L.nPlayers ? L.nPlayers + " متسابق" : "";
+  L = WL; attL(WL); partCheck(); $("#wPart").classList.toggle("hide", !PU || ["end", "closed", "cancelled"].includes(WL.status) || PGO); { const vo = !!L.voice && L.audio !== "players" && !["end", "closed"].includes(L.status); $("#wVoice").classList.toggle("hide", !vo); if (vo && !WV && !WVT) { WVT = true; listen(); } if (!vo && WV) { WV.close(); WV = null; $("#wvOn").classList.remove("hide"); $("#wvOn").disabled = false; $("#wvState").textContent = ""; } } $("#pause").classList.toggle("hide", !L.paused || ["end", "closed"].includes(L.status)); $("#nPl").textContent = L.nPlayers ? L.nPlayers + " متسابق" : "";
   const k = L.game + "_" + L.status + "_" + L.round, fresh = k !== wKey; wKey = k;
   const items = (L.left || []).map(i => ({ n: i + 1, l: (BY[L.qids[i]] || {}).l || 0 }));
   if (L.status === "closed") { $("#msgT").textContent = "انتهت المسابقة. شكرًا للمتابعة!"; return gshow("gMsg"); }

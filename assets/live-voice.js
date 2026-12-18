@@ -42,7 +42,9 @@ export const MAX_LISTENERS = 30;
 const keepAlive = s => { const a = new Audio(); a.muted = true; a.srcObject = s; a.play().catch(() => {}); return a; };
 
 /* ---------- جهاز المعلم ---------- */
-export async function hostVoice(code, { allowed, onChange, maxListeners }) {
+// الأولوية عند امتلاء الاتصالات: المعلم والمشرفون والمدير (sup) ثم المتسابقون ثم الجمهور (viewer).
+// cap(): أقصى عدد للاتصالات كلها؛ عند بلوغه يُفصل أحدث مستمع من الجمهور لإفساح مكان لمن هو أولى.
+export async function hostVoice(code, { allowed, onChange, maxListeners, cap }) {
   // يُنشأ مسار الصوت فورًا داخل ضغطة الزر (قبل أي انتظار)، وإلا أوقفه المتصفح وصار كل شيء صامتًا
   const ctx = new (window.AudioContext || window.webkitAudioContext)(); const rs = ctx.resume();
   const ICE = await getIce(); await rs.catch(() => {});
@@ -60,7 +62,13 @@ export async function hostVoice(code, { allowed, onChange, maxListeners }) {
   async function accept(id, d) {
     if (peers[id]) { try { peers[id].pc.close(); } catch (e) {} delete peers[id]; }
     else if (d.role === "viewer" && Object.values(peers).filter(x => x.role === "viewer").length >= (maxListeners ? maxListeners() : MAX_LISTENERS)) return;
-    const pc = new RTCPeerConnection(ICE), dest = ctx.createMediaStreamDestination(), p = { pc, dest, role: d.role, name: d.name, offer: d.offer, gain: null };
+    else if (cap && Object.keys(peers).length >= cap()) {
+      if (d.role === "viewer") return;
+      const v = Object.entries(peers).filter(([, x]) => x.role === "viewer").sort((a, b) => (b[1].at || 0) - (a[1].at || 0))[0]
+        || (d.role === "sup" ? Object.entries(peers).filter(([, x]) => x.role === "student").sort((a, b) => (b[1].at || 0) - (a[1].at || 0))[0] : null);
+      if (!v) return; try { v[1].pc.close(); } catch (e) {} delete peers[v[0]];
+    }
+    const pc = new RTCPeerConnection(ICE), dest = ctx.createMediaStreamDestination(), p = { pc, dest, role: d.role, name: d.name, offer: d.offer, gain: null, at: Date.now() };
     peers[id] = p;
     dest.stream.getTracks().forEach(t => pc.addTrack(t, dest.stream));
     pc.ontrack = e => { const s = e.streams[0] || new MediaStream([e.track]); keepAlive(s); p.src = ctx.createMediaStreamSource(s); p.gain = ctx.createGain(); p.src.connect(p.gain); setGains(); wire(); onChange && onChange(); };
