@@ -54,10 +54,10 @@ main{max-width:720px}
 </section>
 <div id="tbar" class="hide" aria-hidden="true"><i></i></div>
 <section id="vGame" class="hide">
-  <div id="watchTag" class="center mu hide" style="margin-bottom:6px">👀 أنت تشاهد كجمهور · <span id="nPl"></span></div>
+  <div id="watchTag" class="center mu hide" style="margin-bottom:6px">👀 أنت تشاهد كجمهور · <span id="nPl"></span> <button type="button" class="btn sec mini hide" id="wpBack" style="min-height:34px">🙋 أريد المشاركة</button><p id="spNote" class="msg st hide" style="margin:6px auto 0;max-width:460px">حوّلك المعلم إلى مشاهد. يستطيع أن يعيدك مشاركًا متى شاء.</p></div>
   <div id="wPart" class="card center hide" style="padding:12px">
     <div id="wpName" class="hide" style="margin-bottom:8px"><input id="wpN" maxlength="40" autocomplete="name" placeholder="اسمك كما سيظهر في المسابقة" style="width:min(100%,320px);text-align:center"></div>
-    <button class="btn ac" id="wpGo" type="button" style="min-height:52px;padding:0 28px">🙋 أريد المشاركة</button>
+    <div class="row c"><button class="btn ac" id="wpGo" type="button" style="min-height:52px;padding:0 28px">🙋 أريد المشاركة</button><button class="btn sec" id="wpNo" type="button" style="min-height:52px;padding:0 22px">👀 المشاهدة فقط</button></div>
     <p class="mu" id="wpMsg" aria-live="polite" style="margin:8px 0 0"></p>
   </div>
   <div id="wVoice" class="center hide" style="margin-bottom:8px"><button class="btn sec" id="wvOn" type="button"><svg class="ic " viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M15.5 9a4.5 4.5 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"/></svg> استمع للصوت</button> <span class="mu" id="wvState" aria-live="polite"></span></div>
@@ -75,6 +75,7 @@ main{max-width:720px}
     <b id="wLbl"></b>
     <div class="wheel" style="margin-top:10px"><div class="pin"></div><canvas id="cv" width="800" height="800"></canvas><div class="hub" id="hub" style="animation:none"></div></div>
     <p class="status" id="wMsg">المعلم سيُدير العجلة…</p>
+    <div class="cheerBox"></div>
   </div>
   <div id="gReady" class="card hide center"><div class="ready" id="rdyT">استعد!</div><div id="sCd"></div><p class="mu" id="rdyM" style="margin:6px 0 0"></p></div>
   <div id="gQ" class="card hide">
@@ -93,9 +94,11 @@ main{max-width:720px}
     <div class="msg ok" style="text-align:right" id="rAns"></div>
     <h2 style="margin-top:12px" id="bTitle"></h2>
     <div class="lb" id="board" style="text-align:right"></div>
+    <div class="cheerBox"></div>
   </div>
   <div id="gEnd" class="card center hide">
     <h1>انتهت المسابقة</h1>
+    <p class="status" id="eTitle" style="margin:0 0 8px"></p>
     <div id="eCup"></div>
     <div class="big" id="eScore"></div>
     <p class="status" id="eRank"></p>
@@ -103,6 +106,8 @@ main{max-width:720px}
     <div id="cong"></div>
     <h2 style="margin-top:10px">الترتيب</h2>
     <div class="lb" id="eBoard" style="text-align:right"></div>
+    <div id="eTeams" style="text-align:start"></div>
+    <div class="cheerBox"></div>
     <div id="eRev" class="hide" style="text-align:right;margin-top:14px"><h2>📋 مراجعة إجاباتي</h2><div id="eRevL"></div></div>
     <p style="font-weight:700;color:var(--pr);margin-top:12px">مع تمنياتي لكم بالتفوق<br>أ. محمد السلاخي</p>
   </div>
@@ -119,11 +124,13 @@ import { joinVoice, micTest, primeAudio } from "../assets/live-voice.js";
 import { voiceDock } from "../assets/voice-dock.js";
 import { signInAnonymously } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { chatFab } from "../assets/live-chat.js";
-import { attHTML, audBeat, audHere, lobbyCd } from "../assets/live-att.js";
+import { attHTML, audBeat, audHere, lobbyCd, cheerHTML, teamCss } from "../assets/live-att.js";
 import { clockStart, onNet, NET, NETQ, now, syncCount, qLeft } from "../assets/live-clock.js";
 import { icon } from "../assets/icons.js";
 import { addCss, $, esc, fmt, ptsAr, LV, PTS, snd, unlockAudio, good, bad, fanfare, ding, party, CUP, HUB, wheel, timer, TIMER_HTML, renderQ, AV, lbRow, teamRows, vib, sndBtn, countdown, rightText, celebrate, congratsHTML } from "../assets/arud-game.js";
 addCss();
+// الأصوات تعمل في كل الصفحات: يُفتح صوت المتصفح عند أول لمسة أو نقرة في أي مكان
+["pointerdown", "keydown", "touchend"].forEach(ev => document.addEventListener(ev, () => unlockAudio(), { capture: true, once: true }));
 const BY = Object.fromEntries(BANKQ.map(q => [q.id, q]));
 const V = ["vLoad", "vLogin", "vPick", "vJoin", "vGame"], show = id => V.forEach(v => $("#" + v).classList.toggle("hide", v !== id));
 const G = ["gLobby", "gWheel", "gReady", "gQ", "gRev", "gEnd", "gMsg"], gshow = id => G.forEach(v => $("#" + v).classList.toggle("hide", v !== id));
@@ -211,7 +218,7 @@ async function join() {
     const beat = () => { if (!document.hidden && P && !P.kicked) updateDoc(pref, { seen: serverTimestamp(), ...(NET.q ? { net: { r: NET.rtt, q: NET.q } } : {}) }).catch(() => {}); };
     beat(); setInterval(beat, 20000); document.addEventListener("visibilitychange", beat);
     if (d.voice) startVoice(pre);
-    if (d.chatOn !== false) { CHAT = chatFab({ code, role: "student", uid: user.uid, sid: stu.id, name: stu.name, av: (() => { try { return (localStorage.getItem("masAv_" + stu.id) || "").slice(0, 8); } catch (e) { return ""; } })(), getL: () => L, AV }); CHAT.el.addEventListener("click", () => voiceUi()); }
+    if (d.chatOn !== false) { CHAT = chatFab({ onCheer: c => { CHC = c; drawCheer(); }, code, role: "student", uid: user.uid, sid: stu.id, name: stu.name, av: (() => { try { return (localStorage.getItem("masAv_" + stu.id) || "").slice(0, 8); } catch (e) { return ""; } })(), getL: () => L, AV }); CHAT.el.addEventListener("click", () => voiceUi()); }
     DOCK = voiceDock({ icon, micTest, vib, onConn, onHand: () => updateDoc(pref, { hand: !(P && P.hand) }).catch(() => {}), talk: on => { if (VC) Promise.resolve(VC.talk(on && (L.talk || []).includes(stu.id))).then(() => voiceUi()); } }); voiceUi();
   } catch (e) { $("#jErr").textContent = e.code === "permission-denied" ? "لا يمكنك الدخول إلى هذه المسابقة (تحقق من الشعبة أو أن المسابقة لم تبدأ)." : e.message; $("#join").disabled = false; }
 }
@@ -240,8 +247,14 @@ function voiceUi() {
   if (show && !VC && !VSTART && !P.kicked) { VSTART = true; startVoice(); }
   // الحديث بالضغط المطول: إذن المعلم وحده لا يفتح المايك، بل الضغط على الزر
   const on = (L.talk || []).includes(stu.id); if (VC && !on) VC.talk(false);
-  if (DOCK) DOCK.update({ show, chat: !!CHAT, chatOpen: !!(CHAT && CHAT.sheet && !CHAT.sheet.hidden), voice: !!VC, noMic: !!(VC && VC.noMic), granted: on, hand: !!P.hand, conn: VS });
+  if (DOCK) DOCK.update({ show, chat: !!CHAT, chatOpen: !!(CHAT && CHAT.sheet && !CHAT.sheet.hidden), voice: !!VC, noMic: !!(VC && VC.noMic), granted: on, hand: !!P.hand, conn: VS, quiet: L.status === "question" || L.status === "count" });
 }
+let SPGO = false, CHC = null;
+/* ---------- لوحة «🔥 الأكثر تشجيعًا» وألوان الفرق ---------- */
+// الشاشة الختامية: اسم المسابقة وأعضاء كل فريق
+function endInfo(lv) { $("#eTitle").textContent = lv.title || ""; $("#eTeams").innerHTML = lv.mode === "teams" && (lv.tm || []).length ? `<h2 style="margin-top:12px">أعضاء الفرق</h2>` + (lv.teams || []).map((t, i) => `<div class="tbox tc${i}" style="margin-top:8px"><h3 style="margin:0 0 4px">${esc(t)}</h3><p style="margin:0">${esc((lv.tm || [])[i] || "—")}</p></div>`).join("") : ""; }
+function drawCheer() { const lv = L || WL; const h = lv && CHC && CHC.g === (lv.game || 1) ? cheerHTML(CHC.c, 3) : "";
+  document.querySelectorAll(".cheerBox").forEach(b => { if (b.innerHTML !== h) b.innerHTML = h; }); }
 /* ---------- حالة الاتصال ---------- */
 let NETOK = false;
 const netBlock = () => !!P && !P.present && NET.q === "r" && !NETOK && !WL;
@@ -273,9 +286,11 @@ function attL(lv) {
   $("#attL").classList.toggle("hide", !on); if (on) $("#attL .attBox").innerHTML = attHTML(lv, { players: lv.nPlayers || 0, here: HERE });
 }
 function render() {
-  vibUi();
+  vibUi(); teamCss(L); drawCheer();
   if (!L || !P) return; voiceUi(); if (CHAT) CHAT.refresh();
   $("#pause").classList.toggle("hide", !L.paused || ["end", "closed"].includes(L.status));
+  // حوّله المعلم إلى مشاهد: ينتقل إلى وضع المشاهدة، ويستطيع المعلم إعادته مشاركًا
+  if (P.spect && !P.kicked) { if (!SPGO) { SPGO = true; location.href = "?w=1&sp=1&c=" + code; } return; }
   $("#backIn").classList.toggle("hide", !P.kicked || !!P.ban);
   if (P.kicked) { T && T.stop(); $("#msgT").textContent = P.ban ? "حظرك المعلم من هذه المسابقة." : `أخرجك المعلم من المسابقة مؤقتًا، ${g("تستطيع", "تستطيعين")} العودة متى ${g("شئت", "شئتِ")}.`; return gshow("gMsg"); }
   if (L.status === "closed") { T && T.stop(); $("#msgT").textContent = "أُغلقت المسابقة. شكرًا لمشاركتك!"; return gshow("gMsg"); }
@@ -368,7 +383,7 @@ function reveal() {
   $("#board").innerHTML = boardHtml();
 }
 async function end() {
-  gshow("gEnd"); const sc = P.cs || 0; $("#eScore").textContent = fmt(P.score || 0) + " نقطة";
+  gshow("gEnd"); endInfo(L); const sc = P.cs || 0; $("#eScore").textContent = fmt(P.score || 0) + " نقطة";
   let win = false;
   if (L.mode === "teams") { const ts = [...(L.teamScores || [])].sort((a, b) => b.s - a.s); win = P.team >= 0 && ts.length && ts.filter(t => t.s === ts[0].s).some(t => t.n === L.teams[P.team]); $("#eRank").textContent = (P.team >= 0 ? `فريقك: ${L.teams[P.team]} · ` : "") + (P.rank ? `ترتيبك الشخصي: ${P.rank} من ${P.of}` : ""); }
   else { win = P.rank === 1; $("#eRank").textContent = P.rank ? `ترتيبك: ${P.rank} من ${P.of}` : ""; }
@@ -416,13 +431,19 @@ async function watch(c, pre) {
     onSnapshot(doc(db, "live", c), x => { if (x.exists()) { WL = x.data(); renderWatch(); if (CHAT) CHAT.refresh(); } });
     $("#wvOn").onclick = () => listen();
     if (s.data().voice && s.data().audio !== "players") listen(pre);
-    if (s.data().chatOn !== false) CHAT = chatFab({ code, role: "viewer", uid: "", name: "", getL: () => WL, AV });
+    if (s.data().chatOn !== false) CHAT = chatFab({ onCheer: c => { CHC = c; drawCheer(); }, code, role: "viewer", uid: "", name: "", getL: () => WL, AV });
     // يُحسب الزائر في قائمة الحضور (دخول ضيف تلقائي دون اسم)
     (async () => { try { const u = auth.currentUser || (await signInAnonymously(auth)).user; audBeat(c, u.uid); clockStart(c, u.uid); onNet(netUi); partInit(c, u); } catch (e) {} })();
   } catch (e) { ($("#wErr") || $("#jErr")).textContent = e.message; }
 }
 /* ---------- المشاركة من وضع المشاهدة: طالب بحسابه أو زائر بلا حساب ---------- */
-let PU = null, PSTU = null, PREQ = false, PGO = false;
+let PU = null, PSTU = null, PREQ = false, PGO = false, WONLY = false;
+// «المشاهدة فقط»: يُخفي عرض المشاركة طوال هذه المسابقة، ويبقى زر صغير للعودة إليه
+try { WONLY = sessionStorage.getItem("mrmasWO_" + C0) === "1"; } catch (e) {}
+if (url.searchParams.get("sp")) { WONLY = true; }
+$("#wpNo").onclick = () => { WONLY = true; try { sessionStorage.setItem("mrmasWO_" + code, "1"); } catch (e) {} if (WL) renderWatch(); };
+$("#wpBack").onclick = () => { WONLY = false; try { sessionStorage.removeItem("mrmasWO_" + code); } catch (e) {} if (WL) renderWatch(); };
+if (url.searchParams.get("sp")) $("#spNote").classList.remove("hide");
 async function partInit(c, u) {
   PU = u; $("#wPart").classList.remove("hide");
   if (!u.isAnonymous) {
@@ -464,7 +485,7 @@ async function listen(pre) {
   } catch (e) { b.disabled = false; st.textContent = e.code === "auth/operation-not-allowed" || e.code === "auth/admin-restricted-operation" ? "سماع الجمهور غير مفعّل بعد في إعدادات الموقع." : "تعذّر تشغيل الصوت"; }
 }
 function renderWatch() {
-  L = WL; attL(WL); partCheck(); $("#wPart").classList.toggle("hide", !PU || ["end", "closed", "cancelled"].includes(WL.status) || PGO); { const vo = !!L.voice && L.audio !== "players" && !["end", "closed"].includes(L.status); $("#wVoice").classList.toggle("hide", !vo); if (vo && !WV && !WVT) { WVT = true; listen(); } if (!vo && WV) { WV.close(); WV = null; $("#wvOn").classList.remove("hide"); $("#wvOn").disabled = false; $("#wvState").textContent = ""; } } $("#pause").classList.toggle("hide", !L.paused || ["end", "closed"].includes(L.status)); $("#nPl").textContent = L.nPlayers ? L.nPlayers + " متسابق" : "";
+  L = WL; attL(WL); teamCss(WL); drawCheer(); partCheck(); $("#wPart").classList.toggle("hide", !PU || ["end", "closed", "cancelled"].includes(WL.status) || PGO || WONLY); $("#wpBack").classList.toggle("hide", !PU || !WONLY || PGO || ["end", "closed", "cancelled"].includes(WL.status)); { const vo = !!L.voice && L.audio !== "players" && !["end", "closed"].includes(L.status); $("#wVoice").classList.toggle("hide", !vo); if (vo && !WV && !WVT) { WVT = true; listen(); } if (!vo && WV) { WV.close(); WV = null; $("#wvOn").classList.remove("hide"); $("#wvOn").disabled = false; $("#wvState").textContent = ""; } } $("#pause").classList.toggle("hide", !L.paused || ["end", "closed"].includes(L.status)); $("#nPl").textContent = L.nPlayers ? L.nPlayers + " متسابق" : "";
   const k = L.game + "_" + L.status + "_" + L.round, fresh = k !== wKey; wKey = k;
   const items = (L.left || []).map(i => ({ n: i + 1, l: (BY[L.qids[i]] || {}).l || 0 }));
   if (L.status === "closed") { $("#msgT").textContent = "انتهت المسابقة. شكرًا للمتابعة!"; return gshow("gMsg"); }
@@ -474,15 +495,15 @@ function renderWatch() {
   if (L.status === "ready" || L.status === "count") return readyView(fresh);
   if (L.status === "question") { CD && CD.stop(); }
   if (L.status === "question") { wQ(); return; }
-  if (L.status === "reveal" && fresh) { T && T.stop(); gshow("gRev"); const rv = L.rv || {}; $("#rMsg").innerHTML = rv.skipped ? '<div class="msg st">تم تخطي السؤال.</div>' : `<div class="msg st">أجاب صحيحًا ${rv.ok} من ${rv.total}</div>`; $("#rScore").textContent = ""; $("#rRank").textContent = "";
+  if (L.status === "reveal" && fresh) { T && T.stop(); gshow("gRev"); const rv = L.rv || {}; if (!rv.skipped && rv.ok > 0) { good(); party(); } else if (!rv.skipped) bad(); $("#rMsg").innerHTML = rv.skipped ? '<div class="msg st">تم تخطي السؤال.</div>' : `<div class="msg st">أجاب صحيحًا ${rv.ok} من ${rv.total}</div>`; $("#rScore").textContent = ""; $("#rRank").textContent = "";
     $("#rAns").innerHTML = rv.txt && !rv.skipped ? `<b>الإجابة الصحيحة:</b> ${rv.txt}<br>${esc(rv.e || "").replace(/_/g, '<span class="u">_</span>')}` : ""; $("#rAns").classList.toggle("hide", !rv.txt || rv.skipped); $("#board").innerHTML = boardHtml(); return; }
-  if (L.status === "end" && fresh) { T && T.stop(); gshow("gEnd"); $("#eScore").textContent = ""; $("#eRank").textContent = ""; $("#eSave").textContent = "";
+  if (L.status === "end" && fresh) { T && T.stop(); gshow("gEnd"); endInfo(L); $("#eScore").textContent = ""; $("#eRank").textContent = ""; $("#eSave").textContent = "";
     const b = L.mode === "teams" ? [...(L.teamScores || [])].sort((a, b) => b.s - a.s) : (L.board || []); $("#eCup").innerHTML = b[0] ? CUP + `<p class="status" style="color:var(--ac)">الفائز: ${esc(b[0].n)} 🏆</p>` : "";
-    $("#eBoard").innerHTML = L.mode === "teams" ? teamRows(L, b).join("") : b.slice(0, L.top5 ? 5 : 50).map((p, i) => lbRow(p, i)).join(""); $("#cong").innerHTML = congratsHTML(L); celebrate(true); [0, 700, 1400].forEach(d => setTimeout(party, d)); }
+    $("#eBoard").innerHTML = L.mode === "teams" ? teamRows(L, b).join("") : b.slice(0, L.top5 ? 5 : 50).map((p, i) => lbRow(p, i)).join(""); $("#cong").innerHTML = congratsHTML(L); VB(VIBP.end); celebrate(true); [0, 700, 1400].forEach(d => setTimeout(party, d)); }
 }
 let wqK = "";
 function wQ() {
-  const k = L.game + "_" + L.round; if (wqK === k) { gshow("gQ"); return; } wqK = k; CD && CD.stop();
+  const k = L.game + "_" + L.round; if (wqK === k) { gshow("gQ"); return; } wqK = k; CD && CD.stop(); VB(VIBP.go);
   { const q = BY[L.qids[L.pick]]; gshow("gQ"); $("#qLv").textContent = LV[q.l] + " – " + ptsAr((L.pts || PTS)[q.l]); $("#qLv").className = "tag l" + q.l; $("#qNo").textContent = `السؤال ${L.pick + 1}`; $("#qT").textContent = q.q; $("#tmBox").innerHTML = TIMER_HTML; renderQ($("#qBody"), q).lock(); $("#send").classList.add("hide"); $("#sent").classList.add("hide"); $("#qLate").classList.add("hide"); T && T.stop(); T = timer(L.qTime, null); T.start(qLeft(L) ?? L.qTime); return; }
 }
 if ($("#wgo")) $("#wgo").onclick = () => { const c = $("#wcin").value.replace(/\D/g, ""); if (c.length !== 4) { $("#wErr").textContent = "الرمز من 4 أرقام."; return; } unlockAudio(); watch(c, primeAudio()); };

@@ -427,6 +427,8 @@ service cloud.firestore {
               && changed().hasOnly(['kicked', 'present']) && request.resource.data.kicked == false && request.resource.data.present == false)
           || (signedIn() && resource.data.uid == request.auth.uid && resource.data.kicked == false
               && changed().hasOnly(['present', 'ack', 'hand', 'seen', 'net', 'lag'])
+              // من حوّله المعلم إلى مشاهد لا يجعل نفسه مشاركًا
+              && (resource.data.get('spect', false) != true || !('present' in changed()) || request.resource.data.present == false)
               && (!('seen' in changed()) || request.resource.data.seen == request.time));
         allow delete: if isLiveHost(code);
       }

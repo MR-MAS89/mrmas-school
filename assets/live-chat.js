@@ -176,7 +176,7 @@ export function mountChat(box, opt) {
   function tally(d) {
     if (!d.t) return; const g = L().game || 1;
     if (CHEER.g !== g) CHEER = { g, c: {} };
-    CHEER.c[d.t] = (CHEER.c[d.t] || 0) + Math.min(d.n || 1, RX_N); cDirty = true; drawRx();
+    CHEER.c[d.t] = (CHEER.c[d.t] || 0) + Math.min(d.n || 1, RX_N); cDirty = true; drawRx(); opt.onCheer && opt.onCheer(CHEER);
     if (!cT) cT = setTimeout(saveCheer, 4000);
   }
   async function saveCheer() { cT = 0; if (!cDirty) return; cDirty = false; await setDoc(doc(db, "live", code, "cheer", "main"), { g: CHEER.g, c: CHEER.c }).catch(() => {}); }
@@ -189,7 +189,7 @@ export function mountChat(box, opt) {
     // المتسابق لا يرى الرموز ولا الشريط وهو يجيب؛ تعود بين الأسئلة وبعد كشف الإجابة
     const off = role === "student" && l.status === "question";
     if (off !== RXOFF) { RXOFF = off; if (off) document.querySelectorAll(".rxfly").forEach(x => x.remove()); }
-    if (bar) { bar.hidden = off; drawRx(); }
+    if (bar) { bar.hidden = off || ["end", "closed"].includes(l.status); drawRx(); }
     // لقطة حماس قصيرة عند كشف إجابة صحيحة (محلية، بلا أي كتابة في قاعدة البيانات)
     const rk = l.status === "reveal" ? l.game + "_" + l.round : "";
     if (revK === null) revK = rk;
@@ -244,7 +244,7 @@ export function mountChat(box, opt) {
     rFirst = false;
   }, () => {});
   const un3 = onSnapshot(doc(db, "live", code, "cheer", "main"), s => {
-    if (!s.exists() || (role === "host" && cDirty)) return; const d = s.data(); CHEER = { g: d.g || 0, c: d.c || {} }; rxSig = ""; drawRx();
+    if (!s.exists() || (role === "host" && cDirty)) return; const d = s.data(); CHEER = { g: d.g || 0, c: d.c || {} }; rxSig = ""; drawRx(); opt.onCheer && opt.onCheer(CHEER);
   }, () => {});
 
   async function write(kind, data) {

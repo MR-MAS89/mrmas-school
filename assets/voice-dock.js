@@ -19,6 +19,8 @@ function css() {
 @keyframes vdSpin{to{transform:rotate(360deg)}}
 .vdock .hd .rb{background:var(--ac,#c9a227);color:#1a1a1a}
 .vdock .hd.on .rb{background:#1d7a46;color:#fff}
+.vdock .hd.on .rb::after{content:"";position:absolute;top:2px;inset-inline-end:2px;width:12px;height:12px;border-radius:50%;background:#ffd23f;border:2px solid #fff}
+.vdock .rb{position:relative}
 .vdock .pt .rb{width:60px;height:60px;margin-inline-start:-1px;background:#1d7a46;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 .vdock .pt.live .rb{background:#c62828;animation:vdPulse 1s ease-in-out infinite}
 @keyframes vdPulse{0%,100%{box-shadow:0 0 0 0 rgba(198,40,40,.55)}50%{box-shadow:0 0 0 12px rgba(198,40,40,0)}}
@@ -33,7 +35,8 @@ function css() {
 
 /**
  * opt: { icon, micTest, onHand(): void, talk(on): void, vib(ms) }
- * update({ show, chat, chatOpen, voice, noMic, granted, hand })
+ * update({ show, chat, chatOpen, voice, noMic, granted, hand, quiet })
+ * quiet: أثناء السؤال لا تتمدد أي رسالة إلا أخطاء الاتصال، والرسائل مختصرة وقصيرة المدة حتى لا تعيق الطالب
  */
 export function voiceDock(opt) {
   css();
@@ -48,14 +51,14 @@ export function voiceDock(opt) {
   const it = k => d.querySelector(".vd." + k), pl = k => it(k).querySelector(".pl"), btn = k => it(k).querySelector(".rb");
   const T = {};
   // يتمدد الزر ليُظهر نصّه، ثم يعود أيقونة بعد مدة (0 = يبقى ممدودًا)
-  const open = (k, html, ms = 4500) => { clearTimeout(T[k]); if (html != null) pl(k).innerHTML = html; it(k).classList.add("x"); if (ms) T[k] = setTimeout(() => close(k), ms); };
+  const open = (k, html, ms = 2200) => { clearTimeout(T[k]); if (html != null) pl(k).innerHTML = html; it(k).classList.add("x"); if (ms) T[k] = setTimeout(() => close(k), ms); };
   const close = k => { clearTimeout(T[k]); if (!help) it(k).classList.remove("x"); };
   const HELP = {
     ts: "فحص الصوت<small>تسمع 3 نغمات، ثم تكلّم ليتحرك الشريط</small>",
     hd: "أطلب الحديث<small>يصل طلبك إلى المعلم، فيسمح لك بالكلام</small>",
     pt: "اضغط مطولًا وتكلّم<small>المايك يعمل ما دمت ضاغطًا، ويُغلق عند الإفلات</small>"
   };
-  let S = {}, lastC = "", help = false, testing = false, holding = false, seenHd = false, seenPt = false;
+  let S = {}, lastC = "", help = false, testing = false, holding = false, seenHd = false, seenPt = false, lastHand = false;
 
   // شرح كل الأزرار
   btn("hp").onclick = () => { help = !help; btn("hp").setAttribute("aria-expanded", help); btn("hp").textContent = help ? "✕" : "؟";
@@ -67,8 +70,8 @@ export function voiceDock(opt) {
     if (testing) return; testing = true; btn("ts").disabled = true;
     open("ts", `🔊 استمع إلى 3 نغمات، ثم تكلّم…<div class="lv"><i></i></div>`, 0);
     const bar = pl("ts").querySelector(".lv i");
-    try { const mx = await opt.micTest(v => { bar.style.width = (v * 100) + "%"; }); open("ts", mx > .06 ? "✓ المايك يعمل<small>وإن سمعت النغمات فالسماعة تعمل أيضًا (تأكد أن الجوال ليس على الصامت)</small>" : "⚠️ لم يلتقط المايك صوتًا<small>اسمح للمايك وتأكد أنه غير مغطى</small>", 7000); }
-    catch (e) { open("ts", e.name === "NotAllowedError" ? "اسمح للمايك<small>من رمز القفل بجانب عنوان الموقع</small>" : "تعذّر فتح المايك", 7000); }
+    try { const mx = await opt.micTest(v => { bar.style.width = (v * 100) + "%"; }); open("ts", mx > .06 ? "✓ المايك والسماعة يعملان" : "⚠️ لم يلتقط المايك صوتًا", 3500); }
+    catch (e) { open("ts", e.name === "NotAllowedError" ? "⚠️ اسمح للمايك من رمز القفل بجانب العنوان" : "⚠️ تعذّر فتح المايك", 4500); }
     testing = false; btn("ts").disabled = false;
   };
 
@@ -80,10 +83,8 @@ export function voiceDock(opt) {
   // التحدث بالضغط المطول (لمس أو فأرة أو مسافة/إدخال من لوحة المفاتيح)
   const ptB = btn("pt");
   const down = e => { if (!S.granted || holding) return; if (e && e.pointerId != null) try { ptB.setPointerCapture(e.pointerId); } catch (er) {}
-    holding = true; opt.talk(true); opt.vib && opt.vib(25); it("pt").classList.add("live"); ptB.setAttribute("aria-pressed", "true");
-    open("pt", "🔴 تتحدث الآن…<small>أفلت الزر للإيقاف</small>", 0); };
-  const up = () => { if (!holding) return; holding = false; opt.talk(false); it("pt").classList.remove("live"); ptB.setAttribute("aria-pressed", "false");
-    open("pt", "تم إغلاق المايك<small>اضغط مطولًا للتحدث مرة أخرى</small>", 2500); };
+    holding = true; opt.talk(true); opt.vib && opt.vib(25); it("pt").classList.add("live"); ptB.setAttribute("aria-pressed", "true"); close("pt"); };
+  const up = () => { if (!holding) return; holding = false; opt.talk(false); it("pt").classList.remove("live"); ptB.setAttribute("aria-pressed", "false"); };
   ptB.addEventListener("pointerdown", e => { e.preventDefault(); down(e); });
   ["pointerup", "pointercancel", "lostpointercapture"].forEach(ev => ptB.addEventListener(ev, up));
   ptB.addEventListener("contextmenu", e => e.preventDefault());
@@ -103,13 +104,17 @@ export function voiceDock(opt) {
     btn("cn").innerHTML = opt.icon(c.act === "retry" ? "refresh" : c.act === "wait" ? "refresh" : "volume");
     btn("cn").setAttribute("aria-label", (c.text || "حالة الصوت") + (c.sub ? "، " + c.sub : ""));
     const cKey = c.act + "|" + c.text;
-    if (cnOn && cKey !== lastC) { lastC = cKey; open("cn", `${c.text || ""}${c.sub ? `<small>${c.sub}</small>` : ""}`, c.act === "wait" || c.brief ? 6000 : 0); if (c.brief) setTimeout(() => { if (S.conn === c) { S.conn = {}; draw(); } }, 6000); }
+    // رسائل الانتظار والمعلومات قصيرة ولا تظهر أثناء السؤال؛ أما الأخطاء التي تحتاج ضغطة فتبقى ظاهرة بإيجاز
+    const err = c.act && c.act !== "wait";
+    if (cnOn && cKey !== lastC && (err || !S.quiet)) { lastC = cKey; open("cn", `${c.text || ""}`, err ? 0 : 2200); if (c.brief) setTimeout(() => { if (S.conn === c) { S.conn = {}; draw(); } }, 2500); }
     if (!cnOn) { lastC = ""; close("cn"); }
     if (help) return;
-    if (hdOn && S.hand) open("hd", "✋ طلبك مُرسل<small>انتظر إذن المعلم · اضغط للإلغاء</small>", 0);
-    else if (hdOn && !seenHd) { seenHd = true; open("hd", HELP.hd, 5000); }
-    else if (!S.hand && it("hd").classList.contains("x") && pl("hd").textContent.includes("مُرسل")) close("hd");
-    if (ptOn && !seenPt) { seenPt = true; opt.vib && opt.vib([30, 60, 30]); open("pt", "🎙️ سمح لك المعلم بالحديث<small>اضغط مطولًا على الزر وتكلّم</small>", 7000); }
+    // اليد المرفوعة تظهر نقطةً صفراء على الزر نفسه، وتأكيد قصير مرة واحدة عند الإرسال
+    if (S.hand && !lastHand && !S.quiet) open("hd", "✋ أُرسل طلبك");
+    if (!S.hand && lastHand) close("hd");
+    lastHand = !!S.hand;
+    if (S.quiet) { ["hd", "pt", "ts"].forEach(k => { if (!testing) close(k); }); }
+    if (ptOn && !seenPt) { seenPt = true; opt.vib && opt.vib([30, 60, 30]); if (!S.quiet) open("pt", "🎙️ اضغط مطولًا وتكلّم", 2500); }
     if (!ptOn) seenPt = false;
   }
   return { update(s) { S = { ...S, ...s }; draw(); }, el: d };

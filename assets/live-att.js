@@ -34,7 +34,14 @@ export function attCss() {
 .lcd .lx{display:flex;gap:8px;justify-content:center;direction:ltr;margin-top:4px}
 .lcd .lx>div{min-width:64px;padding:6px 4px;border-radius:14px;background:var(--pr2);border:1.5px solid var(--bd)}
 .lcd .lx b{display:block;font-size:1.9rem;line-height:1.1;color:var(--pr);font-variant-numeric:tabular-nums}.lcd .lx small{font-weight:700;color:var(--mu);font-size:.8rem}
-.lcd.now b{color:var(--ok)}`;
+.lcd.now b{color:var(--ok)}
+.chm{margin:12px 0 0;padding:10px 12px;border:1.5px solid var(--bd);border-radius:14px;background:var(--card);text-align:start}
+.chm>b{display:block;margin-bottom:6px}
+.chm .r{display:grid;grid-template-columns:minmax(0,7.5em) minmax(0,1fr) auto;gap:8px;align-items:center;margin-top:4px}
+.chm .n{font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.chm .b{height:12px;border-radius:7px;background:var(--pr2);overflow:hidden}.chm .b i{display:block;height:100%;border-radius:7px;background:linear-gradient(90deg,#f59e0b,#ef4444);transition:width .5s}
+.chm .v{font-weight:800;font-variant-numeric:tabular-nums;color:var(--mu);min-width:2.5em;text-align:end}
+body.proj .chm{font-size:1.4rem}body.proj .chm .b{height:20px}`;
   document.head.appendChild(st);
 }
 
@@ -99,4 +106,20 @@ export function lobbyCd(box, L, endText) {
   const r = Math.max(0, Math.ceil((t.at - Date.now()) / 1000)), m = Math.floor(r / 60), x = r % 60;
   box.innerHTML = r > 0 ? `<div class="lcd" role="timer" aria-live="off"><div class="lt">⏳ ${t.lb}</div><div class="lx"><div><b>${String(m).padStart(2, "0")}</b><small>دقيقة</small></div><div><b>${String(x).padStart(2, "0")}</b><small>ثانية</small></div></div></div>`
     : `<div class="lcd now"><div class="lt" style="color:var(--ok)">⏰ ${(endText && L.goAt && !L.auto) ? endText : t.end}</div></div>`;
+}
+
+// لوحة «🔥 الأكثر تشجيعًا»: أعلى n في مؤشر الحماس (منفصلة عن زر اختيار من تشجّع)
+export function cheerHTML(c, n = 3) {
+  attCss(); const e = Object.entries(c || {}).filter(x => x[1] > 0).sort((a, b) => b[1] - a[1]).slice(0, n); if (!e.length) return "";
+  const mx = e[0][1], f = v => v >= 1000 ? (v / 1000).toFixed(1).replace(/\.0$/, "") + "k" : String(v);
+  return `<div class="chm" role="group" aria-label="الأكثر تشجيعًا"><b>🔥 الأكثر تشجيعًا</b>${e.map(([nm, v]) => `<div class="r"><span class="n">${esc(nm)}</span><span class="b"><i style="width:${Math.max(6, Math.round(v / mx * 100))}%"></i></span><span class="v">${f(v)}</span></div>`).join("")}</div>`;
+}
+
+// ألوان الفرق التي يختارها المعلم (L.tcol) تُطبَّق في كل الصفحات
+export const TEAM_COLORS = [["#2563a8", "أزرق"], ["#c2417a", "وردي"], ["#0f8a6c", "أخضر"], ["#b4601a", "برتقالي"], ["#6d4bc4", "بنفسجي"], ["#c0392b", "أحمر"]];
+let tcK = null;
+export function teamCss(L) {
+  const c = (L && L.tcol) || [], k = c.join(","); if (k === tcK) return; tcK = k;
+  let st = document.getElementById("tcCss"); if (!st) { st = document.createElement("style"); st.id = "tcCss"; document.head.appendChild(st); }
+  st.textContent = c.map((x, i) => /^#[0-9a-f]{6}$/i.test(x || "") ? `.tc${i}{--tc:${x}!important;--tcb:color-mix(in srgb,${x} 14%,var(--card))!important}` : "").join("");
 }
