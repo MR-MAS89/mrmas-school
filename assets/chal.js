@@ -4,9 +4,9 @@ export const CHAL_COMPS = [
 ];
 // max: أقصى عدد للمتسابقين؛ min: أقل عدد للبدء
 export const CHAL_TYPES = {
-  duel: { t: "مبارزة 1 ضد 1", ic: "⚔️", max: 2, min: 2, mode: "solo" },
-  group: { t: "مجموعة (حتى 10)", ic: "👥", max: 10, min: 2, mode: "solo" },
-  teams: { t: "فرق (فريقان)", ic: "🛡️", max: 20, min: 4, mode: "teams" }
+  duel: { t: "مبارزة 1 ضد 1", ic: "⚔️", sv: "swords", max: 2, min: 2, mode: "solo" },
+  group: { t: "مجموعة (حتى 10)", ic: "👥", sv: "users", max: 10, min: 2, mode: "solo" },
+  teams: { t: "فرق (فريقان)", ic: "🛡️", sv: "shield", max: 20, min: 4, mode: "teams" }
 };
 // النطاق: من يستطيع الانضمام. يحدد المعلم أوسع نطاق مسموح، ويختار الطالب ضمنه
 export const SCOPES = { sec: "شعبتي فقط", grade: "مدرستي فقط", all: "كل المدارس" };

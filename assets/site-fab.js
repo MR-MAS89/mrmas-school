@@ -3,6 +3,7 @@
 // ويُظهر أيضًا زر المسابقة المباشرة المجدولة للطالب المستهدف في صفحات المواد والاختبارات.
 import { authReady, getSite, getMe, myStudents, activeSid } from "./fb.js";
 import { startFab, setAnn } from "./live-fab.js";
+import { icon } from "./icons.js";
 
 export const FAB_ICONS = {
   star: '<path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z"/>',
@@ -88,6 +89,17 @@ export function drawFab(f) {
   document.body.appendChild(w);
 }
 
+// رابط «ساحة التحديات» في رأس كل صفحة للطلاب
+function chalLink() {
+  if (/(challenges|account)\.html$/.test(location.pathname) || document.getElementById("masChLink")) return;
+  const a = document.createElement("a"); a.id = "masChLink"; a.href = "/challenges.html"; a.setAttribute("aria-label", "ساحة التحديات"); a.innerHTML = icon("swords", "", 18) + '<span class="tx"> التحديات</span>'; a.style.display = "inline-flex"; a.style.alignItems = "center"; a.style.gap = "6px";
+  if (!document.getElementById("masChCss")) { const st = document.createElement("style"); st.id = "masChCss"; st.textContent = "@media (max-width:560px){header nav #masChLink .tx,header .topr #masChLink .tx{display:none}}"; document.head.appendChild(st); }
+  const nav = document.querySelector("header nav"), top = document.querySelector("header .topr");
+  if (nav) nav.insertBefore(a, nav.firstChild);
+  else if (top) { a.className = "acct"; a.style.textDecoration = "none"; top.insertBefore(a, top.firstChild); }
+  else { const h = document.querySelector("header"); if (!h) return; if (getComputedStyle(h).position === "static") h.style.position = "relative";
+    a.style.cssText = "position:absolute;top:12px;inset-inline-end:12px;z-index:5;display:inline-flex;gap:6px;align-items:center;padding:6px 14px;border-radius:99px;background:#fff;color:#0b2a5b;font:800 14px Cairo,Tahoma,sans-serif;text-decoration:none;box-shadow:0 4px 12px rgba(0,0,0,.15)"; h.appendChild(a); }
+}
 async function boot() {
   if (window.__masSfab || /\/admin\//.test(location.pathname)) return; window.__masSfab = true;
   const kind = pageKind();
@@ -102,6 +114,7 @@ async function boot() {
   const f = site && site.fab, ok = fabMatch(f, { kind, user, stu, role });
   // للطالب: زر عائم واحد «📣» يجمع المسابقات الرسمية والإعلان والتحديات، حتى لا تتداخل الأزرار العائمة
   if (stu && !/arud-live|arud-wheel/.test(location.pathname)) { setAnn(ok ? f : null); startFab(stu).catch(() => {}); }
+  if (stu) chalLink();
   else if (ok) drawFab(f);
 }
 if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot); else boot();
