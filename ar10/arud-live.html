@@ -259,9 +259,25 @@ let SPGO = false, CHC = null;
 /* ---------- تحدي الطلاب ----------
    جهاز منشئ التحدي يشغّل محرك المسابقة مخفيًا (إطار صامت) فيسير التحدي وحده؛ وله في الانتظار «ابدأ الآن» و«إلغاء» */
 let ENG = null, CHP = false;
+/* تحدٍّ يدير نفسه: جهاز من يدير التحدي يرسل نبضًا كل 8 ثوانٍ. إن انقطع النبض (أُقفلت شاشته أو أغلق الصفحة)
+   يتولى الإدارة آليًا أحد المتسابقين الحاضرين بحساباتهم، ويكمل التحدي من حيث توقف. */
+let HB = null, HBW = 0, unHB = null, HBT = 0, HBJ = Math.random() * 10000;
+function hubDog() {
+  if (unHB || !L || !L.chal || !code) return; HBW = Date.now();
+  unHB = onSnapshot(doc(db, "live", code, "hb", "main"), s => { HB = s.exists() ? s.data() : null; }, () => {});
+  HBT = setInterval(() => {
+    if (!L || ["end", "closed", "cancelled"].includes(L.status)) { clearInterval(HBT); return; }
+    if (L.status === "lobby") chalEngine();
+    if (!user || user.isAnonymous || !P || !P.present || P.kicked || P.spect || P.game !== L.game || L.hostUid === user.uid || document.visibilityState !== "visible") return;
+    const at = HB && HB.at && HB.at.toMillis ? HB.at.toMillis() : HBW, idle = Date.now() - Math.max(at, HBW);
+    if (idle > 30000 + HBJ) { HBW = Date.now(); updateDoc(ref, { hostUid: user.uid, hubSid: stu.id }).then(() => { L.hostUid = user.uid; chalEngine(); }).catch(() => {}); }
+  }, 4000);
+}
 function chalEngine() {
   if (!L || !L.chal) return;
+  hubDog();
   const host = user && L.hostUid === user.uid, live = !["end", "closed", "cancelled"].includes(L.status);
+  if (ENG && !host) { ENG.remove(); ENG = null; }
   if (host && live && !ENG) { ENG = document.createElement("iframe"); ENG.src = `/ar10/arud-live-host.html?m=${code}&embed=1`; ENG.title = "محرك التحدي"; ENG.setAttribute("aria-hidden", "true"); ENG.tabIndex = -1; ENG.style.cssText = "position:fixed;width:1px;height:1px;opacity:0;pointer-events:none;border:0;bottom:0;left:0"; document.body.appendChild(ENG); }
   if (ENG && !live) setTimeout(() => { if (ENG) { ENG.remove(); ENG = null; } }, 15000);
   // منشئ التحدي حاضر تلقائيًا
@@ -272,6 +288,7 @@ function chalEngine() {
 🔢 الرمز: ${code}
 🔗 ${location.origin}/ar10/arud-live.html?c=${code}`)}`;
   const h = `<p class="mu" style="margin:0 0 8px">${T.ic || "⚔️"} ${esc(T.t || "تحدٍّ")} · الحاضرون ${n} من ${L.maxPlayers}${n < T.min ? ` · يلزم ${T.min} على الأقل للبدء` : ""}</p>
+    ${host ? '<p class="mu" style="margin:0 0 8px">📱 أبقِ هذه الصفحة مفتوحة ما استطعت. إن خرجت تولّى أحد المتسابقين إدارة التحدي آليًا.</p>' : ""}${(L.autoAt || 0) && Date.now() - L.autoAt > 15000 ? '<p class="mu" style="margin:0 0 8px">⏳ جارٍ تشغيل التحدي من جهاز أحد المتسابقين… لحظات.</p>' : ""}
     <div class="row c"><a class="btn sec" href="${wa}" target="_blank" rel="noopener">📣 ادعُ زملاءك بواتساب</a>${host ? `${n >= T.min ? '<button class="btn ac" type="button" id="chGo">▶ ابدأ الآن</button>' : ""}<button class="btn no" type="button" id="chX">إلغاء التحدي</button>` : ""}</div>`;
   if (b.innerHTML !== h) b.innerHTML = h;
 }
