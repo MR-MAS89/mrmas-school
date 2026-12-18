@@ -834,8 +834,17 @@ function qView(pick, left) {
 function qStat() { const pr = present(), n = pr.filter(p => ansMap[p.id]).length; $("#qStat").innerHTML = `أجاب <b>${n}</b> من <b>${pr.length}</b>` + (n < pr.length ? ` · لم يُجب بعد: ${pr.filter(p => !ansMap[p.id]).map(p => esc(p.name)).join("، ")}` : " · أجاب الجميع ✓"); }
 $("#endQ").onclick = () => endQ(false);
 $("#skip").onclick = () => { if (confirm("تخطي هذا السؤال دون احتساب نقاط؟")) endQ(true); };
+// التصحيح محميّ: إن تعذّر حفظ النتائج لا تتوقف المسابقة، بل يظهر سبب الخطأ وزر لإعادة التصحيح
 async function endQ(skipped) {
-  if (qEnded) return; qEnded = true; T && T.stop(); ["endQ", "skip"].forEach(i => $("#" + i).classList.add("hide"));
+  if (qEnded) return; qEnded = true;
+  try { await endQ0(skipped); }
+  catch (e) { console.error("endQ", e); qEnded = false;
+    $("#qStat").innerHTML = `<span style="color:var(--no)">⚠️ تعذّر تصحيح السؤال: ${esc(e.code || e.message || String(e))}</span> <button class="btn mini" type="button" id="reQ">أعد التصحيح</button>`;
+    const b = $("#reQ"); if (b) b.onclick = () => endQ(skipped);
+    try { setDoc(doc(db, "live", code, "secret", "err"), { at: serverTimestamp(), where: "endQ", mode: L.mode || "", round: L.round, msg: String(e.code || e.message || e).slice(0, 300) }); } catch (er) {} }
+}
+async function endQ0(skipped) {
+  T && T.stop(); ["endQ", "skip"].forEach(i => $("#" + i).classList.add("hide"));
   $("#qStat").innerHTML = "جارٍ التصحيح…";
   await new Promise(r => setTimeout(r, 2500));
   try { (await getDocs(query(collection(db, "live", code, "answers"), where("game", "==", L.game), where("round", "==", L.round)))).forEach(d => ansMap[d.data().sid] = d.data()); } catch (e) {}
@@ -864,7 +873,7 @@ async function endQ(skipped) {
   const teamScores = L.mode === "teams" ? L.teams.map((t, i) => { const m = sorted.filter(p => p.team === i); return { n: t, s: m.length ? Math.round(m.reduce((a, p) => a + p.score, 0) / m.length * 10) / 10 : 0, c: m.length }; }) : [];
   const rv = { txt: rightText(q), e: q.e, ok: okN, n: aN, total: sorted.length, skipped: !!skipped };
   if (skipped) L.skipped = [...(L.skipped || []), q.id];
-  await updateDoc(ref, { status: "reveal", left, board, teamScores, rv, skipped: L.skipped || [] }); L.left = left; L.board = board; L.teamScores = teamScores;
+  await updateDoc(ref, { status: "reveal", left, board, teamScores, rv, skipped: L.skipped || [] }); L.status = "reveal"; L.rv = rv; L.left = left; L.board = board; L.teamScores = teamScores;
   $("#qStat").innerHTML = skipped ? "تم تخطي السؤال." : `أجاب ${aN} من ${sorted.length} · الإجابات الصحيحة: <b>${okN}</b> (${sorted.length ? Math.round(okN / sorted.length * 100) : 0}%)`;
   $("#qRev").innerHTML = skipped ? "" : `<div class="msg ok"><b>الإجابة الصحيحة:</b> ${rv.txt}<br>${sy(q.e)}</div>`;
   if (!skipped) { okN ? (good(), party()) : bad(); }
