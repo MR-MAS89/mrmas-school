@@ -265,14 +265,26 @@ service cloud.firestore {
     // المسابقة المباشرة (المقاطع الصوتية وغيرها): ينشئها المعلم برمز من 4 أرقام، ويدخلها طلاب الصف بحساباتهم
     function liveDoc(code) { return get(/databases/$(database)/documents/live/$(code)).data; }
     function isLiveHost(code) { return signedIn() && liveDoc(code).hostUid == request.auth.uid; }
-    function chalHubStale(code) { return !exists(/databases/$(database)/documents/live/$(code)/hb/main)
-      || get(/databases/$(database)/documents/live/$(code)/hb/main).data.at < request.time - duration.value(30, 's'); }
-    function chalPlayerOk(code, sid) { let p = get(/databases/$(database)/documents/live/$(code)/players/$(sid)).data;
-      return p.uid == request.auth.uid && p.present == true && p.kicked == false && p.get('spect', false) != true && p.get('guest', false) != true; }
-    // التحدي بخطة محمّلة: موعد بدء السؤال r (وقت الخادم) محسوب من الخطة
+    // ===== تحديات الطلاب (مجموعة chal مستقلة عن المسابقات) =====
+    function chalDoc(code) { return get(/databases/$(database)/documents/chal/$(code)).data; }
+    // متسابق حاضر بحسابه (لا زائر): يبدأ التحدي أو يغلقه عند موعده
+    function chalMember(code, sid) { let p = get(/databases/$(database)/documents/chal/$(code)/players/$(sid)).data;
+      return p.uid == request.auth.uid && p.present == true && p.kicked == false && p.get('guest', false) != true; }
+    // موعد بدء السؤال r بساعة الخادم، محسوب من خطة التحدي
     function planQ0(L, r) { return L.t0 + duration.value(L.plan.lead + r * (L.plan.w + L.plan.cd + L.qTime + L.plan.r) + L.plan.w + L.plan.cd, 's'); }
-    function planIn(code, r) { let L = liveDoc(code); return L.status == 'plan' && request.time >= planQ0(L, r) - duration.value(1, 's') && request.time <= planQ0(L, r) + duration.value(L.qTime + 2, 's'); }
-    function planPast(code, r) { let L = liveDoc(code); return L.get('t0', null) != null && L.get('plan', null) != null && request.time > planQ0(L, r) + duration.value(L.qTime, 's'); }
+    function planIn(code, r) { let L = chalDoc(code); return L.status == 'plan' && request.time >= planQ0(L, r) - duration.value(1, 's') && request.time <= planQ0(L, r) + duration.value(L.qTime + 2, 's'); }
+    function planPast(code, r) { let L = chalDoc(code); return L.get('t0', null) != null && request.time > planQ0(L, r) + duration.value(L.qTime, 's'); }
+    function chalJoinOk(code, sid, d) {
+      let st = get(/databases/$(database)/documents/students/$(sid)).data;
+      let L = chalDoc(code);
+      return signedIn() && st.ownerUid == request.auth.uid && st.status == 'active' && st.grade == L.grade && d.name == st.name
+        && (L.section == 0 || st.section == L.section) && (L.get('school', '') == '' || st.get('school', '') == L.school)
+        && (L.gender == 'all' || st.get('gender', '') == L.gender);
+    }
+    function chalGuestOk(code, sid, d) {
+      return sid == 'g_' + request.auth.uid && chalDoc(code).chal.get('guests', false) == true
+        && d.guest == true && d.name is string && d.name.size() >= 2 && d.name.size() <= 40;
+    }
     function isLiveSup(code) { return anyAuth() && request.auth.uid in liveDoc(code).get('sups', []); }
     function liveJoinOk(code, sid, d) {
       let st = get(/databases/$(database)/documents/students/$(sid)).data;
@@ -328,7 +340,7 @@ service cloud.firestore {
       allow read: if true;
       allow create: if code.matches('^[0-9]{4}$') && request.resource.data.hostUid == request.auth.uid
         && request.resource.data.get('owner', request.auth.uid) == request.auth.uid
-        && (isAdmin() || teachesGrade(request.resource.data.grade) || chalOk(request.resource.data))
+        && (isAdmin() || teachesGrade(request.resource.data.grade))
         // زر المالك: إن مُنعت مشاركة الجنسين معًا فكل مسابقة وتحدٍّ للطلاب فقط أو للطالبات فقط
         && (site().get('mixGender', true) != false || request.resource.data.gender in ['m', 'f']);
       // المدير الحالي يعدّل المسابقة، ويستطيع تسليم إدارتها لأحد مشرفيها؛ وصاحبها الأصلي (owner) يستعيدها متى شاء
@@ -338,25 +350,7 @@ service cloud.firestore {
               || (!('owner' in resource.data) && request.resource.data.owner == request.auth.uid)))
         || (signedIn() && resource.data.get('owner', '') == request.auth.uid && changed().hasOnly(['hostUid']) && request.resource.data.hostUid == request.auth.uid)
         // المشرفون (ومنهم المدير والمشرف التربوي) يوقفون مؤقتًا ويأذنون للطلاب بالحديث، حتى في التشغيل التلقائي
-        || (request.auth.uid in resource.data.get('sups', []) && changed().hasOnly(['paused', 'talk']))
-        // تحدٍّ يدير نفسه: إن انقطع نبض جهاز الإدارة 30 ثانية يتولاها متسابق حاضر بحسابه
-        || (resource.data.get('chal', null) != null && signedIn() && changed().hasOnly(['hostUid', 'hubSid'])
-            && request.resource.data.hostUid == request.auth.uid && !(resource.data.status in ['end', 'closed', 'cancelled'])
-            && chalHubStale(code) && chalPlayerOk(code, request.resource.data.hubSid))
-        // التحدي بخطة محمّلة يسير بلا مدير: يبدؤه حاضر (المنشئ متى شاء، وغيره عند الموعد أو اكتمال العدد)،
-        // أو يغلقه عند الموعد إن لم يكتمل أقل عدد، ويُعلن انتهاءه أي مشارك بعد آخر سؤال، ويحدّث الحاضرون العدد
-        || (resource.data.get('chal', null) != null && resource.data.get('plan', null) != null && signedIn() && (
-              (resource.data.status == 'lobby' && changed().hasOnly(['status', 't0', 'starter']) && request.resource.data.status == 'plan' && request.resource.data.t0 == request.time
-                && (resource.data.owner == request.auth.uid || request.time.toMillis() >= resource.data.autoAt || resource.data.get('full', false) == true)
-                && chalPlayerOk(code, request.resource.data.starter))
-           || (resource.data.status == 'lobby' && changed().hasOnly(['status', 'chalEnd', 'starter']) && request.resource.data.status == 'closed' && request.resource.data.chalEnd == 'none'
-                && request.time.toMillis() >= resource.data.autoAt && chalPlayerOk(code, request.resource.data.starter))
-           || (resource.data.status == 'plan' && changed().hasOnly(['status']) && request.resource.data.status == 'end'
-                && request.time > resource.data.t0 + duration.value(resource.data.plan.lead + resource.data.rounds * (resource.data.plan.w + resource.data.plan.cd + resource.data.qTime + resource.data.plan.r), 's'))
-           || (resource.data.status == 'lobby' && changed().hasOnly(['nPlayers', 'full']))))
-        // معلم المادة (أو المالك) يوقف تحديًا أنشأه طالب
-        || (resource.data.get('chal', null) != null && changed().hasOnly(['status', 'stopBy']) && request.resource.data.status == 'closed'
-            && (isAdmin() || (isTeacher() && resource.data.get('subject', '') == me().subject && resource.data.grade in me().grades))));
+        || (request.auth.uid in resource.data.get('sups', []) && changed().hasOnly(['paused', 'talk'])));
       allow delete: if signedIn() && (resource.data.hostUid == request.auth.uid || isAdmin());
 
       // «سأحضر»: يؤكده ولي الأمر/الطالب صاحب الحساب لمسابقة مجدولة، ويرى المعلم العدد والأسماء
@@ -416,27 +410,6 @@ service cloud.firestore {
         allow read: if true;
         allow write: if isLiveHost(code) && d == 'main' && request.resource.data.keys().hasOnly(['g', 'c']) && request.resource.data.c is map && request.resource.data.c.size() <= 60;
       }
-      // رمز المشرفين (لا يقرؤه إلا المعلم) وطلبات دخول المشرفين
-      // ضبط الساعة: كل جهاز يكتب وقت الخادم في وثيقته ثم يقرؤه ليعرف فرق ساعته وسرعة اتصاله
-      // نبض جهاز إدارة التحدي (وقت فقط)
-      match /hb/{d} {
-        allow read: if true;
-        allow write: if isLiveHost(code) && request.resource.data.keys().hasOnly(['at', 'uid']) && request.resource.data.at == request.time && request.resource.data.uid == request.auth.uid;
-      }
-      // إجابات التحدي بخطة محمّلة: تُقبل في وقت السؤال فقط (بساعة الخادم)، وتُقرأ بعد انتهائه ليصحّح كل جهاز بنفسه
-      match /ra/{r}/a/{sid} {
-        allow read: if resource == null || (signedIn() && resource.data.uid == request.auth.uid) || planPast(code, int(r));
-        allow create: if signedIn() && request.resource.data.keys().hasOnly(['sid', 'uid', 'ans', 'at'])
-          && request.resource.data.sid == sid && request.resource.data.uid == request.auth.uid && request.resource.data.at == request.time
-          && get(/databases/$(database)/documents/live/$(code)/players/$(sid)).data.uid == request.auth.uid
-          && get(/databases/$(database)/documents/live/$(code)/players/$(sid)).data.kicked == false
-          && planIn(code, int(r));
-      }
-      // مفتاح كل سؤال: يكتبه المنشئ قبل البدء، ولا يُقرأ إلا بعد انتهاء وقت السؤال
-      match /rk/{r} {
-        allow read: if planPast(code, int(r));
-        allow create: if isLiveHost(code) && liveDoc(code).status == 'lobby';
-      }
       match /clk/{uid} {
         allow read: if anyAuth() && uid == request.auth.uid;
         allow create, update: if anyAuth() && uid == request.auth.uid && request.resource.data.keys().hasOnly(['at']) && request.resource.data.at == request.time;
@@ -480,7 +453,7 @@ service cloud.firestore {
         allow delete: if isLiveHost(code) || (anyAuth() && uid == request.auth.uid);
       }
       match /players/{sid} {
-        allow read: if (signedIn() && (resource == null || resource.data.uid == request.auth.uid || isLiveHost(code) || isLiveSup(code))) || (anyAuth() && liveDoc(code).get('plan', null) != null);
+        allow read: if (signedIn() && (resource == null || resource.data.uid == request.auth.uid || isLiveHost(code) || isLiveSup(code)));
         allow create: if signedIn() && request.resource.data.uid == request.auth.uid && request.resource.data.sid == sid
           && request.resource.data.keys().hasOnly(['uid', 'sid', 'name', 'av', 'gender', 'section', 'team', 'present', 'ack', 'hand', 'score', 'cs', 'streak', 'kicked', 'last', 'rank', 'game', 'joinedAt', 'guest'])
           && (!('av' in request.resource.data) || (request.resource.data.av is string && request.resource.data.av.size() <= 8))
@@ -510,6 +483,102 @@ service cloud.firestore {
     }
 
     // كل ما عدا ذلك مغلق
+    // ===== تحديات الطلاب: تسير بخطة محمّلة على كل جهاز، بلا مدير =====
+    match /chal/{code} {
+      allow read: if true;
+      allow create: if code.matches('^[0-9]{4}$') && request.resource.data.owner == request.auth.uid && request.resource.data.hostUid == request.auth.uid
+        && request.resource.data.status == 'lobby' && request.resource.data.voice == false
+        && chalOk(request.resource.data)
+        && (site().get('mixGender', true) != false || request.resource.data.gender in ['m', 'f']);
+      allow update: if signedIn() && (
+        // المنشئ يلغي تحدّيه قبل بدئه
+           (resource.data.owner == request.auth.uid && resource.data.status == 'lobby' && changed().hasOnly(['status', 'chalEnd'])
+              && request.resource.data.status == 'closed' && request.resource.data.chalEnd == 'cancel')
+        // يبدؤه حاضر: المنشئ متى شاء، وغيره عند الموعد أو اكتمال العدد
+        || (resource.data.status == 'lobby' && changed().hasOnly(['status', 't0', 'starter']) && request.resource.data.status == 'plan' && request.resource.data.t0 == request.time
+              && (resource.data.owner == request.auth.uid || request.time.toMillis() >= resource.data.autoAt || resource.data.get('full', false) == true)
+              && chalMember(code, request.resource.data.starter))
+        // يُغلق عند موعده إن لم يكتمل أقل عدد
+        || (resource.data.status == 'lobby' && changed().hasOnly(['status', 'chalEnd', 'starter']) && request.resource.data.status == 'closed' && request.resource.data.chalEnd == 'none'
+              && request.time.toMillis() >= resource.data.autoAt && chalMember(code, request.resource.data.starter))
+        // يُعلن انتهاؤه بعد آخر سؤال
+        || (resource.data.status == 'plan' && changed().hasOnly(['status']) && request.resource.data.status == 'end'
+              && request.time > resource.data.t0 + duration.value(resource.data.plan.lead + resource.data.rounds * (resource.data.plan.w + resource.data.plan.cd + resource.data.qTime + resource.data.plan.r), 's'))
+        // عدد الحاضرين في غرفة الانتظار
+        || (resource.data.status == 'lobby' && changed().hasOnly(['nPlayers', 'full']))
+        // معلم المادة أو المالك يوقف التحدي
+        || (changed().hasOnly(['status', 'stopBy']) && request.resource.data.status == 'closed' && request.resource.data.stopBy == request.auth.uid
+              && (isAdmin() || (isTeacher() && resource.data.get('subject', '') == me().subject && resource.data.grade in me().grades))));
+      allow delete: if isAdmin();
+
+      match /players/{sid} {
+        allow read: if anyAuth();
+        allow create: if anyAuth() && request.resource.data.uid == request.auth.uid && request.resource.data.sid == sid
+          && request.resource.data.keys().hasOnly(['uid', 'sid', 'name', 'av', 'gender', 'section', 'team', 'present', 'ack', 'hand', 'score', 'cs', 'streak', 'kicked', 'last', 'rank', 'game', 'joinedAt', 'guest'])
+          && (!('av' in request.resource.data) || (request.resource.data.av is string && request.resource.data.av.size() <= 8))
+          && request.resource.data.score == 0 && request.resource.data.kicked == false && request.resource.data.present == false && request.resource.data.team == -1
+          && chalDoc(code).status == 'lobby' && chalDoc(code).get('full', false) != true && request.resource.data.game == chalDoc(code).game
+          && (sid.matches('^g_.+') ? chalGuestOk(code, sid, request.resource.data) : chalJoinOk(code, sid, request.resource.data));
+        allow update: if anyAuth() && resource.data.uid == request.auth.uid && resource.data.kicked == false
+          && changed().hasOnly(['present', 'ack', 'seen', 'net', 'lag'])
+          && (!('seen' in changed()) || request.resource.data.seen == request.time);
+      }
+      // الإجابات: تُقبل في وقت السؤال فقط، وتُقرأ بعد انتهائه ليصحّح كل جهاز بنفسه
+      match /ra/{r}/a/{sid} {
+        allow read: if resource == null || (anyAuth() && resource.data.uid == request.auth.uid) || planPast(code, int(r));
+        allow create: if anyAuth() && request.resource.data.keys().hasOnly(['sid', 'uid', 'ans', 'at'])
+          && request.resource.data.sid == sid && request.resource.data.uid == request.auth.uid && request.resource.data.at == request.time
+          && get(/databases/$(database)/documents/chal/$(code)/players/$(sid)).data.uid == request.auth.uid
+          && get(/databases/$(database)/documents/chal/$(code)/players/$(sid)).data.kicked == false
+          && planIn(code, int(r));
+      }
+      // مفتاح كل سؤال: يكتبه المنشئ قبل البدء، ولا يُقرأ إلا بعد انتهاء وقت السؤال
+      match /rk/{r} {
+        allow read: if planPast(code, int(r));
+        allow create: if signedIn() && chalDoc(code).owner == request.auth.uid && chalDoc(code).status == 'lobby';
+      }
+      match /clk/{uid} {
+        allow read: if anyAuth() && uid == request.auth.uid;
+        allow create, update: if anyAuth() && uid == request.auth.uid && request.resource.data.keys().hasOnly(['at']) && request.resource.data.at == request.time;
+      }
+      match /aud/{uid} {
+        allow read: if true;
+        allow create, update: if anyAuth() && uid == request.auth.uid && request.resource.data.keys().hasOnly(['at'])
+          && request.resource.data.at == request.time && (resource == null || request.time > resource.data.at + duration.value(20, 's'));
+      }
+      match /rate/{uid} {
+        allow read: if false;
+        allow create, update: if anyAuth() && uid == request.auth.uid && request.resource.data.keys().hasOnly(['at']) && request.resource.data.at == request.time
+          && (resource == null || request.time > resource.data.at + duration.value(2, 's'));
+      }
+      match /chat/{m} {
+        allow read: if true;
+        allow create: if anyAuth() && chalDoc(code).get('chatOn', true) != false && chalDoc(code).get('chat', 'open') == 'open'
+          && site().get('commChat', true) != false
+          && request.resource.data.uid == request.auth.uid && request.resource.data.at == request.time
+          && request.resource.data.keys().hasOnly(['uid', 'sid', 'name', 'role', 'av', 'text', 'at']) && request.resource.data.role == 'student'
+          && request.resource.data.text is string && request.resource.data.text.size() > 0 && request.resource.data.text.size() <= 200
+          && request.resource.data.name is string && request.resource.data.name.size() <= 60
+          && getAfter(/databases/$(database)/documents/chal/$(code)/rate/$(request.auth.uid)).data.at == request.time
+          && get(/databases/$(database)/documents/chal/$(code)/players/$(request.resource.data.sid)).data.uid == request.auth.uid;
+        allow update, delete: if false;
+      }
+      match /react/{r} {
+        allow read: if true;
+        allow create: if anyAuth() && chalDoc(code).get('chatOn', true) != false && site().get('commReact', true) != false
+          && request.resource.data.uid == request.auth.uid && request.resource.data.at == request.time
+          && request.resource.data.keys().hasOnly(['uid', 'e', 'n', 't', 'at']) && request.resource.data.e in ['👏', '🔥', '😂', '❤️', '😮', '👍']
+          && (!('n' in request.resource.data) || (request.resource.data.n is int && request.resource.data.n >= 1 && request.resource.data.n <= 15))
+          && (!('t' in request.resource.data) || (request.resource.data.t is string && request.resource.data.t.size() <= 60))
+          && getAfter(/databases/$(database)/documents/chal/$(code)/rrate/$(request.auth.uid)).data.at == request.time;
+      }
+      match /rrate/{uid} {
+        allow read: if false;
+        allow create, update: if anyAuth() && uid == request.auth.uid && request.resource.data.keys().hasOnly(['at']) && request.resource.data.at == request.time
+          && (resource == null || request.time > resource.data.at + duration.value(2, 's'));
+      }
+    }
+
     match /{document=**} {
       allow read, write: if false;
     }

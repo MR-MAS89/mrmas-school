@@ -72,17 +72,17 @@ export function virt(L, sc, t = now()) {
 }
 
 // المتحكم: يتابع المتسابقين ويجلب إجابات كل سؤال بعد انتهاء وقته ويُبلغ الصفحة عند كل تغيّر
-export function planner(code, onChange) {
+export function planner(code, onChange, root = "chal") {
   const C = { base: null, players: [], rd: {}, fly: {}, sc: { done: 0, board: [], teamScores: [], rv: null, st: {} }, V: null, key: "", un: null };
   const load = async k => {
     if (C.rd[k] || C.fly[k]) return; C.fly[k] = 1;
     try {
-      const [ks, as] = await Promise.all([getDoc(doc(db, "live", code, "rk", String(k))), getDocs(collection(db, "live", code, "ra", String(k), "a"))]);
+      const [ks, as] = await Promise.all([getDoc(doc(db, root, code, "rk", String(k))), getDocs(collection(db, root, code, "ra", String(k), "a"))]);
       if (ks.exists()) { const ans = {}; as.docs.forEach(d => ans[d.id] = d.data()); C.rd[k] = { q: ks.data().q, ans }; C.sc = score(C.base, C.players, C.rd); }
     } catch (e) {}
     setTimeout(() => { C.fly[k] = 0; }, C.rd[k] ? 0 : 2000);
   };
-  C.watch = () => { if (C.un) return; C.un = onSnapshot(collection(db, "live", code, "players"), s => { C.players = s.docs.map(d => ({ sid: d.id, id: d.id, ...d.data() })); if (C.base && C.base.t0) C.sc = score(C.base, C.players, C.rd); C.tick(true); }, () => {}); };
+  C.watch = () => { if (C.un) return; C.un = onSnapshot(collection(db, root, code, "players"), s => { C.players = s.docs.map(d => ({ sid: d.id, id: d.id, ...d.data() })); if (C.base && C.base.t0) C.sc = score(C.base, C.players, C.rd); C.tick(true); }, () => {}); };
   C.setBase = L => { C.base = L; if (L && L.plan) C.watch(); C.tick(true); };
   C.tick = force => {
     const L = C.base; if (!isPlan(L)) { C.V = null; return; }

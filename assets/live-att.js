@@ -79,16 +79,16 @@ export function attHTML(L, opt = {}) {
 }
 
 // نبض الزائر والمشرف كل 45 ثانية (دون اسم)، ومعرّفات المتصلين خلال آخر دقيقتين
-export function audBeat(code, uid) {
-  const beat = () => { if (!document.hidden) setDoc(doc(db, "live", code, "aud", uid), { at: serverTimestamp() }).catch(() => {}); };
+export function audBeat(code, uid, root = "live") {
+  const beat = () => { if (!document.hidden) setDoc(doc(db, root, code, "aud", uid), { at: serverTimestamp() }).catch(() => {}); };
   beat(); const t = setInterval(beat, 45000);
   document.addEventListener("visibilitychange", beat);
   return () => { clearInterval(t); document.removeEventListener("visibilitychange", beat); };
 }
-export function audHere(code, cb) {
+export function audHere(code, cb, root = "live") {
   let docs = [];
   const calc = () => cb(docs.filter(d => d.at && d.at.toMillis && Date.now() - d.at.toMillis() < 120000).map(d => d.id));
-  const un = onSnapshot(collection(db, "live", code, "aud"), s => { docs = s.docs.map(d => ({ id: d.id, ...d.data() })); calc(); }, () => {});
+  const un = onSnapshot(collection(db, root, code, "aud"), s => { docs = s.docs.map(d => ({ id: d.id, ...d.data() })); calc(); }, () => {});
   const t = setInterval(calc, 30000);
   return () => { un(); clearInterval(t); };
 }

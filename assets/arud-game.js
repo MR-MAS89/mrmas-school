@@ -322,7 +322,7 @@ export function congratsHTML(L) {
   const groups = []; list.forEach(p => { const g = groups[groups.length - 1]; if (g && g.s === p.s) g.m.push(p); else if (groups.length < 3) groups.push({ s: p.s, m: [p] }); });
   const rows = groups.filter(g => g.s > 0).map((g, i) => `<div class="cg-r"><span class="cg-m">${M[i]}</span><span class="cg-n">${g.m.map(p => L.mode === "teams" ? `<span class="tpill tc${Math.max(0, p.team)}">${esc(p.n)}</span>` : `<span class="cg-p">${AV(p)}<b>${esc(p.n)}</b></span>`).join('<span class="cg-and">و</span>')}</span><span class="cg-k">${RK[i]}${g.m.length > 1 ? " (تعادل)" : ""} · ${fmt(g.s)} نقطة</span></div>`).join("");
   const w = groups[0] ? groups[0].m : [], allF = w.length && w.every(p => p.f), one = w.length === 1;
-  const msg = L.mode === "teams" ? (one ? `ألف مبروك لـ<b>${esc(w[0].n)}</b> الفوز بالمسابقة! 🎉` : "ألف مبروك للفرق الفائزة! 🎉")
+  const msg = L.mode === "teams" ? (one ? `ألف مبروك لـ<b>${esc(w[0].n)}</b> الفوز ${L.chal ? "بالتحدي" : "بالمسابقة"}! 🎉` : "ألف مبروك للفرق الفائزة! 🎉")
     : one ? `ألف مبروك ${allF ? "للطالبة" : "للطالب"} <b>${esc(w[0].n)}</b> الفوز بالمركز الأول! 🎉` : "ألف مبروك للفائزين! 🎉";
   return `<div class="cg"><div class="cg-t">🏆 ${esc(L.title || "المسابقة المباشرة")}</div><div class="cg-d">${date}${L.section ? " · شعبة العاشر " + L.section : ""}</div>
     ${rows ? `<p class="cg-msg">${msg}</p><div class="cg-l">${rows}</div>` : ""}
