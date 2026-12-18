@@ -356,6 +356,14 @@ service cloud.firestore {
         allow write: if isLiveHost(code) && d == 'main' && request.resource.data.keys().hasOnly(['g', 'c']) && request.resource.data.c is map && request.resource.data.c.size() <= 60;
       }
       // رمز المشرفين (لا يقرؤه إلا المعلم) وطلبات دخول المشرفين
+      // نبض الزوار (الجمهور) لعدّهم في قائمة الحضور: وقت فقط دون أي بيانات شخصية
+      match /aud/{uid} {
+        allow read: if true;
+        allow create, update: if anyAuth() && uid == request.auth.uid && request.resource.data.keys().hasOnly(['at'])
+          && request.resource.data.at == request.time
+          && (resource == null || request.time > resource.data.at + duration.value(20, 's'));
+        allow delete: if isLiveHost(code);
+      }
       match /secret/{d} { allow read, write: if isLiveHost(code); }
       match /supReq/{uid} {
         allow read, delete: if isLiveHost(code);

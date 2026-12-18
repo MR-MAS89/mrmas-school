@@ -71,6 +71,13 @@ body.proj .chip{font-size:2.4rem}body.proj .bx{height:70px;min-width:70px;font-s
 .mine .st.run{background:var(--eb);color:var(--ok)}.mine .st.done{background:var(--bd);color:var(--mu)}.mine .st.cx{background:var(--hb);color:var(--no)}
 .pp .dot{width:9px;height:9px;border-radius:50%;background:var(--ok);display:inline-block;flex:none}.pp .dot.off{background:#9aa6a9}
 #vLobby .chcard{margin-top:12px}
+.grp{border:1.5px solid var(--bd);border-radius:14px;padding:10px 14px 14px;margin:0 0 12px}
+.grp legend,.grp summary{font-weight:800;color:var(--pr);padding:0 6px;font-size:1.02rem}
+details.grp summary{cursor:pointer;min-height:36px;display:flex;align-items:center}details.grp[open] summary{margin-bottom:10px}
+.sumBox{margin:4px 0 0;padding:10px 14px;border-radius:12px;background:var(--pr2);font-weight:700;line-height:1.7}
+.lnk{border:0;background:none;color:var(--pr);font:inherit;font-weight:800;text-decoration:underline;cursor:pointer;padding:0}
+.attCard{margin-top:12px}
+#editLive .set{margin-top:8px}
 </style>
 </head>
 <body>
@@ -103,36 +110,48 @@ body.proj .chip{font-size:2.4rem}body.proj .bx{height:70px;min-width:70px;font-s
   <div id="mineBox" class="hide"><div class="row" style="justify-content:space-between"><h2 style="margin:0">مسابقاتي</h2><select id="mineF" style="width:auto;min-height:36px;padding:4px 10px"><option value="act">الحالية والمجدولة</option><option value="all">الكل</option><option value="done">المنتهية</option></select></div><div class="mine" id="mine" style="margin-top:8px"></div><hr style="border:0;border-top:1px dashed var(--bd);margin:16px 0"></div>
   <div id="editTag" class="msg st hide" style="margin-bottom:10px"></div>
   <h1>المسابقة المباشرة – المقاطع الصوتية</h1>
-  <p class="mu" style="margin:4px 0 14px">اختر الإعدادات، ثم أنشئ المسابقة ليظهر رمز الدخول للطلاب.</p>
-  <div class="set">
+  <p class="mu" style="margin:4px 0 14px">اختر الإعدادات، ثم أنشئ المسابقة ليظهر رمز الدخول للطلاب.<span id="lastTag" class="hide"> تظهر هنا آخر إعدادات استخدمتها. <button type="button" class="lnk" id="resetSet">رجوع للإعدادات الافتراضية</button></span></p>
+  <fieldset class="grp"><legend>الموعد والمشاركون</legend><div class="set">
     <label>موعد المسابقة<select id="sWhen"><option value="now">الآن</option><option value="later">موعد لاحق (مع زر عائم وعدّ تنازلي للطلاب)</option></select></label>
     <label id="lAt" class="hide">التاريخ والساعة<input id="sAt" type="datetime-local"></label>
     <label id="lShow" class="ck hide"><input type="checkbox" id="sShow"> إظهار رمز المسابقة للطلاب في الزر العائم</label>
     <label>الشعبة<select id="sSec"><option value="0">كل الشعب</option></select></label>
     <label>المشاركون<select id="sGen"><option value="all">الطلاب والطالبات</option><option value="m">الطلاب (ذكور) فقط</option><option value="f">الطالبات (إناث) فقط</option></select></label>
-    <label>الحد الأقصى للمتسابقين<input id="sMax" type="number" min="2" max="80" value="40"></label>
-    <label>عدد الأسئلة (الجولات)<input id="sRounds" type="number" min="3" max="15" value="5"></label>
-    <label>وقت السؤال<select id="sTime"><option value="20">20 ثانية</option><option value="30" selected>30 ثانية</option><option value="45">45 ثانية</option><option value="60">60 ثانية</option></select></label>
+    <label>الحد الأقصى للمتسابقين<input id="sMax" type="number" min="2" max="80" value="40" inputmode="numeric"></label>
+  </div></fieldset>
+  <fieldset class="grp"><legend>الأسئلة والوقت</legend><div class="set">
+    <label>عدد الأسئلة (الجولات)<input id="sRounds" type="number" min="3" max="15" value="5" inputmode="numeric"><small class="mu">من 3 إلى 15 سؤالًا</small></label>
+    <label>وقت السؤال<select id="sTime"><option value="10">10 ثوانٍ</option><option value="15">15 ثانية</option><option value="20">20 ثانية</option><option value="30" selected>30 ثانية</option><option value="45">45 ثانية</option><option value="60">60 ثانية</option><option value="90">90 ثانية</option></select></label>
+    <label>توزيع المستويات<select id="sMix"><option value="bal">متوازن: 40 / 40 / 20</option><option value="easy">أسهل: 60 / 30 / 10</option><option value="hard">أصعب: 20 / 40 / 40</option><option value="eq">متساوٍ: الثلث لكل مستوى</option></select><small class="mu">النسب المئوية: سهل / متوسط / متقدم</small></label>
     <label>طريقة اللعب<select id="sMode"><option value="solo">كل طالب لنفسه</option><option value="teams">فرق</option></select></label>
     <label id="lTeams" class="hide">عدد الفرق<select id="sTeams"><option>2</option><option>3</option><option>4</option></select></label>
-    <label>درجة السؤال السهل<input id="sPE" type="number" min="0.5" max="20" step="0.5" value="1"></label>
-    <label>درجة السؤال المتوسط<input id="sPM" type="number" min="0.5" max="20" step="0.5" value="2"></label>
-    <label>درجة السؤال المتقدم<input id="sPH" type="number" min="0.5" max="20" step="0.5" value="3"></label>
-    <label>مكافأة السرعة لكل سؤال<span class="row" style="gap:8px;font-weight:600"><input type="checkbox" id="sSpeed" checked style="width:22px;height:22px;min-height:0"><input id="sSpeedV" type="number" min="0.1" max="10" step="0.1" value="1" style="width:90px"> درجة × نسبة الوقت المتبقي</span></label>
     <label>العدّ قبل كل سؤال<select id="sCd"><option value="0">بدون عدّ</option><option value="3" selected>3 ثوانٍ</option><option value="5">5 ثوانٍ</option><option value="10">10 ثوانٍ</option></select></label>
     <label class="ck"><input type="checkbox" id="sCdM"> أبدأ العدّ بنفسي بعد دوران العجلة (زر «ابدأ»)</label>
+  </div></fieldset>
+  <fieldset class="grp"><legend>التواصل والصوت</legend><div class="set">
     <label class="ck"><input type="checkbox" id="sChat" checked> الدردشة الكتابية والتفاعلات</label>
-    <label class="ck"><input type="checkbox" id="sChatQ"> قفل الدردشة أثناء الإجابة عن السؤال</label>
-    <label class="ck"><input type="checkbox" id="sStreak" checked> نقطة إضافية لكل 3 إجابات صحيحة متتالية</label>
+    <label class="ck" id="lChatQ"><input type="checkbox" id="sChatQ"> قفل الدردشة أثناء الإجابة عن السؤال</label>
     <label class="ck"><input type="checkbox" id="sVoice"> الصوت المباشر (للعب عبر الإنترنت من البيوت)</label>
     <div id="sAudBox" style="margin:4px 0 8px"><label for="sAud">من يسمع الصوت؟</label>
       <select id="sAud"><option value="all">المتسابقون والمشرفون والجمهور</option><option value="players">المتسابقون والمشرفون فقط</option></select>
       <label for="sAudMax">أقصى عدد لمستمعي الجمهور (حسب العدد المتوقع)</label><input id="sAudMax" type="number" min="1" max="100" value="30" inputmode="numeric">
       <p class="mu" style="margin:4px 0 0;font-size:.88rem">كل مستمع يأخذ جزءًا من اتصال جهازك، فاختر عددًا يناسب سرعة الإنترنت عندك.</p></div>
+  </div></fieldset>
+  <fieldset class="grp"><legend>المشرفون والعرض</legend><div class="set">
     <div style="grid-column:1/-1"><b>المشرفون (اختياري)</b><p class="mu" style="margin:0">اختر معلمين من الموقع، أو أعطِ أي مشرف «رمز المشرفين» الذي يظهر بعد الإنشاء.</p><div class="pls" id="supList" style="margin-top:6px"><span class="mu">جارٍ تحميل المعلمين…</span></div></div>
     <label class="ck"><input type="checkbox" id="sTop" checked> إظهار أول 5 فقط في لوحة الترتيب</label>
-  </div>
-  <p class="mu" style="margin:12px 0 0">توزيع المستويات تلقائي: نحو 40% سهل و40% متوسط و20% متقدم. مكافأة السرعة ونقطة السلسلة للترتيب فقط، ودرجة الطالب المحفوظة في ملفه = درجات الأسئلة التي أجابها صحيحًا.</p>
+  </div></fieldset>
+  <details class="grp adv"><summary>إعدادات متقدمة: الدرجات والمكافآت</summary><div class="set">
+    <label>درجة السؤال السهل<input id="sPE" type="number" min="0.5" max="20" step="0.5" value="1"></label>
+    <label>درجة السؤال المتوسط<input id="sPM" type="number" min="0.5" max="20" step="0.5" value="2"></label>
+    <label>درجة السؤال المتقدم<input id="sPH" type="number" min="0.5" max="20" step="0.5" value="3"></label>
+    <label class="ck"><input type="checkbox" id="sSpeed" checked> مكافأة السرعة لكل سؤال</label>
+    <label id="lSpeedV">قيمة مكافأة السرعة<span class="row" style="gap:8px;font-weight:600"><input id="sSpeedV" type="number" min="0.1" max="10" step="0.1" value="1" style="width:90px"> درجة × نسبة الوقت المتبقي</span></label>
+    <label class="ck"><input type="checkbox" id="sStreak" checked> نقطة إضافية للإجابات الصحيحة المتتالية</label>
+    <label id="lStreakN">تُمنح النقطة كل<select id="sStreakN"><option value="2">إجابتين صحيحتين متتاليتين</option><option value="3" selected>3 إجابات صحيحة متتالية</option><option value="5">5 إجابات صحيحة متتالية</option></select></label>
+    <p class="mu" style="grid-column:1/-1;margin:0">مكافأة السرعة ونقطة السلسلة للترتيب فقط، ودرجة الطالب المحفوظة في ملفه = درجات الأسئلة التي أجابها صحيحًا.</p>
+  </div></details>
+  <div class="sumBox" id="setSum2" aria-live="polite"></div>
   <div class="err" id="setErr"></div>
   <div class="row c"><button class="btn ac" id="create" style="font-size:1.2rem;padding:12px 36px">إنشاء المسابقة</button><button class="btn sec hide" id="editCancel">إلغاء التعديل</button><button class="btn sec" id="toSup">الدخول مشرفًا على مسابقة</button></div>
 </section>
@@ -154,6 +173,8 @@ body.proj .chip{font-size:2.4rem}body.proj .bx{height:70px;min-width:70px;font-s
     <p class="mu" style="margin:12px 0 0">تُفتح غرفة الانتظار تلقائيًا قبل الموعد بـ5 دقائق ما دامت هذه الصفحة مفتوحة على جهازك.</p>
   </div>
   <p class="msg ok hide" id="schMsg" style="margin-top:10px"></p>
+  <div class="card attCard" style="text-align:start"><h2 style="margin:0 0 8px">الحضور</h2><div class="attBox"></div></div>
+  <div class="lobby" id="schComm" style="margin-top:12px;text-align:start"></div>
 </section>
 <section id="vLobby" class="hide">
   <div class="lobby">
@@ -180,10 +201,11 @@ body.proj .chip{font-size:2.4rem}body.proj .bx{height:70px;min-width:70px;font-s
         <button class="btn ac hostOnly" id="start" style="font-size:1.2rem;padding:12px 36px">ابدأ المسابقة</button>
         <button class="btn no hide hostOnly" id="force">ابدأ على أي حال</button>
       </div>
-      <div class="row c hostOnly" style="margin-top:8px"><button class="btn sec mini autoB" type="button"></button><button class="btn sec mini handB offHide" type="button">🔁 سلّم الإدارة لمشرف</button></div>
+      <div class="row c hostOnly" style="margin-top:8px"><button class="btn sec mini autoB" type="button"></button><button class="btn sec mini handB offHide" type="button">🔁 سلّم الإدارة لمشرف</button><button class="btn sec mini" type="button" id="lobEdit">⚙️ تعديل الإعدادات</button></div>
       <div class="handBox hide"></div>
       <div class="row c" style="margin-top:8px"><button class="btn ac hide takeB" type="button">↩️ استعد إدارة المسابقة</button></div>
     </div>
+    <div class="card attCard"><h2 style="margin:0 0 8px">الحضور</h2><div class="attBox"></div></div>
   </div>
 </section>
 
@@ -227,6 +249,20 @@ body.proj .chip{font-size:2.4rem}body.proj .bx{height:70px;min-width:70px;font-s
         <p class="mu hide" id="micMsg" style="margin:6px 0 0"></p>
       </div>
       <div class="card chcard hide" id="chatCard"></div>
+      <div class="card attCard pcard"><h2 style="margin:0 0 8px">الحضور</h2><div class="attBox"></div></div>
+      <details class="card hostOnly" id="editLive"><summary style="font-weight:800;cursor:pointer;min-height:36px;display:flex;align-items:center">⚙️ تعديل الإعدادات أثناء المسابقة</summary>
+        <div class="set">
+          <label>وقت السؤال<select id="eTime"><option value="10">10 ثوانٍ</option><option value="15">15 ثانية</option><option value="20">20 ثانية</option><option value="30">30 ثانية</option><option value="45">45 ثانية</option><option value="60">60 ثانية</option><option value="90">90 ثانية</option></select></label>
+          <label>العدّ قبل كل سؤال<select id="eCd"><option value="0">بدون عدّ</option><option value="3">3 ثوانٍ</option><option value="5">5 ثوانٍ</option><option value="10">10 ثوانٍ</option></select></label>
+          <label class="ck"><input type="checkbox" id="eCdM"> أبدأ العدّ بنفسي (زر «ابدأ»)</label>
+          <label class="ck"><input type="checkbox" id="eTop"> إظهار أول 5 فقط في لوحة الترتيب</label>
+          <label class="ck"><input type="checkbox" id="eChatQ"> قفل الدردشة أثناء السؤال</label>
+          <label class="ck"><input type="checkbox" id="eVoice"> الصوت المباشر</label>
+          <label id="lEAud">من يسمع الصوت؟<select id="eAud"><option value="all">المتسابقون والمشرفون والجمهور</option><option value="players">المتسابقون والمشرفون فقط</option></select></label>
+        </div>
+        <p class="mu" style="margin:8px 0 0">يسري وقت السؤال من السؤال التالي. عدد الأسئلة والدرجات لا تتغير بعد البدء حفاظًا على عدالة النتائج.</p>
+        <div class="row c" style="margin-top:8px"><button class="btn" type="button" id="eSave">حفظ</button></div><p class="msg ok hide" id="eMsg" style="margin:8px 0 0"></p>
+      </details>
       <p class="msg st hide autoMsg center" style="margin:0 0 8px"></p>
       <div class="row c"><button class="btn sec" id="pause">إيقاف مؤقت</button><button class="btn no hostOnly" id="stop">إنهاء المسابقة</button></div>
       <div class="row c hostOnly" style="margin-top:8px"><button class="btn sec mini autoB" type="button"></button><button class="btn sec mini handB offHide" type="button">🔁 سلّم الإدارة لمشرف</button></div>
@@ -267,6 +303,7 @@ import { onSnapshot, writeBatch, arrayUnion, arrayRemove, deleteDoc } from "http
 import { hostVoice, joinVoice, micTest } from "../assets/live-voice.js";
 import { icon } from "../assets/icons.js";
 import { mountChat } from "../assets/live-chat.js";
+import { attHTML, audBeat, audHere } from "../assets/live-att.js";
 import { BANK } from "../assets/arud-bank.js";
 import { autoFields, bindAuto, readAuto, fillAuto, pilot } from "../assets/live-auto.js";
 import { addCss, $, esc, sy, shuf, fmt, ptsAr, LV, PTS, snd, unlockAudio, good, bad, fanfare, ding, party, CUP, HUB, wheel, timer, TIMER_HTML, renderQ, isRight, rightText, pickQs, AV, lbRow, teamRows, sndBtn, countdown, celebrate, congratsHTML } from "../assets/arud-game.js";
@@ -389,10 +426,24 @@ async function resume(c) {
 }
 function hostListen() {
   document.querySelectorAll("#supList input").forEach(x => SUPN[x.value] = x.parentElement.textContent.trim());
-  onSnapshot(collection(db, "live", code, "supReq"), s => { s.forEach(d => { const r = d.data(); SUPN[r.uid] = r.name; if (!(L.sups || []).includes(r.uid)) updateDoc(ref, { sups: arrayUnion(r.uid) }).catch(() => {}); }); supNames(); });
-  listen(); chatOn();
+  onSnapshot(collection(db, "live", code, "supReq"), s => { s.forEach(d => { const r = d.data(); SUPN[r.uid] = r.name; if (!(L.sups || []).includes(r.uid)) updateDoc(ref, { sups: arrayUnion(r.uid) }).catch(() => {});
+    const a = attOf(r), o = (L.att || {})[r.uid]; if (!o || o.n !== a.n || o.r !== a.r || o.d !== a.d) { L.att = { ...(L.att || {}), [r.uid]: a }; updateDoc(ref, { ["att." + r.uid]: a }).catch(() => {}); } }); supNames(); });
+  if (!L.hostName && me && me.name) updateDoc(ref, { hostName: me.name, hostDesc: "منشئ المسابقة · " + subjName(me.subject) }).catch(() => {});
+  listen(); chatOn(); attOn();
 }
 $("#newGame").onclick = () => { show("vSet"); loadTeachers(); };
+/* ---------- الحضور ---------- */
+// وصف المشرف من طلب دخوله: مشرف تربوي، مدير المدرسة، مشرف ضيف، أو معلم مشرف
+function attOf(r) {
+  const n = String(r.name || "مشرف").replace(/\s*\((ضيف|مشرف تربوي|مدير المدرسة)\)\s*$/, "").trim() || "مشرف";
+  if (r.sv) return { n, r: "s", d: "مشرف تربوي" };
+  if (r.rk === "p") return { n, r: "p", d: "مدير المدرسة" };
+  if (r.rk === "g" || /\(ضيف\)/.test(r.name || "")) return { n, r: "s", d: "مشرف ضيف" };
+  return { n, r: "s", d: "مشرف · معلم" };
+}
+let HERE = [], unH = null;
+function attOn() { if (unH || !code) return; unH = audHere(code, ids => { HERE = ids; drawAtt(); }); }
+function drawAtt() { if (!code) return; const h = attHTML(L, { players: present().length, here: HERE }); document.querySelectorAll(".attBox").forEach(b => { if (b.innerHTML !== h) b.innerHTML = h; }); }
 /* ---------- الدردشة ---------- */
 let CH = null;
 function chatOn() {
@@ -403,7 +454,8 @@ function chatOn() {
 // بطاقتا الصوت والدردشة تظهران في غرفة الانتظار وأثناء اللعب (للمعلم والمشرفين)
 function chatPlace() {
   const vc = $("#vcCard"), ch = $("#chatCard"); vc.classList.toggle("hide", !L.voice);
-  if (!$("#vLobby").classList.contains("hide")) { const d = $("#vLobby .lobby"); [vc, ch].forEach(c => { if (c && c.parentElement !== d) d.appendChild(c); }); }
+  if (!$("#vSched").classList.contains("hide")) { const d = $("#schComm"); [vc, ch].forEach(c => { if (c && c.parentElement !== d) d.appendChild(c); }); }
+  else if (!$("#vLobby").classList.contains("hide")) { const d = $("#vLobby .lobby"); [vc, ch].forEach(c => { if (c && c.parentElement !== d) d.appendChild(c); }); }
   else { const row = $("#pause").parentElement; [vc, ch].forEach(c => { if (c && c.nextElementSibling !== row && c !== row) row.parentElement.insertBefore(c, row); }); }
 }
 $("#invites").onclick = e => { const b = e.target.closest("[data-inv]"); if (b) enterSup(b.dataset.inv); };
@@ -420,7 +472,7 @@ $("#jGo").onclick = async () => {
       catch (e) { $("#jGo").disabled = false; $("#jErr").textContent = e.code === "auth/operation-not-allowed" || e.code === "auth/admin-restricted-operation" ? "دخول الضيوف غير مفعّل بعد في إعدادات الموقع. أخبر المعلم." : "تعذّر الدخول: " + (e.code || e.message); return; }
       $("#jGo").disabled = false; }
   }
-  try { await setDoc(doc(db, "live", c, "supReq", user.uid), { uid: user.uid, name: me && me.name || user.phoneNumber || "مشرف", k, at: serverTimestamp() });
+  try { await setDoc(doc(db, "live", c, "supReq", user.uid), { uid: user.uid, name: me && me.name || user.phoneNumber || "مشرف", k, rk: me && me.guest ? "g" : me && me.role === "principal" ? "p" : "t", at: serverTimestamp() });
     $("#jErr").textContent = "تم إرسال الطلب، جارٍ الدخول…";
     for (let i = 0; i < 20; i++) { await new Promise(r => setTimeout(r, 700)); const d = await getDoc(doc(db, "live", c)); if (d.exists() && (d.data().sups || []).includes(user.uid)) return enterSup(c); }
     $("#jErr").textContent = "لم يقبل جهاز المعلم الدخول بعد. تأكد أن شاشة المعلم مفتوحة.";
@@ -444,8 +496,38 @@ let EDIT = null;
 function audVals() { return { audio: $("#sAud").value === "players" ? "players" : "all", audMax: Math.min(100, Math.max(1, Math.round(+$("#sAudMax").value || 30))) }; }
 function audBox() { $("#sAudBox").classList.toggle("hide", !$("#sVoice").checked); $("#sAudMax").disabled = $("#sAud").value === "players"; }
 $("#sVoice").addEventListener("change", audBox); $("#sAud").addEventListener("change", audBox); audBox();
+function subjName(k) { const SUBJ = { arabic: "اللغة العربية", math: "الرياضيات", english: "اللغة الإنجليزية", physics: "الفيزياء", science: "العلوم", islamic: "التربية الإسلامية" }; return SUBJ[k] || (k && !/^[a-z]+$/i.test(k) ? k : "معلم المادة"); }
+// الخيارات التابعة لا تظهر إلا عند تفعيل أصلها
+function dep() {
+  $("#lChatQ").classList.toggle("hide", !$("#sChat").checked);
+  $("#lSpeedV").classList.toggle("hide", !$("#sSpeed").checked);
+  $("#lStreakN").classList.toggle("hide", !$("#sStreak").checked);
+  sumSet();
+}
+// ملخص الاختيارات قبل زر الإنشاء
+function sumSet() {
+  const o = id => { const e = $(id); return e.options[e.selectedIndex] ? e.options[e.selectedIndex].text : ""; };
+  const later = $("#sWhen").value === "later", at = later && $("#sAt").value ? fdt(new Date($("#sAt").value).getTime()) : "";
+  const parts = [later ? "📅 " + (at || "موعد لاحق") : "▶ تبدأ الآن", `${+$("#sRounds").value || 5} أسئلة`, o("#sTime") + " للسؤال", o("#sMix").split(":")[0],
+    $("#sMode").value === "teams" ? $("#sTeams").value + " فرق" : "فردي", +$("#sSec").value ? "الشعبة " + $("#sSec").value : "كل الشعب", o("#sGen"),
+    $("#sChat").checked ? "الدردشة مفعّلة" : "بدون دردشة", $("#sVoice").checked ? "الصوت مفعّل" : "بدون صوت"];
+  if ($("#sAuto") && $("#sAuto").checked) parts.push("🤖 تلقائي");
+  $("#setSum2").innerHTML = "<b>الملخص:</b> " + parts.map(esc).join(" · ");
+}
+// حفظ آخر إعدادات على هذا الجهاز واستعادتها عند إنشاء مسابقة جديدة
+const LAST_K = "mrmasLiveSet", LAST_IDS = ["sSec", "sGen", "sMax", "sRounds", "sTime", "sMix", "sMode", "sTeams", "sCd", "sCdM", "sChat", "sChatQ", "sVoice", "sAud", "sAudMax", "sTop", "sPE", "sPM", "sPH", "sSpeed", "sSpeedV", "sStreak", "sStreakN", "sAuto", "sAutoWait", "sAutoRev"];
+let DEF = null;
+const snapSet = () => Object.fromEntries(LAST_IDS.map(id => { const e = $("#" + id); return [id, !e ? null : e.type === "checkbox" ? e.checked : e.value]; }).filter(x => x[1] != null));
+function putSet(o) { Object.entries(o || {}).forEach(([id, v]) => { const e = $("#" + id); if (!e || e.disabled) return; if (e.type === "checkbox") e.checked = !!v; else if ([...(e.options || [])].length ? [...e.options].some(x => x.value === String(v)) : true) e.value = String(v); });
+  ["sMode", "sAuto"].forEach(id => { const e = $("#" + id); if (e) e.dispatchEvent(new Event("change")); }); audBox(); dep(); }
+function saveLast() { try { localStorage.setItem(LAST_K, JSON.stringify(snapSet())); } catch (e) {} }
+function loadLast() { if (!DEF) DEF = snapSet(); let o = null; try { o = JSON.parse(localStorage.getItem(LAST_K) || "null"); } catch (e) {} if (o) { putSet(o); $("#lastTag").classList.remove("hide"); } else dep(); }
+$("#resetSet").onclick = () => { if (DEF) putSet(DEF); try { localStorage.removeItem(LAST_K); } catch (e) {} $("#lastTag").classList.add("hide"); };
+$("#vSet").addEventListener("change", dep); $("#vSet").addEventListener("input", sumSet);
+setTimeout(() => { if (!EDIT) loadLast(); else dep(); }, 0);
 // الحد العام من لوحة التحكم: إن مُنع الصوت لا يُفعَّل في أي مسابقة
-getSite().then(s => { if (s && s.commVoice === false) { const c = $("#sVoice"); c.checked = false; c.disabled = true; c.parentElement.insertAdjacentHTML("beforeend", ' <small class="mu">(غير متاح من إعدادات الموقع)</small>'); audBox(); } }).catch(() => {});
+let GVOFF = false;
+getSite().then(s => { if (s && s.commVoice === false) { GVOFF = true; const c = $("#sVoice"); c.checked = false; c.disabled = true; c.parentElement.insertAdjacentHTML("beforeend", ' <small class="mu">(غير متاح من إعدادات الموقع)</small>'); audBox(); } }).catch(() => {});
 function startEdit(x) {
   if (!x) return; EDIT = x; show("vSet"); loadTeachers();
   $("#editTag").textContent = `✏️ تعديل المسابقة ${x.id} – ${STL[x.status] ? STL[x.status][0] : ""}`; $("#editTag").classList.remove("hide");
@@ -454,9 +536,10 @@ function startEdit(x) {
   v("#sSec", x.section || 0); v("#sGen", x.gender); v("#sMax", x.maxPlayers); v("#sRounds", x.rounds); v("#sTime", x.qTime); v("#sMode", x.mode); $("#sMode").dispatchEvent(new Event("change")); if (x.teams && x.teams.length) v("#sTeams", x.teams.length);
   const p = x.pts || PTS; v("#sPE", p[0]); v("#sPM", p[1]); v("#sPH", p[2]); c("#sSpeed", x.speed); v("#sSpeedV", x.speedV || 1); c("#sStreak", x.streak); c("#sVoice", x.voice); c("#sTop", x.top5); v("#sAud", x.audio || "all"); v("#sAudMax", x.audMax || 30); audBox();
   v("#sCd", x.cd == null ? 3 : x.cd); c("#sCdM", x.cdM); fillAuto($, x); c("#sChat", x.chatOn !== false); c("#sChatQ", x.chatQ);
-  $("#create").textContent = "حفظ التعديلات"; $("#editCancel").classList.remove("hide"); scrollTo(0, 0);
+  v("#sMix", x.mix || "bal"); v("#sStreakN", x.streakN || 3); $("#lastTag").classList.add("hide"); dep();
+  $("#create").textContent = "حفظ التعديلات"; $("#create").disabled = false; $("#setErr").textContent = ""; $("#editCancel").classList.remove("hide"); scrollTo(0, 0);
 }
-$("#editCancel").onclick = () => { EDIT = null; $("#editTag").classList.add("hide"); $("#editCancel").classList.add("hide"); $("#create").textContent = $("#sWhen").value === "later" ? "جدولة المسابقة" : "إنشاء المسابقة"; };
+$("#editCancel").onclick = () => { const back = EDIT && EDIT.id === code && ref; EDIT = null; if (back) { $("#editTag").classList.add("hide"); $("#editCancel").classList.add("hide"); $("#create").textContent = "إنشاء المسابقة"; return L.status === "scheduled" ? sched() : lobby(); } $("#editTag").classList.add("hide"); $("#editCancel").classList.add("hide"); $("#create").textContent = $("#sWhen").value === "later" ? "جدولة المسابقة" : "إنشاء المسابقة"; };
 $("#create").onclick = async () => {
   unlockAudio();
   const rounds = Math.max(3, Math.min(15, +$("#sRounds").value || 5)), maxP = Math.max(2, Math.min(80, +$("#sMax").value || 40));
@@ -466,11 +549,12 @@ $("#create").onclick = async () => {
   const sups = [...document.querySelectorAll("#supList input:checked")].map(x => x.value);
   const later = $("#sWhen").value === "later", startMs = later ? new Date($("#sAt").value).getTime() : 0;
   if (later && !(startMs > Date.now() + 6e4)) { $("#setErr").textContent = "اختر موعدًا قادمًا للمسابقة."; return; }
-  const extra = { cd: +$("#sCd").value, cdM: $("#sCdM").checked, chatOn: $("#sChat").checked, chat: "open", chatQ: $("#sChatQ").checked, ...readAuto($, startMs) };
+  const mix = $("#sMix").value, streakN = +$("#sStreakN").value || 3;
+  const extra = { cd: +$("#sCd").value, cdM: $("#sCdM").checked, chatOn: $("#sChat").checked, chat: "open", chatQ: $("#sChat").checked && $("#sChatQ").checked, mix, streakN, ...readAuto($, startMs) };
   $("#create").disabled = true; $("#setErr").textContent = "";
   if (EDIT) {
     try {
-      const x = EDIT, sameQ = x.rounds === rounds, qids = sameQ ? x.qids : pickQs(BANK, rounds, "mrmasArudLiveSeen");
+      const x = EDIT, sameQ = x.rounds === rounds && (x.mix || "bal") === mix, qids = sameQ ? x.qids : pickQs(BANK, rounds, "mrmasArudLiveSeen", mix);
       const upd = { section: +$("#sSec").value, gender: $("#sGen").value, maxPlayers: maxP, rounds, qTime: +$("#sTime").value, mode, teams: mode === "teams" ? teamNames(nT) : [],
         pts, speed, speedV, streak, voice: $("#sVoice").checked, ...audVals(), top5: $("#sTop").checked, ...extra, chat: x.chat || "open",
         status: x.status === "lobby" ? "lobby" : later ? "scheduled" : "lobby", startMs: later ? startMs : (x.startMs || 0), showCode: later && $("#sShow").checked,
@@ -479,14 +563,18 @@ $("#create").onclick = async () => {
       if (x.status === "lobby" && upd.auto && x.auto && x.autoAt) upd.autoAt = x.autoAt;
       if (later && x.startMs && x.startMs !== startMs) upd.movedFrom = x.movedFrom || x.startMs;
       await updateDoc(doc(db, "live", x.id), upd); EDIT = null; $("#create").disabled = false; $("#editTag").classList.add("hide"); $("#editCancel").classList.add("hide");
+      $("#create").textContent = "إنشاء المسابقة";
+      if (x.id === code && ref) { Object.assign(L, upd); delete L.sups; return L.status === "scheduled" ? sched() : lobby(); }
       return resume(x.id);
     } catch (e) { $("#setErr").textContent = "تعذّر حفظ التعديلات: " + (e.code || e.message); $("#create").disabled = false; return; }
   }
   try {
     for (let i = 0; i < 20; i++) { const c = String(1000 + Math.floor(Math.random() * 9000)); const s = await getDoc(doc(db, "live", c)); if (!s.exists()) { code = c; break; } }
     if (!code) throw new Error("تعذّر توليد رمز، حاول مرة أخرى.");
-    const qids = pickQs(BANK, rounds, "mrmasArudLiveSeen");
-    L = { hostUid: user.uid, owner: user.uid, grade: GRADE, subject: me.subject || "arabic", title: "المسابقة المباشرة – المقاطع الصوتية", quizId: QUIZ_ID,
+    const qids = pickQs(BANK, rounds, "mrmasArudLiveSeen", mix);
+    saveLast();
+    const att = {}; document.querySelectorAll("#supList input:checked").forEach(x => att[x.value] = { n: x.parentElement.textContent.trim(), r: "s", d: "مشرف · معلم" });
+    L = { hostUid: user.uid, owner: user.uid, hostName: me.name || "المعلم", hostDesc: "منشئ المسابقة · " + subjName(me.subject), att, grade: GRADE, subject: me.subject || "arabic", title: "المسابقة المباشرة – المقاطع الصوتية", quizId: QUIZ_ID,
       section: +$("#sSec").value, gender: $("#sGen").value, maxPlayers: maxP, rounds, qTime: +$("#sTime").value, mode, teams: mode === "teams" ? teamNames(nT) : [],
       pts, speed, speedV, streak, voice: $("#sVoice").checked, ...audVals(), sups, talk: [], nPlayers: 0, skipped: [], top5: $("#sTop").checked, status: later ? "scheduled" : "lobby", startMs, showCode: later && $("#sShow").checked, paused: false, full: false, game: 1, round: -1, qids, left: qids.map((_, i) => i), pick: -1, spinK: -1,
       maxScore: qids.reduce((a, id) => a + pts[BY[id].l], 0),
@@ -532,7 +620,7 @@ function drawPlayers() {
   } else $("#pls").innerHTML = a.map(p => chip(p)).join("") || '<span class="mu">ننتظر دخول المتسابقين…</span>';
   $("#pls2").innerHTML = a.map(p => chip(p, true)).join(""); a.forEach(p => SEEN.add(p.id));
   const acked = a.filter(p => p.ack === L.round).length;
-  $("#pcnt").textContent = `${pr.length} حاضر`; if (L.status === "ready") $("#ackLbl").textContent = `جاهز الآن: ${acked} من ${pr.length}`;
+  drawAtt(); $("#pcnt").textContent = `${pr.length} حاضر`; if (L.status === "ready") $("#ackLbl").textContent = `جاهز الآن: ${acked} من ${pr.length}`;
   if (L.status === "question") qStat();
 }
 document.addEventListener("click", async e => {
@@ -561,6 +649,18 @@ $("#start").onclick = async () => {
   begin();
 };
 $("#force").onclick = () => begin();
+$("#lobEdit").onclick = () => startEdit({ id: code, ...L });
+function eFill() { const v = (id, x) => $(id).value = String(x), c = (id, x) => $(id).checked = !!x;
+  v("#eTime", L.qTime); v("#eCd", L.cd == null ? 3 : L.cd); c("#eCdM", L.cdM); c("#eTop", L.top5); c("#eChatQ", L.chatQ); c("#eVoice", L.voice); v("#eAud", L.audio || "all");
+  $("#eChatQ").closest("label").classList.toggle("hide", L.chatOn === false); $("#lEAud").classList.toggle("hide", !$("#eVoice").checked);
+  if (GVOFF) { $("#eVoice").disabled = true; } }
+$("#editLive").addEventListener("toggle", () => { if ($("#editLive").open) eFill(); });
+$("#eVoice").onchange = () => $("#lEAud").classList.toggle("hide", !$("#eVoice").checked);
+$("#eSave").onclick = async () => {
+  const upd = { qTime: +$("#eTime").value, cd: +$("#eCd").value, cdM: $("#eCdM").checked, top5: $("#eTop").checked, chatQ: $("#eChatQ").checked, voice: !GVOFF && $("#eVoice").checked, audio: $("#eAud").value === "players" ? "players" : "all" };
+  try { await updateDoc(ref, upd); Object.assign(L, upd); chatPlace(); drawBoard(); $("#eMsg").textContent = "تم الحفظ ✓"; $("#eMsg").classList.remove("hide"); setTimeout(() => $("#eMsg").classList.add("hide"), 3000); }
+  catch (e) { $("#eMsg").textContent = "تعذّر الحفظ: " + (e.code || e.message); $("#eMsg").classList.remove("hide"); }
+};
 
 /* ---------- اللعب ---------- */
 function play() {
@@ -633,7 +733,7 @@ async function endQ(skipped) {
     const a = ansMap[p.id], ok = !skipped && !!a && isRight(q, a.ans); let gain = 0, st = p.streak || 0, fire = false, sp = 0;
     if (a) aN++;
     if (!skipped && p.present) {
-      if (ok) { okN++; const dt = a.at && a.at.toMillis ? (a.at.toMillis() - t0) / 1000 : L.qTime; sp = L.speed ? Math.round((L.speedV || 1) * Math.max(0, Math.min(1, 1 - dt / L.qTime)) * 100) / 100 : 0; gain = pts + sp; st++; if (L.streak && st % 3 === 0) { gain += 1; fire = true; } p.cs = Math.round(((p.cs || 0) + pts) * 100) / 100; }
+      if (ok) { okN++; const dt = a.at && a.at.toMillis ? (a.at.toMillis() - t0) / 1000 : L.qTime; sp = L.speed ? Math.round((L.speedV || 1) * Math.max(0, Math.min(1, 1 - dt / L.qTime)) * 100) / 100 : 0; gain = pts + sp; st++; if (L.streak && st % (L.streakN || 3) === 0) { gain += 1; fire = true; } p.cs = Math.round(((p.cs || 0) + pts) * 100) / 100; }
       else st = 0;
     }
     p.score = Math.round(((p.score || 0) + gain) * 100) / 100; p.streak = st;
@@ -728,13 +828,13 @@ $("#close").onclick = async () => { await updateDoc(ref, { status: "closed" }); 
 async function enterSup(c) {
   ROLE = "sup"; document.body.classList.add("sup"); code = c; ref = doc(db, "live", c);
   const s = await getDoc(ref); if (!s.exists()) { $("#jErr").textContent = "لا توجد مسابقة بهذا الرمز."; return; }
-  L = s.data(); listen(); chatOn(); setUrl(c); supRender(true);
+  L = s.data(); listen(); chatOn(); attOn(); if (!SUPBEAT) SUPBEAT = audBeat(c, user.uid); setUrl(c); supRender(true);
 }
-let supKeyState = "";
+let supKeyState = "", SUPBEAT = null;
 function afterLive() {
   if (user && L.hostUid === user.uid && ROLE !== "host") return promote();
   if (user && ROLE === "host" && L.hostUid && L.hostUid !== user.uid) return demote();
-  handUi();
+  handUi(); drawAtt();
   if (L.status === "scheduled" || L.status === "cancelled") { if (!$("#vSched").classList.contains("hide")) schedInfo(); else if (ROLE === "sup") sched(); return; }
   if (ROLE === "host" && L.status === "lobby" && !$("#vSched").classList.contains("hide")) { lobby(); return; }
   if (ROLE === "host") supNames();
@@ -803,7 +903,7 @@ document.addEventListener("keyup", e => { if (e.code === "Space" && VC) ptt(fals
 let cdT = null, unR = null, RS = [];
 const GEN = { all: "الطلاب والطالبات", m: "الطلاب فقط", f: "الطالبات فقط" };
 function sched() {
-  show("vSched"); $("#schCode").textContent = code; $("#schKey").textContent = supKey || "—"; $("#ppBox").classList.add("hide");
+  show("vSched"); chatPlace(); drawAtt(); $("#schCode").textContent = code; $("#schKey").textContent = supKey || "—"; $("#ppBox").classList.add("hide");
   if (unR) unR(); if (ROLE === "host") unR = onSnapshot(collection(db, "live", code, "rsvp"), s => { RS = s.docs.map(d => d.data()); schedInfo(); });
   schedInfo(); clearInterval(cdT); cdT = setInterval(tickCd, 1000); tickCd();
 }
@@ -904,7 +1004,7 @@ async function promote() {
 }
 // انتقلت الإدارة إلى جهاز آخر: يتوقف كل ما يديره هذا الجهاز ويصبح مشرفًا
 function demote() {
-  ROLE = "sup"; document.body.classList.add("sup");
+  ROLE = "sup"; document.body.classList.add("sup"); if (!SUPBEAT) SUPBEAT = audBeat(code, user.uid);
   T && T.stop(); CDN && CDN.stop(); if (unA) { unA(); unA = null; } qEnded = true; spinning = false; spinTok++;
   if (VC) { try { VC.close && VC.close(); } catch (e) {} VC = null; $("#vcOn").classList.remove("hide"); $("#ptt").classList.add("hide"); $("#vcSpk").classList.add("hide"); }
   document.querySelectorAll(".handBox").forEach(b => b.classList.add("hide"));

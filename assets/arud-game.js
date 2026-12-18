@@ -346,9 +346,16 @@ export function rightText(q) {
   return q.a.map(esc).join(" | ");
 }
 // اختيار أسئلة المسابقة: n سؤالًا بتوزيع 40% سهل، 40% متوسط، 20% متقدم، مع تفضيل ما لم يُلعب
-export function pickQs(bank, n, seenKey) {
+// mix: نسب المستويات [سهل، متوسط، متقدم]؛ الافتراضي نحو 40% و40% و20%
+export const MIXES = { bal: [.4, .4, .2], easy: [.6, .3, .1], hard: [.2, .4, .4], eq: [1 / 3, 1 / 3, 1 / 3] };
+export function pickQs(bank, n, seenKey, mix) {
   let seen = []; try { seen = JSON.parse(localStorage.getItem(seenKey) || "[]"); } catch (e) {}
-  const nh = Math.max(1, Math.round(n * .2)), ne = Math.ceil((n - nh) / 2), nm = n - nh - ne, cnt = [ne, nm, nh], out = [];
+  const out = [], have = [0, 1, 2].map(l => bank.filter(q => q.l === l).length);
+  let cnt;
+  if (!mix || mix === "bal") { const nh = Math.max(1, Math.round(n * .2)), ne = Math.ceil((n - nh) / 2); cnt = [ne, n - nh - ne, nh]; }
+  else { const r = MIXES[mix] || MIXES.bal; cnt = r.map(x => Math.floor(n * x)); let k = 0; while (cnt.reduce((a, b) => a + b, 0) < n) { const i = [1, 0, 2][k++ % 3]; if (cnt[i] < have[i]) cnt[i]++; } }
+  // لا يُطلب من مستوى أكثر مما في البنك؛ ينتقل الفائض إلى أقرب مستوى
+  [0, 1, 2].forEach(l => { while (cnt[l] > have[l]) { cnt[l]--; const j = [1, 0, 2].find(i => cnt[i] < have[i]); if (j != null) cnt[j]++; } });
   [0, 1, 2].forEach(l => {
     const all = bank.filter(q => q.l === l); let fresh = shuf(all.filter(q => !seen.includes(q.id)));
     if (fresh.length < cnt[l]) { const ids = all.map(q => q.id); seen = seen.filter(id => !ids.includes(id)); fresh = fresh.concat(shuf(all.filter(q => !fresh.includes(q)))); }

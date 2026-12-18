@@ -3,6 +3,7 @@
 import { db, auth, doc, collection, serverTimestamp, updateDoc, setDoc, getSite } from "./fb.js";
 import { signInAnonymously } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { icon } from "./icons.js";
+import { attCss, roleName, msgRole } from "./live-att.js";
 import { onSnapshot, query, orderBy, limit, writeBatch, deleteDoc, arrayUnion, arrayRemove } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 export const REACTS = ["👏", "🔥", "😂", "❤️", "😮", "👍"];
@@ -93,7 +94,7 @@ function burst(list, k, span) { for (let i = 0; i < k; i++) setTimeout(() => fly
  * opt: { code, role: host|sup|student|viewer, uid, sid, name, av, getL: () => live, AV: (p) => html, onUnread(n) }
  */
 export function mountChat(box, opt) {
-  css();
+  css(); attCss();
   const { code, role } = opt, canMod = role === "host" || role === "sup", canWrite = role !== "viewer";
   const L = () => opt.getL() || {};
   box.classList.add("chx");
@@ -186,7 +187,7 @@ export function mountChat(box, opt) {
   function draw() {
     const l = L(), mutedL = l.muted || [];
     ls.innerHTML = msgs.length ? msgs.map(m => `<div class="m ${m.role}${m.uid === opt.uid ? " me" : ""}">${opt.AV ? opt.AV({ n: m.name, a: m.av }) : ""}
-      <div class="bb"><div class="nm">${esc(m.name)}${m.role === "host" ? " · المعلم" : m.role === "sup" ? " · مشرف" : ""}</div><div class="tx">${esc(m.text)}</div></div>
+      <div class="bb"><div class="nm">${roleName(m.name, msgRole(l, m))}</div><div class="tx">${esc(m.text)}</div></div>
       ${canMod ? `<span class="mx"><button type="button" data-del="${m.id}" title="حذف الرسالة" aria-label="حذف الرسالة">${icon("trash", "", 18)}</button>${m.role === "student" && m.sid ? `<button type="button" data-mute="${esc(m.sid)}" title="${mutedL.includes(m.sid) ? "السماح له بالكتابة" : "منعه من الكتابة"}" aria-label="${mutedL.includes(m.sid) ? "السماح بالكتابة" : "منع من الكتابة"}">${icon(mutedL.includes(m.sid) ? "volume" : "mute", "", 18)}</button>` : ""}</span>` : ""}</div>`).join("") : '<p class="empty">لا رسائل بعد</p>';
     ls.scrollTop = ls.scrollHeight;
   }
