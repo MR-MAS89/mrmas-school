@@ -29,7 +29,12 @@ export function attCss() {
 .att .nm{font-weight:700;color:var(--tx)}
 .att .bd{display:inline-flex;align-items:center;gap:4px;font-size:.78rem;font-weight:800;padding:1px 9px;border-radius:99px;border:1.5px solid currentColor;background:var(--card)}
 .att .ds{flex-basis:100%;font-size:.82rem;color:var(--mu);margin-top:-4px}
-.att .sm{font-size:.88rem;color:var(--mu)}`;
+.att .sm{font-size:.88rem;color:var(--mu)}
+.lcd{margin:10px auto 4px;text-align:center}.lcd .lb{font-weight:800;color:var(--mu);font-size:.95rem}
+.lcd .bx{display:flex;gap:8px;justify-content:center;direction:ltr;margin-top:4px}
+.lcd .bx div{min-width:64px;padding:6px 4px;border-radius:14px;background:var(--pr2);border:1.5px solid var(--bd)}
+.lcd .bx b{display:block;font-size:1.9rem;line-height:1.1;color:var(--pr);font-variant-numeric:tabular-nums}.lcd .bx small{font-weight:700;color:var(--mu);font-size:.8rem}
+.lcd.now b{color:var(--ok)}`;
   document.head.appendChild(st);
 }
 
@@ -78,4 +83,20 @@ export function audHere(code, cb) {
   const un = onSnapshot(collection(db, "live", code, "aud"), s => { docs = s.docs.map(d => ({ id: d.id, ...d.data() })); calc(); }, () => {});
   const t = setInterval(calc, 30000);
   return () => { un(); clearInterval(t); };
+}
+
+// عدّاد غرفة الانتظار: إلى بدء التشغيل التلقائي، أو إلى الموعد الذي حدده المعلم، أو إلى موعد المسابقة المجدولة
+export function lobbyTarget(L) {
+  if (!L || L.status !== "lobby") return null;
+  if (L.auto && L.autoAt) return { at: L.autoAt, lb: "تبدأ المسابقة تلقائيًا بعد", end: "تبدأ المسابقة الآن…" };
+  if (L.goAt) return { at: L.goAt, lb: "موعد البدء بعد", end: "حان موعد البدء" };
+  if (L.startMs && L.startMs > Date.now() - 6e4) return { at: L.startMs, lb: "موعد المسابقة بعد", end: "حان موعد المسابقة" };
+  return null;
+}
+export function lobbyCd(box, L, endText) {
+  if (!box) return; attCss(); const t = lobbyTarget(L);
+  if (!t) { if (box.innerHTML) box.innerHTML = ""; return; }
+  const r = Math.max(0, Math.ceil((t.at - Date.now()) / 1000)), m = Math.floor(r / 60), x = r % 60;
+  box.innerHTML = r > 0 ? `<div class="lcd" role="timer" aria-live="off"><div class="lb">⏳ ${t.lb}</div><div class="bx"><div><b>${String(m).padStart(2, "0")}</b><small>دقيقة</small></div><div><b>${String(x).padStart(2, "0")}</b><small>ثانية</small></div></div></div>`
+    : `<div class="lcd now"><div class="lb" style="color:var(--ok)">⏰ ${(endText && L.goAt && !L.auto) ? endText : t.end}</div></div>`;
 }

@@ -78,6 +78,18 @@ details.grp summary{cursor:pointer;min-height:36px;display:flex;align-items:cent
 .lnk{border:0;background:none;color:var(--pr);font:inherit;font-weight:800;text-decoration:underline;cursor:pointer;padding:0}
 .attCard{margin-top:12px}
 #editLive .set{margin-top:8px}
+.goRow{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;align-items:center;margin:4px 0 10px}
+.ksheet{position:fixed;z-index:60;inset-inline:10px;bottom:calc(12px + env(safe-area-inset-bottom,0px));max-width:420px;margin-inline:auto;background:var(--card);border:1.5px solid var(--bd);border-radius:20px;box-shadow:0 18px 44px rgba(0,0,0,.3);padding:14px;display:flex;flex-direction:column;gap:8px}
+.ksheet[hidden]{display:none}.ksheet .btn{width:100%;min-height:48px}
+.rq,.kq{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;border:1.5px dashed var(--bd);border-radius:12px;padding:6px 10px;margin-top:8px;font-weight:700}
+.rq .btn,.kq .btn{min-height:40px}.rq .acts,.kq .acts{display:flex;gap:6px}
+.pp .ok2{border:0;background:var(--eb);color:var(--ok);border-radius:50%;width:30px;height:30px;font-weight:800;cursor:pointer}
+@media (max-width:800px){
+  #ptt:not(.hide){position:fixed;z-index:57;inset-inline-end:14px;bottom:calc(16px + env(safe-area-inset-bottom,0px));width:auto!important;min-height:62px;padding:0 22px;border-radius:99px;margin:0!important;box-shadow:0 10px 24px rgba(0,0,0,.25)}
+  body.hasPtt .rxbar.fl{bottom:calc(88px + env(safe-area-inset-bottom,0px))}
+  body.hasPtt .ksheet{bottom:calc(88px + env(safe-area-inset-bottom,0px))}
+  #vPlay,#vLobby,#vSched{padding-bottom:150px}
+}
 </style>
 </head>
 <body>
@@ -184,6 +196,8 @@ details.grp summary{cursor:pointer;min-height:36px;display:flex;align-items:cent
       <p style="margin:0" class="mu">واكتبوا الرمز</p>
       <div class="code" id="code"></div>
       <div id="qr" style="display:flex;justify-content:center;margin:10px 0"></div>
+      <div id="lobCd"></div>
+      <div class="hostOnly goRow"><span class="mu">⏱️ حدد موعد البدء:</span><button class="btn sec mini" data-go="1">بعد دقيقة</button><button class="btn sec mini" data-go="2">دقيقتين</button><button class="btn sec mini" data-go="3">3 د</button><button class="btn sec mini" data-go="5">5 د</button><button class="btn sec mini hide" data-go="0" id="goX">إلغاء العدّاد</button></div>
       <p class="mu" id="setSum" style="margin:0"></p>
       <p class="hostOnly" style="margin:8px 0 0">رمز المشرفين: <b id="supKey" style="letter-spacing:.15em;color:var(--pr)"></b></p>
       <p class="mu" id="supNames" style="margin:4px 0 0"></p>
@@ -191,9 +205,10 @@ details.grp summary{cursor:pointer;min-height:36px;display:flex;align-items:cent
     </div>
     <div class="card">
       <div class="row" style="justify-content:space-between"><h2 style="margin:0">المتسابقون</h2><span class="stat" id="cnt">0</span></div>
-      <p class="mu" style="margin:0 0 8px">الأخضر: ضغط «أنا حاضر». الرمادي: دخل ولم يؤكد بعد. اضغط × لإخراج متسابق.</p>
+      <p class="mu" style="margin:0 0 8px">الأخضر: ضغط «أنا حاضر». الرمادي: دخل ولم يؤكد بعد (اضغط ✓ لتجعله مشاركًا). اضغط × للإخراج أو الحظر.</p>
       <div id="tArea"></div>
       <div class="pls" id="pls"></div>
+      <div class="reqBox"></div><div class="kickBox"></div>
       <div class="err" id="lobErr"></div>
       <p class="msg st hide autoMsg" style="margin:10px 0 0"></p>
       <div class="row c" style="margin-top:10px">
@@ -236,6 +251,7 @@ details.grp summary{cursor:pointer;min-height:36px;display:flex;align-items:cent
       <div class="card pcard">
         <div class="row" style="justify-content:space-between"><h2 style="margin:0">المتسابقون</h2><span class="mu" id="pcnt"></span></div>
         <div class="pls" id="pls2" style="margin-top:8px"></div>
+        <div class="reqBox"></div><div class="kickBox"></div>
       </div>
       <div class="card hide" id="vcCard">
         <div class="row" style="justify-content:space-between"><h2 style="margin:0">الصوت المباشر</h2><span class="mu" id="vcState"></span></div>
@@ -272,6 +288,12 @@ details.grp summary{cursor:pointer;min-height:36px;display:flex;align-items:cent
   </div>
 </section>
 
+<div id="kSheet" class="ksheet" role="dialog" aria-modal="false" aria-labelledby="kT" hidden>
+  <p id="kT" style="margin:0 0 10px;font-weight:800"></p>
+  <button class="btn" type="button" data-kact="kick">🚪 إخراج (يستطيع العودة)</button>
+  <button class="btn no" type="button" data-kact="ban">⛔ حظر (لا يعود إلى هذه المسابقة)</button>
+  <button class="btn sec" type="button" data-kact="x">إلغاء</button>
+</div>
 <section id="vEnd" class="hide">
   <div class="card center">
     <img class="logo" src="/logo.png" alt="MR.MAS" style="margin:0 auto">
@@ -302,8 +324,8 @@ import { db, auth, authReady, getMe, getSite, doc, getDoc, setDoc, updateDoc, co
 import { onSnapshot, writeBatch, arrayUnion, arrayRemove, deleteDoc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { hostVoice, joinVoice, micTest } from "../assets/live-voice.js";
 import { icon } from "../assets/icons.js";
-import { mountChat } from "../assets/live-chat.js";
-import { attHTML, audBeat, audHere } from "../assets/live-att.js";
+import { mountChat, chatFab } from "../assets/live-chat.js";
+import { attHTML, audBeat, audHere, lobbyCd } from "../assets/live-att.js";
 import { BANK } from "../assets/arud-bank.js";
 import { autoFields, bindAuto, readAuto, fillAuto, pilot } from "../assets/live-auto.js";
 import { addCss, $, esc, sy, shuf, fmt, ptsAr, LV, PTS, snd, unlockAudio, good, bad, fanfare, ding, party, CUP, HUB, wheel, timer, TIMER_HTML, renderQ, isRight, rightText, pickQs, AV, lbRow, teamRows, sndBtn, countdown, celebrate, congratsHTML } from "../assets/arud-game.js";
@@ -429,9 +451,49 @@ function hostListen() {
   onSnapshot(collection(db, "live", code, "supReq"), s => { s.forEach(d => { const r = d.data(); SUPN[r.uid] = r.name; if (!(L.sups || []).includes(r.uid)) updateDoc(ref, { sups: arrayUnion(r.uid) }).catch(() => {});
     const a = attOf(r), o = (L.att || {})[r.uid]; if (!o || o.n !== a.n || o.r !== a.r || o.d !== a.d) { L.att = { ...(L.att || {}), [r.uid]: a }; updateDoc(ref, { ["att." + r.uid]: a }).catch(() => {}); } }); supNames(); });
   if (!L.hostName && me && me.name) updateDoc(ref, { hostName: me.name, hostDesc: "منشئ المسابقة · " + subjName(me.subject) }).catch(() => {});
-  listen(); chatOn(); attOn();
+  listen(); chatOn(); attOn(); reqOn();
 }
 $("#newGame").onclick = () => { show("vSet"); loadTeachers(); };
+/* ---------- الإخراج والحظر وطلبات المشاركة ---------- */
+let KP = null;
+function kSheet(p) { KP = p; $("#kT").textContent = `${p.name}: ماذا تريد؟`; $("#kSheet").hidden = false; $("#kSheet [data-kact=kick]").focus(); }
+$("#kSheet").onclick = async e => {
+  const b = e.target.closest("[data-kact]"); if (!b) return; const a = b.dataset.kact, p = KP; $("#kSheet").hidden = true; KP = null;
+  if (!p || a === "x") return;
+  await updateDoc(doc(db, "live", code, "players", p.id), a === "ban" ? { kicked: true, ban: true, present: false } : { kicked: true, ban: false, present: false }).catch(er => alert("تعذّر: " + (er.code || er.message)));
+};
+document.addEventListener("keydown", e => { if (e.key === "Escape" && !$("#kSheet").hidden) { $("#kSheet").hidden = true; KP = null; } });
+function drawKicked() {
+  const k = Object.values(P).filter(p => p.kicked && p.game === L.game);
+  const h = k.length ? '<p class="mu" style="margin:10px 0 0">المُخرَجون:</p>' + k.map(p => `<div class="kq"><span>${esc(p.name)} · <span class="mu">${p.ban ? "⛔ محظور" : "🚪 يستطيع العودة"}</span></span><span class="acts">${p.ban ? `<button class="btn sec mini" data-unban="${p.id}">إلغاء الحظر</button>` : `<button class="btn no mini" data-ban="${p.id}">حظر</button>`}</span></div>`).join("") : "";
+  document.querySelectorAll(".kickBox").forEach(b => { if (b.innerHTML !== h) b.innerHTML = h; });
+}
+let REQ = [];
+let unRq = null;
+function reqOn() { if (unRq) return; unRq = onSnapshot(collection(db, "live", code, "req"), s => { REQ = s.docs.map(d => ({ id: d.id, ...d.data() })); drawReq(); }, () => {}); }
+function drawReq() {
+  const inP = new Set(Object.values(P).filter(p => !p.kicked && p.game === L.game).map(p => p.id));
+  const r = REQ.filter(x => !(x.sid && inP.has(x.sid)) && !inP.has("g_" + x.uid)).sort((a, b) => (a.kind === "w") - (b.kind === "w"));
+  const lbl = x => x.kind === "w" ? `👁️ ${esc(x.name)} <span class="mu">يتابع كجمهور</span>` : `🙋 ${esc(x.name)} <span class="mu">${x.kind === "g" ? "زائر بلا حساب" : "طالب"} يطلب المشاركة</span>`;
+  const h = r.length ? '<p class="mu" style="margin:10px 0 0">طلبات المشاركة والمتابعون:</p>' + r.map(x => `<div class="rq"><span>${lbl(x)}</span><span class="acts hostOnly"><button class="btn mini" data-racc="${x.id}">${x.kind === "w" ? "اجعله مشاركًا" : "قبول"}</button><button class="btn sec mini" data-rrej="${x.id}">${x.kind === "w" ? "تجاهل" : "رفض"}</button></span></div>`).join("") : "";
+  document.querySelectorAll(".reqBox").forEach(b => { if (b.innerHTML !== h) b.innerHTML = h; });
+}
+document.addEventListener("click", async e => {
+  const ub = e.target.closest("[data-unban]"), bn = e.target.closest("[data-ban]"), ac = e.target.closest("[data-racc]"), rj = e.target.closest("[data-rrej]");
+  try {
+    if (ub) await updateDoc(doc(db, "live", code, "players", ub.dataset.unban), { ban: false });
+    else if (bn) await updateDoc(doc(db, "live", code, "players", bn.dataset.ban), { ban: true });
+    else if (ac) { const x = REQ.find(q => q.id === ac.dataset.racc); if (!x) return; ac.disabled = true;
+      await updateDoc(ref, x.kind === "g" ? { gAllow: arrayUnion(x.uid) } : { allow: arrayUnion(x.sid) });
+      await deleteDoc(doc(db, "live", code, "req", x.id)); }
+    else if (rj) await deleteDoc(doc(db, "live", code, "req", rj.dataset.rrej));
+  } catch (er) { alert("تعذّر: " + (er.code || er.message)); }
+});
+/* ---------- عدّاد غرفة الانتظار وموعد البدء ---------- */
+document.addEventListener("click", async e => { const b = e.target.closest("[data-go]"); if (!b || ROLE !== "host") return; const m = +b.dataset.go, goAt = m ? Date.now() + m * 6e4 : 0;
+  L.goAt = goAt; tickLob(); await updateDoc(ref, { goAt }).catch(() => {}); });
+function tickLob() { if (!code) return; const on = L.status === "lobby"; lobbyCd($("#lobCd"), L, "حان موعد البدء – اضغط «ابدأ المسابقة»"); $("#goX").classList.toggle("hide", !L.goAt); if (!on) return; }
+setInterval(tickLob, 1000);
 /* ---------- الحضور ---------- */
 // وصف المشرف من طلب دخوله: مشرف تربوي، مدير المدرسة، مشرف ضيف، أو معلم مشرف
 function attOf(r) {
@@ -448,6 +510,9 @@ function drawAtt() { if (!code) return; const h = attHTML(L, { players: present(
 let CH = null;
 function chatOn() {
   if (CH || L.chatOn === false) return;
+  const o = { code, role: ROLE, uid: user.uid, name: ROLE === "host" ? (me && me.name ? me.name : "المعلم") : (me && me.name) || "مشرف", getL: () => L, AV };
+  // على الجوال: الدردشة زر عائم قرب الإبهام، وأزرار التفاعل شريط عائم أسفل الشاشة
+  if (matchMedia("(max-width:800px)").matches && !document.body.classList.contains("proj")) { CH = chatFab(o); return; }
   $("#chatCard").classList.remove("hide");
   CH = mountChat($("#chatCard"), { code, role: ROLE, uid: user.uid, name: ROLE === "host" ? (me && me.name ? me.name : "المعلم") : (me && me.name) || "مشرف", getL: () => L, AV });
 }
@@ -605,7 +670,7 @@ function lobby() {
 function chip(p, inPlay) {
   const st = p.present ? (inPlay && L.status !== "lobby" && L.round >= 0 && p.ack !== L.round && L.status === "ready" ? "away" : "on") : "off";
   const mic = L.voice && inPlay && ROLE === "host" ? `<button class="mic${(L.talk || []).includes(p.id) ? " on" : ""}" data-mic="${p.id}" aria-label="مايك ${esc(p.name)}">${icon("mic", "", 18)}</button>` : "";
-  return `<span class="pp ${st}${SEEN.has(p.id) ? "" : " pop-in"}" data-sid="${p.id}" title="${L.mode === "teams" && !inPlay ? "اضغط لنقله إلى فريق آخر" : ""}">${AV(p)}<span>${L.status !== "scheduled" ? `<i class="dot${p.seen && p.seen.toMillis && Date.now() - p.seen.toMillis() > 45000 ? " off" : ""}" title="${p.seen && p.seen.toMillis && Date.now() - p.seen.toMillis() > 45000 ? "غير متصل الآن" : "متصل"}"></i> ` : ""}${p.hand ? icon("hand", "", 16) + " " : ""}${esc(p.name)}</span>${p.gender === "f" ? " <i>♀</i>" : ""}${p.section ? ` <i>${p.section}</i>` : ""}${mic}<button class="x" data-kick="${p.id}" aria-label="إخراج ${esc(p.name)}">×</button></span>`;
+  return `<span class="pp ${st}${SEEN.has(p.id) ? "" : " pop-in"}" data-sid="${p.id}" title="${L.mode === "teams" && !inPlay ? "اضغط لنقله إلى فريق آخر" : ""}">${AV(p)}<span>${L.status !== "scheduled" ? `<i class="dot${p.seen && p.seen.toMillis && Date.now() - p.seen.toMillis() > 45000 ? " off" : ""}" title="${p.seen && p.seen.toMillis && Date.now() - p.seen.toMillis() > 45000 ? "غير متصل الآن" : "متصل"}"></i> ` : ""}${p.hand ? icon("hand", "", 16) + " " : ""}${esc(p.name)}</span>${p.gender === "f" ? " <i>♀</i>" : ""}${p.section ? ` <i>${p.section}</i>` : ""}${p.guest ? " <i>زائر</i>" : ""}${mic}${!p.present ? `<button class="ok2" type="button" data-pres="${p.id}" title="اجعله مشاركًا" aria-label="اجعل ${esc(p.name)} مشاركًا">✓</button>` : ""}<button class="x" data-kick="${p.id}" aria-label="إخراج أو حظر ${esc(p.name)}">×</button></span>`;
 }
 function drawPlayers() {
   const a = active(), pr = a.filter(p => p.present);
@@ -620,12 +685,14 @@ function drawPlayers() {
   } else $("#pls").innerHTML = a.map(p => chip(p)).join("") || '<span class="mu">ننتظر دخول المتسابقين…</span>';
   $("#pls2").innerHTML = a.map(p => chip(p, true)).join(""); a.forEach(p => SEEN.add(p.id));
   const acked = a.filter(p => p.ack === L.round).length;
-  drawAtt(); $("#pcnt").textContent = `${pr.length} حاضر`; if (L.status === "ready") $("#ackLbl").textContent = `جاهز الآن: ${acked} من ${pr.length}`;
+  drawAtt(); drawKicked(); drawReq(); $("#pcnt").textContent = `${pr.length} حاضر`; if (L.status === "ready") $("#ackLbl").textContent = `جاهز الآن: ${acked} من ${pr.length}`;
   if (L.status === "question") qStat();
 }
 document.addEventListener("click", async e => {
   const k = e.target.closest("[data-kick]");
-  if (k) { e.stopPropagation(); const p = P[k.dataset.kick]; if (p && confirm(`إخراج ${p.name} من المسابقة؟`)) await updateDoc(doc(db, "live", code, "players", p.id), { kicked: true }); return; }
+  if (k) { e.stopPropagation(); const p = P[k.dataset.kick]; if (p) kSheet(p); return; }
+  const pr = e.target.closest("[data-pres]");
+  if (pr) { e.stopPropagation(); await updateDoc(doc(db, "live", code, "players", pr.dataset.pres), { present: true }).catch(er => alert("تعذّر: " + (er.code || er.message))); return; }
   const m = e.target.closest("[data-mic]");
   if (m) { e.stopPropagation(); setTalk(m.dataset.mic, !(L.talk || []).includes(m.dataset.mic)); return; }
   const c = e.target.closest("#vLobby .pp");
@@ -638,7 +705,7 @@ $("#dist").onclick = async () => {
 async function begin() {
   const pr = present(); if (L.mode === "teams") { const b = writeBatch(db), cnt = L.teams.map((_, i) => pr.filter(p => p.team === i).length);
     pr.filter(p => p.team < 0).forEach(p => { const i = cnt.indexOf(Math.min(...cnt)); cnt[i]++; b.update(doc(db, "live", code, "players", p.id), { team: i }); }); await b.commit(); }
-  await updateDoc(ref, { status: "wheel", round: 0, full: true }); L.status = "wheel"; L.round = 0; play();
+  await updateDoc(ref, { status: "wheel", round: 0, full: true, goAt: 0 }); L.status = "wheel"; L.round = 0; play();
 }
 $("#start").onclick = async () => {
   unlockAudio(); const pr = present(); $("#lobErr").textContent = ""; $("#force").classList.add("hide");
@@ -828,7 +895,7 @@ $("#close").onclick = async () => { await updateDoc(ref, { status: "closed" }); 
 async function enterSup(c) {
   ROLE = "sup"; document.body.classList.add("sup"); code = c; ref = doc(db, "live", c);
   const s = await getDoc(ref); if (!s.exists()) { $("#jErr").textContent = "لا توجد مسابقة بهذا الرمز."; return; }
-  L = s.data(); listen(); chatOn(); attOn(); if (!SUPBEAT) SUPBEAT = audBeat(c, user.uid); setUrl(c); supRender(true);
+  L = s.data(); listen(); chatOn(); attOn(); reqOn(); if (!SUPBEAT) SUPBEAT = audBeat(c, user.uid); setUrl(c); supRender(true);
 }
 let supKeyState = "", SUPBEAT = null;
 function afterLive() {
@@ -876,7 +943,7 @@ $("#vcOn").onclick = async () => {
   try {
     if (ROLE === "host") VC = await hostVoice(code, { allowed: (id, role) => role === "sup" || (L.talk || []).includes(id), onChange: drawPeers, maxListeners: () => L.audio === "players" ? 0 : (L.audMax || 30) });
     else VC = await joinVoice(code, { pid: "u_" + user.uid, uid: user.uid, name: (me && me.name) || "مشرف", role: "sup", onState: (s, i) => $("#vcState").textContent = vText(s, i) });
-    $("#vcOn").classList.add("hide"); $("#ptt").classList.remove("hide"); $("#vcSpk").classList.remove("hide"); if (ROLE === "host") { $("#vcState").textContent = "بانتظار المتصلين…"; if (!VC.turn) $("#vPeers").innerHTML = '<span style="color:var(--no)">⚠️ خادم الصوت (TURN) غير مضبوط في لوحة التحكم، فقد يفشل الاتصال على شبكات الجوال.</span>'; }
+    $("#vcOn").classList.add("hide"); $("#ptt").classList.remove("hide"); document.body.classList.add("hasPtt"); $("#vcSpk").classList.remove("hide"); if (ROLE === "host") { $("#vcState").textContent = "بانتظار المتصلين…"; if (!VC.turn) $("#vPeers").innerHTML = '<span style="color:var(--no)">⚠️ خادم الصوت (TURN) غير مضبوط في لوحة التحكم، فقد يفشل الاتصال على شبكات الجوال.</span>'; }
   } catch (e) { $("#vcOn").disabled = false; $("#vcState").textContent = e.name === "NotAllowedError" ? "اسمح للمتصفح باستخدام المايك" : "تعذّر تشغيل الصوت"; }
 };
 $("#vcSpk").onclick = () => { const b = $("#vcSpk"), on = b.getAttribute("aria-pressed") !== "true"; b.setAttribute("aria-pressed", String(on)); b.innerHTML = on ? icon("mute") + " إيقاف السماعة" : icon("volume") + " تشغيل السماعة"; if (VC && VC.speaker) VC.speaker(on); };

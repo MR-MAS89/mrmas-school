@@ -52,6 +52,11 @@ main{max-width:720px}
 <div id="tbar" class="hide" aria-hidden="true"><i></i></div>
 <section id="vGame" class="hide">
   <div id="watchTag" class="center mu hide" style="margin-bottom:6px">👀 أنت تشاهد كجمهور · <span id="nPl"></span></div>
+  <div id="wPart" class="card center hide" style="padding:12px">
+    <div id="wpName" class="hide" style="margin-bottom:8px"><input id="wpN" maxlength="40" autocomplete="name" placeholder="اسمك كما سيظهر في المسابقة" style="width:min(100%,320px);text-align:center"></div>
+    <button class="btn ac" id="wpGo" type="button" style="min-height:52px;padding:0 28px">🙋 أريد المشاركة</button>
+    <p class="mu" id="wpMsg" aria-live="polite" style="margin:8px 0 0"></p>
+  </div>
   <div id="wVoice" class="center hide" style="margin-bottom:8px"><button class="btn sec" id="wvOn" type="button"><svg class="ic " viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M15.5 9a4.5 4.5 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"/></svg> استمع للصوت</button> <span class="mu" id="wvState" aria-live="polite"></span></div>
   <div id="gLobby" class="card center hide">
     <div id="myAv"></div>
@@ -59,7 +64,7 @@ main{max-width:720px}
     <p class="status" id="lTeam"></p>
     <button class="btn ac" id="here" style="font-size:1.4rem;padding:14px 40px"><svg class="ic " viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M8 13V6.5a1.5 1.5 0 0 1 3 0V11"/><path d="M11 10.5V5a1.5 1.5 0 0 1 3 0v6M14 6.5a1.5 1.5 0 0 1 3 0V12M17 9.5a1.5 1.5 0 0 1 3 0V15a6 6 0 0 1-6 6h-1a6 6 0 0 1-4.6-2.2L5 15.5a1.6 1.6 0 0 1 2.4-2L8 14"/></svg> أنا حاضر</button>
     <p class="status hide" id="hereOk"></p>
-    <p class="mu" id="lAuto" style="margin:8px 0 0;font-weight:700"></p>
+    <div id="lCd"></div>
     <div id="attL" class="hide" style="margin:14px auto 0;max-width:420px;padding:10px 14px;border:1.5px solid var(--bd);border-radius:14px"><b style="display:block;margin-bottom:6px">الحضور</b><div class="attBox"></div></div>
   </div>
   <div id="gWheel" class="card center hide">
@@ -96,7 +101,7 @@ main{max-width:720px}
     <div id="eRev" class="hide" style="text-align:right;margin-top:14px"><h2>📋 مراجعة إجاباتي</h2><div id="eRevL"></div></div>
     <p style="font-weight:700;color:var(--pr);margin-top:12px">مع تمنياتي لكم بالتفوق<br>أ. محمد السلاخي</p>
   </div>
-  <div id="gMsg" class="card center hide"><p class="status" id="msgT"></p><a class="btn sec" href="/account.html">إلى حسابي</a></div>
+  <div id="gMsg" class="card center hide"><p class="status" id="msgT"></p><div class="row c"><button class="btn ac hide" id="backIn" type="button">↩️ ادخل مرة أخرى</button><a class="btn sec" href="/account.html">إلى حسابي</a></div></div>
 </section>
 </main>
 <div class="ov hide" id="pause">⏸ المسابقة متوقفة مؤقتًا<br>انتظر المعلم</div>
@@ -109,7 +114,7 @@ import { joinVoice, micTest, primeAudio } from "../assets/live-voice.js";
 import { voiceDock } from "../assets/voice-dock.js";
 import { signInAnonymously } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { chatFab } from "../assets/live-chat.js";
-import { attHTML, audBeat, audHere } from "../assets/live-att.js";
+import { attHTML, audBeat, audHere, lobbyCd } from "../assets/live-att.js";
 import { icon } from "../assets/icons.js";
 import { addCss, $, esc, fmt, ptsAr, LV, PTS, snd, unlockAudio, good, bad, fanfare, ding, party, CUP, HUB, wheel, timer, TIMER_HTML, renderQ, AV, lbRow, teamRows, vib, sndBtn, countdown, rightText, celebrate, congratsHTML } from "../assets/arud-game.js";
 addCss();
@@ -124,6 +129,13 @@ sndBtn($("#snd"), () => snd.on, v => { snd.on = v; if (VC) VC.speaker(v); if (WV
 
 user = await authReady();
 if (url.searchParams.get("w") && C0) { $("#wcin").value = C0; watch(C0); }
+else if (url.searchParams.get("g") && C0 && user && user.isAnonymous) {
+  // زائر قَبِل المعلم مشاركته
+  let nm = ""; try { nm = localStorage.getItem("mrmasGuestName") || ""; } catch (e) {}
+  stu = { id: "g_" + user.uid, name: nm || "زائر", guest: true, gender: "", section: 0 };
+  $("#me").innerHTML = AV({ n: stu.name }) + "<span>" + esc(stu.name.split(" ")[0]) + " (زائر)</span>"; $("#myAv").innerHTML = AV({ n: stu.name }, "xl");
+  $("#cin").value = C0; show("vJoin"); $("#watchMe").parentElement.classList.add("hide"); join();
+}
 else if (!user) { $("#loginA").href = "/login.html?next=" + encodeURIComponent("ar10/arud-live.html" + (C0 ? "?c=" + C0 : "")); show("vLogin"); }
 else {
   const list = (await myStudents(user.uid).catch(() => [])).filter(s => s.status === "active");
@@ -148,13 +160,18 @@ async function join() {
     if (d0.status === "scheduled") { waitOpen(c, d0); return; }
     const d = d0; code = c; ref = doc(db, "live", c); pref = doc(db, "live", c, "players", stu.id);
     const ps = await getDoc(pref);
-    if (ps.exists()) { if (ps.data().kicked) throw new Error("أخرجك المعلم من هذه المسابقة."); }
+    const allowed = (d.allow || []).includes(stu.id) || (stu.guest && (d.gAllow || []).includes(user.uid));
+    if (ps.exists()) { if (ps.data().kicked) { if (ps.data().ban) throw new Error("حظرك المعلم من هذه المسابقة."); await updateDoc(pref, { kicked: false, present: false }); } }
+    else if (stu.guest) {
+      if (!allowed) throw new Error("لم يقبل المعلم مشاركتك بعد.");
+      await setDoc(pref, { uid: user.uid, sid: stu.id, name: stu.name, guest: true, gender: "", section: 0, team: -1, present: false, ack: -1, score: 0, streak: 0, kicked: false, last: null, rank: null, game: d.game, joinedAt: serverTimestamp() });
+    }
     else {
       if (Number(stu.grade) !== Number(d.grade)) throw new Error("هذه المسابقة للصف العاشر.");
       if (d.section && Number(stu.section) !== Number(d.section)) throw new Error(`هذه المسابقة لشعبة العاشر ${d.section} فقط.`);
       if (d.gender !== "all" && stu.gender !== d.gender) throw new Error(d.gender === "m" ? "هذه المسابقة للطلاب (الذكور) فقط." : "هذه المسابقة للطالبات فقط.");
-      if (d.status !== "lobby") throw new Error("بدأت المسابقة ولم يعد الدخول متاحًا.");
-      if (d.full) throw new Error("اكتمل عدد المتسابقين في هذه المسابقة.");
+      if (d.status !== "lobby" && !allowed) throw new Error("بدأت المسابقة ولم يعد الدخول متاحًا. اطلب من المعلم قبول مشاركتك من وضع المشاهدة.");
+      if (d.full && !allowed) throw new Error("اكتمل عدد المتسابقين في هذه المسابقة.");
       await setDoc(pref, { uid: user.uid, sid: stu.id, name: stu.name, av: (() => { try { return (localStorage.getItem("masAv_" + stu.id) || "").slice(0, 8); } catch (e) { return ""; } })(), gender: stu.gender || "", section: Number(stu.section) || 0, team: -1, present: false, ack: -1, score: 0, streak: 0, kicked: false, last: null, rank: null, game: d.game, joinedAt: serverTimestamp() });
     }
     try { history.replaceState(null, "", "?c=" + c); } catch (e) {}
@@ -190,6 +207,7 @@ function voiceUi() {
   const on = (L.talk || []).includes(stu.id); if (VC && !on) VC.talk(false);
   if (DOCK) DOCK.update({ show, chat: !!CHAT, chatOpen: !!(CHAT && CHAT.sheet && !CHAT.sheet.hidden), voice: !!VC, noMic: !!(VC && VC.noMic), granted: on, hand: !!P.hand, conn: VS });
 }
+$("#backIn").onclick = async () => { $("#backIn").disabled = true; try { await updateDoc(pref, { kicked: false, present: false }); } catch (e) { $("#msgT").textContent = "تعذّرت العودة الآن."; } $("#backIn").disabled = false; };
 $("#here").onclick = async () => { unlockAudio(); $("#here").disabled = true; try { await updateDoc(pref, { present: true }); ding(); } catch (e) { $("#here").disabled = false; } };
 
 /* ---------- قائمة الحضور في غرفة الانتظار ---------- */
@@ -203,7 +221,8 @@ function attL(lv) {
 function render() {
   if (!L || !P) return; voiceUi(); if (CHAT) CHAT.refresh();
   $("#pause").classList.toggle("hide", !L.paused || ["end", "closed"].includes(L.status));
-  if (P.kicked) { T && T.stop(); $("#msgT").textContent = "أخرجك المعلم من المسابقة."; return gshow("gMsg"); }
+  $("#backIn").classList.toggle("hide", !P.kicked || !!P.ban);
+  if (P.kicked) { T && T.stop(); $("#msgT").textContent = P.ban ? "حظرك المعلم من هذه المسابقة." : `أخرجك المعلم من المسابقة مؤقتًا، ${g("تستطيع", "تستطيعين")} العودة متى ${g("شئت", "شئتِ")}.`; return gshow("gMsg"); }
   if (L.status === "closed") { T && T.stop(); $("#msgT").textContent = "أُغلقت المسابقة. شكرًا لمشاركتك!"; return gshow("gMsg"); }
   if (P.game !== L.game) { $("#msgT").textContent = "يجري تجهيز جولة جديدة…"; return gshow("gMsg"); }
   const key = L.game + "_" + L.status + "_" + L.round; const fresh = key !== curKey; curKey = key;
@@ -306,6 +325,7 @@ function drawRev() {
   $("#eRev").classList.remove("hide");
 }
 async function save(sc) {
+  if (stu.guest) { $("#eSave").textContent = "شاركت زائرًا، فلا تُحفظ النتيجة في حساب."; return; }
   const K = `mrmasLiveSaved_${code}_${L.game}_${stu.id}`; try { if (localStorage.getItem(K)) { $("#eSave").textContent = "✓ حُفظت نتيجتك في حسابك."; return; } } catch (e) {}
   $("#eSave").textContent = "جارٍ حفظ النتيجة…";
   try {
@@ -333,8 +353,38 @@ async function watch(c, pre) {
     if (s.data().voice && s.data().audio !== "players") listen(pre);
     if (s.data().chatOn !== false) CHAT = chatFab({ code, role: "viewer", uid: "", name: "", getL: () => WL, AV });
     // يُحسب الزائر في قائمة الحضور (دخول ضيف تلقائي دون اسم)
-    (async () => { try { const u = auth.currentUser || (await signInAnonymously(auth)).user; audBeat(c, u.uid); } catch (e) {} })();
+    (async () => { try { const u = auth.currentUser || (await signInAnonymously(auth)).user; audBeat(c, u.uid); partInit(c, u); } catch (e) {} })();
   } catch (e) { ($("#wErr") || $("#jErr")).textContent = e.message; }
+}
+/* ---------- المشاركة من وضع المشاهدة: طالب بحسابه أو زائر بلا حساب ---------- */
+let PU = null, PSTU = null, PREQ = false, PGO = false;
+async function partInit(c, u) {
+  PU = u; $("#wPart").classList.remove("hide");
+  if (!u.isAnonymous) {
+    const list = (await myStudents(u.uid).catch(() => [])).filter(s => s.status === "active");
+    PSTU = list.find(s => s.id === activeSid.get()) || list[0] || null;
+    // الطالب المسجّل يظهر للمعلم في «يتابعون كجمهور» ليستطيع تحويله إلى مشارك
+    if (PSTU) setDoc(doc(db, "live", c, "req", u.uid), { uid: u.uid, sid: PSTU.id, name: PSTU.name, kind: "w", at: serverTimestamp() }).catch(() => {});
+  }
+  if (!PSTU) { $("#wpName").classList.remove("hide"); try { $("#wpN").value = localStorage.getItem("mrmasGuestName") || ""; } catch (e) {} }
+  onSnapshot(doc(db, "live", c, "req", u.uid), x => { if (PREQ && !x.exists() && !PGO) { setTimeout(() => { if (!PGO) { PREQ = false; $("#wpGo").disabled = false; $("#wpMsg").textContent = "لم يقبل المعلم الطلب هذه المرة."; } }, 1500); } }, () => {});
+}
+$("#wpGo").onclick = async () => {
+  if (!PU) return; const c = code; $("#wpMsg").textContent = "";
+  let d;
+  if (PSTU) d = { uid: PU.uid, sid: PSTU.id, name: PSTU.name, kind: "s" };
+  else { const nm = $("#wpN").value.trim().replace(/\s+/g, " "); if (nm.length < 3) { $("#wpMsg").textContent = "اكتب اسمك (3 أحرف على الأقل)."; $("#wpN").focus(); return; }
+    try { localStorage.setItem("mrmasGuestName", nm); } catch (e) {} d = { uid: PU.uid, name: nm, kind: "g" }; }
+  $("#wpGo").disabled = true;
+  try { await setDoc(doc(db, "live", c, "req", PU.uid), { ...d, at: serverTimestamp() }); PREQ = true; $("#wpMsg").textContent = "⏳ أُرسل طلبك، بانتظار موافقة المعلم…"; }
+  catch (e) { $("#wpGo").disabled = false; $("#wpMsg").textContent = "تعذّر إرسال الطلب، تحقق من الاتصال."; }
+};
+// عند قبول المعلم: ينتقل إلى صفحة المتسابق تلقائيًا
+function partCheck() {
+  if (!WL || !PU || PGO || ["end", "closed", "cancelled"].includes(WL.status)) return;
+  const ok = PSTU ? (WL.allow || []).includes(PSTU.id) : (WL.gAllow || []).includes(PU.uid);
+  if (!ok) return; PGO = true; $("#wpMsg").textContent = "✓ قبل المعلم مشاركتك، جارٍ الدخول…";
+  if (PSTU) { activeSid.set(PSTU.id); location.href = "?c=" + code; } else location.href = "?c=" + code + "&g=1";
 }
 /* سماع الجمهور: استماع فقط عبر جهاز المعلم، بدخول ضيف تلقائي */
 let WV = null;
@@ -349,7 +399,7 @@ async function listen(pre) {
   } catch (e) { b.disabled = false; st.textContent = e.code === "auth/operation-not-allowed" || e.code === "auth/admin-restricted-operation" ? "سماع الجمهور غير مفعّل بعد في إعدادات الموقع." : "تعذّر تشغيل الصوت"; }
 }
 function renderWatch() {
-  L = WL; attL(WL); { const vo = !!L.voice && L.audio !== "players" && !["end", "closed"].includes(L.status); $("#wVoice").classList.toggle("hide", !vo); if (!vo && WV) { WV.close(); WV = null; $("#wvOn").classList.remove("hide"); $("#wvOn").disabled = false; $("#wvState").textContent = ""; } } $("#pause").classList.toggle("hide", !L.paused || ["end", "closed"].includes(L.status)); $("#nPl").textContent = L.nPlayers ? L.nPlayers + " متسابق" : "";
+  L = WL; attL(WL); partCheck(); $("#wPart").classList.toggle("hide", !PU || ["end", "closed", "cancelled"].includes(WL.status) || PGO); { const vo = !!L.voice && L.audio !== "players" && !["end", "closed"].includes(L.status); $("#wVoice").classList.toggle("hide", !vo); if (!vo && WV) { WV.close(); WV = null; $("#wvOn").classList.remove("hide"); $("#wvOn").disabled = false; $("#wvState").textContent = ""; } } $("#pause").classList.toggle("hide", !L.paused || ["end", "closed"].includes(L.status)); $("#nPl").textContent = L.nPlayers ? L.nPlayers + " متسابق" : "";
   const k = L.game + "_" + L.status + "_" + L.round, fresh = k !== wKey; wKey = k;
   const items = (L.left || []).map(i => ({ n: i + 1, l: (BY[L.qids[i]] || {}).l || 0 }));
   if (L.status === "closed") { $("#msgT").textContent = "انتهت المسابقة. شكرًا للمتابعة!"; return gshow("gMsg"); }
@@ -369,8 +419,7 @@ if ($("#wgo")) $("#wgo").onclick = () => { const c = $("#wcin").value.replace(/\
 if ($("#watchMe")) $("#watchMe").onclick = () => { const c = $("#cin").value; if (c.length !== 4) { $("#jErr").textContent = "اكتب الرمز أولًا."; return; } unlockAudio(); watch(c, primeAudio()); };
 
 /* عدّ تنازلي لبدء المسابقة في التشغيل التلقائي */
-setInterval(() => { const e = $("#lAuto"); if (!e) return; const on = L && L.auto && L.status === "lobby" && L.autoAt, r = on ? Math.ceil((L.autoAt - Date.now()) / 1000) : 0;
-  e.textContent = !on ? "" : r > 0 ? `⏳ تبدأ المسابقة تلقائيًا بعد ${Math.floor(r / 60)}:${String(r % 60).padStart(2, "0")}` : "⏳ تبدأ المسابقة الآن…"; }, 1000);
+setInterval(() => { const lv = L || WL; if (lv && lv.status === "lobby") lobbyCd($("#lCd"), lv, "سيبدأ المعلم المسابقة الآن…"); else if ($("#lCd").innerHTML) $("#lCd").innerHTML = ""; }, 1000);
 /* ---------- انتظار مسابقة مجدولة ثم الدخول تلقائيًا ---------- */
 let wUn = null, wT = null;
 function waitOpen(c, d) {

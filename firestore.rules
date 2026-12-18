@@ -273,7 +273,15 @@ service cloud.firestore {
         && st.grade == L.grade && d.name == st.name
         && (L.section == 0 || st.section == L.section)
         && (L.gender == 'all' || st.get('gender', '') == L.gender)
-        && L.status == 'lobby' && L.get('full', false) != true && d.game == L.game;
+        && ((L.status == 'lobby' && L.get('full', false) != true) || sid in L.get('allow', []))
+        && d.game == L.game;
+    }
+    // زائر بلا حساب قَبِل المعلم طلب مشاركته: معرّفه g_ + رقم دخول الضيف، ونتيجته لا تُحفظ
+    function liveGuestOk(code, sid, d) {
+      let L = liveDoc(code);
+      return sid == 'g_' + request.auth.uid && request.auth.uid in L.get('gAllow', [])
+        && d.guest == true && d.name is string && d.name.size() >= 2 && d.name.size() <= 40
+        && d.game == L.game && !(L.status in ['end', 'closed', 'cancelled']);
     }
     function liveAnswerOk(code, aid, d) {
       let L = liveDoc(code);
@@ -382,16 +390,30 @@ service cloud.firestore {
         allow delete: if isLiveHost(code);
       }
 
+      // طلبات المشاركة: طالب يتابع كجمهور بحسابه (w) أو يطلب المشاركة (s)، أو زائر بلا حساب (g)
+      match /req/{uid} {
+        allow read: if isLiveHost(code) || isLiveSup(code) || (anyAuth() && uid == request.auth.uid);
+        allow create, update: if anyAuth() && uid == request.auth.uid && request.resource.data.uid == request.auth.uid
+          && request.resource.data.keys().hasOnly(['uid', 'sid', 'name', 'kind', 'at']) && request.resource.data.at == request.time
+          && request.resource.data.kind in ['w', 's', 'g']
+          && request.resource.data.name is string && request.resource.data.name.size() >= 2 && request.resource.data.name.size() <= 60
+          && (request.resource.data.kind == 'g' || (signedIn()
+            && get(/databases/$(database)/documents/students/$(request.resource.data.sid)).data.ownerUid == request.auth.uid));
+        allow delete: if isLiveHost(code) || (anyAuth() && uid == request.auth.uid);
+      }
       match /players/{sid} {
         allow read: if signedIn() && (resource == null || resource.data.uid == request.auth.uid || isLiveHost(code) || isLiveSup(code));
         allow create: if signedIn() && request.resource.data.uid == request.auth.uid && request.resource.data.sid == sid
-          && request.resource.data.keys().hasOnly(['uid', 'sid', 'name', 'av', 'gender', 'section', 'team', 'present', 'ack', 'hand', 'score', 'cs', 'streak', 'kicked', 'last', 'rank', 'game', 'joinedAt'])
+          && request.resource.data.keys().hasOnly(['uid', 'sid', 'name', 'av', 'gender', 'section', 'team', 'present', 'ack', 'hand', 'score', 'cs', 'streak', 'kicked', 'last', 'rank', 'game', 'joinedAt', 'guest'])
           && (!('av' in request.resource.data) || (request.resource.data.av is string && request.resource.data.av.size() <= 8))
           && request.resource.data.score == 0 && request.resource.data.kicked == false
           && request.resource.data.present == false && request.resource.data.team == -1
-          && liveJoinOk(code, sid, request.resource.data);
+          && (sid.matches('^g_.+') ? liveGuestOk(code, sid, request.resource.data) : liveJoinOk(code, sid, request.resource.data));
         allow update: if isLiveHost(code)
-          || (isLiveSup(code) && changed().hasOnly(['kicked']))
+          || (isLiveSup(code) && changed().hasOnly(['kicked', 'ban', 'present']))
+          // «الإخراج» دون حظر: يعود المتسابق بنفسه متى شاء (ويبقى رصيده)، أما المحظور فلا يعود
+          || (signedIn() && resource.data.uid == request.auth.uid && resource.data.kicked == true && resource.data.get('ban', false) != true
+              && changed().hasOnly(['kicked', 'present']) && request.resource.data.kicked == false && request.resource.data.present == false)
           || (signedIn() && resource.data.uid == request.auth.uid && resource.data.kicked == false
               && changed().hasOnly(['present', 'ack', 'hand', 'seen'])
               && (!('seen' in changed()) || request.resource.data.seen == request.time));
