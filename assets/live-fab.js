@@ -13,6 +13,7 @@ const PAGE = "/ar10/arud-live.html";
 
 const forStu = (L, stu) => Number(L.grade) === Number(stu.grade)
   && (!L.section || Number(L.section) === Number(stu.section))
+  && (!L.school || L.school === stu.school)
   && (L.gender === "all" || !L.gender || L.gender === stu.gender);
 const keep = (L, now) => L.status === "cancelled" ? (L.startMs || 0) > now - 12 * 36e5
   : L.status === "scheduled" ? (L.startMs || 0) > now - DAY && L.startMs < now + 45 * DAY : true;
@@ -103,7 +104,13 @@ function css() {
 .lf .mini i{font-style:normal;font-size:26px;line-height:1;margin-top:-6px}
 .lf .mini small{position:absolute;bottom:-8px;inset-inline:0;margin:auto;width:max-content;padding:1px 8px;border-radius:9px;background:#f0b92e;color:#2a1c00;font:800 11.5px/18px Cairo;font-variant-numeric:tabular-nums}
 .lf.now .mini{animation:lfP 1.4s ease-in-out infinite;background:linear-gradient(135deg,#1d7a43,#2fa35e)}
-.lf .more{display:block;text-align:center;font-size:12.5px;color:var(--m);margin-top:8px}
+.lf{display:flex;flex-direction:column;align-items:flex-end;gap:10px}
+.lf .card2{max-height:min(70vh,560px);overflow:auto;display:flex;flex-direction:column;gap:8px}
+.lf .it{display:block;border-top:1px solid var(--l);padding-top:8px;text-decoration:none;color:var(--i)}.lf .it:first-of-type{border-top:0;padding-top:0}
+.lf .it.off.now{border-inline-start:4px solid #1d7a43;padding-inline-start:8px;border-radius:0}
+.lf .it.ann b,.lf .it.chl b{display:block;font-size:15px}.lf .it.ann small,.lf .it.chl small{display:block;color:var(--m);font-size:12.5px}
+.lf .it.chl{background:rgba(200,148,15,.1);border:1.5px solid rgba(200,148,15,.35);border-radius:12px;padding:8px 10px}
+.lf .it.ann:hover,.lf .it.chl:hover{text-decoration:underline}
 .lf{bottom:calc(18px + env(safe-area-inset-bottom,0px))}@media (max-width:900px){body:has(.bnav) .lf{bottom:calc(84px + env(safe-area-inset-bottom,0px))}body.has-lf .nt-t{bottom:170px}}
 @media print{.lf{display:none!important}}
 :root[data-theme=dark] .lf{--c:#13203d;--i:#eef2fb;--m:#a9b6d3;--l:#2b3b60}
@@ -112,52 +119,59 @@ function css() {
 @media (prefers-reduced-motion:reduce){.lf *{animation:none!important}}`;
   document.head.appendChild(st);
 }
-const minKey = L => "masLfMin_" + L.id + "_" + (L.startMs || 0) + "_" + stateOf(L);
-const cxKey = L => "masLfCx_" + L.id;
-
+// زر عائم موحّد «📣»: مطوية فيها المسابقات الرسمية أولًا (بطاقة مميزة)، ثم إعلان الموقع، ثم سطر واحد للتحديات المفتوحة
+let ANN = null, OPEN = false;
+export function setAnn(f) { ANN = f || null; if (CUR) draw(); }
+const isChal = L => !!L.chal;
+const autoKey = L => "masLfAuto_" + L.id + "_" + (L.game || 1);
+const SS = (k, v) => { try { if (v === undefined) return sessionStorage.getItem(k); sessionStorage.setItem(k, v); } catch (e) { return null; } };
+function offCard(L, big) {
+  const st = stateOf(L), f = CUR.gender === "f";
+  const code = L.showCode !== false || st !== "wait" ? ` · الرمز <b dir="ltr">${L.id}</b>` : "";
+  let mid = "", acts = "";
+  if (st === "cx") mid = `<p class="cdx">أُلغيت هذه المسابقة.</p>`;
+  else if (st === "wait") { mid = big ? `<div class="cd" data-cd="${L.id}">${cdText(L.startMs)}</div>` : `<span class="wh" data-cds="${L.id}">⏳ ${cdText(L.startMs, 1)}</span>`;
+    acts = big ? `<button type="button" class="${L.going ? "on" : ""}" data-a="go" data-id="${L.id}">${L.going ? "✓ " + (f ? "ستحضرين" : "ستحضر") : "✋ سأحضر"}</button><button type="button" data-a="cal" data-id="${L.id}">📅 ذكّرني</button>` : ""; }
+  else if (st === "now") { mid = `<p class="cdx">${L.status === "lobby" ? "غرفة الانتظار مفتوحة الآن" : "تبدأ خلال دقائق"}</p>`; acts = `<a class="go${big ? " big" : ""}" href="${esc(linkOf(L))}">${f ? "ادخلي" : "ادخل"} الآن ←</a>`; }
+  else { mid = `<p class="cdx">المسابقة جارية الآن</p>`; acts = `<a class="go" href="${esc(linkOf(L))}">${f ? "عودي" : "عُد"} إلى المسابقة ←</a>`; }
+  return `<div class="it off ${st}"><div class="tt">🏆 ${esc(L.title)}</div><div class="wh">${st === "run" || st === "cx" ? "" : fdt(L.startMs || Date.now())}${code}${L.movedFrom && st !== "cx" ? ' <span class="pp">مؤجّلة</span>' : ""}</div>${mid}${acts ? `<div class="acts">${acts}</div>` : ""}</div>`;
+}
 function draw() {
   let w = document.getElementById("masLf");
   const vis = LIST.filter(L => !(L.status === "cancelled" && LS(cxKey(L))));
-  const L = vis[0];
-  if (!L) { if (w) w.remove(); document.body.classList.remove("has-lf"); return; }
+  const off = vis.filter(L => !isChal(L)), ch = vis.filter(L => isChal(L) && L.status === "lobby");
+  const n = off.length + (ANN ? 1 : 0) + (ch.length ? 1 : 0);
+  if (!n) { if (w) w.remove(); document.body.classList.remove("has-lf"); return; }
   if (!w) { w = document.createElement("div"); w.id = "masLf"; document.body.appendChild(w); w.addEventListener("click", onClick); }
   document.body.classList.add("has-lf");
-  const st = stateOf(L), f = CUR.gender === "f", mini = st !== "cx" && LS(minKey(L)) === "1";
-  w.className = "lf " + st; w.dataset.id = L.id; w.setAttribute("role", "region"); w.setAttribute("aria-label", "مسابقة مباشرة");
-  if (mini) { w.innerHTML = `<button type="button" class="mini" data-a="open" aria-label="${esc(L.title)} – اضغط لعرض التفاصيل"><i>🏆</i><small>${st === "now" ? "الآن" : st === "run" ? "جارية" : cdText(L.startMs, 1)}</small></button>`; return; }
-  const code = L.showCode !== false || st !== "wait" ? `<br>رمز الدخول: <b dir="ltr" style="letter-spacing:2px">${L.id}</b>` : "";
-  let mid = "", acts = "";
-  if (st === "cx") { mid = `<p class="cdx">أُلغيت هذه المسابقة. ${f ? "سيُعلمكِ" : "سيُعلمك"} المعلم بالموعد الجديد إن وُجد.</p>`; }
-  else if (st === "wait") {
-    mid = `<div class="cd" data-cd>${cdText(L.startMs)}</div>`;
-    acts = `<button type="button" class="${L.going ? "on" : ""}" data-a="go">${L.going ? "✓ " + (f ? "ستحضرين" : "ستحضر") : "✋ سأحضر"}</button><button type="button" data-a="cal">📅 ذكّرني</button>`;
-  } else if (st === "now") {
-    mid = `<p class="cdx">${L.status === "lobby" ? "غرفة الانتظار مفتوحة الآن" : "تبدأ خلال دقائق"} <span data-cd>${L.status === "scheduled" ? cdText(L.startMs, 1) : ""}</span></p>`;
-    acts = `<a class="go big" href="${esc(linkOf(L))}">${f ? "ادخلي" : "ادخل"} الآن ←</a>`;
-  } else { mid = `<p class="cdx">المسابقة جارية الآن</p>`; acts = `<a class="go" href="${esc(linkOf(L))}">${f ? "عودي" : "عُد"} إلى المسابقة ←</a>`; }
-  w.innerHTML = `<div class="card2"><div class="hd"><span>🏆 مسابقة مباشرة</span><button type="button" class="x" data-a="${st === "cx" ? "dismiss" : "min"}" aria-label="${st === "cx" ? "إغلاق" : "تصغير"}">${st === "cx" ? "×" : "–"}</button></div>
-    <div class="tt">${esc(L.title)}</div><div class="wh">${st === "run" ? "" : fdt(L.startMs)} ${L.movedFrom && st !== "cx" ? '<span class="pp">مؤجّلة</span>' : ""}${st === "cx" ? '<span class="pp">أُلغيت</span>' : ""}${st === "cx" ? "" : code}</div>
-    ${mid}${acts ? `<div class="acts">${acts}</div>` : ""}${vis.length > 1 ? `<span class="more">و${vis.length - 1} ${vis.length === 2 ? "مسابقة أخرى" : "مسابقات أخرى"} في صفحة «الخطة»</span>` : ""}</div>`;
+  // تنفتح المطوية وحدها مرة واحدة حين تفتح مسابقة رسمية غرفة انتظارها
+  const hot = off.find(L => stateOf(L) === "now");
+  if (hot && !SS(autoKey(hot))) { SS(autoKey(hot), "1"); OPEN = true; }
+  w.className = "lf" + (hot ? " now" : ""); w.setAttribute("role", "region"); w.setAttribute("aria-label", "الإعلانات والمسابقات");
+  const btn = `<button type="button" class="mini" data-a="${OPEN ? "close" : "open"}" aria-expanded="${OPEN}" aria-label="الإعلانات والمسابقات (${n})"><i>📣</i><small>${hot ? "الآن" : n}</small></button>`;
+  if (!OPEN) { w.innerHTML = btn; return; }
+  const ann = ANN ? `<a class="it ann" href="${esc(ANN.url)}"${/^https?:\/\//i.test(ANN.url) && !ANN.url.includes(location.host) ? ' target="_blank" rel="noopener"' : ""}><b>📢 ${esc(ANN.text)}</b>${ANN.sub ? `<small>${esc(ANN.sub)}</small>` : ""}</a>` : "";
+  const chl = ch.length ? `<a class="it chl" href="/challenges.html"><b>⚔️ ${ch.length === 1 ? "تحدٍّ مفتوح الآن" : ch.length === 2 ? "تحدّيان مفتوحان الآن" : ch.length + " تحديات مفتوحة الآن"}</b><small>انضم من ساحة التحديات ←</small></a>` : "";
+  w.innerHTML = `<div class="card2" role="dialog" aria-label="الإعلانات والمسابقات"><div class="hd"><span>📣 الإعلانات والمسابقات</span><button type="button" class="x" data-a="close" aria-label="إغلاق">×</button></div>
+    ${off.map((L, i) => offCard(L, i === 0)).join("")}${ann}${chl}</div>${btn}`;
 }
 async function onClick(e) {
-  const b = e.target.closest("[data-a]"); if (!b) return; const L = LIST.find(x => x.id === this.dataset.id); if (!L) return;
-  const a = b.dataset.a;
-  if (a === "min") LS(minKey(L), "1");
-  else if (a === "open") LS(minKey(L), null);
-  else if (a === "dismiss") LS(cxKey(L), "1");
-  else if (a === "cal") return ics(L);
-  else if (a === "go") { b.disabled = true; try { await rsvp(L, CUR, !L.going); } catch (er) { b.disabled = false; return alert("تعذّر الحفظ، حاول مرة أخرى."); } }
+  const b = e.target.closest("[data-a]"); if (!b) return; const a = b.dataset.a, L = LIST.find(x => x.id === b.dataset.id);
+  if (a === "open") OPEN = true;
+  else if (a === "close") OPEN = false;
+  else if (a === "cal" && L) return ics(L);
+  else if (a === "go" && L) { b.disabled = true; try { await rsvp(L, CUR, !L.going); } catch (er) { b.disabled = false; return alert("تعذّر الحفظ، حاول مرة أخرى."); } }
   draw();
 }
+const cxKey = L => "masLfCx_" + L.id;
 let lastSt = {};
 function tick() {
   if (!LIST.length) return;
   const changed = LIST.some(L => lastSt[L.id] !== stateOf(L)); LIST.forEach(L => lastSt[L.id] = stateOf(L));
   if (changed) { sortL(LIST); draw(); return; }
-  const w = document.getElementById("masLf"); if (!w) return; const L = LIST.find(x => x.id === w.dataset.id); if (!L || L.status !== "scheduled") return;
-  const c = w.querySelector("[data-cd]"), m = w.querySelector(".mini small");
-  if (c) c.innerHTML = c.classList.contains("cd") ? cdText(L.startMs) : cdText(L.startMs, 1);
-  if (m && stateOf(L) === "wait") m.textContent = cdText(L.startMs, 1);
+  const w = document.getElementById("masLf"); if (!w) return;
+  w.querySelectorAll("[data-cd]").forEach(c => { const L = LIST.find(x => x.id === c.dataset.cd); if (L && L.status === "scheduled") c.innerHTML = cdText(L.startMs); });
+  w.querySelectorAll("[data-cds]").forEach(c => { const L = LIST.find(x => x.id === c.dataset.cds); if (L && L.status === "scheduled") c.textContent = "⏳ " + cdText(L.startMs, 1); });
 }
 
 export async function startFab(stu, first) {

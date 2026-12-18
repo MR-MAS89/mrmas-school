@@ -2,7 +2,7 @@
 // يُضبط من لوحة التحكم ← الإعدادات ← «الزر العائم»: العبارة والرابط والأيقونة واللون والصفحات والجمهور وموعد الظهور.
 // ويُظهر أيضًا زر المسابقة المباشرة المجدولة للطالب المستهدف في صفحات المواد والاختبارات.
 import { authReady, getSite, getMe, myStudents, activeSid } from "./fb.js";
-import { startFab } from "./live-fab.js";
+import { startFab, setAnn } from "./live-fab.js";
 
 export const FAB_ICONS = {
   star: '<path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z"/>',
@@ -99,9 +99,9 @@ async function boot() {
       try { const ss = (await myStudents(user.uid)).filter(s => s.status === "active"); const a = activeSid.get(); stu = ss.find(s => s.id === a) || ss[0] || null; } catch (e) {}
     }
   }
-  const f = site && site.fab;
-  if (fabMatch(f, { kind, user, stu, role })) drawFab(f);
-  // زر المسابقة المجدولة للطالب المستهدف (في الرئيسية وحسابي يشغّله نظام التنبيهات)
-  if (stu && (kind === "lesson" || kind === "quiz")) startFab(stu).catch(() => {});
+  const f = site && site.fab, ok = fabMatch(f, { kind, user, stu, role });
+  // للطالب: زر عائم واحد «📣» يجمع المسابقات الرسمية والإعلان والتحديات، حتى لا تتداخل الأزرار العائمة
+  if (stu && !/arud-live|arud-wheel/.test(location.pathname)) { setAnn(ok ? f : null); startFab(stu).catch(() => {}); }
+  else if (ok) drawFab(f);
 }
 if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot); else boot();

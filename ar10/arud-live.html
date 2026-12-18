@@ -68,6 +68,7 @@ main{max-width:720px}
     <button class="btn ac" id="here" style="font-size:1.4rem;padding:14px 40px"><svg class="ic " viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M8 13V6.5a1.5 1.5 0 0 1 3 0V11"/><path d="M11 10.5V5a1.5 1.5 0 0 1 3 0v6M14 6.5a1.5 1.5 0 0 1 3 0V12M17 9.5a1.5 1.5 0 0 1 3 0V15a6 6 0 0 1-6 6h-1a6 6 0 0 1-4.6-2.2L5 15.5a1.6 1.6 0 0 1 2.4-2L8 14"/></svg> أنا حاضر</button>
     <p class="status hide" id="hereOk"></p>
     <div id="lCd"></div>
+    <div id="chalBox" class="hide" style="margin-top:10px"></div>
     <div id="netBox" class="netx hide" aria-live="polite"></div>
     <div id="attL" class="hide" style="margin:14px auto 0;max-width:420px;padding:10px 14px;border:1.5px solid var(--bd);border-radius:14px"><b style="display:block;margin-bottom:6px">الحضور</b><div class="attBox"></div></div>
   </div>
@@ -127,6 +128,7 @@ import { chatFab } from "../assets/live-chat.js";
 import { attHTML, audBeat, audHere, lobbyCd, cheerHTML, teamCss } from "../assets/live-att.js";
 import { clockStart, onNet, NET, NETQ, now, syncCount, qLeft } from "../assets/live-clock.js";
 import { icon } from "../assets/icons.js";
+import { CHAL_TYPES } from "../assets/chal.js";
 import { addCss, $, esc, fmt, ptsAr, LV, PTS, snd, unlockAudio, good, bad, fanfare, ding, party, CUP, HUB, wheel, timer, TIMER_HTML, renderQ, AV, lbRow, teamRows, vib, sndBtn, countdown, rightText, celebrate, congratsHTML } from "../assets/arud-game.js";
 addCss();
 // الأصوات تعمل في كل الصفحات: يُفتح صوت المتصفح عند أول لمسة أو نقرة في أي مكان
@@ -137,6 +139,9 @@ const G = ["gLobby", "gWheel", "gReady", "gQ", "gRev", "gEnd", "gMsg"], gshow = 
 const url = new URL(location.href), C0 = (url.searchParams.get("c") || "").replace(/\D/g, "").slice(0, 4);
 let user, stu, code, ref, pref, L = null, P = null, W, T, R = null, curKey = "", spunRound = -1, ackRound = -1, sentKey = "";
 const g = (m, f) => (stu && stu.gender === "f" ? f : m);
+// المصطلح: «التحدي» لما ينشئه الطلاب، و«المسابقة» لما ينشئه المعلمون والإداريون
+const TW = x => ((x || (typeof L !== "undefined" && L) || {}).chal ? "التحدي" : "المسابقة");
+const TWt = x => ((x || (typeof L !== "undefined" && L) || {}).chal ? "هذا التحدي" : "هذه المسابقة");
 // أيقونة السماعة أعلى الصفحة تتحكم بالمؤثرات وبصوت المسابقة المباشر معًا
 // زر السماعة يتحكم بصوت المحادثة فقط؛ أصوات المسابقة نفسها تبقى تعمل دائمًا
 snd.on = true; let SPK = true;
@@ -192,22 +197,23 @@ async function join() {
     const s = await getDoc(doc(db, "live", c));
     if (!s.exists() || s.data().status === "closed") throw new Error("لا توجد مسابقة مفتوحة بهذا الرمز.");
     const d0 = s.data();
-    if (d0.status === "cancelled") throw new Error("أُلغيت هذه المسابقة.");
+    if (d0.status === "cancelled") throw new Error(`أُلغي${d0.chal ? "" : "ت"} ${TTWt(d0)}.`);
     if (d0.status === "scheduled") { waitOpen(c, d0); return; }
     const d = d0; code = c; ref = doc(db, "live", c); pref = doc(db, "live", c, "players", stu.id);
     const ps = await getDoc(pref);
     const allowed = (d.allow || []).includes(stu.id) || (stu.guest && (d.gAllow || []).includes(user.uid));
-    if (ps.exists()) { if (ps.data().kicked) { if (ps.data().ban) throw new Error("حظرك المعلم من هذه المسابقة."); await updateDoc(pref, { kicked: false, present: false }); } }
+    if (ps.exists()) { if (ps.data().kicked) { if (ps.data().ban) throw new Error(`حظرك ${d.chal ? "منشئ التحدي" : "المعلم"} من ${TWt(d)}.`); await updateDoc(pref, { kicked: false, present: false }); } }
     else if (stu.guest) {
       if (!allowed) throw new Error("لم يقبل المعلم مشاركتك بعد.");
       await setDoc(pref, { uid: user.uid, sid: stu.id, name: stu.name, guest: true, gender: "", section: 0, team: -1, present: false, ack: -1, score: 0, streak: 0, kicked: false, last: null, rank: null, game: d.game, joinedAt: serverTimestamp() });
     }
     else {
-      if (Number(stu.grade) !== Number(d.grade)) throw new Error("هذه المسابقة للصف العاشر.");
-      if (d.section && Number(stu.section) !== Number(d.section)) throw new Error(`هذه المسابقة لشعبة العاشر ${d.section} فقط.`);
-      if (d.gender !== "all" && stu.gender !== d.gender) throw new Error(d.gender === "m" ? "هذه المسابقة للطلاب (الذكور) فقط." : "هذه المسابقة للطالبات فقط.");
-      if (d.status !== "lobby" && !allowed) throw new Error("بدأت المسابقة ولم يعد الدخول متاحًا. اطلب من المعلم قبول مشاركتك من وضع المشاهدة.");
-      if (d.full && !allowed) throw new Error("اكتمل عدد المتسابقين في هذه المسابقة.");
+      if (Number(stu.grade) !== Number(d.grade)) throw new Error(`${TWt(d)} للصف العاشر.`);
+      if (d.section && Number(stu.section) !== Number(d.section)) throw new Error(`${TWt(d)} لشعبة العاشر ${d.section} فقط.`);
+      if (d.school && stu.school !== d.school) throw new Error(`${TWt(d)} لطلاب ${d.school} فقط.`);
+      if (d.gender !== "all" && stu.gender !== d.gender) throw new Error(d.gender === "m" ? `${TWt(d)} للطلاب (الذكور) فقط.` : `${TWt(d)} للطالبات فقط.`);
+      if (d.status !== "lobby" && !allowed) throw new Error(d.chal ? "بدأ التحدي ولم يعد الدخول متاحًا. تستطيع مشاهدته كجمهور." : "بدأت المسابقة ولم يعد الدخول متاحًا. اطلب من المعلم قبول مشاركتك من وضع المشاهدة.");
+      if (d.full && !allowed) throw new Error(`اكتمل عدد المتسابقين في ${TWt(d)}.`);
       await setDoc(pref, { uid: user.uid, sid: stu.id, name: stu.name, av: (() => { try { return (localStorage.getItem("masAv_" + stu.id) || "").slice(0, 8); } catch (e) { return ""; } })(), gender: stu.gender || "", section: Number(stu.section) || 0, team: -1, present: false, ack: -1, score: 0, streak: 0, kicked: false, last: null, rank: null, game: d.game, joinedAt: serverTimestamp() });
     }
     try { history.replaceState(null, "", "?c=" + c); } catch (e) {}
@@ -250,9 +256,32 @@ function voiceUi() {
   if (DOCK) DOCK.update({ show, chat: !!CHAT, chatOpen: !!(CHAT && CHAT.sheet && !CHAT.sheet.hidden), voice: !!VC, noMic: !!(VC && VC.noMic), granted: on, hand: !!P.hand, conn: VS, quiet: L.status === "question" || L.status === "count" });
 }
 let SPGO = false, CHC = null;
+/* ---------- تحدي الطلاب ----------
+   جهاز منشئ التحدي يشغّل محرك المسابقة مخفيًا (إطار صامت) فيسير التحدي وحده؛ وله في الانتظار «ابدأ الآن» و«إلغاء» */
+let ENG = null, CHP = false;
+function chalEngine() {
+  if (!L || !L.chal) return;
+  const host = user && L.hostUid === user.uid, live = !["end", "closed", "cancelled"].includes(L.status);
+  if (host && live && !ENG) { ENG = document.createElement("iframe"); ENG.src = `/ar10/arud-live-host.html?m=${code}&embed=1`; ENG.title = "محرك التحدي"; ENG.setAttribute("aria-hidden", "true"); ENG.tabIndex = -1; ENG.style.cssText = "position:fixed;width:1px;height:1px;opacity:0;pointer-events:none;border:0;bottom:0;left:0"; document.body.appendChild(ENG); }
+  if (ENG && !live) setTimeout(() => { if (ENG) { ENG.remove(); ENG = null; } }, 15000);
+  // منشئ التحدي حاضر تلقائيًا
+  if (host && P && !P.present && L.status === "lobby" && !CHP) { CHP = true; updateDoc(pref, { present: true }).catch(() => { CHP = false; }); }
+  const b = $("#chalBox"), lob = L.status === "lobby"; b.classList.toggle("hide", !lob); if (!lob) return;
+  const T = CHAL_TYPES[L.chal.type] || { min: 2 }, n = L.nPlayers || 0;
+  const wa = `https://wa.me/?text=${encodeURIComponent(`⚔️ ${L.chal.byName} يتحداك في ${L.title}!
+🔢 الرمز: ${code}
+🔗 ${location.origin}/ar10/arud-live.html?c=${code}`)}`;
+  const h = `<p class="mu" style="margin:0 0 8px">${T.ic || "⚔️"} ${esc(T.t || "تحدٍّ")} · الحاضرون ${n} من ${L.maxPlayers}${n < T.min ? ` · يلزم ${T.min} على الأقل للبدء` : ""}</p>
+    <div class="row c"><a class="btn sec" href="${wa}" target="_blank" rel="noopener">📣 ادعُ زملاءك بواتساب</a>${host ? `${n >= T.min ? '<button class="btn ac" type="button" id="chGo">▶ ابدأ الآن</button>' : ""}<button class="btn no" type="button" id="chX">إلغاء التحدي</button>` : ""}</div>`;
+  if (b.innerHTML !== h) b.innerHTML = h;
+}
+document.addEventListener("click", async e => {
+  if (e.target.closest("#chGo")) { e.target.closest("#chGo").disabled = true; await updateDoc(ref, { autoAt: Date.now() }).catch(() => {}); }
+  if (e.target.closest("#chX") && confirm("إلغاء التحدي؟")) await updateDoc(ref, { status: "closed", chalEnd: "cancel" }).catch(() => {});
+});
 /* ---------- لوحة «🔥 الأكثر تشجيعًا» وألوان الفرق ---------- */
 // الشاشة الختامية: اسم المسابقة وأعضاء كل فريق
-function endInfo(lv) { $("#eTitle").textContent = lv.title || ""; $("#eTeams").innerHTML = lv.mode === "teams" && (lv.tm || []).length ? `<h2 style="margin-top:12px">أعضاء الفرق</h2>` + (lv.teams || []).map((t, i) => `<div class="tbox tc${i}" style="margin-top:8px"><h3 style="margin:0 0 4px">${esc(t)}</h3><p style="margin:0">${esc((lv.tm || [])[i] || "—")}</p></div>`).join("") : ""; }
+function endInfo(lv) { $("#gEnd h1").textContent = lv.chal ? "انتهى التحدي" : "انتهت المسابقة"; $("#pause").innerHTML = lv.chal ? "⏸ التحدي متوقف مؤقتًا" : "⏸ المسابقة متوقفة مؤقتًا<br>انتظر المعلم"; $("#eTitle").textContent = lv.title || ""; $("#eTeams").innerHTML = lv.mode === "teams" && (lv.tm || []).length ? `<h2 style="margin-top:12px">أعضاء الفرق</h2>` + (lv.teams || []).map((t, i) => `<div class="tbox tc${i}" style="margin-top:8px"><h3 style="margin:0 0 4px">${esc(t)}</h3><p style="margin:0">${esc((lv.tm || [])[i] || "—")}</p></div>`).join("") : ""; }
 function drawCheer() { const lv = L || WL; const h = lv && CHC && CHC.g === (lv.game || 1) ? cheerHTML(CHC.c, 3) : "";
   document.querySelectorAll(".cheerBox").forEach(b => { if (b.innerHTML !== h) b.innerHTML = h; }); }
 /* ---------- حالة الاتصال ---------- */
@@ -292,8 +321,9 @@ function render() {
   // حوّله المعلم إلى مشاهد: ينتقل إلى وضع المشاهدة، ويستطيع المعلم إعادته مشاركًا
   if (P.spect && !P.kicked) { if (!SPGO) { SPGO = true; location.href = "?w=1&sp=1&c=" + code; } return; }
   $("#backIn").classList.toggle("hide", !P.kicked || !!P.ban);
-  if (P.kicked) { T && T.stop(); $("#msgT").textContent = P.ban ? "حظرك المعلم من هذه المسابقة." : `أخرجك المعلم من المسابقة مؤقتًا، ${g("تستطيع", "تستطيعين")} العودة متى ${g("شئت", "شئتِ")}.`; return gshow("gMsg"); }
-  if (L.status === "closed") { T && T.stop(); $("#msgT").textContent = "أُغلقت المسابقة. شكرًا لمشاركتك!"; return gshow("gMsg"); }
+  if (P.kicked) { T && T.stop(); $("#msgT").textContent = P.ban ? `حظرك ${L.chal ? "منشئ التحدي" : "المعلم"} من ${TWt()}.` : `أخرجك ${L.chal ? "منشئ التحدي" : "المعلم"} من ${TW()} مؤقتًا، ${g("تستطيع", "تستطيعين")} العودة متى ${g("شئت", "شئتِ")}.`; return gshow("gMsg"); }
+  chalEngine();
+  if (L.status === "closed") { T && T.stop(); $("#msgT").textContent = !L.chal ? "أُغلقت المسابقة. شكرًا لمشاركتك!" : L.stopBy ? "أوقف المعلم هذا التحدي." : L.chalEnd === "none" ? "انتهى وقت الانتظار ولم يكتمل عدد المنافسين." : L.chalEnd === "cancel" ? "أُلغي هذا التحدي." : "أُغلق التحدي. شكرًا لمشاركتك!"; if (L.chal) $("#gMsg .row").innerHTML = '<a class="btn" href="/challenges.html">⚔️ إلى ساحة التحديات</a>'; return gshow("gMsg"); }
   if (P.game !== L.game) { $("#msgT").textContent = "يجري تجهيز جولة جديدة…"; return gshow("gMsg"); }
   const key = L.game + "_" + L.status + "_" + L.round; const fresh = key !== curKey; curKey = key;
   const team = L.mode === "teams" && P.team >= 0 ? L.teams[P.team] : "";
@@ -302,11 +332,11 @@ function render() {
     gshow("gLobby"); $("#lTitle").textContent = `أهلًا ${stu.name.split(" ")[0]}`;
     $("#lTeam").innerHTML = team ? `فريقك: <span class="tpill tc${P.team}">${esc(team)}</span>` : L.mode === "teams" ? "سيوزّعك المعلم على فريق" : "";
     $("#here").classList.toggle("hide", !!P.present || netBlock()); $("#hereOk").classList.toggle("hide", !P.present); netUi();
-    $("#hereOk").textContent = `✓ تم تأكيد حضورك، ${g("انتظر", "انتظري")} بدء المسابقة`;
+    $("#hereOk").textContent = `✓ تم تأكيد حضورك، ${g("انتظر", "انتظري")} بدء ${TW()}`;
     return;
   }
   if (!P.present) {
-    gshow("gLobby"); $("#lTitle").textContent = "بدأت المسابقة"; $("#lTeam").textContent = `${g("اضغط", "اضغطي")} «أنا حاضر» لتشارك${g("", "ي")} من السؤال القادم`;
+    gshow("gLobby"); $("#lTitle").textContent = L.chal ? "بدأ التحدي" : "بدأت المسابقة"; $("#lTeam").textContent = `${g("اضغط", "اضغطي")} «أنا حاضر» لتشارك${g("", "ي")} من السؤال القادم`;
     $("#here").classList.remove("hide"); $("#hereOk").classList.add("hide"); return;
   }
   const items = (L.left || []).map(i => ({ n: i + 1, l: (BY[L.qids[i]] || {}).l || 0 }));
@@ -405,6 +435,7 @@ function drawRev() {
   $("#eRev").classList.remove("hide");
 }
 async function save(sc) {
+  if (L.chal) { $("#eSave").innerHTML = 'التحديات للمتعة، فلا تُحفظ نتيجتها. <a href="/challenges.html">⚔️ تحدٍّ جديد</a>'; return; }
   if (stu.guest) { $("#eSave").textContent = "شاركت زائرًا، فلا تُحفظ النتيجة في حساب."; return; }
   const K = `mrmasLiveSaved_${code}_${L.game}_${stu.id}`; try { if (localStorage.getItem(K)) { $("#eSave").textContent = "✓ حُفظت نتيجتك في حسابك."; return; } } catch (e) {}
   $("#eSave").textContent = "جارٍ حفظ النتيجة…";
@@ -426,7 +457,7 @@ async function save(sc) {
 let WL = null, wKey = "", wSpun = -1;
 async function watch(c, pre) {
   try { const s = await getDoc(doc(db, "live", c)); if (!s.exists() || s.data().status === "closed") throw new Error("لا توجد مسابقة مفتوحة بهذا الرمز.");
-    code = c; show("vGame"); $("#watchTag").classList.remove("hide"); W = wheel($("#cv")); $("#hub").innerHTML = HUB + "<span>أدِر</span>"; $("#here").classList.add("hide");
+    code = c; WL = WL || s.data(); show("vGame"); $("#watchTag").classList.remove("hide"); W = wheel($("#cv")); $("#hub").innerHTML = HUB + "<span>أدِر</span>"; $("#here").classList.add("hide");
     try { history.replaceState(null, "", "?w=1&c=" + c); } catch (e) {}
     onSnapshot(doc(db, "live", c), x => { if (x.exists()) { WL = x.data(); renderWatch(); if (CHAT) CHAT.refresh(); } });
     $("#wvOn").onclick = () => listen();
@@ -445,6 +476,11 @@ $("#wpNo").onclick = () => { WONLY = true; try { sessionStorage.setItem("mrmasWO
 $("#wpBack").onclick = () => { WONLY = false; try { sessionStorage.removeItem("mrmasWO_" + code); } catch (e) {} if (WL) renderWatch(); };
 if (url.searchParams.get("sp")) $("#spNote").classList.remove("hide");
 async function partInit(c, u) {
+  // في التحدي: الطالب بحسابه ينضم مباشرة من غرفة الانتظار، والزائر يشارك فقط إن سمح منشئ التحدي
+  if (WL && WL.chal) {
+    if (!u.isAnonymous && (await myStudents(u.uid).catch(() => [])).some(s => s.status === "active")) { if (WL.status === "lobby") { PU = u; $("#wpNo").classList.add("hide"); $("#wPart").classList.remove("hide"); $("#wpGo").textContent = "⚔️ انضم إلى التحدي"; $("#wpGo").onclick = () => { location.href = "?c=" + c; }; } return; }
+    if (!WL.chal.guests) return;
+  }
   PU = u; $("#wPart").classList.remove("hide");
   if (!u.isAnonymous) {
     const list = (await myStudents(u.uid).catch(() => [])).filter(s => s.status === "active");
@@ -488,8 +524,8 @@ function renderWatch() {
   L = WL; attL(WL); teamCss(WL); drawCheer(); partCheck(); $("#wPart").classList.toggle("hide", !PU || ["end", "closed", "cancelled"].includes(WL.status) || PGO || WONLY); $("#wpBack").classList.toggle("hide", !PU || !WONLY || PGO || ["end", "closed", "cancelled"].includes(WL.status)); { const vo = !!L.voice && L.audio !== "players" && !["end", "closed"].includes(L.status); $("#wVoice").classList.toggle("hide", !vo); if (vo && !WV && !WVT) { WVT = true; listen(); } if (!vo && WV) { WV.close(); WV = null; $("#wvOn").classList.remove("hide"); $("#wvOn").disabled = false; $("#wvState").textContent = ""; } } $("#pause").classList.toggle("hide", !L.paused || ["end", "closed"].includes(L.status)); $("#nPl").textContent = L.nPlayers ? L.nPlayers + " متسابق" : "";
   const k = L.game + "_" + L.status + "_" + L.round, fresh = k !== wKey; wKey = k;
   const items = (L.left || []).map(i => ({ n: i + 1, l: (BY[L.qids[i]] || {}).l || 0 }));
-  if (L.status === "closed") { $("#msgT").textContent = "انتهت المسابقة. شكرًا للمتابعة!"; return gshow("gMsg"); }
-  if (L.status === "lobby") { gshow("gLobby"); $("#lTitle").textContent = "بانتظار بدء المسابقة…"; $("#lTeam").textContent = L.nPlayers ? `الحاضرون: ${L.nPlayers}` : ""; $("#hereOk").classList.add("hide"); return; }
+  if (L.status === "closed") { $("#msgT").textContent = L.chal ? "انتهى التحدي. شكرًا للمتابعة!" : "انتهت المسابقة. شكرًا للمتابعة!"; return gshow("gMsg"); }
+  if (L.status === "lobby") { gshow("gLobby"); $("#lTitle").textContent = `بانتظار بدء ${TW()}…`; $("#lTeam").textContent = L.nPlayers ? `الحاضرون: ${L.nPlayers}` : ""; $("#hereOk").classList.add("hide"); return; }
   if (L.status === "wheel") { gshow("gWheel"); $("#wLbl").textContent = `الجولة ${L.round + 1} من ${L.rounds}`; $("#wMsg").textContent = L.auto ? "ستدور العجلة بعد لحظات…" : "المعلم سيُدير العجلة…"; if (fresh) W.set(items); return; }
   if (L.status === "spin") { gshow("gWheel"); $("#wMsg").textContent = "العجلة تدور…"; if (wSpun !== L.round) { wSpun = L.round; W.set(items); W.spin(L.spinK, L.spinDur || 4800, ding, { dir: L.spinDir, turns: L.spinTurns, jit: L.spinJit }); } return; }
   if (L.status === "ready" || L.status === "count") return readyView(fresh);
@@ -510,7 +546,7 @@ if ($("#wgo")) $("#wgo").onclick = () => { const c = $("#wcin").value.replace(/\
 if ($("#watchMe")) $("#watchMe").onclick = () => { const c = $("#cin").value; if (c.length !== 4) { $("#jErr").textContent = "اكتب الرمز أولًا."; return; } unlockAudio(); watch(c, primeAudio()); };
 
 /* عدّ تنازلي لبدء المسابقة في التشغيل التلقائي */
-setInterval(() => { const lv = L || WL; if (lv && lv.status === "lobby") lobbyCd($("#lCd"), lv, "سيبدأ المعلم المسابقة الآن…"); else if ($("#lCd").innerHTML) $("#lCd").innerHTML = ""; }, 1000);
+setInterval(() => { const lv = L || WL; if (lv && lv.status === "lobby") lobbyCd($("#lCd"), lv, lv.chal ? "سيبدأ التحدي الآن…" : "سيبدأ المعلم المسابقة الآن…"); else if ($("#lCd").innerHTML) $("#lCd").innerHTML = ""; }, 1000);
 /* ---------- انتظار مسابقة مجدولة ثم الدخول تلقائيًا ---------- */
 let wUn = null, wT = null;
 function waitOpen(c, d) {

@@ -66,7 +66,8 @@ async function collect(stu) {
     if (c && c - now < DAY) out.push({ id: "qc_" + q.id + "_" + +c, kind: "closing", title: q.title, url: u, at: c, t: +c - DAY });
   });
   LIVE = await fetchLive(stu).catch(() => []);
-  LIVE.forEach(L => {
+  // التنبيهات للمسابقات الرسمية فقط؛ التحديات تظهر في الزر العائم وساحة التحديات
+  LIVE.filter(L => !L.chal).forEach(L => {
     const u = L.showCode !== false || L.status !== "scheduled" ? "ar10/arud-live.html?c=" + L.id : "ar10/arud-live.html", c = toDate(L.createdAt) || new Date(now);
     if (L.status === "cancelled") return out.push({ id: "lvx_" + L.id, kind: "liveCancel", title: L.title, t: now - 6e4 });
     if (L.status === "scheduled") {
