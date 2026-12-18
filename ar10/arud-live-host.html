@@ -998,7 +998,7 @@ $("#micT").onclick = async () => {
   catch (e) { m.textContent = e.name === "NotAllowedError" ? "اسمح للمتصفح باستخدام المايك من إعدادات الموقع (رمز القفل بجانب العنوان)." : "تعذّر فتح المايك: " + (e.message || e.name); }
   b.disabled = false; setTimeout(() => bar.classList.add("hide"), 1500);
 };
-const ptt = on => { if (!VC) return; VC.talk(on); $("#ptt").classList.toggle("down", on); $("#ptt").innerHTML = icon("mic") + (on ? " أنت تتحدث الآن…" : " اضغط مطوّلًا للتحدث"); };
+const ptt = on => { if (!VC) return; Promise.resolve(VC.talk(on)).then(ok => { if (on && ok === false) $("#vcState").textContent = "المايك غير متاح: اسمح للمتصفح باستخدامه من رمز القفل بجانب العنوان"; }); $("#ptt").classList.toggle("down", on); $("#ptt").innerHTML = icon("mic") + (on ? " أنت تتحدث الآن…" : " اضغط مطوّلًا للتحدث"); };
 $("#ptt").addEventListener("pointerdown", e => { e.preventDefault(); $("#ptt").setPointerCapture(e.pointerId); ptt(true); });
 ["pointerup", "pointercancel", "pointerleave"].forEach(ev => $("#ptt").addEventListener(ev, () => ptt(false)));
 document.addEventListener("keydown", e => { if (e.code === "Space" && VC && !e.repeat && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) { e.preventDefault(); ptt(true); } });

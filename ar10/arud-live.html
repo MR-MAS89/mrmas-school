@@ -197,7 +197,7 @@ async function join() {
     beat(); setInterval(beat, 20000); document.addEventListener("visibilitychange", beat);
     if (d.voice) startVoice(pre);
     if (d.chatOn !== false) { CHAT = chatFab({ code, role: "student", uid: user.uid, sid: stu.id, name: stu.name, av: (() => { try { return (localStorage.getItem("masAv_" + stu.id) || "").slice(0, 8); } catch (e) { return ""; } })(), getL: () => L, AV }); CHAT.el.addEventListener("click", () => voiceUi()); }
-    DOCK = voiceDock({ icon, micTest, vib, onConn, onHand: () => updateDoc(pref, { hand: !(P && P.hand) }).catch(() => {}), talk: on => { if (VC) VC.talk(on && (L.talk || []).includes(stu.id)); } }); voiceUi();
+    DOCK = voiceDock({ icon, micTest, vib, onConn, onHand: () => updateDoc(pref, { hand: !(P && P.hand) }).catch(() => {}), talk: on => { if (VC) Promise.resolve(VC.talk(on && (L.talk || []).includes(stu.id))).then(() => voiceUi()); } }); voiceUi();
   } catch (e) { $("#jErr").textContent = e.code === "permission-denied" ? "لا يمكنك الدخول إلى هذه المسابقة (تحقق من الشعبة أو أن المسابقة لم تبدأ)." : e.message; $("#join").disabled = false; }
 }
 /* ---------- الصوت ---------- */
