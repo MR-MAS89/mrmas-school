@@ -226,14 +226,14 @@ let NETOK = false;
 const netBlock = () => !!P && !P.present && NET.q === "r" && !NETOK && !WL;
 const TIPS = `<ul><li>اقترب من الراوتر، وقلّل الجدران بينكما.</li><li>إن كان الراوتر يبث شبكتين، فاختر شبكة 5 جيجاهيرتز (غالبًا في اسمها 5G).</li><li>أوقف التنزيلات والفيديو على الأجهزة الأخرى في البيت أثناء المسابقة.</li><li>إن كانت بيانات الجوال أقوى من الواي فاي عندك فجرّبها.</li><li>أبقِ هذه الصفحة مفتوحة، ولا تنتقل إلى تطبيق آخر.</li></ul>`;
 function netUi() {
-  const d = $("#netDot"); if (NET.q) { const [e, w] = NETQ[NET.q]; d.textContent = e + " " + w; d.title = `اتصالك: ${w} (${(NET.rtt / 1000).toFixed(1)} ثانية)`; d.classList.remove("hide"); }
+  const d = $("#netDot"); if (NET.q) { const [e, w] = NETQ[NET.q]; d.textContent = e + " " + w; d.title = `حالة اتصالك بالإنترنت: ${w} (${(NET.rtt / 1000).toFixed(1)} ثانية)`; d.classList.remove("hide"); }
   const b = $("#netBox"), lv = L || WL, inLobby = lv && lv.status === "lobby" && !(P && P.present);
   if (!inLobby || WL) { b.classList.add("hide"); return; }
   b.classList.remove("hide"); b.classList.toggle("bad", NET.q === "r");
   if (!NET.q) b.innerHTML = "⏳ جارٍ فحص اتصالك…";
-  else if (NET.q === "r" && !NETOK) b.innerHTML = `<b>🔴 اتصالك ضعيف الآن.</b><br>قد تصلك الأسئلة متأخرة فيقل وقتك. ماذا ${g("تختار", "تختارين")}؟<div class="row c"><button class="btn ac" type="button" id="netGo">${g("أشارك", "أشارك")} رغم ذلك</button><button class="btn sec" type="button" id="netW">👀 ${g("أتابع", "أتابع")} كجمهور</button></div>`;
+  else if (NET.q === "r" && !NETOK) b.innerHTML = `<b>🔴 اتصالك بالإنترنت ضعيف الآن.</b><br>قد تصلك الأسئلة متأخرة فيقل وقتك. ماذا ${g("تختار", "تختارين")}؟<div class="row c"><button class="btn ac" type="button" id="netGo">${g("أشارك", "أشارك")} رغم ذلك</button><button class="btn sec" type="button" id="netW">👀 ${g("أتابع", "أتابع")} كجمهور</button></div>`;
   else if (NET.q === "r") b.innerHTML = `<b>نصائح لتحسين اتصالك:</b>${TIPS}`;
-  else b.innerHTML = `${NETQ[NET.q][0]} حالة اتصالك: <b>${NETQ[NET.q][1]}</b>` + (NET.q === "y" ? `<details style="margin-top:4px"><summary style="cursor:pointer">نصائح لتحسين الاتصال</summary>${TIPS}</details>` : "");
+  else b.innerHTML = `${NETQ[NET.q][0]} حالة اتصالك بالإنترنت: <b>${NETQ[NET.q][1]}</b>` + (NET.q === "y" ? `<details style="margin-top:4px"><summary style="cursor:pointer">نصائح لتحسين الاتصال</summary>${TIPS}</details>` : "");
   $("#here").classList.toggle("hide", !!(P && P.present) || netBlock());
 }
 document.addEventListener("click", e => {

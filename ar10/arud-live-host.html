@@ -469,7 +469,7 @@ document.addEventListener("keydown", e => { if (e.key === "Escape" && !$("#kShee
 // مؤشر اتصال المتسابق: لونه حسب سرعة اتصاله، والضغط عليه يُظهر رقم التأخير
 const SIGS = new Set();
 function sig(p) { const n = p.net; if (!n || !NETQ[n.q]) return ""; const [e, w] = NETQ[n.q];
-  return `<button class="sig" type="button" data-sig="${p.id}" title="الاتصال: ${w} (${n.r} ملّي ثانية)" aria-label="اتصال ${esc(p.name)}: ${w}">${e}${SIGS.has(p.id) ? `<small>${(n.r / 1000).toFixed(1)}ث</small>` : ""}</button>`; }
+  return `<button class="sig" type="button" data-sig="${p.id}" title="${w} بالإنترنت (التأخير ${(n.r / 1000).toFixed(1)} ثانية)" aria-label="${esc(p.name)}: ${w} بالإنترنت">${e}${SIGS.has(p.id) ? `<small>${(n.r / 1000).toFixed(1)}ث</small>` : ""}</button>`; }
 function netWarn() {
   const w = present().filter(p => p.net && p.net.q === "r");
   const h = w.length ? `<div class="nw">⚠️ ${w.length === 1 ? "متسابق واحد اتصاله ضعيف" : w.length === 2 ? "متسابقان اتصالهما ضعيف" : w.length + " متسابقين اتصالهم ضعيف"}: ${w.slice(0, 4).map(p => esc(p.name.split(" ")[0])).join("، ")}${w.length > 4 ? "…" : ""}

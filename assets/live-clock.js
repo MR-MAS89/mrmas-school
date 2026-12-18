@@ -2,9 +2,9 @@
 // يضبط كل جهاز ساعته على ساعة الخادم (live/{code}/clk/{uid})، فيظهر السؤال في اللحظة نفسها على كل الأجهزة
 import { db, doc, setDoc, getDoc, serverTimestamp } from "./fb.js";
 
-// q: g ممتاز · y مقبول · r ضعيف · "" لم يُقس بعد
+// q: g اتصال قوي · y اتصال متوسط · r اتصال ضعيف · "" لم يُقس بعد (وصف للاتصال لا للطالب)
 export const NET = { off: 0, rtt: 0, q: "", n: 0 };
-export const NETQ = { g: ["🟢", "ممتاز"], y: ["🟡", "مقبول"], r: ["🔴", "ضعيف"] };
+export const NETQ = { g: ["🟢", "اتصال قوي"], y: ["🟡", "اتصال متوسط"], r: ["🔴", "اتصال ضعيف"] };
 export const qOf = rtt => rtt < 450 ? "g" : rtt < 1200 ? "y" : "r";
 const subs = new Set();
 export function onNet(f) { subs.add(f); f(NET); return () => subs.delete(f); }
