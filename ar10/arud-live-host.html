@@ -1353,8 +1353,10 @@ document.addEventListener("click", async e => {
 let DEV = ""; try { DEV = sessionStorage.getItem("mrmasDev") || ""; if (!DEV) { DEV = Math.random().toString(36).slice(2, 10); sessionStorage.setItem("mrmasDev", DEV); } } catch (e) { DEV = Math.random().toString(36).slice(2, 10); }
 let MIRROR = false, HUBD = null, unHub = null, hubT = 0;
 const hubRef = () => doc(db, "live", code, "secret", "dev");
-function claimHub() { if (!code) return; setDoc(hubRef(), { dev: DEV, at: serverTimestamp() }).catch(() => {}); clearInterval(hubT);
-  hubT = setInterval(() => { if (ROLE === "host" && !MIRROR && code) setDoc(hubRef(), { dev: DEV, at: serverTimestamp() }).catch(() => {}); }, 10000); hubWatch(); }
+// نبض علني للتحدي: يعرف منه المتسابقون أن جهاز الإدارة يعمل، فإن توقف تولّى أحدهم الإدارة آليًا
+const hbBeat = () => { if (L.chal && code) setDoc(doc(db, "live", code, "hb", "main"), { at: serverTimestamp(), uid: user.uid }).catch(() => {}); };
+function claimHub() { if (!code) return; setDoc(hubRef(), { dev: DEV, at: serverTimestamp() }).catch(() => {}); hbBeat(); clearInterval(hubT);
+  hubT = setInterval(() => { if (ROLE === "host" && !MIRROR && code) { setDoc(hubRef(), { dev: DEV, at: serverTimestamp() }).catch(() => {}); hbBeat(); } }, 8000); hubWatch(); }
 function hubWatch() { if (unHub || !code) return; unHub = onSnapshot(hubRef(), s => { if (!s.exists()) return; HUBD = s.data();
   if (ROLE === "host" && !MIRROR && HUBD.dev !== DEV && L.hostUid === user.uid) { MIRROR = true; clearInterval(hubT); demote(); if (CH) { try { CH.remove ? CH.remove() : CH.close(); } catch (e) {} CH = null; chatOn(); } }
   else if (MIRROR && HUBD.dev === DEV) { MIRROR = false; promote(); }
@@ -1363,6 +1365,9 @@ function mirUi() { $("#mirBar").classList.toggle("hide", !MIRROR); if (!MIRROR) 
   const at = HUBD && HUBD.at && HUBD.at.toMillis ? HUBD.at.toMillis() : 0, stale = at && Date.now() - at > 40000;
   $("#mirTxt").textContent = stale ? "📱 جهاز الإدارة متوقف الآن. تستطيع تولّي الإدارة من هذا الجهاز." : "📱 هذا جهاز إضافي لحسابك: تتابع منه وتتحدث صوتيًا، والإدارة ومركز الصوت على جهازك الآخر."; }
 setInterval(mirUi, 10000);
+// محرك التحدي المخفي: إن توقف جهاز الإدارة (شاشة مقفلة أو صفحة مغلقة) يتولاها هذا الجهاز وحده
+setInterval(() => { if (!EMBED || !MIRROR || !HUBD || !code) return; const at = HUBD.at && HUBD.at.toMillis ? HUBD.at.toMillis() : 0;
+  if (at && Date.now() - at > 25000) setDoc(hubRef(), { dev: DEV, at: serverTimestamp() }).catch(() => {}); }, 5000);
 $("#mirGo").onclick = () => { if (confirm("نقل إدارة المسابقة ومركز الصوت إلى هذا الجهاز؟ سيصير جهازك الآخر جهازًا إضافيًا.")) setDoc(hubRef(), { dev: DEV, at: serverTimestamp() }).catch(e => alert("تعذّر: " + (e.code || e.message))); };
 // صار هذا الجهاز مدير المسابقة (تسلّمها مشرف، أو استعادها المعلم)
 async function promote() {

@@ -265,6 +265,10 @@ service cloud.firestore {
     // المسابقة المباشرة (المقاطع الصوتية وغيرها): ينشئها المعلم برمز من 4 أرقام، ويدخلها طلاب الصف بحساباتهم
     function liveDoc(code) { return get(/databases/$(database)/documents/live/$(code)).data; }
     function isLiveHost(code) { return signedIn() && liveDoc(code).hostUid == request.auth.uid; }
+    function chalHubStale(code) { return !exists(/databases/$(database)/documents/live/$(code)/hb/main)
+      || get(/databases/$(database)/documents/live/$(code)/hb/main).data.at < request.time - duration.value(30, 's'); }
+    function chalPlayerOk(code, sid) { let p = get(/databases/$(database)/documents/live/$(code)/players/$(sid)).data;
+      return p.uid == request.auth.uid && p.present == true && p.kicked == false && p.get('spect', false) != true && p.get('guest', false) != true; }
     function isLiveSup(code) { return anyAuth() && request.auth.uid in liveDoc(code).get('sups', []); }
     function liveJoinOk(code, sid, d) {
       let st = get(/databases/$(database)/documents/students/$(sid)).data;
@@ -331,6 +335,10 @@ service cloud.firestore {
         || (signedIn() && resource.data.get('owner', '') == request.auth.uid && changed().hasOnly(['hostUid']) && request.resource.data.hostUid == request.auth.uid)
         // المشرفون (ومنهم المدير والمشرف التربوي) يوقفون مؤقتًا ويأذنون للطلاب بالحديث، حتى في التشغيل التلقائي
         || (request.auth.uid in resource.data.get('sups', []) && changed().hasOnly(['paused', 'talk']))
+        // تحدٍّ يدير نفسه: إن انقطع نبض جهاز الإدارة 30 ثانية يتولاها متسابق حاضر بحسابه
+        || (resource.data.get('chal', null) != null && signedIn() && changed().hasOnly(['hostUid', 'hubSid'])
+            && request.resource.data.hostUid == request.auth.uid && !(resource.data.status in ['end', 'closed', 'cancelled'])
+            && chalHubStale(code) && chalPlayerOk(code, request.resource.data.hubSid))
         // معلم المادة (أو المالك) يوقف تحديًا أنشأه طالب
         || (resource.data.get('chal', null) != null && changed().hasOnly(['status', 'stopBy']) && request.resource.data.status == 'closed'
             && (isAdmin() || (isTeacher() && resource.data.get('subject', '') == me().subject && resource.data.grade in me().grades))));
@@ -395,6 +403,11 @@ service cloud.firestore {
       }
       // رمز المشرفين (لا يقرؤه إلا المعلم) وطلبات دخول المشرفين
       // ضبط الساعة: كل جهاز يكتب وقت الخادم في وثيقته ثم يقرؤه ليعرف فرق ساعته وسرعة اتصاله
+      // نبض جهاز إدارة التحدي (وقت فقط)
+      match /hb/{d} {
+        allow read: if true;
+        allow write: if isLiveHost(code) && request.resource.data.keys().hasOnly(['at', 'uid']) && request.resource.data.at == request.time && request.resource.data.uid == request.auth.uid;
+      }
       match /clk/{uid} {
         allow read: if anyAuth() && uid == request.auth.uid;
         allow create, update: if anyAuth() && uid == request.auth.uid && request.resource.data.keys().hasOnly(['at']) && request.resource.data.at == request.time;
