@@ -42,7 +42,6 @@ export function voiceDock(opt) {
   css();
   const d = document.createElement("div"); d.className = "vdock"; d.hidden = true; d.setAttribute("role", "group"); d.setAttribute("aria-label", "أزرار الصوت");
   d.innerHTML = `
-   <div class="vd hp"><button type="button" class="rb" aria-label="شرح أزرار الصوت" aria-expanded="false">؟</button><span class="pl">اضغط مرة أخرى لإخفاء الشرح</span></div>
    <div class="vd cn" hidden><button type="button" class="rb" aria-label="حالة الصوت">${opt.icon("volume")}</button><span class="pl" aria-live="polite"></span></div>
    <div class="vd ts"><button type="button" class="rb" aria-label="فحص المايك والسماعة">${opt.icon("volume")}</button><span class="pl" aria-live="polite"></span></div>
    <div class="vd hd" hidden><button type="button" class="rb" aria-label="أطلب الحديث">${opt.icon("hand")}</button><span class="pl" aria-live="polite"></span></div>
@@ -59,11 +58,6 @@ export function voiceDock(opt) {
     pt: "اضغط مطولًا وتكلّم<small>المايك يعمل ما دمت ضاغطًا، ويُغلق عند الإفلات</small>"
   };
   let S = {}, lastC = "", help = false, testing = false, holding = false, seenHd = false, seenPt = false, lastHand = false;
-
-  // شرح كل الأزرار
-  btn("hp").onclick = () => { help = !help; btn("hp").setAttribute("aria-expanded", help); btn("hp").textContent = help ? "✕" : "؟";
-    ["hp", "ts", "hd", "pt"].forEach(k => { if (help) { it(k).classList.add("x"); if (k !== "hp" && !testing && !holding) pl(k).innerHTML = HELP[k]; } else { it(k).classList.remove("x"); } });
-    if (!help) draw(); };
 
   // فحص المايك والسماعة
   btn("ts").onclick = async () => {

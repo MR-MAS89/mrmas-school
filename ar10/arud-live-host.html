@@ -114,6 +114,12 @@ body.hasTb .ksheet{bottom:calc(84px + env(safe-area-inset-bottom,0px))}
 body.hasTb #ptt{position:static!important;box-shadow:none!important}
 @media (max-width:520px){.tbx{inset-inline-start:76px;gap:5px;padding:5px}.tbx .tb{font-size:.82rem;min-height:50px}.tbx .tb.main{font-size:.92rem}}
 .trep{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px;margin:0 0 12px}.trep .tbox{text-align:start}
+.more{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:12px;align-items:start;margin-top:12px}
+.more>.card{margin:0}
+.more #editLive[open]{grid-column:1/-1}
+.more #editLive .set{grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr))}
+body.proj .more{display:none}
+.lobby{align-items:start}
 </style>
 </head>
 <body>
@@ -286,6 +292,15 @@ body.hasTb #ptt{position:static!important;box-shadow:none!important}
     <div>
       <div class="card"><h2 id="bTitle">الترتيب</h2><div class="lb" id="board"></div></div>
       <div class="card cheerCard hide"><div class="cheerBox"></div></div>
+      <p class="msg st hide autoMsg center" style="margin:0 0 8px"></p>
+      <div class="row c"><button class="btn sec" id="pause">إيقاف مؤقت</button><button class="btn no hostOnly" id="stop">إنهاء المسابقة</button></div>
+      <div class="row c hostOnly" style="margin-top:8px"><button class="btn sec mini autoB" type="button"></button><button class="btn sec mini handB offHide" type="button">🔁 سلّم الإدارة لمشرف</button></div>
+      <div class="handBox hide"></div>
+      <div class="row c" style="margin-top:8px"><button class="btn ac hide takeB" type="button">↩️ استعد إدارة المسابقة</button></div>
+    </div>
+  </div>
+  <!-- على الشاشات العريضة تتوزع البطاقات الثانوية أفقيًا في شبكة أسفل منطقة اللعب بدل عمود طويل -->
+  <div class="more">
       <div class="card pcard">
         <div class="row" style="justify-content:space-between"><h2 style="margin:0">المتسابقون</h2><span class="mu" id="pcnt"></span></div>
         <p class="msg st hide moveHint" style="margin:6px 0"></p>
@@ -322,12 +337,6 @@ body.hasTb #ptt{position:static!important;box-shadow:none!important}
         <p class="mu" style="margin:8px 0 0">يسري وقت السؤال من السؤال التالي. عدد الأسئلة والدرجات لا تتغير بعد البدء حفاظًا على عدالة النتائج.</p>
         <div class="row c" style="margin-top:8px"><button class="btn" type="button" id="eSave">حفظ</button></div><p class="msg ok hide" id="eMsg" style="margin:8px 0 0"></p>
       </details>
-      <p class="msg st hide autoMsg center" style="margin:0 0 8px"></p>
-      <div class="row c"><button class="btn sec" id="pause">إيقاف مؤقت</button><button class="btn no hostOnly" id="stop">إنهاء المسابقة</button></div>
-      <div class="row c hostOnly" style="margin-top:8px"><button class="btn sec mini autoB" type="button"></button><button class="btn sec mini handB offHide" type="button">🔁 سلّم الإدارة لمشرف</button></div>
-      <div class="handBox hide"></div>
-      <div class="row c" style="margin-top:8px"><button class="btn ac hide takeB" type="button">↩️ استعد إدارة المسابقة</button></div>
-    </div>
   </div>
 </section>
 
@@ -640,7 +649,7 @@ function chatPlace() {
   const vc = $("#vcCard"), ch = $("#chatCard"); vc.classList.toggle("hide", !L.voice); setTimeout(vcAuto, 0);
   if (!$("#vSched").classList.contains("hide")) { const d = $("#schComm"); [vc, ch].forEach(c => { if (c && c.parentElement !== d) d.appendChild(c); }); }
   else if (!$("#vLobby").classList.contains("hide")) { const d = $("#vLobby .lobby"); [vc, ch].forEach(c => { if (c && c.parentElement !== d) d.appendChild(c); }); }
-  else { const row = $("#pause").parentElement; [vc, ch].forEach(c => { if (c && c.nextElementSibling !== row && c !== row) row.parentElement.insertBefore(c, row); }); }
+  else { const m = $("#vPlay .more"); [vc, ch].forEach(c => { if (c && c.parentElement !== m) m.prepend(c); }); }
 }
 $("#invites").onclick = e => { const b = e.target.closest("[data-inv]"); if (b) enterSup(b.dataset.inv); };
 $("#jGo").onclick = async () => {
