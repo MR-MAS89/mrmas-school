@@ -146,6 +146,9 @@ details.grp summary{cursor:pointer;min-height:36px;display:flex;align-items:cent
   <fieldset class="grp"><legend>التواصل والصوت</legend><div class="set">
     <label class="ck"><input type="checkbox" id="sChat" checked> الدردشة الكتابية والتفاعلات</label>
     <label class="ck" id="lChatQ"><input type="checkbox" id="sChatQ"> قفل الدردشة أثناء الإجابة عن السؤال</label>
+    <div id="lToast" style="grid-column:1/-1"><b>التعليقات المتلاشية تظهر على الشاشة لـ:</b> <span class="mu">(حين يكون مربع الدردشة مغلقًا)</span>
+      <div class="row" style="gap:14px;margin-top:4px;flex-wrap:wrap"><label class="ck"><input type="checkbox" id="sTH" checked> المنشئ والمشرفين</label><label class="ck"><input type="checkbox" id="sTS" checked> المتسابقين (لا تظهر أثناء الإجابة)</label><label class="ck"><input type="checkbox" id="sTV" checked> الجمهور</label><label class="ck"><input type="checkbox" id="sTP" checked> شاشة العرض على السبورة</label></div></div>
+    <label>عدد المتسابقين في قائمة التشجيع<select id="sCheerN"><option value="3">أعلى 3 حماسًا</option><option value="5" selected>أعلى 5 حماسًا</option><option value="8">أعلى 8 حماسًا</option><option value="10">أعلى 10 حماسًا</option></select><small class="mu">من الظاهرين في لوحة الترتيب، مرتبين حسب مؤشر الحماس 🔥</small></label>
     <label class="ck"><input type="checkbox" id="sVib" checked> اهتزاز الهواتف عند الإجابة والاحتفال (يستطيع المتسابق إيقافه)</label>
     <label class="ck"><input type="checkbox" id="sVoice"> الصوت المباشر (للعب عبر الإنترنت من البيوت)</label>
     <div id="sAudBox" style="margin:4px 0 8px"><label for="sAud">من يسمع الصوت؟</label>
@@ -278,6 +281,8 @@ details.grp summary{cursor:pointer;min-height:36px;display:flex;align-items:cent
           <label class="ck"><input type="checkbox" id="eTop"> إظهار أول 5 فقط في لوحة الترتيب</label>
           <label class="ck"><input type="checkbox" id="eChatQ"> قفل الدردشة أثناء السؤال</label>
           <label class="ck"><input type="checkbox" id="eVib"> اهتزاز الهواتف</label>
+          <label>قائمة التشجيع<select id="eCheerN"><option value="3">أعلى 3</option><option value="5">أعلى 5</option><option value="8">أعلى 8</option><option value="10">أعلى 10</option></select></label>
+          <div style="grid-column:1/-1"><b>التعليقات المتلاشية لـ:</b><div class="row" style="gap:12px;flex-wrap:wrap"><label class="ck"><input type="checkbox" id="eTH"> المنشئ والمشرفين</label><label class="ck"><input type="checkbox" id="eTS"> المتسابقين</label><label class="ck"><input type="checkbox" id="eTV"> الجمهور</label><label class="ck"><input type="checkbox" id="eTP"> شاشة العرض</label></div></div>
           <label class="ck"><input type="checkbox" id="eVoice"> الصوت المباشر</label>
           <label id="lEAud">من يسمع الصوت؟<select id="eAud"><option value="all">المتسابقون والمشرفون والجمهور</option><option value="players">المتسابقون والمشرفون فقط</option></select></label>
         </div>
@@ -531,16 +536,22 @@ function attOf(r) {
 }
 let HERE = [], unH = null;
 function attOn() { if (unH || !code) return; unH = audHere(code, ids => { HERE = ids; drawAtt(); }); }
+// طيّ مربع الحضور ويُحفظ اختيارك على هذا الجهاز
+let ATTF = false; try { ATTF = !!localStorage.getItem("mrmasAttFold"); } catch (e) {}
+function attFold() { document.querySelectorAll(".attCard").forEach(c => { const h = c.querySelector("h2"); if (!h) return; let b = h.querySelector(".fold");
+  if (!b) { h.style.cssText += ";display:flex;justify-content:space-between;align-items:center;gap:8px"; h.insertAdjacentHTML("beforeend", '<button type="button" class="btn sec mini fold"></button>'); b = h.querySelector(".fold"); b.onclick = () => { ATTF = !ATTF; try { localStorage.setItem("mrmasAttFold", ATTF ? "1" : ""); } catch (e) {} attFold(); }; }
+  b.textContent = ATTF ? "إظهار" : "طيّ"; b.setAttribute("aria-expanded", String(!ATTF)); c.querySelector(".attBox").classList.toggle("hide", ATTF); }); }
+attFold();
 function drawAtt() { if (!code) return; const h = attHTML(L, { players: present().length, here: HERE }); document.querySelectorAll(".attBox").forEach(b => { if (b.innerHTML !== h) b.innerHTML = h; }); }
 /* ---------- الدردشة ---------- */
 let CH = null;
 function chatOn() {
   if (CH || L.chatOn === false) return;
   const o = { code, role: MIRROR ? "host" : ROLE, uid: user.uid, name: ROLE === "host" ? (me && me.name ? me.name : "المعلم") : (me && me.name) || "مشرف", getL: () => L, AV };
-  // على الجوال: الدردشة زر عائم قرب الإبهام، وأزرار التفاعل شريط عائم أسفل الشاشة
-  if (matchMedia("(max-width:800px)").matches && !document.body.classList.contains("proj")) { CH = chatFab(o); return; }
+  // الدردشة زر عائم (على الجوال والحاسوب)، وأزرار التفاعل شريط عائم أسفل الشاشة، والتعليقات الجديدة تظهر فقاعات متلاشية
+  CH = chatFab(o); return;
   $("#chatCard").classList.remove("hide");
-  CH = mountChat($("#chatCard"), { code, role: MIRROR ? "host" : ROLE, uid: user.uid, name: ROLE === "host" ? (me && me.name ? me.name : "المعلم") : (me && me.name) || "مشرف", getL: () => L, AV });
+  CH = mountChat($("#chatCard"), { foldable: true, code, role: MIRROR ? "host" : ROLE, uid: user.uid, name: ROLE === "host" ? (me && me.name ? me.name : "المعلم") : (me && me.name) || "مشرف", getL: () => L, AV });
 }
 // بطاقتا الصوت والدردشة تظهران في غرفة الانتظار وأثناء اللعب (للمعلم والمشرفين)
 function chatPlace() {
@@ -593,7 +604,7 @@ $("#sVoice").addEventListener("change", audBox); $("#sAud").addEventListener("ch
 function subjName(k) { const SUBJ = { arabic: "اللغة العربية", math: "الرياضيات", english: "اللغة الإنجليزية", physics: "الفيزياء", science: "العلوم", islamic: "التربية الإسلامية" }; return SUBJ[k] || (k && !/^[a-z]+$/i.test(k) ? k : "معلم المادة"); }
 // الخيارات التابعة لا تظهر إلا عند تفعيل أصلها
 function dep() {
-  $("#lChatQ").classList.toggle("hide", !$("#sChat").checked);
+  $("#lChatQ").classList.toggle("hide", !$("#sChat").checked); $("#lToast").classList.toggle("hide", !$("#sChat").checked);
   $("#lSpeedV").classList.toggle("hide", !$("#sSpeed").checked);
   $("#lStreakN").classList.toggle("hide", !$("#sStreak").checked);
   sumSet();
@@ -609,7 +620,7 @@ function sumSet() {
   $("#setSum2").innerHTML = "<b>الملخص:</b> " + parts.map(esc).join(" · ");
 }
 // حفظ آخر إعدادات على هذا الجهاز واستعادتها عند إنشاء مسابقة جديدة
-const LAST_K = "mrmasLiveSet", LAST_IDS = ["sSec", "sGen", "sMax", "sRounds", "sTime", "sMix", "sMode", "sTeams", "sCd", "sCdM", "sChat", "sChatQ", "sVoice", "sAud", "sAudMax", "sTop", "sPE", "sPM", "sPH", "sSpeed", "sSpeedV", "sStreak", "sStreakN", "sVib", "sAuto", "sAutoWait", "sAutoRev"];
+const LAST_K = "mrmasLiveSet", LAST_IDS = ["sSec", "sGen", "sMax", "sRounds", "sTime", "sMix", "sMode", "sTeams", "sCd", "sCdM", "sChat", "sChatQ", "sVoice", "sAud", "sAudMax", "sTop", "sPE", "sPM", "sPH", "sSpeed", "sSpeedV", "sStreak", "sStreakN", "sVib", "sCheerN", "sTH", "sTS", "sTV", "sTP", "sAuto", "sAutoWait", "sAutoRev"];
 let DEF = null;
 const snapSet = () => Object.fromEntries(LAST_IDS.map(id => { const e = $("#" + id); return [id, !e ? null : e.type === "checkbox" ? e.checked : e.value]; }).filter(x => x[1] != null));
 function putSet(o) { Object.entries(o || {}).forEach(([id, v]) => { const e = $("#" + id); if (!e || e.disabled) return; if (e.type === "checkbox") e.checked = !!v; else if ([...(e.options || [])].length ? [...e.options].some(x => x.value === String(v)) : true) e.value = String(v); });
@@ -630,7 +641,7 @@ function startEdit(x) {
   v("#sSec", x.section || 0); v("#sGen", x.gender); v("#sMax", x.maxPlayers); v("#sRounds", x.rounds); v("#sTime", x.qTime); v("#sMode", x.mode); $("#sMode").dispatchEvent(new Event("change")); if (x.teams && x.teams.length) v("#sTeams", x.teams.length);
   const p = x.pts || PTS; v("#sPE", p[0]); v("#sPM", p[1]); v("#sPH", p[2]); c("#sSpeed", x.speed); v("#sSpeedV", x.speedV || 1); c("#sStreak", x.streak); c("#sVoice", x.voice); c("#sTop", x.top5); v("#sAud", x.audio || "all"); v("#sAudMax", x.audMax || 30); audBox();
   v("#sCd", x.cd == null ? 3 : x.cd); c("#sCdM", x.cdM); fillAuto($, x); c("#sChat", x.chatOn !== false); c("#sChatQ", x.chatQ);
-  v("#sMix", x.mix || "bal"); v("#sStreakN", x.streakN || 3); c("#sVib", x.vib !== false); $("#lastTag").classList.add("hide"); dep();
+  v("#sMix", x.mix || "bal"); v("#sStreakN", x.streakN || 3); c("#sVib", x.vib !== false); v("#sCheerN", x.cheerN || 5); { const t = x.toast || {}; c("#sTH", t.h !== false); c("#sTS", t.s !== false); c("#sTV", t.v !== false); c("#sTP", t.p !== false); } $("#lastTag").classList.add("hide"); dep();
   $("#create").textContent = "حفظ التعديلات"; $("#create").disabled = false; $("#setErr").textContent = ""; $("#editCancel").classList.remove("hide"); scrollTo(0, 0);
 }
 $("#editCancel").onclick = () => { const back = EDIT && EDIT.id === code && ref; EDIT = null; if (back) { $("#editTag").classList.add("hide"); $("#editCancel").classList.add("hide"); $("#create").textContent = "إنشاء المسابقة"; return L.status === "scheduled" ? sched() : lobby(); } $("#editTag").classList.add("hide"); $("#editCancel").classList.add("hide"); $("#create").textContent = $("#sWhen").value === "later" ? "جدولة المسابقة" : "إنشاء المسابقة"; };
@@ -644,7 +655,7 @@ $("#create").onclick = async () => {
   const later = $("#sWhen").value === "later", startMs = later ? new Date($("#sAt").value).getTime() : 0;
   if (later && !(startMs > Date.now() + 6e4)) { $("#setErr").textContent = "اختر موعدًا قادمًا للمسابقة."; return; }
   const mix = $("#sMix").value, streakN = +$("#sStreakN").value || 3;
-  const extra = { cd: +$("#sCd").value, cdM: $("#sCdM").checked, chatOn: $("#sChat").checked, chat: "open", chatQ: $("#sChat").checked && $("#sChatQ").checked, mix, streakN, vib: $("#sVib").checked, ...readAuto($, startMs) };
+  const extra = { cd: +$("#sCd").value, cdM: $("#sCdM").checked, chatOn: $("#sChat").checked, chat: "open", chatQ: $("#sChat").checked && $("#sChatQ").checked, mix, streakN, vib: $("#sVib").checked, cheerN: +$("#sCheerN").value || 5, toast: { h: $("#sTH").checked, s: $("#sTS").checked, v: $("#sTV").checked, p: $("#sTP").checked }, ...readAuto($, startMs) };
   $("#create").disabled = true; $("#setErr").textContent = "";
   if (EDIT) {
     try {
@@ -747,13 +758,13 @@ $("#start").onclick = async () => {
 $("#force").onclick = () => begin();
 $("#lobEdit").onclick = () => startEdit({ id: code, ...L });
 function eFill() { const v = (id, x) => $(id).value = String(x), c = (id, x) => $(id).checked = !!x;
-  v("#eTime", L.qTime); v("#eCd", L.cd == null ? 3 : L.cd); c("#eCdM", L.cdM); c("#eTop", L.top5); c("#eChatQ", L.chatQ); c("#eVib", L.vib !== false); c("#eVoice", L.voice); v("#eAud", L.audio || "all");
+  v("#eTime", L.qTime); v("#eCd", L.cd == null ? 3 : L.cd); c("#eCdM", L.cdM); c("#eTop", L.top5); c("#eChatQ", L.chatQ); c("#eVib", L.vib !== false); v("#eCheerN", L.cheerN || 5); { const t = L.toast || {}; c("#eTH", t.h !== false); c("#eTS", t.s !== false); c("#eTV", t.v !== false); c("#eTP", t.p !== false); } c("#eVoice", L.voice); v("#eAud", L.audio || "all");
   $("#eChatQ").closest("label").classList.toggle("hide", L.chatOn === false); $("#lEAud").classList.toggle("hide", !$("#eVoice").checked);
   if (GVOFF) { $("#eVoice").disabled = true; } }
 $("#editLive").addEventListener("toggle", () => { if ($("#editLive").open) eFill(); });
 $("#eVoice").onchange = () => $("#lEAud").classList.toggle("hide", !$("#eVoice").checked);
 $("#eSave").onclick = async () => {
-  const upd = { qTime: +$("#eTime").value, cd: +$("#eCd").value, cdM: $("#eCdM").checked, top5: $("#eTop").checked, chatQ: $("#eChatQ").checked, vib: $("#eVib").checked, voice: !GVOFF && $("#eVoice").checked, audio: $("#eAud").value === "players" ? "players" : "all" };
+  const upd = { qTime: +$("#eTime").value, cd: +$("#eCd").value, cdM: $("#eCdM").checked, top5: $("#eTop").checked, chatQ: $("#eChatQ").checked, vib: $("#eVib").checked, cheerN: +$("#eCheerN").value || 5, toast: { h: $("#eTH").checked, s: $("#eTS").checked, v: $("#eTV").checked, p: $("#eTP").checked }, voice: !GVOFF && $("#eVoice").checked, audio: $("#eAud").value === "players" ? "players" : "all" };
   try { await updateDoc(ref, upd); Object.assign(L, upd); chatPlace(); drawBoard(); $("#eMsg").textContent = "تم الحفظ ✓"; $("#eMsg").classList.remove("hide"); setTimeout(() => $("#eMsg").classList.add("hide"), 3000); }
   catch (e) { $("#eMsg").textContent = "تعذّر الحفظ: " + (e.code || e.message); $("#eMsg").classList.remove("hide"); }
 };

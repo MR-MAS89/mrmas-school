@@ -50,11 +50,27 @@ function css() {
 .rxbar button:hover{background:var(--bg)}.rxbar button:active{transform:scale(.88)}
 .rxbar button.bump{animation:rxNo .25s}
 @keyframes rxNo{25%{transform:translateX(-3px)}75%{transform:translateX(3px)}}
-.rxbar .rxto{flex-basis:100%;display:flex;gap:4px;justify-content:center;overflow-x:auto;padding-bottom:2px;scrollbar-width:none}
-.rxbar .rxto[hidden]{display:none}
-.rxbar .rxto button{min-width:0;min-height:40px;font:inherit;font-size:.82rem;font-weight:700;white-space:nowrap;border:1.5px solid var(--bd);border-radius:99px;padding:0 10px;color:var(--tx)}
-.rxbar .rxto button[aria-pressed="true"]{background:var(--pr2);border-color:var(--pr);color:var(--pr)}
-.rxbar .rxto i{font-style:normal;font-size:.78rem;color:var(--mu);margin-inline-start:3px}
+.rxbar .rxpk{flex-basis:100%;display:flex;justify-content:center;position:relative}
+.rxbar .rxpk[hidden]{display:none}
+.rxbar .rxpk>button{min-width:0;min-height:44px;max-width:100%;font:inherit;font-size:.9rem;font-weight:800;border:1.5px solid var(--bd);border-radius:99px;padding:0 14px;color:var(--tx);background:var(--card);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rxbar .rxpk>button[aria-expanded="true"]{border-color:var(--pr);color:var(--pr)}
+.rxlist{position:absolute;bottom:calc(100% + 8px);inset-inline:0;margin-inline:auto;width:min(320px,calc(100vw - 24px));max-height:50vh;overflow-y:auto;background:var(--card);border:1.5px solid var(--bd);border-radius:16px;box-shadow:0 14px 34px rgba(0,0,0,.25);padding:6px;display:flex;flex-direction:column;gap:4px;z-index:58}
+.rxlist[hidden]{display:none}
+.rxlist button{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;min-height:46px;font:inherit;font-size:1rem;font-weight:700;border:0;border-radius:12px;background:transparent;color:var(--tx);padding:0 12px;cursor:pointer;text-align:start}
+.rxlist button:hover{background:var(--bg)}.rxlist button[aria-pressed="true"]{background:var(--pr2);color:var(--pr)}
+.rxlist .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.rxlist i{font-style:normal;font-size:.85rem;color:var(--mu);flex:none}
+.rxlist .rk{flex:none;min-width:22px;color:var(--mu);font-size:.85rem}
+/* التعليقات المتلاشية: تظهر في زاوية الشاشة حين يكون مربع الدردشة مغلقًا */
+.chtoasts{position:fixed;z-index:52;inset-inline-start:12px;bottom:calc(150px + env(safe-area-inset-bottom,0px));width:min(340px,calc(100vw - 24px));display:flex;flex-direction:column;gap:6px;pointer-events:none}
+.chtoast{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:6px 10px;box-shadow:0 8px 20px rgba(0,0,0,.18);font-size:.95rem;line-height:1.5;overflow-wrap:anywhere;animation:tIn .3s ease}
+.chtoast.out{animation:tOut .9s ease forwards}
+.chtoast .rn{font-size:.85rem;margin-inline-end:4px}
+@keyframes tIn{from{opacity:0;transform:translateY(10px)}}
+@keyframes tOut{to{opacity:0;transform:translateY(-24px)}}
+body.proj .chtoasts{width:min(560px,40vw);bottom:24px}body.proj .chtoast{font-size:1.5rem;padding:10px 16px}
+.chx.folded>*:not(.hd){display:none!important}
+.chx .hd .fold{border:1.5px solid var(--bd);background:var(--card);color:var(--tx);border-radius:99px;font:inherit;font-size:.82rem;font-weight:700;padding:3px 12px;min-height:32px;cursor:pointer}
+@media (prefers-reduced-motion:reduce){.chtoast{animation:none}.chtoast.out{animation:none;opacity:0;transition:opacity .6s}}
 .rxbar .rm{position:absolute;bottom:calc(100% + 6px);inset-inline:0;text-align:center;font-size:.8rem;color:var(--mu);pointer-events:none}
 .rxbar.fl{position:fixed;z-index:54;margin:0;bottom:calc(16px + env(safe-area-inset-bottom,0px));inset-inline-start:84px;inset-inline-end:10px;max-width:400px;box-shadow:0 10px 24px rgba(0,0,0,.18)}
 .rxbar.fl .lb{display:none}
@@ -98,7 +114,7 @@ export function mountChat(box, opt) {
   const { code, role } = opt, canMod = role === "host" || role === "sup", canWrite = role !== "viewer";
   const L = () => opt.getL() || {};
   box.classList.add("chx");
-  box.innerHTML = `<div class="hd"><b>💬 الدردشة</b><span class="st"></span></div>
+  box.innerHTML = `<div class="hd"><b>💬 الدردشة</b><span class="st"></span>${opt.foldable ? `<button type="button" class="fold" aria-expanded="true">طيّ</button>` : ""}</div>
     ${role === "host" ? `<div class="ctl"><button type="button" data-c="chat">الدردشة مفتوحة</button><button type="button" data-c="chatQ">قفل أثناء السؤال</button></div>` : ""}
     <div class="ls" aria-live="polite"><p class="empty">لا رسائل بعد</p></div>
     ${canWrite ? `<form><input maxlength="${MAXLEN}" placeholder="اكتب رسالة…" aria-label="رسالة"><button>إرسال</button></form><p class="note"></p>` : `<p class="note">الجمهور يقرأ الدردشة فقط</p>`}`;
@@ -112,11 +128,12 @@ export function mountChat(box, opt) {
   let CHEER = { g: 0, c: {} }, cDirty = false, cT = 0;
   if (canWrite || role === "viewer") {
     bar = document.createElement("div"); bar.className = "rxbar" + (opt.rxFloat ? " fl" : ""); bar.setAttribute("role", "group"); bar.setAttribute("aria-label", "تفاعل سريع");
-    bar.innerHTML = `<div class="rxto" role="group" aria-label="لمن تشجيعك؟" hidden></div><span class="lb">تفاعل سريع</span>${REACTS.map(e => `<button type="button" data-r="${e}" aria-label="تفاعل ${e}">${e}</button>`).join("")}<span class="rm" aria-live="polite"></span>`;
-    rm = bar.querySelector(".rm"); rxTo = bar.querySelector(".rxto");
+    bar.innerHTML = `<div class="rxpk" hidden><button type="button" class="rxpb" aria-expanded="false" aria-haspopup="true"></button><div class="rxlist" role="group" aria-label="لمن تشجيعك؟" hidden></div></div><span class="lb">تفاعل سريع</span>${REACTS.map(e => `<button type="button" data-r="${e}" aria-label="تفاعل ${e}">${e}</button>`).join("")}<span class="rm" aria-live="polite"></span>`;
+    rm = bar.querySelector(".rm"); rxTo = bar.querySelector(".rxpk");
     if (opt.rxFloat) document.body.appendChild(bar); else box.after(bar);
     bar.onclick = e => {
-      const c = e.target.closest("[data-t]"); if (c) { tgt = c.dataset.t; rxSig = ""; drawRx(); return; }
+      const pb = e.target.closest(".rxpb"); if (pb) { const l = bar.querySelector(".rxlist"), o = l.hidden; l.hidden = !o; pb.setAttribute("aria-expanded", String(o)); return; }
+      const c = e.target.closest("[data-t]"); if (c) { tgt = c.dataset.t; rxSig = ""; bar.querySelector(".rxlist").hidden = true; bar.querySelector(".rxpb").setAttribute("aria-expanded", "false"); drawRx(); return; }
       const r = e.target.closest("[data-r]"); if (!r || RXOFF) return;
       const now = Date.now(); taps = taps.filter(t => now - t < 1000);
       if (taps.length >= RX_RATE) { r.classList.remove("bump"); void r.offsetWidth; r.classList.add("bump"); return; }
@@ -142,15 +159,19 @@ export function mountChat(box, opt) {
   }
   // لمن التشجيع: الفرق في وضع الفرق، وإلا المتسابقون الظاهرون في الترتيب؛ مع مؤشر حماس لكل واحد
   const num = n => n >= 1000 ? (n / 1000).toFixed(1).replace(/\.0$/, "") + "k" : String(n);
+  // لمن التشجيع: زر واحد يفتح قائمة مرتبة حسب مؤشر الحماس (الفرق في وضع الفرق)، وعددها يحدده المعلم
   function drawRx() {
-    if (!rxTo) return; const l = L();
-    const names = (l.mode === "teams" ? (l.teams || []) : (l.board || []).map(p => p.n)).filter(Boolean).slice(0, 8);
-    if (tgt && !names.includes(tgt)) tgt = "";
-    const cc = CHEER.g === (l.game || 1) ? CHEER.c : {};
-    const sig = tgt + "|" + names.map(n => n + ":" + (cc[n] || 0)).join(",");
+    if (!rxTo) return; const l = L(), cc = CHEER.g === (l.game || 1) ? CHEER.c : {};
+    let names = (l.mode === "teams" ? (l.teams || []) : (l.board || []).map(p => p.n)).filter(Boolean);
+    names = names.map((n, i) => ({ n, c: cc[n] || 0, i })).sort((a, b) => b.c - a.c || a.i - b.i);
+    if (l.mode !== "teams") names = names.slice(0, Math.max(1, l.cheerN || 5));
+    if (tgt && !names.some(x => x.n === tgt)) tgt = "";
+    const sig = tgt + "|" + names.map(x => x.n + ":" + x.c).join(",");
     if (sig === rxSig) return; rxSig = sig;
-    rxTo.hidden = !names.length;
-    rxTo.innerHTML = names.length ? `<button type="button" data-t="" aria-pressed="${!tgt}">تشجيع للجميع</button>` + names.map(n => `<button type="button" data-t="${esc(n)}" aria-pressed="${tgt === n}">${esc(n)}${cc[n] ? `<i>🔥${num(cc[n])}</i>` : ""}</button>`).join("") : "";
+    rxTo.hidden = !names.length; if (!names.length) return;
+    const pb = rxTo.querySelector(".rxpb"), ls = rxTo.querySelector(".rxlist");
+    pb.innerHTML = `📣 ${tgt ? "تشجّع: " + esc(tgt) : "لمن تشجّع؟ الجميع"} ▾`;
+    ls.innerHTML = `<button type="button" data-t="" aria-pressed="${!tgt}"><span class="nm">👏 الجميع</span></button>` + names.map((x, k) => `<button type="button" data-t="${esc(x.n)}" aria-pressed="${tgt === x.n}"><span class="rk">${k + 1}</span><span class="nm" style="flex:1">${esc(x.n)}</span>${x.c ? `<i>🔥 ${num(x.c)}</i>` : ""}</button>`).join("");
   }
   function tally(d) {
     if (!d.t) return; const g = L().game || 1;
@@ -191,8 +212,25 @@ export function mountChat(box, opt) {
       ${canMod ? `<span class="mx"><button type="button" data-del="${m.id}" title="حذف الرسالة" aria-label="حذف الرسالة">${icon("trash", "", 18)}</button>${m.role === "student" && m.sid ? `<button type="button" data-mute="${esc(m.sid)}" title="${mutedL.includes(m.sid) ? "السماح له بالكتابة" : "منعه من الكتابة"}" aria-label="${mutedL.includes(m.sid) ? "السماح بالكتابة" : "منع من الكتابة"}">${icon(mutedL.includes(m.sid) ? "volume" : "mute", "", 18)}</button>` : ""}</span>` : ""}</div>`).join("") : '<p class="empty">لا رسائل بعد</p>';
     ls.scrollTop = ls.scrollHeight;
   }
+  // التعليقات المتلاشية: آخر 4 رسائل في زاوية الشاشة، كل واحدة 6 ثوانٍ، حين يكون مربع الدردشة مغلقًا
+  let tbox = null;
+  const toastOk = () => { const l = L(), t = l.toast || {}, proj = document.body.classList.contains("proj");
+    if (l.chatOn === false) return false;
+    if (proj) return t.p !== false;
+    if (role === "host" || role === "sup") return t.h !== false;
+    if (role === "student") return t.s !== false && l.status !== "question";
+    return t.v !== false; };
+  function toast(m) {
+    if (!toastOk() || document.hidden) return;
+    if (!tbox) { tbox = document.createElement("div"); tbox.className = "chtoasts"; tbox.setAttribute("aria-hidden", "true"); document.body.appendChild(tbox); }
+    const t = document.createElement("div"); t.className = "chtoast"; t.innerHTML = `${roleName(m.name, msgRole(L(), m))} ${esc(m.text)}`;
+    tbox.appendChild(t); while (tbox.children.length > 4) tbox.firstElementChild.remove();
+    setTimeout(() => { t.classList.add("out"); setTimeout(() => t.remove(), 950); }, 6000);
+  }
+  const shown = () => visible && !box.classList.contains("folded") && box.offsetParent !== null;
   const un1 = onSnapshot(query(collection(db, "live", code, "chat"), orderBy("at", "desc"), limit(60)), s => {
     const added = s.docChanges().filter(c => c.type === "added").length;
+    if (!first && !shown()) s.docChanges().filter(c => c.type === "added" && c.doc.data().uid !== opt.uid).forEach(c => toast(c.doc.data()));
     msgs = s.docs.map(d => ({ id: d.id, ...d.data() })).reverse(); draw();
     if (!first && added && !visible) { unread += added; opt.onUnread && opt.onUnread(unread); }
     first = false;
@@ -223,7 +261,11 @@ export function mountChat(box, opt) {
     const ok = await write("chat", { name: opt.name, role, text: t, ...(opt.sid ? { sid: opt.sid } : {}), ...(opt.av ? { av: opt.av } : {}) });
     if (ok) inp.value = ""; sendB.disabled = false; state();
   };
+  const FK = "mrmasChatFold";
+  const fold = on => { box.classList.toggle("folded", on); const b = box.querySelector(".fold"); if (b) { b.textContent = on ? "إظهار" : "طيّ"; b.setAttribute("aria-expanded", String(!on)); } try { localStorage.setItem(FK, on ? "1" : ""); } catch (e) {} };
+  if (opt.foldable) { let f = false; try { f = !!localStorage.getItem(FK); } catch (e) {} fold(f); }
   box.onclick = async e => {
+    if (e.target.closest(".fold")) { fold(!box.classList.contains("folded")); return; }
     const c = e.target.closest("[data-c]"); if (c && role === "host") { const l = L(); const v = c.dataset.c === "chat" ? { chat: (l.chat || "open") === "open" ? "off" : "open" } : { chatQ: !l.chatQ }; await updateDoc(doc(db, "live", code), v).catch(() => {}); return; }
     const d = e.target.closest("[data-del]"); if (d) { await deleteDoc(doc(db, "live", code, "chat", d.dataset.del)).catch(() => {}); return; }
     const m = e.target.closest("[data-mute]"); if (m) { const sid = m.dataset.mute, on = !(L().muted || []).includes(sid); await updateDoc(doc(db, "live", code), { muted: on ? arrayUnion(sid) : arrayRemove(sid) }).catch(() => {}); }
