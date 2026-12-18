@@ -1395,7 +1395,7 @@ const LIVE_TOOLS = [
   ["🎡", "عجلة الحظ (جهاز واحد في الصف)", "تدريب الفرق داخل الصف، تعمل بدون إنترنت", "/ar10/arud-wheel.html"],
   ["📦", "نسخة المسابقة بدون إنترنت (للتنزيل)", "ملف مضغوط للابتوب ويندوز: تعمل عبر نقطة اتصال الهاتف بلا إنترنت", "/downloads/mrmas-offline.zip"]
 ];
-const LST = { scheduled: ["مجدولة", "pending"], lobby: ["غرفة الانتظار", "ok"], wheel: ["جارية", "ok"], spin: ["جارية", "ok"], ready: ["جارية", "ok"], count: ["جارية", "ok"], question: ["جارية", "ok"], reveal: ["جارية", "ok"], end: ["انتهت", ""], closed: ["مغلقة", ""], cancelled: ["ملغاة", "no"] };
+const LST = { scheduled: ["مجدولة", "pending"], lobby: ["غرفة الانتظار", "ok"], wheel: ["جارية", "ok"], spin: ["جارية", "ok"], ready: ["جارية", "ok"], count: ["جارية", "ok"], question: ["جارية", "ok"], reveal: ["جارية", "ok"], plan: ["جارية", "ok"], end: ["انتهت", ""], closed: ["مغلقة", ""], cancelled: ["ملغاة", "no"] };
 async function vLive(v) {
   const L = site.liveLinks || [], full = u => (/^https?:/i.test(u) ? u : location.origin + (u.startsWith("/") ? "" : "/") + u);
   const linkRow = (ic, t, d, u, i) => `<div class="lvl"><span class="ic">${esc(ic)}</span><div class="tx"><b>${esc(t)}</b>${d ? `<small>${esc(d)}</small>` : ""}<small dir="ltr" class="u">${esc(full(u))}</small></div>
@@ -1459,7 +1459,7 @@ async function chalAdmin(v) {
   const grades = [...new Set(mine.map(c => c.grade))]; let list = [];
   try { for (const g of grades) list = list.concat((await getDocs(query(collection(db, "live"), where("chalG", "==", g)))).docs.map(d => ({ id: d.id, ...d.data() }))); } catch (er) { $("#chalList").innerHTML = `<p class="msg err">${esc(errAr(er))}</p>`; return; }
   list = list.filter(x => !["end", "closed", "cancelled"].includes(x.status) && mine.some(c => c.id === x.quizId));
-  const ST = { scheduled: "بموعد", lobby: "ينتظر المنافسين", end: "انتهى" };
+  const ST = { scheduled: "بموعد", lobby: "ينتظر المنافسين", plan: "جارٍ", end: "انتهى" };
   $("#chalList").innerHTML = list.length ? `<div class="tblw"><table class="tbl cards"><thead><tr><th>التحدي</th><th>المنشئ</th><th>الحالة</th><th></th></tr></thead><tbody>${list.map(x => `<tr><td><b>${esc((CHAL_TYPES[x.chal.type] || {}).t || "تحدٍّ")}</b><br><small class="hint">الرمز ${x.id} · ${esc(x.title || "")}${x.nPlayers ? " · " + x.nPlayers + " حاضر" : ""}</small></td><td>${esc(x.chal.byName || "")}</td><td>${ST[x.status] || "جارٍ"}</td>
     <td><a class="btn sm ghost" href="/ar10/arud-live.html?w=1&c=${x.id}" target="_blank" rel="noopener">مشاهدة</a> <button class="btn sm" type="button" data-cstop="${x.id}" style="background:var(--no,#b3261e)">إيقاف</button></td></tr>`).join("")}</tbody></table></div>` : '<p class="hint">لا توجد تحديات جارية الآن.</p>';
   $("#chalList").querySelectorAll("[data-cstop]").forEach(b => b.onclick = async () => { if (!confirm(`إيقاف التحدي ${b.dataset.cstop}؟ يظهر للطلاب أنه أُغلق.`)) return;

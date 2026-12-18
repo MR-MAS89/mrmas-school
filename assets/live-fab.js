@@ -4,7 +4,7 @@
 import { db, auth, doc, getDoc, setDoc, deleteDoc, collection, query, where, getDocs, serverTimestamp } from "./fb.js";
 import { onSnapshot } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
-const ST = ["scheduled", "lobby", "wheel", "spin", "ready", "question", "reveal", "cancelled"];
+const ST = ["scheduled", "lobby", "wheel", "spin", "ready", "question", "reveal", "plan", "cancelled"];
 const SOON = 5 * 6e4, DAY = 864e5;
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const LS = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) { return null; } };

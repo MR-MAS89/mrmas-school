@@ -33,6 +33,8 @@ main{max-width:720px}
 .netx{margin:12px auto 0;max-width:460px;padding:10px 14px;border-radius:14px;border:1.5px solid var(--bd);text-align:start;line-height:1.7}
 .netx.bad{border-color:var(--no);background:var(--hb)}.netx .row{margin-top:8px}.netx .btn{min-height:48px}.netx ul{margin:6px 0 0;padding-inline-start:20px}
 #netDot{font-size:.85rem;font-weight:700;color:var(--mu);white-space:nowrap}
+#offBar{position:fixed;top:0;inset-inline:0;z-index:90;padding:10px 14px;font-size:.95rem;line-height:1.7;text-align:center;box-shadow:0 2px 10px #0003}
+#offBar.off{background:#b42318;color:#fff}#offBar.on{background:#067647;color:#fff}#offBar small{display:block;opacity:.9}
 </style>
 </head>
 <body>
@@ -53,6 +55,7 @@ main{max-width:720px}
   <p style="margin:14px 0 0"><button class="btn sec" id="watchMe" style="font-size:.95rem">👀 مشاهدة فقط كجمهور</button></p>
 </section>
 <div id="tbar" class="hide" aria-hidden="true"><i></i></div>
+<div id="offBar" class="hide" role="status" aria-live="polite"></div>
 <section id="vGame" class="hide">
   <div id="watchTag" class="center mu hide" style="margin-bottom:6px">👀 أنت تشاهد كجمهور · <span id="nPl"></span> <button type="button" class="btn sec mini hide" id="wpBack" style="min-height:34px">🙋 أريد المشاركة</button><p id="spNote" class="msg st hide" style="margin:6px auto 0;max-width:460px">حوّلك المعلم إلى مشاهد. يستطيع أن يعيدك مشاركًا متى شاء.</p></div>
   <div id="wPart" class="card center hide" style="padding:12px">
@@ -129,6 +132,7 @@ import { attHTML, audBeat, audHere, lobbyCd, cheerHTML, teamCss } from "../asset
 import { clockStart, onNet, NET, NETQ, now, syncCount, qLeft } from "../assets/live-clock.js";
 import { icon } from "../assets/icons.js";
 import { CHAL_TYPES } from "../assets/chal.js";
+import { planner, isPlan, parts, planEnd } from "../assets/live-plan.js";
 import { addCss, $, esc, fmt, ptsAr, LV, PTS, snd, unlockAudio, good, bad, fanfare, ding, party, CUP, HUB, wheel, timer, TIMER_HTML, renderQ, AV, lbRow, teamRows, vib, sndBtn, countdown, rightText, celebrate, congratsHTML } from "../assets/arud-game.js";
 addCss();
 // الأصوات تعمل في كل الصفحات: يُفتح صوت المتصفح عند أول لمسة أو نقرة في أي مكان
@@ -218,8 +222,8 @@ async function join() {
     }
     try { history.replaceState(null, "", "?c=" + c); } catch (e) {}
     show("vGame"); W = wheel($("#cv")); $("#hub").innerHTML = HUB + "<span>أدِر</span>";
-    onSnapshot(ref, x => { if (x.exists()) { L = x.data(); render(); } });
-    onSnapshot(pref, x => { if (x.exists()) { P = x.data(); render(); } });
+    onSnapshot(ref, { includeMetadataChanges: true }, x => { netCache(x); if (x.exists()) setBase(x.data(), v => { L = v; mergeP(); render(); }); });
+    onSnapshot(pref, x => { if (x.exists()) { P0 = x.data(); mergeP(); render(); } });
     clockStart(code, user.uid); onNet(netUi);
     const beat = () => { if (!document.hidden && P && !P.kicked) updateDoc(pref, { seen: serverTimestamp(), ...(NET.q ? { net: { r: NET.rtt, q: NET.q } } : {}) }).catch(() => {}); };
     beat(); setInterval(beat, 20000); document.addEventListener("visibilitychange", beat);
@@ -259,6 +263,62 @@ let SPGO = false, CHC = null;
 /* ---------- تحدي الطلاب ----------
    جهاز منشئ التحدي يشغّل محرك المسابقة مخفيًا (إطار صامت) فيسير التحدي وحده؛ وله في الانتظار «ابدأ الآن» و«إلغاء» */
 let ENG = null, CHP = false;
+/* ---------- المسابقة بخطة محمّلة ----------
+   خطة التحدي كاملة في وثيقته، فيعرض كل جهاز ما يجب أن يظهر الآن ويحسب النتائج بنفسه دون جهاز يدير */
+let BASE = null, PC = null, P0 = null, PST = 0, PEND = 0;
+const SENT = new Set();
+function setBase(d, show) {
+  BASE = d;
+  if (d.plan) { if (!PC) PC = planner(code, v => show(v)); PC.setBase(d); if (!isPlan(d)) show(d); }
+  else show(d);
+}
+function mergeP() {
+  if (!P0) return; const m = PC && isPlan(BASE) ? PC.mine(stu.id) : null;
+  P = m ? { ...P0, score: m.score, cs: m.cs, streak: m.streak, last: m.last, rank: m.rank, of: m.of, team: m.team != null ? m.team : P0.team } : P0;
+}
+const startPlan = () => updateDoc(ref, { status: "plan", t0: serverTimestamp(), starter: stu.id }).catch(() => {});
+// غرفة الانتظار: أول الحاضرين (أو المنشئ) يحدّث العدد ويبدأ التحدي عند اكتماله أو عند موعده؛ وإن غاب يبدأه غيره بعد 10 ثوانٍ
+setInterval(() => {
+  if (!BASE || !BASE.plan || !BASE.chal || !PC || !P0 || !P0.present || P0.kicked || stu.guest || !ref) return;
+  const t = now();
+  if (BASE.status === "plan" && t > planEnd(BASE) + 3000 + PEND) { PEND = 4000 + Math.random() * 6000; updateDoc(ref, { status: "end" }).catch(() => {}); return; }
+  if (BASE.status !== "lobby") return;
+  const pr = parts(BASE, PC.players).filter(p => p.present), T = CHAL_TYPES[BASE.chal.type] || { min: 2 }, ids = pr.map(p => p.sid).sort();
+  const lead = ids.includes(BASE.chal.by) ? BASE.chal.by : ids[0], me = lead === stu.id;
+  if (me && (BASE.nPlayers !== pr.length || !!BASE.full !== pr.length >= BASE.maxPlayers)) updateDoc(ref, { nPlayers: pr.length, full: pr.length >= BASE.maxPlayers }).catch(() => {});
+  if (t - PST < 5000) return; const due = t >= (BASE.autoAt || 0) + (me ? 0 : 10000);
+  if ((me || due) && BASE.full && pr.length >= T.min) { PST = t; startPlan(); }
+  else if (due) { PST = t; pr.length >= T.min ? startPlan() : updateDoc(ref, { status: "closed", chalEnd: "none", starter: stu.id }).catch(() => {}); }
+}, 1000);
+
+/* ---------- انقطاع الاتصال ----------
+   بعد 5 ثوانٍ يظهر شريط ثابت، وأثناء السؤال يُذكر أن الإجابة لا تُحسب إلا إذا عاد الاتصال قبل انتهاء الوقت،
+   وبعد دقيقة تظهر نصائح، وعند العودة ملخص بما فات */
+let CACHE = false, OFF0 = 0, OFFR = -1, OFFT = 0;
+function netCache(x) { CACHE = !!(x && x.metadata && x.metadata.fromCache); }
+const isOffline = () => navigator.onLine === false || CACHE;
+setInterval(() => {
+  const b = $("#offBar"); if (!b || !L || !P || WL) return; const t = Date.now();
+  if (isOffline()) {
+    if (!OFF0) { OFF0 = t; OFFR = L.round; }
+    const d = t - OFF0; if (d < 5000) return;
+    if (b.classList.contains("hide")) VB(VIBP.no);
+    const q = L.status === "question" && !SENT.has(L.round), left = q ? qLeft(L) : null;
+    b.className = "off"; b.innerHTML = `<b>📡 انقطع اتصالك بالإنترنت… نحاول إعادة الاتصال</b>`
+      + (q ? `<br>يمكنك أن ${g("تجيب", "تجيبي")}، لكن إجابتك لا تُحسب إلا إذا عاد الاتصال قبل انتهاء الوقت${left != null ? ` (متبقٍ ${left} ث)` : ""}.` : "")
+      + (d > 60000 ? `<br>${g("ما زلت", "ما زلتِ")} في ${TW()}، و${g("ستعود", "ستعودين")} إلى موضعك فور عودة الاتصال.<small>اقترب${g("", "ي")} من الراوتر، أو ${g("جرّب", "جرّبي")} بيانات الجوال، ولا ${g("تغلق", "تغلقي")} هذه الصفحة.</small>` : "");
+    return;
+  }
+  if (OFF0) {
+    const d = t - OFF0; OFF0 = 0; clearTimeout(OFFT); if (d < 5000) return;
+    const miss = []; if (L.plan && OFFR >= 0) for (let r = OFFR; r < L.round || (r === L.round && ["reveal", "end"].includes(L.status)); r++) if (!SENT.has(r)) miss.push(r + 1);
+    const ms = !miss.length ? "" : miss.length === 1 ? ` فاتتك الجولة ${miss[0]} (بلا نقاط).` : ` فاتتك الجولات ${miss.join(" و")} (بلا نقاط).`;
+    const nr = L.status === "reveal" ? L.round + 2 : L.round + 1, nx = L.status === "end" || nr > L.rounds ? "" : ` نكمل من الجولة ${nr}.`;
+    b.className = "on"; b.innerHTML = `<b>✅ عاد اتصالك.</b>${ms}${nx}${P.rank ? ` ترتيبك الآن: ${P.rank} من ${P.of || "؟"}.` : ""}`;
+    OFFT = setTimeout(() => b.className = "hide", 7000);
+  }
+}, 1000);
+
 /* تحدٍّ يدير نفسه: جهاز من يدير التحدي يرسل نبضًا كل 8 ثوانٍ. إن انقطع النبض (أُقفلت شاشته أو أغلق الصفحة)
    يتولى الإدارة آليًا أحد المتسابقين الحاضرين بحساباتهم، ويكمل التحدي من حيث توقف. */
 let HB = null, HBW = 0, unHB = null, HBT = 0, HBJ = Math.random() * 10000;
@@ -275,10 +335,10 @@ function hubDog() {
 }
 function chalEngine() {
   if (!L || !L.chal) return;
-  hubDog();
+  if (!L.plan || L.voice) hubDog();
   const host = user && L.hostUid === user.uid, live = !["end", "closed", "cancelled"].includes(L.status);
   if (ENG && !host) { ENG.remove(); ENG = null; }
-  if (host && live && !ENG) { ENG = document.createElement("iframe"); ENG.src = `/ar10/arud-live-host.html?m=${code}&embed=1`; ENG.title = "محرك التحدي"; ENG.setAttribute("aria-hidden", "true"); ENG.tabIndex = -1; ENG.style.cssText = "position:fixed;width:1px;height:1px;opacity:0;pointer-events:none;border:0;bottom:0;left:0"; document.body.appendChild(ENG); }
+  if (host && live && !ENG && (!L.plan || L.voice)) { ENG = document.createElement("iframe"); ENG.src = `/ar10/arud-live-host.html?m=${code}&embed=1`; ENG.title = "محرك التحدي"; ENG.setAttribute("aria-hidden", "true"); ENG.tabIndex = -1; ENG.style.cssText = "position:fixed;width:1px;height:1px;opacity:0;pointer-events:none;border:0;bottom:0;left:0"; document.body.appendChild(ENG); }
   if (ENG && !live) setTimeout(() => { if (ENG) { ENG.remove(); ENG = null; } }, 15000);
   // منشئ التحدي حاضر تلقائيًا
   if (host && P && !P.present && L.status === "lobby" && !CHP) { CHP = true; updateDoc(pref, { present: true }).catch(() => { CHP = false; }); }
@@ -288,12 +348,12 @@ function chalEngine() {
 🔢 الرمز: ${code}
 🔗 ${location.origin}/ar10/arud-live.html?c=${code}`)}`;
   const h = `<p class="mu" style="margin:0 0 8px">${T.ic || "⚔️"} ${esc(T.t || "تحدٍّ")} · الحاضرون ${n} من ${L.maxPlayers}${n < T.min ? ` · يلزم ${T.min} على الأقل للبدء` : ""}</p>
-    ${host ? '<p class="mu" style="margin:0 0 8px">📱 أبقِ هذه الصفحة مفتوحة ما استطعت. إن خرجت تولّى أحد المتسابقين إدارة التحدي آليًا.</p>' : ""}${(L.autoAt || 0) && Date.now() - L.autoAt > 15000 ? '<p class="mu" style="margin:0 0 8px">⏳ جارٍ تشغيل التحدي من جهاز أحد المتسابقين… لحظات.</p>' : ""}
+    ${!L.plan && host ? '<p class="mu" style="margin:0 0 8px">📱 أبقِ هذه الصفحة مفتوحة ما استطعت. إن خرجت تولّى أحد المتسابقين إدارة التحدي آليًا.</p>' : ""}${(L.autoAt || 0) && Date.now() - L.autoAt > 15000 ? '<p class="mu" style="margin:0 0 8px">⏳ جارٍ تشغيل التحدي… لحظات.</p>' : ""}
     <div class="row c"><a class="btn sec" href="${wa}" target="_blank" rel="noopener">📣 ادعُ زملاءك بواتساب</a>${host ? `${n >= T.min ? '<button class="btn ac" type="button" id="chGo">▶ ابدأ الآن</button>' : ""}<button class="btn no" type="button" id="chX">إلغاء التحدي</button>` : ""}</div>`;
   if (b.innerHTML !== h) b.innerHTML = h;
 }
 document.addEventListener("click", async e => {
-  if (e.target.closest("#chGo")) { e.target.closest("#chGo").disabled = true; await updateDoc(ref, { autoAt: Date.now() }).catch(() => {}); }
+  if (e.target.closest("#chGo")) { e.target.closest("#chGo").disabled = true; if (BASE && BASE.plan) await startPlan(); else await updateDoc(ref, { autoAt: Date.now() }).catch(() => {}); }
   if (e.target.closest("#chX") && confirm("إلغاء التحدي؟")) await updateDoc(ref, { status: "closed", chalEnd: "cancel" }).catch(() => {});
 });
 /* ---------- لوحة «🔥 الأكثر تشجيعًا» وألوان الفرق ---------- */
@@ -392,7 +452,7 @@ function askQ() {
   T.start(left); tbar(true);
   if (left <= 0) { R.lock(); $("#send").classList.add("hide"); $("#sent").textContent = "⏰ انتهى وقت هذا السؤال قبل وصوله إلى جهازك"; $("#sent").classList.remove("hide"); }
   // إن عاد الطالب بعد انقطاع وكان قد أجاب: لا يُطلب منه الإجابة مرة أخرى
-  getDoc(doc(db, "live", code, "answers", `${L.game}_${L.round}_${stu.id}`)).then(d => { if (d.exists() && L.status === "question") { sentRound = L.round; R.lock(); $("#send").classList.add("hide"); $("#sent").textContent = "✓ أُرسلت إجابتك، انتظر النتيجة…"; $("#sent").classList.remove("hide"); } }).catch(() => {});
+  getDoc(L.plan ? doc(db, "live", code, "ra", String(L.round), "a", stu.id) : doc(db, "live", code, "answers", `${L.game}_${L.round}_${stu.id}`)).then(d => { if (d.exists()) SENT.add(L.round); if (d.exists() && L.status === "question") { sentRound = L.round; R.lock(); $("#send").classList.add("hide"); $("#sent").textContent = "✓ أُرسلت إجابتك، انتظر النتيجة…"; $("#sent").classList.remove("hide"); } }).catch(() => {});
 }
 let tbH = null;
 function tbar(on) {
@@ -406,7 +466,9 @@ async function send(auto) {
   const round = L.round, game = L.game, ans = R.get(); sentRound = round; R.lock(); $("#send").disabled = true;
   myRev(round, { qid: L.qids[L.pick], ans });
   try {
-    await setDoc(doc(db, "live", code, "answers", `${game}_${round}_${stu.id}`), { sid: stu.id, uid: user.uid, game, round, ans, at: serverTimestamp() });
+    if (L.plan) await setDoc(doc(db, "live", code, "ra", String(round), "a", stu.id), { sid: stu.id, uid: user.uid, ans, at: serverTimestamp() });
+    else await setDoc(doc(db, "live", code, "answers", `${game}_${round}_${stu.id}`), { sid: stu.id, uid: user.uid, game, round, ans, at: serverTimestamp() });
+    SENT.add(round);
     $("#send").classList.add("hide"); $("#sent").textContent = "✓ أُرسلت إجابتك، انتظر النتيجة…"; $("#sent").classList.remove("hide"); ding(); VB(VIBP.send);
   } catch (e) { $("#qErr").textContent = "لم تصل إجابتك (" + (e.code === "permission-denied" ? "انتهى وقت السؤال" : "تحقق من الإنترنت") + ")."; if (e.code !== "permission-denied") { sentRound = -1; $("#send").disabled = false; } }
 }
@@ -476,7 +538,7 @@ async function watch(c, pre) {
   try { const s = await getDoc(doc(db, "live", c)); if (!s.exists() || s.data().status === "closed") throw new Error("لا توجد مسابقة مفتوحة بهذا الرمز.");
     code = c; WL = WL || s.data(); show("vGame"); $("#watchTag").classList.remove("hide"); W = wheel($("#cv")); $("#hub").innerHTML = HUB + "<span>أدِر</span>"; $("#here").classList.add("hide");
     try { history.replaceState(null, "", "?w=1&c=" + c); } catch (e) {}
-    onSnapshot(doc(db, "live", c), x => { if (x.exists()) { WL = x.data(); renderWatch(); if (CHAT) CHAT.refresh(); } });
+    onSnapshot(doc(db, "live", c), x => { if (x.exists()) setBase(x.data(), v => { WL = v; renderWatch(); if (CHAT) CHAT.refresh(); }); });
     $("#wvOn").onclick = () => listen();
     if (s.data().voice && s.data().audio !== "players") listen(pre);
     if (s.data().chatOn !== false) CHAT = chatFab({ onCheer: c => { CHC = c; drawCheer(); }, code, role: "viewer", uid: "", name: "", getL: () => WL, AV });

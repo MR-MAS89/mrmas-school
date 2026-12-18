@@ -93,6 +93,8 @@ import { CHAL_COMPS, CHAL_TYPES, SCOPES, SCOPE_ORDER, CHAL_LIMITS, compOf } from
 import { pickQs, PTS } from "./assets/arud-game.js";
 import { fetchLive, rsvp, linkOf, fdt } from "./assets/live-fab.js";
 import { BANKQ } from "./assets/arud-bank-q.js";
+import { BANK } from "./assets/arud-bank.js";
+import { makePlan } from "./assets/live-plan.js";
 
 const $ = s => document.querySelector(s);
 const BANKS = { "ar10-arud-live": BANKQ };
@@ -163,7 +165,7 @@ $("#cf").onsubmit = async e => {
     const bank = BANKS[comp.id], qids = pickQs(bank, rounds, "mrmasChalSeen"), lv = Object.fromEntries(bank.map(q => [q.id, q.l])), pts = [...PTS];
     const now = Date.now();
     const L = { hostUid: user.uid, owner: user.uid, grade: Number(stu.grade), subject: comp.subject, quizId: comp.id, title: `تحدي ${comp.title}`,
-      section: scope === "sec" ? Number(stu.section) || 0 : 0, school, gender, maxPlayers: T.max, rounds, qTime: 30, mode: T.mode,
+      section: scope === "sec" ? Number(stu.section) || 0 : 0, school, gender, maxPlayers: T.max, rounds, qTime: 20, mode: T.mode, plan: makePlan(rounds),
       teams: T.mode === "teams" ? ["الفريق الأول", "الفريق الثاني"] : [], tcol: [], bal: "one", pts, speed: true, speedV: 1, streak: true, streakN: 3,
       voice: !!cf.voice, audio: "players", audMax: 0, sups: [], talk: [], nPlayers: 0, skipped: [], top5: false,
       status: "lobby", startMs: 0, showCode: false, paused: false, full: false, game: 1, round: -1, qids, left: qids.map((_, i) => i), pick: -1, spinK: -1,
@@ -172,6 +174,9 @@ $("#cf").onsubmit = async e => {
       auto: true, autoWait: wait, autoRev: 6, autoAt: now + wait * 6e4, createdAt: serverTimestamp(),
       chal: { by: stu.id, byName: stu.name, type, scope, guests: !!(cf.guests && $("#fGuests").checked) }, chalG: Number(stu.grade), chalBy: stu.id, hostName: stu.name, hostDesc: "منشئ التحدي" };
     await setDoc(doc(db, "live", code), L);
+    // مفتاح كل سؤال في وثيقة لا تُقرأ إلا بعد انتهاء وقته، فيصحّح كل جهاز بنفسه
+    const FULL = Object.fromEntries(BANK.map(q => [q.id, q]));
+    await Promise.all(L.plan.order.map((qi, k) => setDoc(doc(db, "live", code, "rk", String(k)), { q: FULL[qids[qi]] })));
     location.href = `${comp.play}?c=${code}`;
   } catch (er) { err(er.code === "permission-denied" ? "لا يمكنك إنشاء هذا التحدي (قد يكون المعلم أوقف التحديات أو غيّر الإعدادات)." : "تعذّر الإنشاء: " + (er.message || er)); }
   finally { $("#fGo").disabled = false; $("#fGo").textContent = "⚔️ أنشئ التحدي وانتظر المنافسين"; }
@@ -205,7 +210,7 @@ setInterval(() => { if (OPEN.length) drawOpen(); }, 1000);
 async function loadMine() {
   try { const r = (await getDocs(query(collection(db, "live"), where("chalBy", "==", stu.id)))).docs.map(d => ({ id: d.id, ...d.data() }))
       .sort((a, b) => ((b.createdAt && b.createdAt.toMillis ? b.createdAt.toMillis() : 0) - (a.createdAt && a.createdAt.toMillis ? a.createdAt.toMillis() : 0))).slice(0, 10);
-    const ST = { lobby: "ينتظر المنافسين", end: "انتهى", closed: "أُغلق" };
+    const ST = { lobby: "ينتظر المنافسين", plan: "جارٍ الآن", end: "انتهى", closed: "أُغلق" };
     $("#mine").innerHTML = r.length ? r.map(x => `<div class="it"><span><b>${esc((CHAL_TYPES[x.chal.type] || {}).t || "تحدٍّ")}</b> · ${esc(x.title || "")}<br><small class="hint">الرمز ${x.id} · ${ST[x.status] || "جارٍ"}${x.chalEnd === "none" ? " (لم ينضم أحد)" : ""}${x.stopBy ? " (أوقفه المعلم)" : ""}</small></span>${["end", "closed"].includes(x.status) ? "" : `<a class="btn sm" href="/ar10/arud-live.html?c=${x.id}">ادخل</a>`}</div>`).join("") : '<p class="hint">لم تنشئ أي تحدٍّ بعد.</p>';
   } catch (e) { $("#mine").innerHTML = '<p class="hint">تعذّر التحميل.</p>'; }
 }
