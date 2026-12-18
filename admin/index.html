@@ -1444,16 +1444,16 @@ async function chalAdmin(v) {
   const row = c => { const f = cfgs[c.id] || {};
     return `<div class="lvl" style="flex-wrap:wrap;gap:10px" data-cc="${c.id}"><div class="tx" style="min-width:200px"><b>${esc(c.full)}</b><small>${esc(c.subjectName)} · ${esc(gradeName(c.grade))}</small></div>
       <label class="sw" title="يسمح للطلاب بإنشاء تحدٍّ منها"><input type="checkbox" data-f="allow" ${f.allow ? "checked" : ""}><span></span></label>
-      <label style="display:flex;flex-direction:column;font-size:.85rem">أوسع نطاق مسموح<select data-f="scope">${Object.entries(SCOPES).map(([k, t]) => `<option value="${k}"${(f.scope || "grade") === k ? " selected" : ""}>${t}</option>`).join("")}</select></label>
-      <label style="display:flex;flex-direction:column;font-size:.85rem">الدردشة<select data-f="chat"><option value="on"${(f.chat || "react") === "on" ? " selected" : ""}>كتابة وتفاعلات</option><option value="react"${(f.chat || "react") === "react" ? " selected" : ""}>تفاعلات فقط</option><option value="off"${f.chat === "off" ? " selected" : ""}>بدون</option></select></label>
-      <label style="display:flex;gap:6px;align-items:center;font-size:.9rem"><input type="checkbox" data-f="voice" ${f.voice ? "checked" : ""}> السماح بالصوت المباشر (معطّل افتراضيًا)</label>
+      <label style="display:flex;flex-direction:column;font-size:.85rem">أوسع نطاق مسموح<select data-f="scope">${Object.entries(SCOPES).map(([k, t]) => `<option value="${k}"${(f.scope || "all") === k ? " selected" : ""}>${t}</option>`).join("")}</select></label>
+      <label style="display:flex;gap:6px;align-items:center;font-size:.9rem"><input type="checkbox" data-f="voice" ${f.voice ? "checked" : ""}> الدردشة الصوتية في التحديات</label>
+      <label style="display:flex;gap:6px;align-items:center;font-size:.9rem"><input type="checkbox" data-f="guests" ${f.guests ? "checked" : ""}> مشاركة الزوار (بلا حساب) في التحديات</label>
       <button class="btn sm" type="button" data-csave>حفظ</button><span class="hint" data-cmsg></span></div>`; };
-  card.innerHTML = `<h2>⚔️ تحديات الطلاب</h2><p class="hint" style="margin-top:-6px">فعّل لكل مسابقة إن كان للطلاب أن ينشئوا منها تحديات بأنفسهم في «ساحة التحديات»، وحدّد أوسع نطاق يُسمح لهم به. تسير التحديات آليًا، ونتائجها للمتعة فقط.${site.mixGender === false ? " <b>الاختلاط ممنوع من إعدادات الموقع، فكل التحديات للطلاب فقط أو للطالبات فقط.</b>" : ""}</p>
+  card.innerHTML = `<h2>⚔️ تحديات الطلاب</h2><p class="hint" style="margin-top:-6px">فعّل لكل مسابقة إن كان للطلاب أن ينشئوا منها «تحديات» بأنفسهم في «ساحة التحديات»، وحدّد أوسع نطاق يُسمح لهم به. الدردشة الكتابية يختارها منشئ التحدي، وقبول الزوار أيضًا إن سمحت به. تسير التحديات آليًا، ونتائجها للمتعة فقط.${site.mixGender === false ? " <b>الاختلاط ممنوع من إعدادات الموقع، فكل التحديات للطلاب فقط أو للطالبات فقط.</b>" : ""}</p>
     ${mine.map(row).join("")}
     <h3 style="margin:16px 0 6px;font-size:15px">التحديات الجارية الآن</h3><div id="chalList"><p class="hint">جارٍ التحميل…</p></div>`;
   card.querySelectorAll("[data-csave]").forEach(b => b.onclick = async () => {
     const r = b.closest("[data-cc]"), c = mine.find(x => x.id === r.dataset.cc), g = k => r.querySelector(`[data-f="${k}"]`), m = r.querySelector("[data-cmsg]");
-    const data = { allow: g("allow").checked, scope: g("scope").value, chat: g("chat").value, voice: g("voice").checked, subject: c.subject, grade: c.grade, by: user.uid, at: serverTimestamp() };
+    const data = { allow: g("allow").checked, scope: g("scope").value, voice: g("voice").checked, guests: g("guests").checked, subject: c.subject, grade: c.grade, by: user.uid, at: serverTimestamp() };
     try { await setDoc(doc(db, "chalcfg", c.id), data); m.textContent = "✓ حُفظ"; setTimeout(() => m.textContent = "", 2500); } catch (er) { m.textContent = errAr(er); }
   });
   const grades = [...new Set(mine.map(c => c.grade))]; let list = [];

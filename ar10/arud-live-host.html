@@ -589,7 +589,13 @@ function drawKicked() {
 }
 let REQ = [];
 let unRq = null;
-function reqOn() { if (unRq) return; unRq = onSnapshot(collection(db, "live", code, "req"), s => { REQ = s.docs.map(d => ({ id: d.id, ...d.data() })); drawReq(); }, () => {}); }
+function reqOn() { if (unRq) return; unRq = onSnapshot(collection(db, "live", code, "req"), s => { REQ = s.docs.map(d => ({ id: d.id, ...d.data() })); drawReq(); chalGuests(); }, () => {}); }
+// التحدي الذي سمح منشئه بالزوار: يُقبل الزائر تلقائيًا ما دام في غرفة الانتظار مقعد فارغ
+function chalGuests() {
+  if (ROLE !== "host" || !L.chal || !L.chal.guests || L.status !== "lobby") return;
+  let free = (L.maxPlayers || 2) - active().length;
+  REQ.filter(x => x.kind === "g").forEach(x => { if (free-- <= 0) return; updateDoc(ref, { gAllow: arrayUnion(x.uid) }).then(() => deleteDoc(doc(db, "live", code, "req", x.id))).catch(() => {}); });
+}
 function drawReq() {
   const inP = new Set(active().map(p => p.id));
   const r = REQ.filter(x => !(x.sid && inP.has(x.sid)) && !inP.has("g_" + x.uid)).sort((a, b) => (a.kind === "w") - (b.kind === "w"));

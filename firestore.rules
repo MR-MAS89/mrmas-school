@@ -306,9 +306,10 @@ service cloud.firestore {
         && d.chal.type in ['duel', 'group', 'teams'] && d.maxPlayers <= 20 && d.rounds <= 7
         && d.status in ['lobby', 'scheduled'] && d.get('sups', []).size() == 0
         && (d.voice == false || cf.get('voice', false) == true)
+        && (d.chal.get('guests', false) == false || cf.get('guests', false) == true)
         && (d.gender == 'all' || d.gender == st.get('gender', ''))
-        && (cf.get('scope', 'grade') == 'all' || d.get('school', '') == st.get('school', ''))
-        && (cf.get('scope', 'grade') != 'sec' || d.section == st.get('section', 0));
+        && (cf.get('scope', 'all') == 'all' || d.get('school', '') == st.get('school', ''))
+        && (cf.get('scope', 'all') != 'sec' || d.section == st.get('section', 0));
     }
     // إعدادات تحديات الطلاب لكل مسابقة: يضبطها المالك أو معلم المادة لهذا الصف، ويقرؤها الجميع
     match /chalcfg/{id} {

@@ -65,7 +65,8 @@ export function attHTML(L, opt = {}) {
   const rows = [], A = L.att || {}, sups = L.sups || [];
   const here = opt.here ? new Set(opt.here) : null, own = L.owner || L.hostUid;
   // صاحب المسابقة أولًا؛ وإن سلّم الإدارة لمشرف يظهر المشرف «يدير المسابقة الآن»
-  rows.push({ n: L.hostName || "المعلم", r: "t", d: L.hostDesc || "منشئ المسابقة" });
+  // في التحدي: المنشئ طالب، فلا يُوصف بالمعلم
+  rows.push(L.chal ? { n: L.hostName || "", r: "u", d: "منشئ التحدي" } : { n: L.hostName || "المعلم", r: "t", d: L.hostDesc || "منشئ المسابقة" });
   if (L.hostUid && L.hostUid !== own && A[L.hostUid]) rows.push({ n: A[L.hostUid].n, r: ROLES[A[L.hostUid].r] ? A[L.hostUid].r : "s", d: "يدير المسابقة الآن" });
   sups.filter(u => u !== L.hostUid && u !== own && (!here || here.has(u))).forEach(u => { const a = A[u]; if (a) rows.push({ n: a.n, r: ROLES[a.r] ? a.r : "s", d: a.d || "" }); });
   const aud = here ? [...here].filter(u => !sups.includes(u) && u !== L.hostUid && u !== own).length : 0;
@@ -95,9 +96,10 @@ export function audHere(code, cb) {
 // عدّاد غرفة الانتظار: إلى بدء التشغيل التلقائي، أو إلى الموعد الذي حدده المعلم، أو إلى موعد المسابقة المجدولة
 export function lobbyTarget(L) {
   if (!L || L.status !== "lobby") return null;
-  if (L.auto && L.autoAt) return { at: L.autoAt, lb: "تبدأ المسابقة تلقائيًا بعد", end: "تبدأ المسابقة الآن…" };
+  const w = L.chal ? "التحدي" : "المسابقة", t = L.chal ? "يبدأ" : "تبدأ";
+  if (L.auto && L.autoAt) return { at: L.autoAt, lb: `${t} ${w} ${L.chal ? "" : "تلقائيًا "}بعد`, end: `${t} ${w} الآن…` };
   if (L.goAt) return { at: L.goAt, lb: "موعد البدء بعد", end: "حان موعد البدء" };
-  if (L.startMs && L.startMs > Date.now() - 6e4) return { at: L.startMs, lb: "موعد المسابقة بعد", end: "حان موعد المسابقة" };
+  if (L.startMs && L.startMs > Date.now() - 6e4) return { at: L.startMs, lb: `موعد ${w} بعد`, end: `حان موعد ${w}` };
   return null;
 }
 export function lobbyCd(box, L, endText) {

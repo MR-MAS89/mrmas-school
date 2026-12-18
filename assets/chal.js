@@ -9,7 +9,7 @@ export const CHAL_TYPES = {
   teams: { t: "فرق (فريقان)", ic: "🛡️", max: 20, min: 4, mode: "teams" }
 };
 // النطاق: من يستطيع الانضمام. يحدد المعلم أوسع نطاق مسموح، ويختار الطالب ضمنه
-export const SCOPES = { sec: "شعبتي فقط", grade: "صفي في مدرستي", all: "صفي في كل المدارس" };
+export const SCOPES = { sec: "شعبتي فقط", grade: "مدرستي فقط", all: "كل المدارس" };
 export const SCOPE_ORDER = ["sec", "grade", "all"];
 export const CHAL_LIMITS = { rounds: [3, 5, 7], waitMax: 10, aheadDays: 7 };
 export const compOf = id => CHAL_COMPS.find(c => c.id === id);

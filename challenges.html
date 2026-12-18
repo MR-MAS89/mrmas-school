@@ -58,6 +58,7 @@ html,body{overflow-x:hidden}
   <section class="hero" aria-labelledby="hT"><h1 id="hT">ساحة التحديات</h1><p>أنشئ تحديًا لزملائك، أو انضم إلى تحدٍّ مفتوح الآن. النتائج للمتعة!</p><span class="me hide" id="meTag"></span></section>
   <div id="vMsg" class="card center hide"><p id="msgT" style="margin:0"></p><div class="row c" id="msgA" style="margin-top:10px"></div></div>
   <div id="vPick" class="card center hide"><h2>من سيشارك؟</h2><div class="row c" id="stuList" style="gap:8px;flex-wrap:wrap"></div></div>
+  <section id="offBox" class="card hide" aria-labelledby="ofT" style="margin-bottom:14px;border:2px solid var(--gold)"><h2 id="ofT" style="margin:0 0 8px;font-size:1.15rem">🏆 مسابقات رسمية</h2><div id="offList"></div></section>
   <div id="vMain" class="grid2 hide">
     <section class="card sec" aria-labelledby="oT">
       <h2 id="oT"><span>🔥 تحديات مفتوحة الآن</span><span class="hint" id="oN"></span></h2>
@@ -74,7 +75,9 @@ html,body{overflow-x:hidden}
           <label>من يستطيع الانضمام<select id="fScope"></select></label>
           <label>المشاركون<select id="fGen"></select></label>
           <label>مدة انتظار المنافسين<select id="fWait"><option value="2">دقيقتان</option><option value="3" selected>3 دقائق</option><option value="5">5 دقائق</option><option value="10">10 دقائق</option></select><small class="hint">يبدأ التحدي فور اكتمال العدد، أو عند انتهاء الانتظار إن حضر العدد الأدنى.</small></label>
-          <label class="hide" id="lVoice" style="flex-direction:row;align-items:center;gap:8px"><input type="checkbox" id="fVoice" style="width:22px;height:22px;min-height:0"> الصوت المباشر</label>
+          <label style="flex-direction:row;align-items:center;gap:8px"><input type="checkbox" id="fChat" checked style="width:22px;height:22px;min-height:0"> 💬 الدردشة الكتابية بين المتسابقين</label>
+          <label class="hide" id="lGuests" style="flex-direction:row;align-items:center;gap:8px"><input type="checkbox" id="fGuests" style="width:22px;height:22px;min-height:0"> 👀 السماح للزوار (بلا حساب) بالمشاركة</label>
+          <p class="hint hide" id="vNote" style="margin:-4px 0 10px">🎙️ الدردشة الصوتية مفعّلة في التحديات من إدارة الموقع.</p>
           <p class="msg err hide" id="fErr" role="alert"></p>
           <button class="btn" id="fGo" type="submit" style="width:100%;min-height:52px;font-size:1.1rem">⚔️ أنشئ التحدي وانتظر المنافسين</button>
         </form>
@@ -88,6 +91,7 @@ import { db, authReady, getSite, myStudents, activeSid, esc, doc, getDoc, setDoc
 import { onSnapshot } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { CHAL_COMPS, CHAL_TYPES, SCOPES, SCOPE_ORDER, CHAL_LIMITS, compOf } from "./assets/chal.js";
 import { pickQs, PTS } from "./assets/arud-game.js";
+import { fetchLive, rsvp, linkOf, fdt } from "./assets/live-fab.js";
 import { BANKQ } from "./assets/arud-bank-q.js";
 
 const $ = s => document.querySelector(s);
@@ -112,7 +116,17 @@ async function pick(s) {
   const ok = comps.filter(c => CFG[c.id].allow);
   show("vMain"); $("#noCfg").classList.toggle("hide", !!ok.length); $("#cf").classList.toggle("hide", !ok.length);
   if (ok.length) buildForm(ok);
-  watchOpen(); loadMine();
+  watchOpen(); loadMine(); offBanner();
+}
+/* ---------- لافتة المسابقات الرسمية (الأولوية لها) ---------- */
+async function offBanner() {
+  let L = []; try { L = (await fetchLive(stu)).filter(x => !x.chal && x.status !== "cancelled"); } catch (e) {}
+  $("#offBox").classList.toggle("hide", !L.length); if (!L.length) return;
+  const f = stu.gender === "f";
+  $("#offList").innerHTML = L.slice(0, 3).map(x => `<div class="it" style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding:6px 0">
+    <span><b>${esc(x.title)}</b><br><small class="hint">${x.status === "scheduled" ? "موعدها " + fdt(x.startMs) : x.status === "lobby" ? "غرفة الانتظار مفتوحة الآن" : "جارية الآن"}</small></span>
+    ${x.status === "scheduled" ? `<button class="btn${x.going ? " sec" : ""}" type="button" data-go="${x.id}">${x.going ? "✓ " + (f ? "ستحضرين" : "ستحضر") : "✋ سأحضر"}</button>` : `<a class="btn" href="${linkOf(x)}">${f ? "ادخلي" : "ادخل"} الآن ←</a>`}</div>`).join("");
+  $("#offList").onclick = async e => { const b = e.target.closest("[data-go]"); if (!b) return; const x = L.find(y => y.id === b.dataset.go); b.disabled = true; try { await rsvp(x, stu, !x.going); } catch (er) {} offBanner(); };
 }
 
 /* ---------- نموذج الإنشاء ---------- */
@@ -122,16 +136,22 @@ function buildForm(ok) {
   $("#fRounds").innerHTML = CHAL_LIMITS.rounds.map((n, i) => `<label><input type="radio" name="rd" value="${n}"${i === 1 ? " checked" : ""}>${n} أسئلة</label>`).join("");
   const g = stu.gender === "f" ? "الطالبات فقط" : "الطلاب فقط";
   $("#fGen").innerHTML = (MIX ? `<option value="all">الطلاب والطالبات</option>` : "") + `<option value="${stu.gender || "m"}">${g}</option>`;
-  const upd = () => { const c = CFG[$("#fComp").value] || {}, mx = SCOPE_ORDER.indexOf(c.scope || "grade");
-    $("#fScope").innerHTML = SCOPE_ORDER.filter((k, i) => i <= mx).map(k => `<option value="${k}">${SCOPES[k]}</option>`).join("");
-    $("#fScope").value = SCOPE_ORDER[Math.max(0, mx)] || "grade";
-    $("#lVoice").classList.toggle("hide", !c.voice); if (!c.voice) $("#fVoice").checked = false; };
+  // النطاق: «كل المدارس» افتراضيًا، أو مدرسة محددة من القائمة، أو الشعبة؛ ضمن أوسع نطاق سمح به المعلم
+  const upd = () => { const c = CFG[$("#fComp").value] || {}, mx = c.scope || "all", own = stu.school || "";
+    const schools = [...new Set([own, ...(site.schools || [])].filter(Boolean))];
+    let o = "";
+    if (mx === "all") o += `<option value="all">🌍 كل المدارس</option>` + schools.map(x => `<option value="s:${esc(x)}">🏫 ${esc(x)}${x === own ? " (مدرستي)" : ""}</option>`).join("");
+    else if (mx === "grade" && own) o += `<option value="s:${esc(own)}">🏫 ${esc(own)} (مدرستي)</option>`;
+    o += `<option value="sec">👥 شعبتي فقط (${esc(own)} – ${stu.section || ""})</option>`;
+    $("#fScope").innerHTML = o;
+    $("#lGuests").classList.toggle("hide", !c.guests); if (!c.guests) $("#fGuests").checked = false;
+    $("#vNote").classList.toggle("hide", !c.voice); };
   $("#fComp").onchange = upd; upd();
 }
 $("#cf").onsubmit = async e => {
   e.preventDefault(); const err = t => { $("#fErr").textContent = t; $("#fErr").classList.toggle("hide", !t); }; err("");
   const comp = compOf($("#fComp").value), cf = CFG[comp.id] || {}, type = $("#fType input:checked").value, T = CHAL_TYPES[type];
-  const rounds = +$("#fRounds input:checked").value, scope = $("#fScope").value, gender = $("#fGen").value, wait = +$("#fWait").value;
+  const rounds = +$("#fRounds input:checked").value, sv = $("#fScope").value, scope = sv === "all" ? "all" : sv === "sec" ? "sec" : "school", school = sv.startsWith("s:") ? sv.slice(2) : sv === "sec" ? (stu.school || "") : "", gender = $("#fGen").value, wait = +$("#fWait").value;
   $("#fGo").disabled = true; $("#fGo").textContent = "جارٍ الإنشاء…";
   try {
     // تحدٍّ مفتوح واحد لكل طالب في الوقت نفسه
@@ -143,14 +163,14 @@ $("#cf").onsubmit = async e => {
     const bank = BANKS[comp.id], qids = pickQs(bank, rounds, "mrmasChalSeen"), lv = Object.fromEntries(bank.map(q => [q.id, q.l])), pts = [...PTS];
     const now = Date.now();
     const L = { hostUid: user.uid, owner: user.uid, grade: Number(stu.grade), subject: comp.subject, quizId: comp.id, title: `تحدي ${comp.title}`,
-      section: scope === "sec" ? Number(stu.section) || 0 : 0, school: scope === "all" ? "" : (stu.school || ""), gender, maxPlayers: T.max, rounds, qTime: 30, mode: T.mode,
+      section: scope === "sec" ? Number(stu.section) || 0 : 0, school, gender, maxPlayers: T.max, rounds, qTime: 30, mode: T.mode,
       teams: T.mode === "teams" ? ["الفريق الأول", "الفريق الثاني"] : [], tcol: [], bal: "one", pts, speed: true, speedV: 1, streak: true, streakN: 3,
-      voice: !!(cf.voice && $("#fVoice").checked), audio: "players", audMax: 0, sups: [], talk: [], nPlayers: 0, skipped: [], top5: false,
+      voice: !!cf.voice, audio: "players", audMax: 0, sups: [], talk: [], nPlayers: 0, skipped: [], top5: false,
       status: "lobby", startMs: 0, showCode: false, paused: false, full: false, game: 1, round: -1, qids, left: qids.map((_, i) => i), pick: -1, spinK: -1,
       maxScore: qids.reduce((a, id) => a + pts[lv[id]], 0), board: [], teamScores: [], rv: null,
-      cd: 3, cdM: false, chatOn: cf.chat !== "off", chat: cf.chat === "on" ? "open" : "off", chatQ: true, mix: "bal", vib: true, cheerN: 5, toast: { h: true, s: true, v: true, p: true },
+      cd: 3, cdM: false, chatOn: true, chat: $("#fChat").checked ? "open" : "off", chatQ: true, mix: "bal", vib: true, cheerN: 5, toast: { h: true, s: true, v: true, p: true },
       auto: true, autoWait: wait, autoRev: 6, autoAt: now + wait * 6e4, createdAt: serverTimestamp(),
-      chal: { by: stu.id, byName: stu.name, type, scope }, chalG: Number(stu.grade), chalBy: stu.id, hostName: stu.name, hostDesc: "منشئ التحدي" };
+      chal: { by: stu.id, byName: stu.name, type, scope, guests: !!(cf.guests && $("#fGuests").checked) }, chalG: Number(stu.grade), chalBy: stu.id, hostName: stu.name, hostDesc: "منشئ التحدي" };
     await setDoc(doc(db, "live", code), L);
     location.href = `${comp.play}?c=${code}`;
   } catch (er) { err(er.code === "permission-denied" ? "لا يمكنك إنشاء هذا التحدي (قد يكون المعلم أوقف التحديات أو غيّر الإعدادات)." : "تعذّر الإنشاء: " + (er.message || er)); }
@@ -173,7 +193,7 @@ function drawOpen() {
     const T = CHAL_TYPES[x.chal.type] || {}, n = x.nPlayers || 0, r = Math.max(0, Math.ceil(((x.autoAt || now) - now) / 1000)), my = x.chal.by === stu.id, full = n >= x.maxPlayers;
     return `<article class="cc${my ? " mine" : ""}"><div class="h"><span class="ty">${T.ic || "⚔️"} ${esc(T.t || "تحدٍّ")}</span><span class="tag">${esc((compOf(x.quizId) || {}).subjectName || "")}</span></div>
       <div>${esc((compOf(x.quizId) || {}).title || x.title)} · ${x.rounds} أسئلة</div>
-      <div class="by">${my ? "تحدّيك" : "المتحدي: " + esc(x.chal.byName)} · ${esc(SCOPES[x.chal.scope] || "")}${x.gender !== "all" ? (x.gender === "f" ? " · طالبات" : " · طلاب") : ""}</div>
+      <div class="by">${my ? "تحدّيك" : "المتحدي: " + esc(x.chal.byName)} · ${x.chal.scope === "all" ? "كل المدارس" : x.chal.scope === "sec" ? "الشعبة " + (x.section || "") : esc(x.school || "")}${x.chal.guests ? " · يقبل الزوار" : ""}${x.gender !== "all" ? (x.gender === "f" ? " · طالبات" : " · طلاب") : ""}</div>
       <div class="seats" aria-label="الحاضرون ${n} من ${x.maxPlayers}">${Array.from({ length: Math.min(x.maxPlayers, 20) }, (_, i) => `<i class="${i < n ? "on" : ""}"></i>`).join("")}</div>
       <div class="cd">⏳ يبدأ خلال ${Math.floor(r / 60)}:${String(r % 60).padStart(2, "0")} أو عند اكتمال العدد</div>
       <div class="acts"><a class="btn${full && !my ? " sec" : ""}" href="${(compOf(x.quizId) || {}).play || "/ar10/arud-live.html"}?c=${x.id}">${my ? "ادخل تحدّيك" : full ? "اكتمل العدد" : "⚔️ انضم"}</a><a class="btn sec" href="${share(x)}" target="_blank" rel="noopener">واتساب</a></div></article>`; }).join("")
