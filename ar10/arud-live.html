@@ -347,7 +347,7 @@ function chalEngine() {
   const wa = `https://wa.me/?text=${encodeURIComponent(`⚔️ ${L.chal.byName} يتحداك في ${L.title}!
 🔢 الرمز: ${code}
 🔗 ${location.origin}/ar10/arud-live.html?c=${code}`)}`;
-  const h = `<p class="mu" style="margin:0 0 8px">${T.ic || "⚔️"} ${esc(T.t || "تحدٍّ")} · الحاضرون ${n} من ${L.maxPlayers}${n < T.min ? ` · يلزم ${T.min} على الأقل للبدء` : ""}</p>
+  const h = `<p class="mu" style="margin:0 0 8px">${icon(T.sv || "swords", "", 18)} ${esc(T.t || "تحدٍّ")} · الحاضرون ${n} من ${L.maxPlayers}${n < T.min ? ` · يلزم ${T.min} على الأقل للبدء` : ""}</p>
     ${!L.plan && host ? '<p class="mu" style="margin:0 0 8px">📱 أبقِ هذه الصفحة مفتوحة ما استطعت. إن خرجت تولّى أحد المتسابقين إدارة التحدي آليًا.</p>' : ""}${(L.autoAt || 0) && Date.now() - L.autoAt > 15000 ? '<p class="mu" style="margin:0 0 8px">⏳ جارٍ تشغيل التحدي… لحظات.</p>' : ""}
     <div class="row c"><a class="btn sec" href="${wa}" target="_blank" rel="noopener">📣 ادعُ زملاءك بواتساب</a>${host ? `${n >= T.min ? '<button class="btn ac" type="button" id="chGo">▶ ابدأ الآن</button>' : ""}<button class="btn no" type="button" id="chX">إلغاء التحدي</button>` : ""}</div>`;
   if (b.innerHTML !== h) b.innerHTML = h;

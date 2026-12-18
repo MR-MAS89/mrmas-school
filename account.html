@@ -155,7 +155,7 @@ const params = new URLSearchParams(location.search);
 function pickSec() { const h = location.hash.slice(1); return SECS.some(s => s[0] === h) ? h : (LS("masAccSec") || "overview"); }
 
 function navHTML(mobile) {
-  return (mobile ? '<a href="/challenges.html"><i aria-hidden="true">⚔️</i><span class="lb">التحديات</span></a>' : '<a href="/challenges.html"><i aria-hidden="true">⚔️</i><span class="lb">ساحة التحديات</span></a>') + SECS.map(([k, ic, lb, sh]) => { const n = badges[k] || 0, dis = !stu && k !== "settings";
+  return `<a href="/challenges.html"><i>${I("swords")}</i><span class="lb">${mobile ? "التحديات" : "ساحة التحديات"}</span></a>` + SECS.map(([k, ic, lb, sh]) => { const n = badges[k] || 0, dis = !stu && k !== "settings";
     return `<button type="button" data-sec="${k}" class="${sec === k ? "on" : ""}" ${dis ? "disabled style=\"opacity:.45\"" : ""} aria-current="${sec === k ? "page" : "false"}"><i>${I(ic)}</i><span class="lb">${mobile ? sh : lb}</span>${n ? `<em class="bd">${n}</em>` : ""}</button>`; }).join("");
 }
 function kidsHTML() {

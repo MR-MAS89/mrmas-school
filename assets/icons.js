@@ -1,5 +1,7 @@
 // مجموعة أيقونات MR.MAS الموحدة: خط واحد (24×24، سماكة 1.8، أطراف دائرية)، بلون النص المحيط، ومخفية عن قارئ الشاشة
 export const ICP = {
+  swords: '<path d="M14.5 17.5L3 6V3h3l11.5 11.5"/><path d="M13 19l6-6M16 16l4 4M19 21l2-2"/><path d="M14.5 6.5L18 3h3v3l-3.5 3.5"/><path d="M5 14l4 4M7 17l-3 3M3 19l2 2"/>',
+  megaphone: '<path d="M3.5 10v4h3l7 4V6l-7 4z"/><path d="M17 9.5a3.5 3.5 0 0 1 0 5M6.5 14l1.2 5h2.3l-1-5"/>',
   home: '<path d="M3 11l9-7.5L21 11"/><path d="M5.5 9.5V20h4.5v-5.5h4V20h4.5V9.5"/>',
   chart: '<path d="M3 20h18"/><rect x="5" y="11" width="3" height="7" rx="1"/><rect x="10.5" y="6" width="3" height="12" rx="1"/><rect x="16" y="9" width="3" height="9" rx="1"/>',
   file: '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M9 13h6M9 17h4"/>',

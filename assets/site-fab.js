@@ -3,6 +3,7 @@
 // ويُظهر أيضًا زر المسابقة المباشرة المجدولة للطالب المستهدف في صفحات المواد والاختبارات.
 import { authReady, getSite, getMe, myStudents, activeSid } from "./fb.js";
 import { startFab, setAnn } from "./live-fab.js";
+import { icon } from "./icons.js";
 
 export const FAB_ICONS = {
   star: '<path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z"/>',
@@ -91,7 +92,7 @@ export function drawFab(f) {
 // رابط «ساحة التحديات» في رأس كل صفحة للطلاب
 function chalLink() {
   if (/(challenges|account)\.html$/.test(location.pathname) || document.getElementById("masChLink")) return;
-  const a = document.createElement("a"); a.id = "masChLink"; a.href = "/challenges.html"; a.setAttribute("aria-label", "ساحة التحديات"); a.innerHTML = '<span aria-hidden="true">⚔️</span><span class="tx"> التحديات</span>';
+  const a = document.createElement("a"); a.id = "masChLink"; a.href = "/challenges.html"; a.setAttribute("aria-label", "ساحة التحديات"); a.innerHTML = icon("swords", "", 18) + '<span class="tx"> التحديات</span>'; a.style.display = "inline-flex"; a.style.alignItems = "center"; a.style.gap = "6px";
   if (!document.getElementById("masChCss")) { const st = document.createElement("style"); st.id = "masChCss"; st.textContent = "@media (max-width:560px){header nav #masChLink .tx,header .topr #masChLink .tx{display:none}}"; document.head.appendChild(st); }
   const nav = document.querySelector("header nav"), top = document.querySelector("header .topr");
   if (nav) nav.insertBefore(a, nav.firstChild);

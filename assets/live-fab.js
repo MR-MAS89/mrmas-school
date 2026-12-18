@@ -2,6 +2,7 @@
 // زر عائم في الصفحة الرئيسية وصفحة الحساب، فيه اسم المسابقة وموعدها وعدّ تنازلي.
 // يظهر للطالب المستهدف فقط (الصف والشعبة والجنس)، ويتحول قبل الموعد بـ5 دقائق إلى «ادخل الآن».
 import { db, auth, doc, getDoc, setDoc, deleteDoc, collection, query, where, getDocs, serverTimestamp } from "./fb.js";
+import { icon } from "./icons.js";
 import { onSnapshot } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 const ST = ["scheduled", "lobby", "wheel", "spin", "ready", "question", "reveal", "plan", "cancelled"];
@@ -101,7 +102,8 @@ function css() {
 .lf.now .go{animation:lfP 1.4s ease-in-out infinite}
 @keyframes lfP{0%,100%{box-shadow:0 0 0 0 rgba(240,185,46,.7)}50%{box-shadow:0 0 0 10px rgba(240,185,46,0)}}
 .lf .mini{position:relative;width:64px;height:64px;border-radius:50%;border:0;cursor:pointer;background:linear-gradient(135deg,#0b2a5b,#1b4a94);color:#fff;box-shadow:0 10px 26px rgba(6,20,50,.35);display:grid;place-items:center;padding:0;animation:lfIn .35s ease}
-.lf .mini i{font-style:normal;font-size:26px;line-height:1;margin-top:-6px}
+.lf .mini i{font-style:normal;line-height:0;display:grid;place-items:center}.lf .mini i svg{width:30px!important;height:30px!important;stroke-width:1.9}
+.lf .card2 svg.ic{width:18px!important;height:18px!important;flex:none;vertical-align:-3px}
 .lf .mini small{position:absolute;bottom:-8px;inset-inline:0;margin:auto;width:max-content;padding:1px 8px;border-radius:9px;background:#f0b92e;color:#2a1c00;font:800 11.5px/18px Cairo;font-variant-numeric:tabular-nums}
 .lf.now .mini{animation:lfP 1.4s ease-in-out infinite;background:linear-gradient(135deg,#1d7a43,#2fa35e)}
 .lf{display:flex;flex-direction:column;align-items:flex-end;gap:10px}
@@ -134,7 +136,7 @@ function offCard(L, big) {
     acts = big ? `<button type="button" class="${L.going ? "on" : ""}" data-a="go" data-id="${L.id}">${L.going ? "✓ " + (f ? "ستحضرين" : "ستحضر") : "✋ سأحضر"}</button><button type="button" data-a="cal" data-id="${L.id}">📅 ذكّرني</button>` : ""; }
   else if (st === "now") { mid = `<p class="cdx">${L.status === "lobby" ? "غرفة الانتظار مفتوحة الآن" : "تبدأ خلال دقائق"}</p>`; acts = `<a class="go${big ? " big" : ""}" href="${esc(linkOf(L))}">${f ? "ادخلي" : "ادخل"} الآن ←</a>`; }
   else { mid = `<p class="cdx">المسابقة جارية الآن</p>`; acts = `<a class="go" href="${esc(linkOf(L))}">${f ? "عودي" : "عُد"} إلى المسابقة ←</a>`; }
-  return `<div class="it off ${st}"><div class="tt">🏆 ${esc(L.title)}</div><div class="wh">${st === "run" || st === "cx" ? "" : fdt(L.startMs || Date.now())}${code}${L.movedFrom && st !== "cx" ? ' <span class="pp">مؤجّلة</span>' : ""}</div>${mid}${acts ? `<div class="acts">${acts}</div>` : ""}</div>`;
+  return `<div class="it off ${st}"><div class="tt">${icon("trophy", "", 18)} ${esc(L.title)}</div><div class="wh">${st === "run" || st === "cx" ? "" : fdt(L.startMs || Date.now())}${code}${L.movedFrom && st !== "cx" ? ' <span class="pp">مؤجّلة</span>' : ""}</div>${mid}${acts ? `<div class="acts">${acts}</div>` : ""}</div>`;
 }
 function draw() {
   let w = document.getElementById("masLf");
@@ -147,11 +149,11 @@ function draw() {
   const hot = off.find(L => stateOf(L) === "now");
   if (hot && !SS(autoKey(hot))) { SS(autoKey(hot), "1"); OPEN = true; }
   w.className = "lf" + (hot ? " now" : ""); w.setAttribute("role", "region"); w.setAttribute("aria-label", "الإعلانات والمسابقات");
-  const btn = `<button type="button" class="mini" data-a="${OPEN ? "close" : "open"}" aria-expanded="${OPEN}" aria-label="الإعلانات والمسابقات${n ? ` (${n})` : ""}"><i>📣</i>${hot || n ? `<small>${hot ? "الآن" : n}</small>` : ""}</button>`;
+  const btn = `<button type="button" class="mini" data-a="${OPEN ? "close" : "open"}" aria-expanded="${OPEN}" aria-label="الإعلانات والمسابقات${n ? ` (${n})` : ""}"><i>${icon("megaphone", "", 26)}</i>${hot || n ? `<small>${hot ? "الآن" : n}</small>` : ""}</button>`;
   if (!OPEN) { w.innerHTML = btn; return; }
-  const ann = ANN ? `<a class="it ann" href="${esc(ANN.url)}"${/^https?:\/\//i.test(ANN.url) && !ANN.url.includes(location.host) ? ' target="_blank" rel="noopener"' : ""}><b>📢 ${esc(ANN.text)}</b>${ANN.sub ? `<small>${esc(ANN.sub)}</small>` : ""}</a>` : "";
-  const chl = ch.length ? `<a class="it chl" href="/challenges.html"><b>⚔️ ${ch.length === 1 ? "تحدٍّ مفتوح الآن" : ch.length === 2 ? "تحدّيان مفتوحان الآن" : ch.length + " تحديات مفتوحة الآن"}</b><small>انضم من ساحة التحديات ←</small></a>` : `<a class="it chl" href="/challenges.html"><b>⚔️ ساحة التحديات</b><small>تحدَّ زملاءك، أو أنشئ تحديًا جديدًا ←</small></a>`;
-  w.innerHTML = `<div class="card2" role="dialog" aria-label="الإعلانات والمسابقات"><div class="hd"><span>📣 الإعلانات والمسابقات</span><button type="button" class="x" data-a="close" aria-label="إغلاق">×</button></div>
+  const ann = ANN ? `<a class="it ann" href="${esc(ANN.url)}"${/^https?:\/\//i.test(ANN.url) && !ANN.url.includes(location.host) ? ' target="_blank" rel="noopener"' : ""}><b>${icon("megaphone", "", 17)} ${esc(ANN.text)}</b>${ANN.sub ? `<small>${esc(ANN.sub)}</small>` : ""}</a>` : "";
+  const chl = ch.length ? `<a class="it chl" href="/challenges.html"><b>${icon("swords", "", 17)} ${ch.length === 1 ? "تحدٍّ مفتوح الآن" : ch.length === 2 ? "تحدّيان مفتوحان الآن" : ch.length + " تحديات مفتوحة الآن"}</b><small>انضم من ساحة التحديات ←</small></a>` : `<a class="it chl" href="/challenges.html"><b>${icon("swords", "", 17)} ساحة التحديات</b><small>تحدَّ زملاءك، أو أنشئ تحديًا جديدًا ←</small></a>`;
+  w.innerHTML = `<div class="card2" role="dialog" aria-label="الإعلانات والمسابقات"><div class="hd"><span>${icon("megaphone", "", 18)} الإعلانات والمسابقات</span><button type="button" class="x" data-a="close" aria-label="إغلاق">×</button></div>
     ${off.map((L, i) => offCard(L, i === 0)).join("")}${ann}${chl}</div>${btn}`;
 }
 async function onClick(e) {
