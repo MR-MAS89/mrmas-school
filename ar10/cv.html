@@ -323,6 +323,11 @@ fieldset label{display:block;font-size:14px;font-weight:700;margin:4px 0}
  body.p-noans #s6{display:none!important}
  .cvh,.cvs.e1{break-inside:avoid}.cvh{break-after:avoid}.cvd{padding:6px 12px!important;margin:4px 0!important}.cvh b{font-size:18px}.cvs{margin:5px 0!important}.cvs h4{font-size:14px}.cvs li,.cvs p{font-size:13px!important;line-height:1.6!important}
 }
+.phf{margin:4px 0 6px}.phl{display:block;font-size:14px;font-weight:700}.phrow{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.phb{width:64px;height:80px;border-radius:10px;border:2px dashed var(--line);display:grid;place-items:center;font-size:28px;overflow:hidden;background:var(--bg)}.phb img{width:100%;height:100%;object-fit:cover}
+.phbtn{display:inline-block;cursor:pointer;margin-top:0!important}.phbtn:focus-within{outline:3px solid var(--gold);outline-offset:2px}
+.phn{font-size:12.5px;color:var(--mut);margin:4px 0 0!important;line-height:1.6}
+.cvh.wp{display:flex;align-items:center;gap:14px;text-align:right}.cvh.wp>div{flex:1;text-align:center}.cvh img{width:86px;height:108px;object-fit:cover;border-radius:10px;border:2px solid var(--gold);flex:0 0 auto}
 </style>
 <div id="pg"></div>
 <div class="wrap" dir="rtl" lang="ar">
@@ -405,6 +410,7 @@ fieldset label{display:block;font-size:14px;font-weight:700;margin:4px 0}
 <div class="cvstep"><b>2. املأ عناصر سيرتك</b>
 <div class="fgrid">
 <fieldset class="e1"><legend><i>١</i>البيانات الشخصية</legend>
+<div class="phf"><span class="phl">الصورة الشخصية (اختيارية)</span><div class="phrow"><span class="phb" id="phb" aria-hidden="true">👤</span><label class="btn l sm2 phbtn">اختر صورة<input type="file" id="phi" accept="image/*" hidden></label><button type="button" class="btn l sm2" id="phx" hidden>احذف الصورة</button></div><p class="phn">تبقى الصورة على جهازك، ولا تُرفع إلى الموقع؛ تظهر في سيرتك وفي ملف PDF فقط.</p><p class="err" id="phe" aria-live="polite"></p></div>
 <label>الاسم الكامل<input class="inp" data-k="name" placeholder="الاسم الرباعي"></label>
 <label>تاريخ الميلاد<input class="inp" data-k="birth" placeholder="2010/1/1"></label>
 <label>مكان السكن<input class="inp" data-k="city" placeholder="غزة – فلسطين"></label>
@@ -639,13 +645,13 @@ function drawSug(){document.querySelectorAll(".sgs").forEach(function(g){var k=g
 function drawSugOn(){document.querySelectorAll(".sgs button").forEach(function(b){var on=lines(b.parentNode.dataset.for).indexOf(b.dataset.s)>-1;b.classList.toggle("on",on);b.textContent=(on?"✓ ":"+ ")+b.dataset.s})}
 document.querySelectorAll("[data-sug]").forEach(function(b){b.onclick=function(){var k=b.dataset.sug,d=jd(),v=k==="goal"?(d.goal||("أسعى إلى العمل في وظيفة "+(jobName()||"…")+"، أوظّف فيها مؤهلاتي ومهاراتي، وأُسهم في نجاح جهة العمل.")):(d.edu||"اكتب الشهادة والتخصّص، سنة التخرّج، التقدير");
  st.f[k]=v;field(k).value=v;save();render()}});
-function cvHTML(){var f=st.f,h='<div class="cvh"><b>'+esc(f.name||"اسمك الكامل")+'</b><span>متقدّم لوظيفة: '+esc(jobName()||"…")+'</span></div>';
+function cvHTML(pdf){var f=st.f,ph=/^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/.test(st.photo||"")?st.photo:"",t='<b>'+esc(f.name||"اسمك الكامل")+'</b><span>متقدّم لوظيفة: '+esc(jobName()||"…")+'</span>',h=ph?'<div class="cvh wp"><img src="'+ph+'" alt="الصورة الشخصية"><div>'+t+'</div></div>':'<div class="cvh">'+t+'</div>';
  SEC.forEach(function(s,i){var k=s[0],body="";
   if(k==="name"){var p=[["تاريخ الميلاد",f.birth],["العنوان",f.city],["الهاتف",f.phone,1],["البريد الإلكتروني",f.email,1]].filter(function(x){return (x[1]||"").trim()});
    body=p.length?'<ul>'+p.map(function(x){return '<li>'+x[0]+': '+(x[2]?'<span dir="ltr">':'')+esc(x[1].trim())+(x[2]?'</span>':'')+'</li>'}).join("")+'</ul>':""}
   else if(["edu","exp","skills","courses"].indexOf(k)>-1){var L=lines(k);body=L.length?'<ul>'+L.map(function(x){return '<li>'+esc(x)+'</li>'}).join("")+'</ul>':""}
   else{body=(f[k]||"").trim()?'<p>'+esc(f[k].trim())+'</p>':""}
-  h+='<div class="cvs e'+(i+1)+'"><h4><i>'+AR[i]+'</i>'+s[1]+'</h4>'+(body||'<p class="emp">لم يُكتب بعد</p>')+'</div>'});
+  if(pdf&&!body)return;h+='<div class="cvs e'+(i+1)+'"><h4><i>'+AR[i]+'</i>'+s[1]+'</h4>'+(body||'<p class="emp">لم يُكتب بعد</p>')+'</div>'});
  return h}
 function render(){pv.innerHTML=cvHTML()}
 // فحص السيرة بالسمات
@@ -658,17 +664,26 @@ document.getElementById("ck").onclick=function(){var f=st.f,miss=[],tips=[],r=do
  if(lines("skills").length&&lines("skills").length<3)tips.push("أضف ثلاث مهارات على الأقل تناسب الوظيفة.");
  var ok=!miss.length&&!tips.length;
  r.innerHTML='<div class="fb '+(ok?'ok':'no')+'">'+(ok?'أحسنت ✔ سيرتك مكتملة العناصر. راجعها لغويًا، ثم حمّلها.':(miss.length?'<b>عناصر لم تكتبها بعد:</b> '+miss.join("، ")+'.':'')+(tips.length?'<ul>'+tips.map(function(t){return '<li>'+t+'</li>'}).join("")+'</ul>':''))+'</div>'};
-document.getElementById("rs").onclick=function(){if(!confirm("سيُمسح كل ما كتبته في سيرتك. هل تريد البدء من جديد؟"))return;st={job:"محاسب",other:"",f:{}};ins.forEach(function(i){i.value=""});save();drawJobs();drawSug();render();document.getElementById("ckr").innerHTML=""};
+document.getElementById("rs").onclick=function(){if(!confirm("سيُمسح كل ما كتبته في سيرتك. هل تريد البدء من جديد؟"))return;st={job:"محاسب",other:"",f:{}};ins.forEach(function(i){i.value=""});save();drawPh();drawJobs();drawSug();render();document.getElementById("ckr").innerHTML=""};
 // تحميل سيرة الطالب PDF
 document.getElementById("dl").onclick=function(){
  if(!(st.f.name||"").trim()){var r=document.getElementById("ckr");r.innerHTML='<div class="fb no">اكتب اسمك الكامل أولًا، ثم حمّل سيرتك.</div>';field("name").focus();return}
- var css='@page{size:A4;margin:14mm}body{font-family:Cairo,Tahoma,sans-serif;direction:rtl;color:#111;font-size:14px;line-height:1.8;margin:0}.cvh{text-align:center;border-bottom:3px solid #c8940f;padding-bottom:8px;margin-bottom:10px}.cvh b{display:block;font-size:26px}.cvh span{color:#7a5600;font-weight:700}.cvs{border-right:4px solid var(--ec);padding:2px 12px;margin:10px 0;break-inside:avoid}.cvs h4{margin:0;font-size:16px;display:flex;align-items:center;gap:8px}.cvs h4 i{font-style:normal;display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--ec);color:#fff;font-size:12px}.cvs ul{margin:2px 0;padding-right:20px}.cvs p{margin:2px 0}.emp{color:#888}.e1{--ec:#2f6fd6}.e2{--ec:#c2410c}.e3{--ec:#1d8a4e}.e4{--ec:#8a3fc2}.e5{--ec:#0e7490}.e6{--ec:#b45309}.e7{--ec:#be185d}.e8{--ec:#4d7c0f}.e9{--ec:#475569}*{-webkit-print-color-adjust:exact;print-color-adjust:exact}';
- var doc='<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>السيرة الذاتية - '+esc(st.f.name)+'</title><link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700;800&display=swap" rel="stylesheet"><style>'+css+'</style></head><body>'+cvHTML()+'</body></html>';
+ var css='@page{size:A4;margin:14mm}body{font-family:Cairo,Tahoma,sans-serif;direction:rtl;color:#111;font-size:14px;line-height:1.8;margin:0}.cvh{text-align:center;border-bottom:3px solid #c8940f;padding-bottom:8px;margin-bottom:10px}.cvh b{display:block;font-size:26px}.cvh span{color:#7a5600;font-weight:700}.cvh.wp{display:flex;align-items:center;gap:16px}.cvh.wp>div{flex:1;text-align:center}.cvh img{width:100px;height:125px;object-fit:cover;border-radius:8px;border:2px solid #c8940f}.cvs{border-right:4px solid var(--ec);padding:2px 12px;margin:10px 0;break-inside:avoid}.cvs h4{margin:0;font-size:16px;display:flex;align-items:center;gap:8px}.cvs h4 i{font-style:normal;display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--ec);color:#fff;font-size:12px}.cvs ul{margin:2px 0;padding-right:20px}.cvs p{margin:2px 0}.emp{color:#888}.e1{--ec:#2f6fd6}.e2{--ec:#c2410c}.e3{--ec:#1d8a4e}.e4{--ec:#8a3fc2}.e5{--ec:#0e7490}.e6{--ec:#b45309}.e7{--ec:#be185d}.e8{--ec:#4d7c0f}.e9{--ec:#475569}*{-webkit-print-color-adjust:exact;print-color-adjust:exact}';
+ var doc='<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>السيرة الذاتية - '+esc(st.f.name)+'</title><link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700;800&display=swap" rel="stylesheet"><style>'+css+'</style></head><body>'+cvHTML(1)+'</body></html>';
  var fr=document.createElement("iframe");fr.style.cssText="position:absolute;width:0;height:0;border:0;left:-9999px";document.body.appendChild(fr);
  var w=fr.contentWindow;w.document.open();w.document.write(doc);w.document.close();
  function go(){try{w.focus();w.print()}catch(e){}setTimeout(function(){fr.remove()},60000)}
  if(w.document.fonts&&w.document.fonts.ready)w.document.fonts.ready.then(function(){setTimeout(go,150)});else setTimeout(go,600)};
-drawJobs();drawSug();render();
+// الصورة الشخصية: تُصغَّر على الجهاز وتبقى فيه، ولا تُرسل إلى أي خادم
+var phi=document.getElementById("phi"),phb=document.getElementById("phb"),phx=document.getElementById("phx"),phe=document.getElementById("phe");
+function drawPh(){if(st.photo){phb.innerHTML='<img alt="" src="'+st.photo+'">'}else phb.textContent="👤";phx.hidden=!st.photo}
+phi.onchange=function(){var fl=phi.files&&phi.files[0];phe.textContent="";if(!fl)return;
+ if(!/^image\//.test(fl.type)){phe.textContent="اختر ملف صورة (JPG أو PNG).";phi.value="";return}
+ var rd=new FileReader();rd.onload=function(){var im=new Image();im.onload=function(){var W=300,H=375,c=document.createElement("canvas");c.width=W;c.height=H;var g=c.getContext("2d"),r=Math.max(W/im.width,H/im.height),w=im.width*r,h=im.height*r;g.fillStyle="#fff";g.fillRect(0,0,W,H);g.drawImage(im,(W-w)/2,(H-h)/2,w,h);
+  st.photo=c.toDataURL("image/jpeg",0.82);try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){var p=st.photo;delete st.photo;save();st.photo=p}drawPh();render();phi.value=""};
+  im.onerror=function(){phe.textContent="تعذّر فتح هذه الصورة، جرّب صورة أخرى."};im.src=rd.result};rd.readAsDataURL(fl)};
+phx.onclick=function(){delete st.photo;save();drawPh();render()};
+drawPh();drawJobs();drawSug();render();
 })();
 </script>
 <script type="module" src="../assets/gate.js"></script>
