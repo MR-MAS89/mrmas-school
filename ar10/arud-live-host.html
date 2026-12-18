@@ -106,6 +106,7 @@ details.grp summary{cursor:pointer;min-height:36px;display:flex;align-items:cent
   </div>
 </div>
 
+<div id="mirBar" class="msg st hide" role="status" style="display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-bottom:10px"><span id="mirTxt"></span><button class="btn mini" type="button" id="mirGo">اجعل هذا الجهاز جهاز الإدارة</button></div>
 <section id="vLoad" class="card center"><p>جارٍ التحميل…</p></section>
 <section id="vDeny" class="card center hide"><h2>هذه الصفحة للمعلم والمشرفين</h2><p class="mu" id="denyMsg"></p>
   <div class="row c"><a class="btn" id="loginH" href="/login.html?next=ar10/arud-live-host.html">تسجيل الدخول</a><button class="btn sec" id="asGuest">الدخول كمشرف ضيف</button></div>
@@ -435,9 +436,14 @@ async function openComp(c) {
   show("vSupJ"); $("#jCode").value = c; $("#jErr").textContent = "هذه المسابقة ليست لك. للإشراف عليها اكتب رمز المشرفين.";
 }
 const setUrl = c => { try { history.replaceState(null, "", c ? "?m=" + c : "?"); } catch (e) {} };
-async function resume(c) {
+async function resume(c, force) {
   const s = await getDoc(doc(db, "live", c)); if (!s.exists()) return loadMine();
   code = c; ref = doc(db, "live", c); L = s.data(); setUrl(c);
+  // جهاز آخر لحسابك يدير المسابقة الآن؟ يدخل هذا الجهاز جهازًا إضافيًا (متابعة وتحدث) حتى لا يتصل الطلاب بجهازين
+  if (!force) { let h = null; try { const d = await getDoc(doc(db, "live", c, "secret", "dev")); h = d.exists() ? d.data() : null; } catch (e) {}
+    const at = h && h.at && h.at.toMillis ? h.at.toMillis() : 0;
+    if (h && h.dev !== DEV && Date.now() - at < 45000) { HUBD = h; MIRROR = true; hubWatch(); mirUi(); return enterSup(c); } }
+  claimHub();
   try { supKey = (await getDoc(doc(db, "live", c, "secret", "main"))).data().k; } catch (e) {}
   try { const r = await getDoc(doc(db, "live", c, "secret", "rep")); rep = r.exists() && r.data().game === L.game ? r.data().rep || [] : []; } catch (e) { rep = []; }
   hostListen();
@@ -530,11 +536,11 @@ function drawAtt() { if (!code) return; const h = attHTML(L, { players: present(
 let CH = null;
 function chatOn() {
   if (CH || L.chatOn === false) return;
-  const o = { code, role: ROLE, uid: user.uid, name: ROLE === "host" ? (me && me.name ? me.name : "المعلم") : (me && me.name) || "مشرف", getL: () => L, AV };
+  const o = { code, role: MIRROR ? "host" : ROLE, uid: user.uid, name: ROLE === "host" ? (me && me.name ? me.name : "المعلم") : (me && me.name) || "مشرف", getL: () => L, AV };
   // على الجوال: الدردشة زر عائم قرب الإبهام، وأزرار التفاعل شريط عائم أسفل الشاشة
   if (matchMedia("(max-width:800px)").matches && !document.body.classList.contains("proj")) { CH = chatFab(o); return; }
   $("#chatCard").classList.remove("hide");
-  CH = mountChat($("#chatCard"), { code, role: ROLE, uid: user.uid, name: ROLE === "host" ? (me && me.name ? me.name : "المعلم") : (me && me.name) || "مشرف", getL: () => L, AV });
+  CH = mountChat($("#chatCard"), { code, role: MIRROR ? "host" : ROLE, uid: user.uid, name: ROLE === "host" ? (me && me.name ? me.name : "المعلم") : (me && me.name) || "مشرف", getL: () => L, AV });
 }
 // بطاقتا الصوت والدردشة تظهران في غرفة الانتظار وأثناء اللعب (للمعلم والمشرفين)
 function chatPlace() {
@@ -669,7 +675,7 @@ $("#create").onclick = async () => {
       board: [], teamScores: [], rv: null, ...extra, createdAt: serverTimestamp() };
     ref = doc(db, "live", code); await setDoc(ref, L);
     supKey = String(100000 + Math.floor(Math.random() * 900000)); await setDoc(doc(db, "live", code, "secret", "main"), { k: supKey });
-    setUrl(code); hostListen(); if (later) sched(); else lobby();
+    setUrl(code); hostListen(); claimHub(); if (later) sched(); else lobby();
   } catch (e) { $("#setErr").textContent = "تعذّر إنشاء المسابقة: " + (e.code === "permission-denied" ? "لم تُحدَّث قواعد قاعدة البيانات بعد (انظر التعليمات)." : e.message); $("#create").disabled = false; }
 };
 let unL = null;
@@ -930,7 +936,7 @@ async function enterSup(c) {
 }
 let supKeyState = "", SUPBEAT = null;
 function afterLive() {
-  if (user && L.hostUid === user.uid && ROLE !== "host") return promote();
+  if (user && L.hostUid === user.uid && ROLE !== "host" && !MIRROR) return promote();
   if (user && ROLE === "host" && L.hostUid && L.hostUid !== user.uid) return demote();
   handUi(); drawAtt();
   if (L.status === "scheduled" || L.status === "cancelled") { if (!$("#vSched").classList.contains("hide")) schedInfo(); else if (ROLE === "sup") sched(); return; }
@@ -1101,11 +1107,28 @@ document.addEventListener("click", async e => {
     try { await updateDoc(ref, { hostUid: user.uid }); } catch (er) { alert("تعذّر الاستعادة: " + (er.code || er.message)); }
   }
 });
+/* ---------- جهاز إدارة واحد لكل مسابقة ----------
+   جهاز الإدارة هو مركز الصوت: يتصل به كل المشاركين. إن فتح المنشئ المسابقة من جهاز ثانٍ بالحساب نفسه
+   يدخل الثاني «جهازًا إضافيًا» يتابع ويتحدث كمشرف، ويستطيع نقل الإدارة إليه بزر واحد. */
+let DEV = ""; try { DEV = sessionStorage.getItem("mrmasDev") || ""; if (!DEV) { DEV = Math.random().toString(36).slice(2, 10); sessionStorage.setItem("mrmasDev", DEV); } } catch (e) { DEV = Math.random().toString(36).slice(2, 10); }
+let MIRROR = false, HUBD = null, unHub = null, hubT = 0;
+const hubRef = () => doc(db, "live", code, "secret", "dev");
+function claimHub() { if (!code) return; setDoc(hubRef(), { dev: DEV, at: serverTimestamp() }).catch(() => {}); clearInterval(hubT);
+  hubT = setInterval(() => { if (ROLE === "host" && !MIRROR && code) setDoc(hubRef(), { dev: DEV, at: serverTimestamp() }).catch(() => {}); }, 10000); hubWatch(); }
+function hubWatch() { if (unHub || !code) return; unHub = onSnapshot(hubRef(), s => { if (!s.exists()) return; HUBD = s.data();
+  if (ROLE === "host" && !MIRROR && HUBD.dev !== DEV && L.hostUid === user.uid) { MIRROR = true; clearInterval(hubT); demote(); if (CH) { try { CH.remove ? CH.remove() : CH.close(); } catch (e) {} CH = null; chatOn(); } }
+  else if (MIRROR && HUBD.dev === DEV) { MIRROR = false; promote(); }
+  mirUi(); }, () => {}); }
+function mirUi() { $("#mirBar").classList.toggle("hide", !MIRROR); if (!MIRROR) return;
+  const at = HUBD && HUBD.at && HUBD.at.toMillis ? HUBD.at.toMillis() : 0, stale = at && Date.now() - at > 40000;
+  $("#mirTxt").textContent = stale ? "📱 جهاز الإدارة متوقف الآن. تستطيع تولّي الإدارة من هذا الجهاز." : "📱 هذا جهاز إضافي لحسابك: تتابع منه وتتحدث صوتيًا، والإدارة ومركز الصوت على جهازك الآخر."; }
+setInterval(mirUi, 10000);
+$("#mirGo").onclick = () => { if (confirm("نقل إدارة المسابقة ومركز الصوت إلى هذا الجهاز؟ سيصير جهازك الآخر جهازًا إضافيًا.")) setDoc(hubRef(), { dev: DEV, at: serverTimestamp() }).catch(e => alert("تعذّر: " + (e.code || e.message))); };
 // صار هذا الجهاز مدير المسابقة (تسلّمها مشرف، أو استعادها المعلم)
 async function promote() {
   ROLE = "host"; document.body.classList.remove("sup"); supKeyState = "";
   if (VC) { try { VC.close && VC.close(); } catch (e) {} VC = null; $("#vcOn").classList.remove("hide"); $("#ptt").classList.add("hide"); $("#vcSpk").classList.add("hide"); }
-  await resume(code); autoUi(); handUi();
+  await resume(code, true); autoUi(); handUi();
 }
 // انتقلت الإدارة إلى جهاز آخر: يتوقف كل ما يديره هذا الجهاز ويصبح مشرفًا
 function demote() {

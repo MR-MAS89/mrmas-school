@@ -135,6 +135,17 @@ const g = (m, f) => (stu && stu.gender === "f" ? f : m);
 snd.on = true; let SPK = true;
 // الاهتزاز: يفعّله المعلم من خيارات المسابقة، ويستطيع المتسابق إيقافه على جهازه
 let MYVIB = true; try { MYVIB = localStorage.getItem("mrmasVib") !== "0"; } catch (e) {}
+// لكل مناسبة اهتزاز مميز يعرفه الطالب دون النظر إلى الشاشة
+const VIBP = {
+  go: [150],                                   // ظهر السؤال: تنبيه قصير
+  send: [60],                                  // أُرسلت الإجابة: نقرة
+  ok: [80, 60, 80],                            // إجابة صحيحة: نبضتان
+  streak: [70, 50, 70, 50, 70, 80, 220],       // صحيحة مع نقطة السلسلة: تصاعد سريع
+  no: [350],                                   // خطأ أو انتهى الوقت: اهتزازة طويلة واحدة
+  win: [120, 80, 120, 80, 250, 120, 450],      // الفوز: احتفال
+  end: [90, 70, 90],                           // انتهت المسابقة
+  test: [200, 100, 200]
+};
 const VB = p => { if (MYVIB && (!L || L.vib !== false)) vib(p); };
 // الحاسوب لا يهتز وآيفون لا يسمح للمواقع بالاهتزاز، فلا يظهر الزر إلا في الجوالات التي تدعمه
 const VIBOK = typeof navigator.vibrate === "function" && matchMedia("(pointer:coarse)").matches;
@@ -142,7 +153,7 @@ function vibUi() { const b = $("#vibB"), ok = VIBOK && !!L && L.vib !== false &&
   b.textContent = MYVIB ? "📳" : "📴"; b.setAttribute("aria-pressed", String(MYVIB)); b.title = b.ariaLabel = MYVIB ? "الاهتزاز يعمل – اضغط للإيقاف" : "الاهتزاز متوقف – اضغط للتشغيل"; }
 $("#vibB").onclick = () => { MYVIB = !MYVIB; try { localStorage.setItem("mrmasVib", MYVIB ? "1" : "0"); } catch (e) {} vibUi();
   // اهتزازة تجربة عند التشغيل؛ وإن رفضها المتصفح يُبلَّغ المتسابق
-  if (MYVIB) { let r = false; try { r = navigator.vibrate([120, 80, 120]); } catch (e) {} if (r === false) { const b = $("#vibB"); b.title = b.ariaLabel = "متصفحك أو إعدادات جوالك تمنع الاهتزاز (جرّب Chrome، وتأكد أن الاهتزاز غير معطّل في إعدادات الجوال)"; alert(b.title); } } };
+  if (MYVIB) { let r = false; try { r = navigator.vibrate(VIBP.test); } catch (e) {} if (r === false) { const b = $("#vibB"); b.title = b.ariaLabel = "متصفحك أو إعدادات جوالك تمنع الاهتزاز (جرّب Chrome، وتأكد أن الاهتزاز غير معطّل في إعدادات الجوال)"; alert(b.title); } } };
 sndBtn($("#snd"), () => SPK, v => { SPK = v; if (VC) VC.speaker(v); if (WV) WV.speaker(v); }, "صوت المحادثة");
 
 user = await authReady();
@@ -308,7 +319,7 @@ function askQ() {
   const k = L.game + "_" + L.round; if (askedK === k) { gshow("gQ"); return; } askedK = k;
   const q = BY[L.qids[L.pick]]; gshow("gQ"); $("#qErr").textContent = "";
   // وصل السؤال بعد موعده الموحّد؟ يُبلَّغ الطالب ويُسجَّل التأخير ليراه المعلم في التقرير
-  const lag = L.qAt ? (now() - L.qAt) / 1000 : 0, lagS = Math.round(lag * 10) / 10;
+  const lag = L.qAt ? (now() - L.qAt) / 1000 : 0, lagS = Math.round(lag * 10) / 10; if (lag < 3) VB(VIBP.go);
   $("#qLate").classList.toggle("hide", !(lag > 0.8)); if (lag > 0.8) { $("#qLate").textContent = `⚠️ وصلك السؤال متأخرًا ${fmt(lagS)} ثانية بسبب الاتصال، فوقتك هو المتبقي فقط.`; updateDoc(pref, { lag: { g: L.game, r: L.round, s: lagS } }).catch(() => {}); }
   $("#qLv").textContent = LV[q.l] + " – " + ptsAr((L.pts || PTS)[q.l]); $("#qLv").className = "tag l" + q.l; $("#qNo").textContent = `السؤال ${L.pick + 1}`;
   $("#qT").textContent = q.q; $("#tmBox").innerHTML = TIMER_HTML;
@@ -334,7 +345,7 @@ async function send(auto) {
   myRev(round, { qid: L.qids[L.pick], ans });
   try {
     await setDoc(doc(db, "live", code, "answers", `${game}_${round}_${stu.id}`), { sid: stu.id, uid: user.uid, game, round, ans, at: serverTimestamp() });
-    $("#send").classList.add("hide"); $("#sent").textContent = "✓ أُرسلت إجابتك، انتظر النتيجة…"; $("#sent").classList.remove("hide"); ding(); VB(35);
+    $("#send").classList.add("hide"); $("#sent").textContent = "✓ أُرسلت إجابتك، انتظر النتيجة…"; $("#sent").classList.remove("hide"); ding(); VB(VIBP.send);
   } catch (e) { $("#qErr").textContent = "لم تصل إجابتك (" + (e.code === "permission-denied" ? "انتهى وقت السؤال" : "تحقق من الإنترنت") + ")."; if (e.code !== "permission-denied") { sentRound = -1; $("#send").disabled = false; } }
 }
 $("#send").onclick = () => send(false);
@@ -348,8 +359,8 @@ function reveal() {
   gshow("gRev"); const l = P.last && P.last.round === L.round ? P.last : null, rv = L.rv || {}; $("#gRev").dataset.r = l ? String(L.round) : "";
   if (rv.skipped) $("#rMsg").innerHTML = '<div class="msg st">تخطّى المعلم هذا السؤال.</div>';
   else if (!l) $("#rMsg").innerHTML = '<div class="msg st">جارٍ التصحيح…</div>';
-  else if (l.ok) { $("#rMsg").innerHTML = `<div class="msg ok"><b>${g("أحسنتَ! إجابتك صحيحة", "أحسنتِ! إجابتك صحيحة")} 🎉</b> +${fmt(l.base != null ? l.base : l.gain)}${l.sp ? ` <span class="mu">+${fmt(l.sp)} سرعة</span>` : ""}${l.fire ? ` · 🔥 +1 ${(L.streakN || 3) === 2 ? "إجابتان صحيحتان متتاليتان" : (L.streakN || 3) + " إجابات صحيحة متتالية"}!` : ""}</div>`; good(); party(); VB([40, 60, 40]); }
-  else { $("#rMsg").innerHTML = `<div class="msg no"><b>${l.answered ? "إجابة غير صحيحة" : g("لم تُجب في الوقت", "لم تُجيبي في الوقت")}</b></div>`; bad(); VB(220); const c = $("#gRev"); c.classList.remove("shake"); void c.offsetWidth; c.classList.add("shake"); }
+  else if (l.ok) { $("#rMsg").innerHTML = `<div class="msg ok"><b>${g("أحسنتَ! إجابتك صحيحة", "أحسنتِ! إجابتك صحيحة")} 🎉</b> +${fmt(l.base != null ? l.base : l.gain)}${l.sp ? ` <span class="mu">+${fmt(l.sp)} سرعة</span>` : ""}${l.fire ? ` · 🔥 +1 ${(L.streakN || 3) === 2 ? "إجابتان صحيحتان متتاليتان" : (L.streakN || 3) + " إجابات صحيحة متتالية"}!` : ""}</div>`; good(); party(); VB(l.fire ? VIBP.streak : VIBP.ok); }
+  else { $("#rMsg").innerHTML = `<div class="msg no"><b>${l.answered ? "إجابة غير صحيحة" : g("لم تُجب في الوقت", "لم تُجيبي في الوقت")}</b></div>`; bad(); VB(VIBP.no); const c = $("#gRev"); c.classList.remove("shake"); void c.offsetWidth; c.classList.add("shake"); }
   if (l) myRev(L.round, { qid: L.qids[L.pick], ok: !!l.ok, answered: !!l.answered, skipped: !!rv.skipped, right: rv.txt || "", e: rv.e || "" });
   $("#rScore").textContent = fmt(P.score || 0) + " نقطة";
   $("#rRank").textContent = P.rank ? `ترتيبك: ${P.rank} من ${P.of || "؟"}` + (L.mode === "teams" && P.team >= 0 ? ` · فريقك: ${L.teams[P.team]}` : "") : "";
@@ -362,7 +373,7 @@ async function end() {
   if (L.mode === "teams") { const ts = [...(L.teamScores || [])].sort((a, b) => b.s - a.s); win = P.team >= 0 && ts.length && ts.filter(t => t.s === ts[0].s).some(t => t.n === L.teams[P.team]); $("#eRank").textContent = (P.team >= 0 ? `فريقك: ${L.teams[P.team]} · ` : "") + (P.rank ? `ترتيبك الشخصي: ${P.rank} من ${P.of}` : ""); }
   else { win = P.rank === 1; $("#eRank").textContent = P.rank ? `ترتيبك: ${P.rank} من ${P.of}` : ""; }
   $("#eCup").innerHTML = win ? CUP + `<p class="status" style="color:var(--ac)">${L.mode === "teams" ? "فاز فريقك! 🏆" : g("أنت الفائز! 🏆", "أنتِ الفائزة! 🏆")}</p>` : "";
-  if (win) { celebrate(true); VB([60, 80, 60, 80, 120]); [0, 700, 1400, 2200].forEach(d => setTimeout(party, d)); } else { celebrate(false); VB([50, 70, 50]); setTimeout(party, 300); }
+  if (win) { celebrate(true); VB(VIBP.win); [0, 700, 1400, 2200].forEach(d => setTimeout(party, d)); } else { celebrate(false); VB(VIBP.end); setTimeout(party, 300); }
   $("#eBoard").innerHTML = L.mode === "teams" ? teamRows(L, L.teamScores || []).join("") : (L.board || []).slice(0, L.top5 ? 5 : 50).map((p, i) => lbRow(p, i)).join("");
   $("#eSave").insertAdjacentHTML("beforebegin", ""); $("#eRank").insertAdjacentHTML("afterend", `<p class="status" id="eGrade">درجتك: ${fmt(sc)} من ${fmt(L.maxScore || 0)}</p>`);
   $("#cong").innerHTML = congratsHTML(L);
