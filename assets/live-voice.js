@@ -26,12 +26,16 @@ async function pathOf(pc) {
 }
 // فحص المايك: يعيد مستوى الصوت 0..1 كل لحظة
 export async function micTest(onLevel, ms = 6000) {
-  const st = await navigator.mediaDevices.getUserMedia({ audio: true }); const c = new (window.AudioContext || window.webkitAudioContext)(); await c.resume();
-  const an = c.createAnalyser(); an.fftSize = 512; c.createMediaStreamSource(st).connect(an); const buf = new Uint8Array(an.fftSize); let max = 0, run = true;
-  // 3 نغمات متكررة لاختبار السماعة
-  for (let k = 0; k < 3; k++) { const t = c.currentTime + k * .6, o = c.createOscillator(), g = c.createGain(); o.frequency.value = 660; g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.2, t + .05); g.gain.exponentialRampToValueAtTime(.0001, t + .45); o.connect(g); g.connect(c.destination); o.start(t); o.stop(t + .5); } o.stop(c.currentTime + .55);
-  const loop = () => { if (!run) return; an.getByteTimeDomainData(buf); let p = 0; for (const v of buf) p = Math.max(p, Math.abs(v - 128) / 128); max = Math.max(max, p); onLevel(Math.min(1, p * 2.2)); requestAnimationFrame(loop); }; loop();
-  await new Promise(r => setTimeout(r, ms)); run = false; st.getTracks().forEach(t => t.stop()); c.close(); return max;
+  const st = await navigator.mediaDevices.getUserMedia({ audio: true }); let c = null, run = true;
+  // المايك يُغلق دائمًا في النهاية، حتى لو حدث خطأ أثناء الفحص
+  try {
+    c = new (window.AudioContext || window.webkitAudioContext)(); await c.resume();
+    const an = c.createAnalyser(); an.fftSize = 512; c.createMediaStreamSource(st).connect(an); const buf = new Uint8Array(an.fftSize); let max = 0;
+    // 3 نغمات متكررة لاختبار السماعة
+    for (let k = 0; k < 3; k++) { const t = c.currentTime + k * .6, o = c.createOscillator(), g = c.createGain(); o.frequency.value = 660; g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.2, t + .05); g.gain.exponentialRampToValueAtTime(.0001, t + .45); o.connect(g); g.connect(c.destination); o.start(t); o.stop(t + .5); }
+    const loop = () => { if (!run) return; an.getByteTimeDomainData(buf); let p = 0; for (const v of buf) p = Math.max(p, Math.abs(v - 128) / 128); max = Math.max(max, p); onLevel(Math.min(1, p * 2.2)); requestAnimationFrame(loop); }; loop();
+    await new Promise(r => setTimeout(r, ms)); return max;
+  } finally { run = false; st.getTracks().forEach(t => t.stop()); if (c) c.close().catch(() => {}); }
 }
 const MIC = { audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true }, video: false };
 // المايك لا يُفتح إلا أثناء الضغط على «تحدث»، ويُغلق تمامًا بعد ثوانٍ من الإفلات (فلا يبقى «قيد الاستخدام» في النظام)

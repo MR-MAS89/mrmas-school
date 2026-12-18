@@ -136,9 +136,13 @@ snd.on = true; let SPK = true;
 // الاهتزاز: يفعّله المعلم من خيارات المسابقة، ويستطيع المتسابق إيقافه على جهازه
 let MYVIB = true; try { MYVIB = localStorage.getItem("mrmasVib") !== "0"; } catch (e) {}
 const VB = p => { if (MYVIB && (!L || L.vib !== false)) vib(p); };
-function vibUi() { const b = $("#vibB"), ok = !!navigator.vibrate && !!L && L.vib !== false && !WL; b.classList.toggle("hide", !ok); if (!ok) return;
+// الحاسوب لا يهتز وآيفون لا يسمح للمواقع بالاهتزاز، فلا يظهر الزر إلا في الجوالات التي تدعمه
+const VIBOK = typeof navigator.vibrate === "function" && matchMedia("(pointer:coarse)").matches;
+function vibUi() { const b = $("#vibB"), ok = VIBOK && !!L && L.vib !== false && !WL; b.classList.toggle("hide", !ok); if (!ok) return;
   b.textContent = MYVIB ? "📳" : "📴"; b.setAttribute("aria-pressed", String(MYVIB)); b.title = b.ariaLabel = MYVIB ? "الاهتزاز يعمل – اضغط للإيقاف" : "الاهتزاز متوقف – اضغط للتشغيل"; }
-$("#vibB").onclick = () => { MYVIB = !MYVIB; try { localStorage.setItem("mrmasVib", MYVIB ? "1" : "0"); } catch (e) {} vibUi(); if (MYVIB) vib(40); };
+$("#vibB").onclick = () => { MYVIB = !MYVIB; try { localStorage.setItem("mrmasVib", MYVIB ? "1" : "0"); } catch (e) {} vibUi();
+  // اهتزازة تجربة عند التشغيل؛ وإن رفضها المتصفح يُبلَّغ المتسابق
+  if (MYVIB) { let r = false; try { r = navigator.vibrate([120, 80, 120]); } catch (e) {} if (r === false) { const b = $("#vibB"); b.title = b.ariaLabel = "متصفحك أو إعدادات جوالك تمنع الاهتزاز (جرّب Chrome، وتأكد أن الاهتزاز غير معطّل في إعدادات الجوال)"; alert(b.title); } } };
 sndBtn($("#snd"), () => SPK, v => { SPK = v; if (VC) VC.speaker(v); if (WV) WV.speaker(v); }, "صوت المحادثة");
 
 user = await authReady();
