@@ -141,17 +141,16 @@ function draw() {
   const vis = LIST.filter(L => !(L.status === "cancelled" && LS(cxKey(L))));
   const off = vis.filter(L => !isChal(L)), ch = vis.filter(L => isChal(L) && L.status === "lobby");
   const n = off.length + (ANN ? 1 : 0) + (ch.length ? 1 : 0);
-  if (!n) { if (w) w.remove(); document.body.classList.remove("has-lf"); return; }
   if (!w) { w = document.createElement("div"); w.id = "masLf"; document.body.appendChild(w); w.addEventListener("click", onClick); }
   document.body.classList.add("has-lf");
   // تنفتح المطوية وحدها مرة واحدة حين تفتح مسابقة رسمية غرفة انتظارها
   const hot = off.find(L => stateOf(L) === "now");
   if (hot && !SS(autoKey(hot))) { SS(autoKey(hot), "1"); OPEN = true; }
   w.className = "lf" + (hot ? " now" : ""); w.setAttribute("role", "region"); w.setAttribute("aria-label", "الإعلانات والمسابقات");
-  const btn = `<button type="button" class="mini" data-a="${OPEN ? "close" : "open"}" aria-expanded="${OPEN}" aria-label="الإعلانات والمسابقات (${n})"><i>📣</i><small>${hot ? "الآن" : n}</small></button>`;
+  const btn = `<button type="button" class="mini" data-a="${OPEN ? "close" : "open"}" aria-expanded="${OPEN}" aria-label="الإعلانات والمسابقات${n ? ` (${n})` : ""}"><i>📣</i>${hot || n ? `<small>${hot ? "الآن" : n}</small>` : ""}</button>`;
   if (!OPEN) { w.innerHTML = btn; return; }
   const ann = ANN ? `<a class="it ann" href="${esc(ANN.url)}"${/^https?:\/\//i.test(ANN.url) && !ANN.url.includes(location.host) ? ' target="_blank" rel="noopener"' : ""}><b>📢 ${esc(ANN.text)}</b>${ANN.sub ? `<small>${esc(ANN.sub)}</small>` : ""}</a>` : "";
-  const chl = ch.length ? `<a class="it chl" href="/challenges.html"><b>⚔️ ${ch.length === 1 ? "تحدٍّ مفتوح الآن" : ch.length === 2 ? "تحدّيان مفتوحان الآن" : ch.length + " تحديات مفتوحة الآن"}</b><small>انضم من ساحة التحديات ←</small></a>` : "";
+  const chl = ch.length ? `<a class="it chl" href="/challenges.html"><b>⚔️ ${ch.length === 1 ? "تحدٍّ مفتوح الآن" : ch.length === 2 ? "تحدّيان مفتوحان الآن" : ch.length + " تحديات مفتوحة الآن"}</b><small>انضم من ساحة التحديات ←</small></a>` : `<a class="it chl" href="/challenges.html"><b>⚔️ ساحة التحديات</b><small>تحدَّ زملاءك، أو أنشئ تحديًا جديدًا ←</small></a>`;
   w.innerHTML = `<div class="card2" role="dialog" aria-label="الإعلانات والمسابقات"><div class="hd"><span>📣 الإعلانات والمسابقات</span><button type="button" class="x" data-a="close" aria-label="إغلاق">×</button></div>
     ${off.map((L, i) => offCard(L, i === 0)).join("")}${ann}${chl}</div>${btn}`;
 }
@@ -178,7 +177,7 @@ export async function startFab(stu, first) {
   if (!stu || stu.status !== "active") return;
   if (CUR && CUR.id === stu.id && unS) return;
   CUR = stu; css(); if (unS) unS();
-  if (first) { LIST = first.map(x => ({ ...x })); draw(); }
+  if (first) LIST = first.map(x => ({ ...x })); draw();
   const going = {}; LIST.forEach(L => going[L.id] = L.going);
   unS = onSnapshot(query(collection(db, "live"), where("status", "in", ST)), async s => {
     const now = Date.now();

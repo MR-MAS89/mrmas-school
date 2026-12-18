@@ -88,6 +88,17 @@ export function drawFab(f) {
   document.body.appendChild(w);
 }
 
+// رابط «ساحة التحديات» في رأس كل صفحة للطلاب
+function chalLink() {
+  if (/(challenges|account)\.html$/.test(location.pathname) || document.getElementById("masChLink")) return;
+  const a = document.createElement("a"); a.id = "masChLink"; a.href = "/challenges.html"; a.setAttribute("aria-label", "ساحة التحديات"); a.innerHTML = '<span aria-hidden="true">⚔️</span><span class="tx"> التحديات</span>';
+  if (!document.getElementById("masChCss")) { const st = document.createElement("style"); st.id = "masChCss"; st.textContent = "@media (max-width:560px){header nav #masChLink .tx,header .topr #masChLink .tx{display:none}}"; document.head.appendChild(st); }
+  const nav = document.querySelector("header nav"), top = document.querySelector("header .topr");
+  if (nav) nav.insertBefore(a, nav.firstChild);
+  else if (top) { a.className = "acct"; a.style.textDecoration = "none"; top.insertBefore(a, top.firstChild); }
+  else { const h = document.querySelector("header"); if (!h) return; if (getComputedStyle(h).position === "static") h.style.position = "relative";
+    a.style.cssText = "position:absolute;top:12px;inset-inline-end:12px;z-index:5;display:inline-flex;gap:6px;align-items:center;padding:6px 14px;border-radius:99px;background:#fff;color:#0b2a5b;font:800 14px Cairo,Tahoma,sans-serif;text-decoration:none;box-shadow:0 4px 12px rgba(0,0,0,.15)"; h.appendChild(a); }
+}
 async function boot() {
   if (window.__masSfab || /\/admin\//.test(location.pathname)) return; window.__masSfab = true;
   const kind = pageKind();
@@ -102,6 +113,7 @@ async function boot() {
   const f = site && site.fab, ok = fabMatch(f, { kind, user, stu, role });
   // للطالب: زر عائم واحد «📣» يجمع المسابقات الرسمية والإعلان والتحديات، حتى لا تتداخل الأزرار العائمة
   if (stu && !/arud-live|arud-wheel/.test(location.pathname)) { setAnn(ok ? f : null); startFab(stu).catch(() => {}); }
+  if (stu) chalLink();
   else if (ok) drawFab(f);
 }
 if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot); else boot();
