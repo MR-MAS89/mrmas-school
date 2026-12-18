@@ -1,6 +1,6 @@
 // تحديات الطلاب – MR.MAS: سجل المسابقات التي يمكن أن يُنشأ منها تحدٍّ، والأنواع والنطاقات المشتركة بين الصفحات
 export const CHAL_COMPS = [
-  { id: "ar10-arud-live", title: "المقاطع الصوتية", full: "المسابقة المباشرة – المقاطع الصوتية", subject: "arabic", subjectName: "اللغة العربية", grade: 10, play: "/ar10/arud-live.html" }
+  { id: "ar10-arud-live", title: "المقاطع الصوتية", full: "المسابقة المباشرة – المقاطع الصوتية", subject: "arabic", subjectName: "اللغة العربية", grade: 10, play: "/ar10/arud-chal.html" }
 ];
 // max: أقصى عدد للمتسابقين؛ min: أقل عدد للبدء
 export const CHAL_TYPES = {

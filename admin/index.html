@@ -1445,25 +1445,24 @@ async function chalAdmin(v) {
     return `<div class="lvl" style="flex-wrap:wrap;gap:10px" data-cc="${c.id}"><div class="tx" style="min-width:200px"><b>${esc(c.full)}</b><small>${esc(c.subjectName)} · ${esc(gradeName(c.grade))}</small></div>
       <label class="sw" title="يسمح للطلاب بإنشاء تحدٍّ منها"><input type="checkbox" data-f="allow" ${f.allow ? "checked" : ""}><span></span></label>
       <label style="display:flex;flex-direction:column;font-size:.85rem">أوسع نطاق مسموح<select data-f="scope">${Object.entries(SCOPES).map(([k, t]) => `<option value="${k}"${(f.scope || "all") === k ? " selected" : ""}>${t}</option>`).join("")}</select></label>
-      <label style="display:flex;gap:6px;align-items:center;font-size:.9rem"><input type="checkbox" data-f="voice" ${f.voice ? "checked" : ""}> الدردشة الصوتية في التحديات</label>
-      <label style="display:flex;gap:6px;align-items:center;font-size:.9rem"><input type="checkbox" data-f="guests" ${f.guests ? "checked" : ""}> مشاركة الزوار (بلا حساب) في التحديات</label>
+            <label style="display:flex;gap:6px;align-items:center;font-size:.9rem"><input type="checkbox" data-f="guests" ${f.guests ? "checked" : ""}> مشاركة الزوار (بلا حساب) في التحديات</label>
       <button class="btn sm" type="button" data-csave>حفظ</button><span class="hint" data-cmsg></span></div>`; };
   card.innerHTML = `<h2>⚔️ تحديات الطلاب</h2><p class="hint" style="margin-top:-6px">فعّل لكل مسابقة إن كان للطلاب أن ينشئوا منها «تحديات» بأنفسهم في «ساحة التحديات»، وحدّد أوسع نطاق يُسمح لهم به. الدردشة الكتابية يختارها منشئ التحدي، وقبول الزوار أيضًا إن سمحت به. تسير التحديات آليًا، ونتائجها للمتعة فقط.${site.mixGender === false ? " <b>الاختلاط ممنوع من إعدادات الموقع، فكل التحديات للطلاب فقط أو للطالبات فقط.</b>" : ""}</p>
     ${mine.map(row).join("")}
     <h3 style="margin:16px 0 6px;font-size:15px">التحديات الجارية الآن</h3><div id="chalList"><p class="hint">جارٍ التحميل…</p></div>`;
   card.querySelectorAll("[data-csave]").forEach(b => b.onclick = async () => {
     const r = b.closest("[data-cc]"), c = mine.find(x => x.id === r.dataset.cc), g = k => r.querySelector(`[data-f="${k}"]`), m = r.querySelector("[data-cmsg]");
-    const data = { allow: g("allow").checked, scope: g("scope").value, voice: g("voice").checked, guests: g("guests").checked, subject: c.subject, grade: c.grade, by: user.uid, at: serverTimestamp() };
+    const data = { allow: g("allow").checked, scope: g("scope").value, voice: false, guests: g("guests").checked, subject: c.subject, grade: c.grade, by: user.uid, at: serverTimestamp() };
     try { await setDoc(doc(db, "chalcfg", c.id), data); m.textContent = "✓ حُفظ"; setTimeout(() => m.textContent = "", 2500); } catch (er) { m.textContent = errAr(er); }
   });
   const grades = [...new Set(mine.map(c => c.grade))]; let list = [];
-  try { for (const g of grades) list = list.concat((await getDocs(query(collection(db, "live"), where("chalG", "==", g)))).docs.map(d => ({ id: d.id, ...d.data() }))); } catch (er) { $("#chalList").innerHTML = `<p class="msg err">${esc(errAr(er))}</p>`; return; }
+  try { for (const g of grades) list = list.concat((await getDocs(query(collection(db, "chal"), where("chalG", "==", g)))).docs.map(d => ({ id: d.id, ...d.data() }))); } catch (er) { $("#chalList").innerHTML = `<p class="msg err">${esc(errAr(er))}</p>`; return; }
   list = list.filter(x => !["end", "closed", "cancelled"].includes(x.status) && mine.some(c => c.id === x.quizId));
   const ST = { scheduled: "بموعد", lobby: "ينتظر المنافسين", plan: "جارٍ", end: "انتهى" };
   $("#chalList").innerHTML = list.length ? `<div class="tblw"><table class="tbl cards"><thead><tr><th>التحدي</th><th>المنشئ</th><th>الحالة</th><th></th></tr></thead><tbody>${list.map(x => `<tr><td><b>${esc((CHAL_TYPES[x.chal.type] || {}).t || "تحدٍّ")}</b><br><small class="hint">الرمز ${x.id} · ${esc(x.title || "")}${x.nPlayers ? " · " + x.nPlayers + " حاضر" : ""}</small></td><td>${esc(x.chal.byName || "")}</td><td>${ST[x.status] || "جارٍ"}</td>
-    <td><a class="btn sm ghost" href="/ar10/arud-live.html?w=1&c=${x.id}" target="_blank" rel="noopener">مشاهدة</a> <button class="btn sm" type="button" data-cstop="${x.id}" style="background:var(--no,#b3261e)">إيقاف</button></td></tr>`).join("")}</tbody></table></div>` : '<p class="hint">لا توجد تحديات جارية الآن.</p>';
+    <td><a class="btn sm ghost" href="/ar10/arud-chal.html?w=1&c=${x.id}" target="_blank" rel="noopener">مشاهدة</a> <button class="btn sm" type="button" data-cstop="${x.id}" style="background:var(--no,#b3261e)">إيقاف</button></td></tr>`).join("")}</tbody></table></div>` : '<p class="hint">لا توجد تحديات جارية الآن.</p>';
   $("#chalList").querySelectorAll("[data-cstop]").forEach(b => b.onclick = async () => { if (!confirm(`إيقاف التحدي ${b.dataset.cstop}؟ يظهر للطلاب أنه أُغلق.`)) return;
-    try { await updateDoc(doc(db, "live", b.dataset.cstop), { status: "closed", stopBy: user.uid }); b.closest("tr").remove(); } catch (er) { alert(errAr(er)); } });
+    try { await updateDoc(doc(db, "chal", b.dataset.cstop), { status: "closed", stopBy: user.uid }); b.closest("tr").remove(); } catch (er) { alert(errAr(er)); } });
 }
 
 /* ========== الإعدادات ========== */

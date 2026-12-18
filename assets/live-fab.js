@@ -74,7 +74,7 @@ export function bindPlan(root, list, stu) {
 }
 
 /* ---------- الزر العائم ---------- */
-let CUR = null, LIST = [], unS = null, tmr = null;
+let CUR = null, LIST = [], unS = null, tmr = null, CHL = [], unC = null;
 function css() {
   if (document.getElementById("mas-lf-css")) return;
   const st = document.createElement("style"); st.id = "mas-lf-css";
@@ -141,7 +141,7 @@ function offCard(L, big) {
 function draw() {
   let w = document.getElementById("masLf");
   const vis = LIST.filter(L => !(L.status === "cancelled" && LS(cxKey(L))));
-  const off = vis.filter(L => !isChal(L)), ch = vis.filter(L => isChal(L) && L.status === "lobby");
+  const off = vis.filter(L => !isChal(L)), ch = CHL;
   const n = off.length + (ANN ? 1 : 0) + (ch.length ? 1 : 0);
   if (!w) { w = document.createElement("div"); w.id = "masLf"; document.body.appendChild(w); w.addEventListener("click", onClick); }
   document.body.classList.add("has-lf");
@@ -188,5 +188,9 @@ export async function startFab(stu, first) {
     await Promise.all(nx.filter(L => L.status === "scheduled" && going[L.id] === undefined).map(async L => { try { going[L.id] = (await getDoc(doc(db, "live", L.id, "rsvp", stu.id))).exists(); } catch (e) { going[L.id] = false; } }));
     nx.forEach(L => L.going = !!going[L.id]); LIST = nx; draw();
   }, () => {});
+  // تحديات الطلاب في مجموعة مستقلة (chal): عددها المفتوح الآن لصف الطالب
+  if (unC) unC();
+  unC = onSnapshot(query(collection(db, "chal"), where("chalG", "==", Number(stu.grade)), where("status", "==", "lobby")), s => {
+    CHL = s.docs.map(d => ({ id: d.id, ...d.data() })).filter(L => forStu(L, stu)); draw(); }, () => {});
   clearInterval(tmr); tmr = setInterval(tick, 1000);
 }

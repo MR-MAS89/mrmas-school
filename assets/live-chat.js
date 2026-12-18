@@ -110,6 +110,7 @@ function burst(list, k, span) { for (let i = 0; i < k; i++) setTimeout(() => fly
  * opt: { code, role: host|sup|student|viewer, uid, sid, name, av, getL: () => live, AV: (p) => html, onUnread(n) }
  */
 export function mountChat(box, opt) {
+  const RT = opt.root || "live"; // التحديات في مجموعة chal مستقلة عن المسابقات
   css(); attCss();
   const { code, role } = opt, canMod = role === "host" || role === "sup", canWrite = role !== "viewer";
   const L = () => opt.getL() || {};
@@ -153,8 +154,8 @@ export function mountChat(box, opt) {
     pend = {}; pendN = 0; lastRx = Date.now();
     const uid = await me(); if (!uid) return;
     const b = writeBatch(db);
-    b.set(doc(db, "live", code, "rrate", uid), { at: serverTimestamp() });
-    b.set(doc(collection(db, "live", code, "react")), { uid, e, n, ...(t ? { t } : {}), at: serverTimestamp() });
+    b.set(doc(db, RT, code, "rrate", uid), { at: serverTimestamp() });
+    b.set(doc(collection(db, RT, code, "react")), { uid, e, n, ...(t ? { t } : {}), at: serverTimestamp() });
     try { await b.commit(); lastRx = Date.now(); } catch (er) { say(er.code === "permission-denied" ? "التفاعل غير متاح الآن" : "تعذّر إرسال التفاعل، تحقق من الاتصال"); }
   }
   // لمن التشجيع: الفرق في وضع الفرق، وإلا المتسابقون الظاهرون في الترتيب؛ مع مؤشر حماس لكل واحد
@@ -179,7 +180,7 @@ export function mountChat(box, opt) {
     CHEER.c[d.t] = (CHEER.c[d.t] || 0) + Math.min(d.n || 1, RX_N); cDirty = true; drawRx(); opt.onCheer && opt.onCheer(CHEER);
     if (!cT) cT = setTimeout(saveCheer, 4000);
   }
-  async function saveCheer() { cT = 0; if (!cDirty) return; cDirty = false; await setDoc(doc(db, "live", code, "cheer", "main"), { g: CHEER.g, c: CHEER.c }).catch(() => {}); }
+  async function saveCheer() { cT = 0; if (!cDirty) return; cDirty = false; await setDoc(doc(db, RT, code, "cheer", "main"), { g: CHEER.g, c: CHEER.c }).catch(() => {}); }
   // الحد العام من لوحة التحكم: كتابة الطلاب والتفاعلات
   let G = {}; getSite().then(s => { G = s || {}; if (bar && G.commReact === false && role !== "host") { bar.remove(); bar = null; } state(); }).catch(() => {});
 
@@ -228,7 +229,7 @@ export function mountChat(box, opt) {
     setTimeout(() => { t.classList.add("out"); setTimeout(() => t.remove(), 950); }, 6000);
   }
   const shown = () => visible && !box.classList.contains("folded") && box.offsetParent !== null;
-  const un1 = onSnapshot(query(collection(db, "live", code, "chat"), orderBy("at", "desc"), limit(60)), s => {
+  const un1 = onSnapshot(query(collection(db, RT, code, "chat"), orderBy("at", "desc"), limit(60)), s => {
     const added = s.docChanges().filter(c => c.type === "added").length;
     if (!first && !shown()) s.docChanges().filter(c => c.type === "added" && c.doc.data().uid !== opt.uid).forEach(c => toast(c.doc.data()));
     msgs = s.docs.map(d => ({ id: d.id, ...d.data() })).reverse(); draw();
@@ -236,21 +237,21 @@ export function mountChat(box, opt) {
     first = false;
   }, () => {});
   let rFirst = true;
-  const un2 = onSnapshot(query(collection(db, "live", code, "react"), orderBy("at", "desc"), limit(40)), s => {
+  const un2 = onSnapshot(query(collection(db, RT, code, "react"), orderBy("at", "desc"), limit(40)), s => {
     if (!rFirst) s.docChanges().forEach(c => { if (c.type !== "added") return; const d = c.doc.data();
       if (role === "host") tally(d);
       if (d.uid && d.uid === UID) return; // رموزي ظهرت عندي لحظة النقر
       burst([d.e], Math.min(d.n || 1, 6), 1500); });
     rFirst = false;
   }, () => {});
-  const un3 = onSnapshot(doc(db, "live", code, "cheer", "main"), s => {
+  const un3 = onSnapshot(doc(db, RT, code, "cheer", "main"), s => {
     if (!s.exists() || (role === "host" && cDirty)) return; const d = s.data(); CHEER = { g: d.g || 0, c: d.c || {} }; rxSig = ""; drawRx(); opt.onCheer && opt.onCheer(CHEER);
   }, () => {});
 
   async function write(kind, data) {
     const now = Date.now(); if (now - last < GAP) { say(`انتظر ${Math.ceil((GAP - (now - last)) / 1000)} ثوانٍ قبل الإرسال مرة أخرى`); return false; }
-    const b = writeBatch(db), r = doc(collection(db, "live", code, kind));
-    b.set(doc(db, "live", code, "rate", opt.uid), { at: serverTimestamp() });
+    const b = writeBatch(db), r = doc(collection(db, RT, code, kind));
+    b.set(doc(db, RT, code, "rate", opt.uid), { at: serverTimestamp() });
     b.set(r, { ...data, uid: opt.uid, at: serverTimestamp() });
     try { await b.commit(); last = Date.now(); say(""); return true; }
     catch (e) { say(e.code === "permission-denied" ? (role === "student" ? "لا يمكنك الإرسال الآن" : "تعذّر الإرسال") : "تعذّر الإرسال، تحقق من الاتصال"); return false; }
@@ -266,9 +267,9 @@ export function mountChat(box, opt) {
   if (opt.foldable) { let f = false; try { f = !!localStorage.getItem(FK); } catch (e) {} fold(f); }
   box.onclick = async e => {
     if (e.target.closest(".fold")) { fold(!box.classList.contains("folded")); return; }
-    const c = e.target.closest("[data-c]"); if (c && role === "host") { const l = L(); const v = c.dataset.c === "chat" ? { chat: (l.chat || "open") === "open" ? "off" : "open" } : { chatQ: !l.chatQ }; await updateDoc(doc(db, "live", code), v).catch(() => {}); return; }
-    const d = e.target.closest("[data-del]"); if (d) { await deleteDoc(doc(db, "live", code, "chat", d.dataset.del)).catch(() => {}); return; }
-    const m = e.target.closest("[data-mute]"); if (m) { const sid = m.dataset.mute, on = !(L().muted || []).includes(sid); await updateDoc(doc(db, "live", code), { muted: on ? arrayUnion(sid) : arrayRemove(sid) }).catch(() => {}); }
+    const c = e.target.closest("[data-c]"); if (c && role === "host") { const l = L(); const v = c.dataset.c === "chat" ? { chat: (l.chat || "open") === "open" ? "off" : "open" } : { chatQ: !l.chatQ }; await updateDoc(doc(db, RT, code), v).catch(() => {}); return; }
+    const d = e.target.closest("[data-del]"); if (d) { await deleteDoc(doc(db, RT, code, "chat", d.dataset.del)).catch(() => {}); return; }
+    const m = e.target.closest("[data-mute]"); if (m) { const sid = m.dataset.mute, on = !(L().muted || []).includes(sid); await updateDoc(doc(db, RT, code), { muted: on ? arrayUnion(sid) : arrayRemove(sid) }).catch(() => {}); }
   };
   state();
   return {

@@ -78,7 +78,6 @@ html,body{overflow-x:hidden}
           <label>مدة انتظار المنافسين<select id="fWait"><option value="2">دقيقتان</option><option value="3" selected>3 دقائق</option><option value="5">5 دقائق</option><option value="10">10 دقائق</option></select><small class="hint">يبدأ التحدي فور اكتمال العدد، أو عند انتهاء الانتظار إن حضر العدد الأدنى.</small></label>
           <label style="flex-direction:row;align-items:center;gap:8px"><input type="checkbox" id="fChat" checked style="width:22px;height:22px;min-height:0"> <i data-ic="chat"></i> الدردشة الكتابية بين المتسابقين</label>
           <label class="hide" id="lGuests" style="flex-direction:row;align-items:center;gap:8px"><input type="checkbox" id="fGuests" style="width:22px;height:22px;min-height:0"> <i data-ic="eye"></i> السماح للزوار (بلا حساب) بالمشاركة</label>
-          <p class="hint hide" id="vNote" style="margin:-4px 0 10px"><i data-ic="mic"></i> الدردشة الصوتية مفعّلة في التحديات من إدارة الموقع.</p>
           <p class="msg err hide" id="fErr" role="alert"></p>
           <button class="btn" id="fGo" type="submit" style="width:100%;min-height:52px;font-size:1.1rem"><i data-ic="swords"></i> أنشئ التحدي وانتظر المنافسين</button>
         </form>
@@ -150,7 +149,7 @@ function buildForm(ok) {
     o += `<option value="sec">شعبتي فقط (${esc(own)} – ${stu.section || ""})</option>`;
     $("#fScope").innerHTML = o;
     $("#lGuests").classList.toggle("hide", !c.guests); if (!c.guests) $("#fGuests").checked = false;
-    $("#vNote").classList.toggle("hide", !c.voice); };
+    };
   $("#fComp").onchange = upd; upd();
 }
 $("#cf").onsubmit = async e => {
@@ -160,26 +159,26 @@ $("#cf").onsubmit = async e => {
   $("#fGo").disabled = true; $("#fGo").textContent = "جارٍ الإنشاء…";
   try {
     // تحدٍّ مفتوح واحد لكل طالب في الوقت نفسه
-    const mine = (await getDocs(query(collection(db, "live"), where("chalBy", "==", stu.id)))).docs.map(d => ({ id: d.id, ...d.data() }));
+    const mine = (await getDocs(query(collection(db, "chal"), where("chalBy", "==", stu.id)))).docs.map(d => ({ id: d.id, ...d.data() }));
     const open = mine.find(x => ["lobby", "scheduled"].includes(x.status) && (!x.autoAt || x.autoAt > Date.now() - 15 * 6e4));
     if (open) { err(`لديك تحدٍّ مفتوح الآن (الرمز ${open.id}). ادخل إليه أو انتظر انتهاءه.`); return; }
-    let code = ""; for (let i = 0; i < 20; i++) { const c = String(1000 + Math.floor(Math.random() * 9000)); const s = await getDoc(doc(db, "live", c)); if (!s.exists()) { code = c; break; } }
+    let code = ""; for (let i = 0; i < 20; i++) { const c = String(1000 + Math.floor(Math.random() * 9000)); const s = await getDoc(doc(db, "chal", c)); if (!s.exists()) { code = c; break; } }
     if (!code) throw new Error("تعذّر توليد رمز، حاول مرة أخرى.");
     const bank = BANKS[comp.id], qids = pickQs(bank, rounds, "mrmasChalSeen"), lv = Object.fromEntries(bank.map(q => [q.id, q.l])), pts = [...PTS];
     const now = Date.now();
     const L = { hostUid: user.uid, owner: user.uid, grade: Number(stu.grade), subject: comp.subject, quizId: comp.id, title: `تحدي ${comp.title}`,
       section: scope === "sec" ? Number(stu.section) || 0 : 0, school, gender, maxPlayers: T.max, rounds, qTime: 20, mode: T.mode, plan: makePlan(rounds),
       teams: T.mode === "teams" ? ["الفريق الأول", "الفريق الثاني"] : [], tcol: [], bal: "one", pts, speed: true, speedV: 1, streak: true, streakN: 3,
-      voice: !!cf.voice, audio: "players", audMax: 0, sups: [], talk: [], nPlayers: 0, skipped: [], top5: false,
+      voice: false, audio: "players", audMax: 0, sups: [], talk: [], nPlayers: 0, skipped: [], top5: false,
       status: "lobby", startMs: 0, showCode: false, paused: false, full: false, game: 1, round: -1, qids, left: qids.map((_, i) => i), pick: -1, spinK: -1,
       maxScore: qids.reduce((a, id) => a + pts[lv[id]], 0), board: [], teamScores: [], rv: null,
       cd: 3, cdM: false, chatOn: true, chat: $("#fChat").checked ? "open" : "off", chatQ: true, mix: "bal", vib: true, cheerN: 5, toast: { h: true, s: true, v: true, p: true },
       auto: true, autoWait: wait, autoRev: 6, autoAt: now + wait * 6e4, createdAt: serverTimestamp(),
       chal: { by: stu.id, byName: stu.name, type, scope, guests: !!(cf.guests && $("#fGuests").checked) }, chalG: Number(stu.grade), chalBy: stu.id, hostName: stu.name, hostDesc: "منشئ التحدي" };
-    await setDoc(doc(db, "live", code), L);
+    await setDoc(doc(db, "chal", code), L);
     // مفتاح كل سؤال في وثيقة لا تُقرأ إلا بعد انتهاء وقته، فيصحّح كل جهاز بنفسه
     const FULL = Object.fromEntries(BANK.map(q => [q.id, q]));
-    await Promise.all(L.plan.order.map((qi, k) => setDoc(doc(db, "live", code, "rk", String(k)), { q: FULL[qids[qi]] })));
+    await Promise.all(L.plan.order.map((qi, k) => setDoc(doc(db, "chal", code, "rk", String(k)), { q: FULL[qids[qi]] })));
     location.href = `${comp.play}?c=${code}`;
   } catch (er) { err(er.code === "permission-denied" ? "لا يمكنك إنشاء هذا التحدي (قد يكون المعلم أوقف التحديات أو غيّر الإعدادات)." : "تعذّر الإنشاء: " + (er.message || er)); }
   finally { $("#fGo").disabled = false; $("#fGo").innerHTML = icon("swords", "", 20) + " أنشئ التحدي وانتظر المنافسين"; }
@@ -189,13 +188,13 @@ $("#cf").onsubmit = async e => {
 let OPEN = [];
 const fits = x => (!x.section || Number(x.section) === Number(stu.section)) && (!x.school || x.school === stu.school) && (x.gender === "all" || x.gender === stu.gender);
 function watchOpen() {
-  onSnapshot(query(collection(db, "live"), where("chalG", "==", Number(stu.grade))), s => {
+  onSnapshot(query(collection(db, "chal"), where("chalG", "==", Number(stu.grade))), s => {
     OPEN = s.docs.map(d => ({ id: d.id, ...d.data() })).filter(x => x.status === "lobby" && fits(x) && (!x.autoAt || x.autoAt > Date.now() - 6e4) && CFG[x.quizId] && CFG[x.quizId].allow);
     drawOpen();
   }, () => { $("#open").innerHTML = '<p class="msg err">تعذّر تحميل التحديات.</p>'; });
 }
 function drawOpen() {
-  const now = Date.now(), share = x => `https://wa.me/?text=${encodeURIComponent(`⚔️ ${x.chal.byName} يتحداك في ${x.title}!\n🔢 الرمز: ${x.id}\n🔗 ${location.origin}/ar10/arud-live.html?c=${x.id}`)}`;
+  const now = Date.now(), share = x => `https://wa.me/?text=${encodeURIComponent(`⚔️ ${x.chal.byName} يتحداك في ${x.title}!\n🔢 الرمز: ${x.id}\n🔗 ${location.origin}/ar10/arud-chal.html?c=${x.id}`)}`;
   $("#oN").textContent = OPEN.length ? `${OPEN.length}` : "";
   $("#open").innerHTML = OPEN.length ? OPEN.sort((a, b) => (b.chal.by === stu.id) - (a.chal.by === stu.id) || (a.autoAt || 0) - (b.autoAt || 0)).map(x => {
     const T = CHAL_TYPES[x.chal.type] || {}, n = x.nPlayers || 0, r = Math.max(0, Math.ceil(((x.autoAt || now) - now) / 1000)), my = x.chal.by === stu.id, full = n >= x.maxPlayers;
@@ -204,17 +203,17 @@ function drawOpen() {
       <div class="by">${my ? "تحدّيك" : "المتحدي: " + esc(x.chal.byName)} · ${x.chal.scope === "all" ? "كل المدارس" : x.chal.scope === "sec" ? "الشعبة " + (x.section || "") : esc(x.school || "")}${x.chal.guests ? " · يقبل الزوار" : ""}${x.gender !== "all" ? (x.gender === "f" ? " · طالبات" : " · طلاب") : ""}</div>
       <div class="seats" aria-label="الحاضرون ${n} من ${x.maxPlayers}">${Array.from({ length: Math.min(x.maxPlayers, 20) }, (_, i) => `<i class="${i < n ? "on" : ""}"></i>`).join("")}</div>
       <div class="cd">${icon("clock", "", 18)} يبدأ خلال ${Math.floor(r / 60)}:${String(r % 60).padStart(2, "0")} أو عند اكتمال العدد</div>
-      <div class="acts"><a class="btn${full && !my ? " sec" : ""}" href="${(compOf(x.quizId) || {}).play || "/ar10/arud-live.html"}?c=${x.id}">${my ? "ادخل تحدّيك" : full ? "اكتمل العدد" : icon("swords", "", 18) + " انضم"}</a><a class="btn sec" href="${share(x)}" target="_blank" rel="noopener">واتساب</a></div></article>`; }).join("")
+      <div class="acts"><a class="btn${full && !my ? " sec" : ""}" href="${(compOf(x.quizId) || {}).play || "/ar10/arud-chal.html"}?c=${x.id}">${my ? "ادخل تحدّيك" : full ? "اكتمل العدد" : icon("swords", "", 18) + " انضم"}</a><a class="btn sec" href="${share(x)}" target="_blank" rel="noopener">واتساب</a></div></article>`; }).join("")
     : '<div class="empty2"><b>لا توجد تحديات مفتوحة الآن</b><br>كن أول من يتحدى زملاءه!</div>';
 }
 setInterval(() => { if (OPEN.length) drawOpen(); }, 1000);
 
 /* ---------- تحدياتي ---------- */
 async function loadMine() {
-  try { const r = (await getDocs(query(collection(db, "live"), where("chalBy", "==", stu.id)))).docs.map(d => ({ id: d.id, ...d.data() }))
+  try { const r = (await getDocs(query(collection(db, "chal"), where("chalBy", "==", stu.id)))).docs.map(d => ({ id: d.id, ...d.data() }))
       .sort((a, b) => ((b.createdAt && b.createdAt.toMillis ? b.createdAt.toMillis() : 0) - (a.createdAt && a.createdAt.toMillis ? a.createdAt.toMillis() : 0))).slice(0, 10);
     const ST = { lobby: "ينتظر المنافسين", plan: "جارٍ الآن", end: "انتهى", closed: "أُغلق" };
-    $("#mine").innerHTML = r.length ? r.map(x => `<div class="it"><span><b>${esc((CHAL_TYPES[x.chal.type] || {}).t || "تحدٍّ")}</b> · ${esc(x.title || "")}<br><small class="hint">الرمز ${x.id} · ${ST[x.status] || "جارٍ"}${x.chalEnd === "none" ? " (لم ينضم أحد)" : ""}${x.stopBy ? " (أوقفه المعلم)" : ""}</small></span>${["end", "closed"].includes(x.status) ? "" : `<a class="btn sm" href="/ar10/arud-live.html?c=${x.id}">ادخل</a>`}</div>`).join("") : '<p class="hint">لم تنشئ أي تحدٍّ بعد.</p>';
+    $("#mine").innerHTML = r.length ? r.map(x => `<div class="it"><span><b>${esc((CHAL_TYPES[x.chal.type] || {}).t || "تحدٍّ")}</b> · ${esc(x.title || "")}<br><small class="hint">الرمز ${x.id} · ${ST[x.status] || "جارٍ"}${x.chalEnd === "none" ? " (لم ينضم أحد)" : ""}${x.stopBy ? " (أوقفه المعلم)" : ""}</small></span>${["end", "closed"].includes(x.status) ? "" : `<a class="btn sm" href="/ar10/arud-chal.html?c=${x.id}">ادخل</a>`}</div>`).join("") : '<p class="hint">لم تنشئ أي تحدٍّ بعد.</p>';
   } catch (e) { $("#mine").innerHTML = '<p class="hint">تعذّر التحميل.</p>'; }
 }
 </script>

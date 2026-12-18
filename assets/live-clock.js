@@ -13,10 +13,10 @@ export const now = () => Date.now() + NET.off;
 let T = null, S = [];
 const med = a => { const b = [...a].sort((x, y) => x - y); return b[Math.floor(b.length / 2)]; };
 // قياسات سريعة في البداية (كل 4 ثوانٍ) ثم كل 20 ثانية
-export function clockStart(code, uid) {
+export function clockStart(code, uid, root = "live") {
   if (T || !code || !uid) return; let k = 0;
   const one = async () => {
-    const r = doc(db, "live", code, "clk", uid), t0 = Date.now();
+    const r = doc(db, root, code, "clk", uid), t0 = Date.now();
     try {
       await setDoc(r, { at: serverTimestamp() }); const t1 = Date.now();
       const d = await getDoc(r), at = d.exists() && d.data().at && d.data().at.toMillis ? d.data().at.toMillis() : 0;
