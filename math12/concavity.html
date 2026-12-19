@@ -1,0 +1,792 @@
+<!doctype html><html><head><meta charset=utf8><script>try{var t=localStorage.getItem("masTheme");if(t)document.documentElement.dataset.theme=t}catch(e){}</script><link rel="manifest" href="/manifest.webmanifest"><link rel="apple-touch-icon" href="/icons/apple-touch-icon.png"><meta name="apple-mobile-web-app-title" content="MAS School"><meta name="apple-mobile-web-app-capable" content="yes"><script src="/assets/pwa.js" defer></script><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><link rel="stylesheet" href="/assets/tokens.css">
+<style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style><link rel="icon" type="image/png" href="/favicon.png"><style>html{overflow-x:clip}</style><meta name="theme-color" content="#07091a"><style>
+.tag.tip{cursor:pointer;border:0;font:inherit;font-size:15px;font-weight:600;background:var(--tag);color:var(--tagx);border-radius:8px;padding:0 10px;text-decoration:underline dotted;text-underline-offset:5px}
+.tag.tip:hover,.tag.tip:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.tipov{position:fixed;inset:0;z-index:9990;background:rgba(7,9,26,.55);display:grid;place-items:center;padding:16px;animation:tipf .15s}
+.tipbx{background:var(--card);color:var(--ink);border:2px solid var(--gold);border-radius:18px;max-width:400px;width:100%;max-height:88vh;overflow:auto;padding:18px 20px;box-shadow:0 16px 50px rgba(0,0,0,.35);animation:tipu .2s}
+.tipbx h4{margin:0 0 8px;font-size:20px;color:var(--goldt)}
+.tipbx .df{margin:0 0 10px;font-size:17px;line-height:2}
+.tipbx .ky{margin:0 0 10px;font-size:15px;line-height:1.9;background:var(--bg);border-radius:10px;padding:6px 10px}
+.tipbx .lg{margin:0 0 10px;font-size:13px;color:var(--mut)}
+.tipbx .ex{margin:0 0 14px;font-size:15px;color:var(--mut);border-right:3px solid var(--line);padding-right:10px;line-height:1.8}
+.tipbx .g{background:#e2f4e8;color:#13693a;font-weight:800;border-radius:6px;padding:0 5px}
+.tipbx .r{background:#fde4e1;color:#c0261b;font-weight:800;border-radius:6px;padding:0 5px;text-decoration:underline wavy;text-underline-offset:4px}
+.tipbx b{color:var(--goldt)}
+:root[data-theme="dark"] .tipbx .g{background:#12402a;color:#7fe0a3}:root[data-theme="dark"] .tipbx .r{background:#4a1a17;color:#ff9a90}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .tipbx .g{background:#12402a;color:#7fe0a3}:root:not([data-theme="light"]) .tipbx .r{background:#4a1a17;color:#ff9a90}}
+.tipbx button{display:block;width:100%;font:inherit;font-weight:700;font-size:16px;padding:8px;border:0;border-radius:30px;background:var(--gold);color:#1a1a1a;cursor:pointer}
+@keyframes tipf{from{opacity:0}}@keyframes tipu{from{transform:translateY(12px);opacity:0}}
+</style>
+<style>
+.pdfbar{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin:6px 0 14px}.pdfend{margin:22px 0 10px;padding:14px;border:1.5px dashed var(--gold);border-radius:14px;background:var(--card)}.pdfend p{width:100%;text-align:center;margin:0 0 4px;font-weight:700;color:var(--ink)}
+.pdfb{font:inherit;font-weight:700;font-size:15px;border:1.5px solid var(--gold);background:var(--card);color:var(--ink);border-radius:30px;padding:6px 18px;cursor:pointer}
+.pdfb:hover{background:var(--gold);color:#1a1a1a}
+.pon{display:none}.pfin{display:none}.meas{position:absolute;right:-99999px;top:0;width:690px;visibility:hidden;font-size:14px;line-height:1.7}.meas .pdl{padding:3px 0}.meas .pdl h4{font-size:14px;margin:0}.meas .pdl p{font-size:13px;margin:2px 0}.meas .pfin{display:flex!important}.vgrid{display:none}
+.qrimg{width:92px;height:92px;flex:0 0 92px}
+.pqr{align-items:center;justify-content:center;gap:14px;margin-top:8px;font-size:13px;text-align:right}
+.pft{align-items:center;gap:16px;border-top:2px solid var(--gold);margin-top:18px;padding-top:12px;font-size:13px;line-height:1.9}
+.pdl{border-bottom:1px dashed var(--line);padding:6px 0;break-inside:avoid}.pdl h4{margin:0;font-size:15px;color:var(--goldt)}.pdl p{margin:2px 0}
+.pdl .g{background:#e2f4e8;color:#13693a;font-weight:800;border-radius:5px;padding:0 4px}.pdl .r{background:#fde4e1;color:#c0261b;font-weight:800;border-radius:5px;padding:0 4px;text-decoration:underline wavy}
+@page{size:A4;margin:9mm 9mm 19mm;@bottom-left{content:url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9Ii00IC00IDM3IDM3IiBzaGFwZS1yZW5kZXJpbmc9ImNyaXNwRWRnZXMiPjxyZWN0IHg9Ii00IiB5PSItNCIgd2lkdGg9IjM3IiBoZWlnaHQ9IjM3IiBmaWxsPSIjZmZmIi8+PHBhdGggZmlsbD0iIzAwMCIgZD0iTTAgMGgxdjFoLTF6TTEgMGgxdjFoLTF6TTIgMGgxdjFoLTF6TTMgMGgxdjFoLTF6TTQgMGgxdjFoLTF6TTUgMGgxdjFoLTF6TTYgMGgxdjFoLTF6TTEyIDBoMXYxaC0xek0xMyAwaDF2MWgtMXpNMTQgMGgxdjFoLTF6TTE2IDBoMXYxaC0xek0xOCAwaDF2MWgtMXpNMTkgMGgxdjFoLTF6TTIwIDBoMXYxaC0xek0yMiAwaDF2MWgtMXpNMjMgMGgxdjFoLTF6TTI0IDBoMXYxaC0xek0yNSAwaDF2MWgtMXpNMjYgMGgxdjFoLTF6TTI3IDBoMXYxaC0xek0yOCAwaDF2MWgtMXpNMCAxaDF2MWgtMXpNNiAxaDF2MWgtMXpNOSAxaDF2MWgtMXpNMTEgMWgxdjFoLTF6TTEyIDFoMXYxaC0xek0xNSAxaDF2MWgtMXpNMTggMWgxdjFoLTF6TTIwIDFoMXYxaC0xek0yMiAxaDF2MWgtMXpNMjggMWgxdjFoLTF6TTAgMmgxdjFoLTF6TTIgMmgxdjFoLTF6TTMgMmgxdjFoLTF6TTQgMmgxdjFoLTF6TTYgMmgxdjFoLTF6TTggMmgxdjFoLTF6TTkgMmgxdjFoLTF6TTE0IDJoMXYxaC0xek0xNSAyaDF2MWgtMXpNMTYgMmgxdjFoLTF6TTIwIDJoMXYxaC0xek0yMiAyaDF2MWgtMXpNMjQgMmgxdjFoLTF6TTI1IDJoMXYxaC0xek0yNiAyaDF2MWgtMXpNMjggMmgxdjFoLTF6TTAgM2gxdjFoLTF6TTIgM2gxdjFoLTF6TTMgM2gxdjFoLTF6TTQgM2gxdjFoLTF6TTYgM2gxdjFoLTF6TTggM2gxdjFoLTF6TTkgM2gxdjFoLTF6TTEwIDNoMXYxaC0xek0xMSAzaDF2MWgtMXpNMTIgM2gxdjFoLTF6TTEzIDNoMXYxaC0xek0xNSAzaDF2MWgtMXpNMTYgM2gxdjFoLTF6TTE3IDNoMXYxaC0xek0xOSAzaDF2MWgtMXpNMjIgM2gxdjFoLTF6TTI0IDNoMXYxaC0xek0yNSAzaDF2MWgtMXpNMjYgM2gxdjFoLTF6TTI4IDNoMXYxaC0xek0wIDRoMXYxaC0xek0yIDRoMXYxaC0xek0zIDRoMXYxaC0xek00IDRoMXYxaC0xek02IDRoMXYxaC0xek04IDRoMXYxaC0xek05IDRoMXYxaC0xek0xMCA0aDF2MWgtMXpNMTIgNGgxdjFoLTF6TTEzIDRoMXYxaC0xek0xNiA0aDF2MWgtMXpNMTkgNGgxdjFoLTF6TTIwIDRoMXYxaC0xek0yMiA0aDF2MWgtMXpNMjQgNGgxdjFoLTF6TTI1IDRoMXYxaC0xek0yNiA0aDF2MWgtMXpNMjggNGgxdjFoLTF6TTAgNWgxdjFoLTF6TTYgNWgxdjFoLTF6TTggNWgxdjFoLTF6TTExIDVoMXYxaC0xek0xMyA1aDF2MWgtMXpNMTQgNWgxdjFoLTF6TTE1IDVoMXYxaC0xek0xNiA1aDF2MWgtMXpNMjAgNWgxdjFoLTF6TTIyIDVoMXYxaC0xek0yOCA1aDF2MWgtMXpNMCA2aDF2MWgtMXpNMSA2aDF2MWgtMXpNMiA2aDF2MWgtMXpNMyA2aDF2MWgtMXpNNCA2aDF2MWgtMXpNNSA2aDF2MWgtMXpNNiA2aDF2MWgtMXpNOCA2aDF2MWgtMXpNMTAgNmgxdjFoLTF6TTEyIDZoMXYxaC0xek0xNCA2aDF2MWgtMXpNMTYgNmgxdjFoLTF6TTE4IDZoMXYxaC0xek0yMCA2aDF2MWgtMXpNMjIgNmgxdjFoLTF6TTIzIDZoMXYxaC0xek0yNCA2aDF2MWgtMXpNMjUgNmgxdjFoLTF6TTI2IDZoMXYxaC0xek0yNyA2aDF2MWgtMXpNMjggNmgxdjFoLTF6TTggN2gxdjFoLTF6TTkgN2gxdjFoLTF6TTEwIDdoMXYxaC0xek0xMiA3aDF2MWgtMXpNMTUgN2gxdjFoLTF6TTE4IDdoMXYxaC0xek0xOSA3aDF2MWgtMXpNMjAgN2gxdjFoLTF6TTAgOGgxdjFoLTF6TTIgOGgxdjFoLTF6TTMgOGgxdjFoLTF6TTQgOGgxdjFoLTF6TTUgOGgxdjFoLTF6TTYgOGgxdjFoLTF6TTkgOGgxdjFoLTF6TTEwIDhoMXYxaC0xek0xMyA4aDF2MWgtMXpNMTQgOGgxdjFoLTF6TTE3IDhoMXYxaC0xek0xOSA4aDF2MWgtMXpNMjIgOGgxdjFoLTF6TTIzIDhoMXYxaC0xek0yNCA4aDF2MWgtMXpNMjUgOGgxdjFoLTF6TTI2IDhoMXYxaC0xek0wIDloMXYxaC0xek0yIDloMXYxaC0xek0zIDloMXYxaC0xek04IDloMXYxaC0xek0xMyA5aDF2MWgtMXpNMTYgOWgxdjFoLTF6TTE3IDloMXYxaC0xek0xOCA5aDF2MWgtMXpNMTkgOWgxdjFoLTF6TTIyIDloMXYxaC0xek0yMyA5aDF2MWgtMXpNMjQgOWgxdjFoLTF6TTI4IDloMXYxaC0xek00IDEwaDF2MWgtMXpNNiAxMGgxdjFoLTF6TTExIDEwaDF2MWgtMXpNMTIgMTBoMXYxaC0xek0xNSAxMGgxdjFoLTF6TTE4IDEwaDF2MWgtMXpNMjEgMTBoMXYxaC0xek0yMyAxMGgxdjFoLTF6TTI0IDEwaDF2MWgtMXpNMCAxMWgxdjFoLTF6TTEgMTFoMXYxaC0xek0yIDExaDF2MWgtMXpNMyAxMWgxdjFoLTF6TTQgMTFoMXYxaC0xek01IDExaDF2MWgtMXpNNyAxMWgxdjFoLTF6TTkgMTFoMXYxaC0xek0xMCAxMWgxdjFoLTF6TTExIDExaDF2MWgtMXpNMTYgMTFoMXYxaC0xek0xOCAxMWgxdjFoLTF6TTIwIDExaDF2MWgtMXpNMjIgMTFoMXYxaC0xek0yNCAxMWgxdjFoLTF6TTI1IDExaDF2MWgtMXpNMjcgMTFoMXYxaC0xek0xIDEyaDF2MWgtMXpNMiAxMmgxdjFoLTF6TTMgMTJoMXYxaC0xek00IDEyaDF2MWgtMXpNNiAxMmgxdjFoLTF6TTkgMTJoMXYxaC0xek0xMCAxMmgxdjFoLTF6TTEyIDEyaDF2MWgtMXpNMTMgMTJoMXYxaC0xek0xNCAxMmgxdjFoLTF6TTE1IDEyaDF2MWgtMXpNMTYgMTJoMXYxaC0xek0xNyAxMmgxdjFoLTF6TTE4IDEyaDF2MWgtMXpNMTkgMTJoMXYxaC0xek0yMSAxMmgxdjFoLTF6TTI1IDEyaDF2MWgtMXpNMjYgMTJoMXYxaC0xek0yIDEzaDF2MWgtMXpNMyAxM2gxdjFoLTF6TTQgMTNoMXYxaC0xek05IDEzaDF2MWgtMXpNMTAgMTNoMXYxaC0xek0xMiAxM2gxdjFoLTF6TTE0IDEzaDF2MWgtMXpNMTYgMTNoMXYxaC0xek0xOSAxM2gxdjFoLTF6TTIwIDEzaDF2MWgtMXpNMjEgMTNoMXYxaC0xek0yMiAxM2gxdjFoLTF6TTIzIDEzaDF2MWgtMXpNMjQgMTNoMXYxaC0xek0yOCAxM2gxdjFoLTF6TTEgMTRoMXYxaC0xek0yIDE0aDF2MWgtMXpNMyAxNGgxdjFoLTF6TTQgMTRoMXYxaC0xek01IDE0aDF2MWgtMXpNNiAxNGgxdjFoLTF6TTggMTRoMXYxaC0xek05IDE0aDF2MWgtMXpNMTIgMTRoMXYxaC0xek0xNCAxNGgxdjFoLTF6TTE1IDE0aDF2MWgtMXpNMTYgMTRoMXYxaC0xek0xOCAxNGgxdjFoLTF6TTIwIDE0aDF2MWgtMXpNMjIgMTRoMXYxaC0xek0yMyAxNGgxdjFoLTF6TTI0IDE0aDF2MWgtMXpNMjUgMTRoMXYxaC0xek0yNiAxNGgxdjFoLTF6TTAgMTVoMXYxaC0xek0xIDE1aDF2MWgtMXpNMiAxNWgxdjFoLTF6TTMgMTVoMXYxaC0xek01IDE1aDF2MWgtMXpNNyAxNWgxdjFoLTF6TTExIDE1aDF2MWgtMXpNMTUgMTVoMXYxaC0xek0xOSAxNWgxdjFoLTF6TTIwIDE1aDF2MWgtMXpNMjEgMTVoMXYxaC0xek0yMiAxNWgxdjFoLTF6TTIzIDE1aDF2MWgtMXpNMjcgMTVoMXYxaC0xek0wIDE2aDF2MWgtMXpNMyAxNmgxdjFoLTF6TTUgMTZoMXYxaC0xek02IDE2aDF2MWgtMXpNNyAxNmgxdjFoLTF6TTkgMTZoMXYxaC0xek0xMyAxNmgxdjFoLTF6TTE0IDE2aDF2MWgtMXpNMTUgMTZoMXYxaC0xek0xNyAxNmgxdjFoLTF6TTE4IDE2aDF2MWgtMXpNMTkgMTZoMXYxaC0xek0yNSAxNmgxdjFoLTF6TTI2IDE2aDF2MWgtMXpNMCAxN2gxdjFoLTF6TTEgMTdoMXYxaC0xek00IDE3aDF2MWgtMXpNNyAxN2gxdjFoLTF6TTEwIDE3aDF2MWgtMXpNMTIgMTdoMXYxaC0xek0xMyAxN2gxdjFoLTF6TTE2IDE3aDF2MWgtMXpNMTkgMTdoMXYxaC0xek0yMCAxN2gxdjFoLTF6TTIyIDE3aDF2MWgtMXpNMjMgMTdoMXYxaC0xek0yNCAxN2gxdjFoLTF6TTI2IDE3aDF2MWgtMXpNMjggMTdoMXYxaC0xek0wIDE4aDF2MWgtMXpNMyAxOGgxdjFoLTF6TTYgMThoMXYxaC0xek03IDE4aDF2MWgtMXpNOCAxOGgxdjFoLTF6TTEyIDE4aDF2MWgtMXpNMTQgMThoMXYxaC0xek0xNSAxOGgxdjFoLTF6TTE2IDE4aDF2MWgtMXpNMTcgMThoMXYxaC0xek0xOCAxOGgxdjFoLTF6TTIwIDE4aDF2MWgtMXpNMjEgMThoMXYxaC0xek0yNiAxOGgxdjFoLTF6TTAgMTloMXYxaC0xek0zIDE5aDF2MWgtMXpNNCAxOWgxdjFoLTF6TTUgMTloMXYxaC0xek0xMiAxOWgxdjFoLTF6TTE0IDE5aDF2MWgtMXpNMTggMTloMXYxaC0xek0xOSAxOWgxdjFoLTF6TTIwIDE5aDF2MWgtMXpNMjIgMTloMXYxaC0xek0yNCAxOWgxdjFoLTF6TTI3IDE5aDF2MWgtMXpNMCAyMGgxdjFoLTF6TTYgMjBoMXYxaC0xek03IDIwaDF2MWgtMXpNOSAyMGgxdjFoLTF6TTExIDIwaDF2MWgtMXpNMTMgMjBoMXYxaC0xek0xNCAyMGgxdjFoLTF6TTE1IDIwaDF2MWgtMXpNMTcgMjBoMXYxaC0xek0xOCAyMGgxdjFoLTF6TTE5IDIwaDF2MWgtMXpNMjAgMjBoMXYxaC0xek0yMSAyMGgxdjFoLTF6TTIyIDIwaDF2MWgtMXpNMjMgMjBoMXYxaC0xek0yNCAyMGgxdjFoLTF6TTI2IDIwaDF2MWgtMXpNMjcgMjBoMXYxaC0xek0yOCAyMGgxdjFoLTF6TTggMjFoMXYxaC0xek05IDIxaDF2MWgtMXpNMTAgMjFoMXYxaC0xek0xMSAyMWgxdjFoLTF6TTEzIDIxaDF2MWgtMXpNMTYgMjFoMXYxaC0xek0xNyAyMWgxdjFoLTF6TTE4IDIxaDF2MWgtMXpNMjAgMjFoMXYxaC0xek0yNCAyMWgxdjFoLTF6TTI1IDIxaDF2MWgtMXpNMjYgMjFoMXYxaC0xek0yNyAyMWgxdjFoLTF6TTI4IDIxaDF2MWgtMXpNMCAyMmgxdjFoLTF6TTEgMjJoMXYxaC0xek0yIDIyaDF2MWgtMXpNMyAyMmgxdjFoLTF6TTQgMjJoMXYxaC0xek01IDIyaDF2MWgtMXpNNiAyMmgxdjFoLTF6TTkgMjJoMXYxaC0xek0xMCAyMmgxdjFoLTF6TTEyIDIyaDF2MWgtMXpNMTQgMjJoMXYxaC0xek0xNSAyMmgxdjFoLTF6TTE3IDIyaDF2MWgtMXpNMTkgMjJoMXYxaC0xek0yMCAyMmgxdjFoLTF6TTIyIDIyaDF2MWgtMXpNMjQgMjJoMXYxaC0xek0yNSAyMmgxdjFoLTF6TTI2IDIyaDF2MWgtMXpNMCAyM2gxdjFoLTF6TTYgMjNoMXYxaC0xek04IDIzaDF2MWgtMXpNOSAyM2gxdjFoLTF6TTEwIDIzaDF2MWgtMXpNMTEgMjNoMXYxaC0xek0xNiAyM2gxdjFoLTF6TTE5IDIzaDF2MWgtMXpNMjAgMjNoMXYxaC0xek0yNCAyM2gxdjFoLTF6TTI3IDIzaDF2MWgtMXpNMjggMjNoMXYxaC0xek0wIDI0aDF2MWgtMXpNMiAyNGgxdjFoLTF6TTMgMjRoMXYxaC0xek00IDI0aDF2MWgtMXpNNiAyNGgxdjFoLTF6TTggMjRoMXYxaC0xek0xMCAyNGgxdjFoLTF6TTExIDI0aDF2MWgtMXpNMTcgMjRoMXYxaC0xek0yMCAyNGgxdjFoLTF6TTIxIDI0aDF2MWgtMXpNMjIgMjRoMXYxaC0xek0yMyAyNGgxdjFoLTF6TTI0IDI0aDF2MWgtMXpNMjYgMjRoMXYxaC0xek0yNyAyNGgxdjFoLTF6TTI4IDI0aDF2MWgtMXpNMCAyNWgxdjFoLTF6TTIgMjVoMXYxaC0xek0zIDI1aDF2MWgtMXpNNCAyNWgxdjFoLTF6TTYgMjVoMXYxaC0xek04IDI1aDF2MWgtMXpNOSAyNWgxdjFoLTF6TTExIDI1aDF2MWgtMXpNMTIgMjVoMXYxaC0xek0xNiAyNWgxdjFoLTF6TTE4IDI1aDF2MWgtMXpNMjMgMjVoMXYxaC0xek0yNSAyNWgxdjFoLTF6TTI2IDI1aDF2MWgtMXpNMjcgMjVoMXYxaC0xek0yOCAyNWgxdjFoLTF6TTAgMjZoMXYxaC0xek0yIDI2aDF2MWgtMXpNMyAyNmgxdjFoLTF6TTQgMjZoMXYxaC0xek02IDI2aDF2MWgtMXpNOCAyNmgxdjFoLTF6TTkgMjZoMXYxaC0xek0xMyAyNmgxdjFoLTF6TTE0IDI2aDF2MWgtMXpNMTUgMjZoMXYxaC0xek0xNiAyNmgxdjFoLTF6TTE3IDI2aDF2MWgtMXpNMTggMjZoMXYxaC0xek0yMCAyNmgxdjFoLTF6TTIxIDI2aDF2MWgtMXpNMjIgMjZoMXYxaC0xek0yMyAyNmgxdjFoLTF6TTI0IDI2aDF2MWgtMXpNMjUgMjZoMXYxaC0xek0yNiAyNmgxdjFoLTF6TTI3IDI2aDF2MWgtMXpNMCAyN2gxdjFoLTF6TTYgMjdoMXYxaC0xek05IDI3aDF2MWgtMXpNMTMgMjdoMXYxaC0xek0xNiAyN2gxdjFoLTF6TTIwIDI3aDF2MWgtMXpNMjEgMjdoMXYxaC0xek0yMyAyN2gxdjFoLTF6TTI0IDI3aDF2MWgtMXpNMjUgMjdoMXYxaC0xek0yNyAyN2gxdjFoLTF6TTAgMjhoMXYxaC0xek0xIDI4aDF2MWgtMXpNMiAyOGgxdjFoLTF6TTMgMjhoMXYxaC0xek00IDI4aDF2MWgtMXpNNSAyOGgxdjFoLTF6TTYgMjhoMXYxaC0xek04IDI4aDF2MWgtMXpNOSAyOGgxdjFoLTF6TTEzIDI4aDF2MWgtMXpNMTQgMjhoMXYxaC0xek0xNyAyOGgxdjFoLTF6TTE5IDI4aDF2MWgtMXpNMjIgMjhoMXYxaC0xek0yMyAyOGgxdjFoLTF6TTI2IDI4aDF2MWgtMXoiLz48L3N2Zz4=");width:15mm;height:15mm;vertical-align:middle}@bottom-center{content:counter(page) " / " counter(pages);font-size:9pt;color:#51607d}@bottom-right{content:"mrmas.school/math12/concavity.html";font-size:8.5pt;color:#51607d}}
+@media print{
+ :root,:root[data-theme],:root:not([data-theme="light"]){--bg:#fff;--card:#fff;--ink:#0b2a5b;--mut:#51607d;--gold:#b07f08;--goldt:#8a6400;--line:#c9d2e3;--soft:#fff6dc;--th:#0b2a5b;--thx:#fff;--row:#f3f6fb;--tag:#e9eef9;--tagx:#0b2a5b;color-scheme:light}
+ *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+ html,body{background:#fff!important}
+ .mm-bar,#nv,#pg,.pdfbar,.srch,.mt-bar,.mq-bn,.tipov,.tm,#oa,#ca{display:none!important}
+ .sec .bar:empty{display:none}
+ .pon{display:flex!important}#pdef.pon{display:block!important}
+ .tag.tip{text-decoration:none;padding:0 8px}
+ .sec{break-inside:auto;box-shadow:none!important}
+ h2,h3{break-after:avoid}tr,.pr,.qa,.pdl{break-inside:avoid}
+ a{color:inherit;text-decoration:none}
+ body.p-noans details.qa .ans{display:none!important}
+ body{font-size:14px!important;line-height:1.7}
+ .wrap{max-width:none!important;padding:0!important}
+ .hero{padding:4px 0 6px!important;margin:0!important}.hero .logo{width:auto;height:74px!important}.hero h1{font-size:22px!important;margin:2px 0!important}.hero p{margin:0!important}
+ .sec{padding:10px 12px!important;margin:8px 0!important;border-radius:10px!important}
+ .sec h2{font-size:18px!important;margin:0 0 6px!important}.sec h3{font-size:15.5px!important;margin:8px 0 4px!important}
+ .sec p,.sec li{line-height:1.7!important;margin-block:3px!important}
+ td,th{padding:4px 8px!important;font-size:13px!important;line-height:1.6!important}
+ .tag{font-size:12.5px!important}
+ details.qa{margin:6px 0!important}details.qa summary{padding:5px 10px!important;font-size:14px!important}details.qa .ans{padding:4px 12px!important;font-size:13.5px!important}
+ .note,.tip{padding:6px 10px!important;margin:6px 0!important}
+ .pdl{padding:3px 0}.pdl h4{font-size:14px}.pdl p{font-size:13px}
+ #s4 .tw.vt{display:none!important}
+ footer.pft,footer.ft{display:none!important}
+ .pend{break-inside:avoid;page-break-inside:avoid}.pfin{display:flex!important}
+ .vgrid{display:block!important;column-gap:14px;margin:8px 0 14px}
+ .vgrid.c3{column-count:3}.vgrid.c2{column-count:2;column-rule:1px solid var(--line)}
+ .vgrid .vi{break-inside:avoid;border-bottom:1px dashed var(--line);padding:3px 2px;font-size:13px;line-height:1.7}
+ .vgrid .vi b{color:var(--ink)}.vgrid .vi span{color:var(--mut)}.vgrid .vi i{display:block;font-style:normal;color:var(--mut);font-size:12px}
+ body.p-noans details.qa summary::after{content:"  ………………………………………………"; color:#999}
+}
+</style>
+
+<style>
+.hw.v{color:#1b4fa3;border-bottom-color:#1b4fa3}.hw.s{color:#6a2a99;border-bottom-color:#6a2a99}.hw.l{color:#13693a;border-bottom-color:#13693a}
+:root[data-theme="dark"] .hw.v{color:#8fb8ff;border-bottom-color:#8fb8ff}:root[data-theme="dark"] .hw.s{color:#d0a6f5;border-bottom-color:#d0a6f5}:root[data-theme="dark"] .hw.l{color:#7fd6a0;border-bottom-color:#7fd6a0}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .hw.v{color:#8fb8ff;border-bottom-color:#8fb8ff}:root:not([data-theme="light"]) .hw.s{color:#d0a6f5;border-bottom-color:#d0a6f5}:root:not([data-theme="light"]) .hw.l{color:#7fd6a0;border-bottom-color:#7fd6a0}}
+.hw .hm b.ty{display:block;font-size:12.5px;opacity:.85;margin-bottom:2px}
+.poem.plain .hw{color:inherit!important;border-bottom-color:transparent!important;font-weight:inherit}
+.plg{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}.plg span{border-radius:20px;padding:0 12px;font-weight:700;font-size:14px;border:2px solid}
+.plg .v{border-color:#1b4fa3;color:#1b4fa3}.plg .s{border-color:#6a2a99;color:#6a2a99}.plg .l{border-color:#13693a;color:#13693a}
+.ptools{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 10px}
+.poem{text-align:center;line-height:2.15;font-size:19px;font-weight:600}
+.pseg{border:1.5px dashed var(--line);border-radius:14px;padding:8px 10px 10px;margin:10px 0;position:relative}
+.pseg .pn{display:inline-block;font-size:12.5px;font-weight:800;color:var(--mut);border:1px solid var(--line);border-radius:20px;padding:0 10px;margin-bottom:4px}
+.pseg.mem{background:var(--soft);border:2px solid var(--gold)}
+.mb{display:inline-block;font-size:12.5px;font-weight:800;color:#7a5600;background:#fff3cf;border:1.5px solid var(--gold);border-radius:20px;padding:0 10px;margin-inline-start:6px}
+.pl{display:block}
+.poem.quiz .pseg.mem .pl:nth-child(odd){filter:blur(6px);cursor:pointer;user-select:none}
+.poem.quiz .pseg.mem .pl.rv{filter:none}
+.nb2{font-size:13px;color:var(--mut);text-align:center;margin:4px 0}
+@media print{details.story{display:block!important}details.story>summary{display:none}.ptools,.plg,.nb2{display:none}.poem{font-size:14px;line-height:1.75}.pseg{padding:4px 8px;margin:6px 0;break-inside:avoid}.hw{border-bottom:0!important}.hw .hm{display:none!important}}
+</style>
+<style>.sumx ul.th3{columns:3!important}.sumx .mseg{line-height:1.45}.sumx h3{margin:6px 0 3px!important}.sumx .scard{margin:4px 0}.sumx .tw td{padding-top:2px!important;padding-bottom:2px!important}.scard{border:1.5px solid var(--gold);border-radius:12px;padding:6px 12px;margin:6px 0;background:var(--soft);break-inside:avoid}.scard b{color:var(--goldt);font-size:15px}.scard p{margin:2px 0}.scard.def{border-style:dashed;background:none}.mems{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:4px 0 8px}.mseg{border:1.5px solid var(--gold);border-radius:12px;padding:6px 8px;text-align:center;break-inside:avoid;line-height:1.8}.mseg b{display:block;color:var(--goldt);font-size:13px}.mseg span{display:block;font-weight:600;font-size:14px}.sumx .b2 td{font-size:12.5px;padding:3px 6px!important}.sumx .b2 td:nth-child(2){border-left:2px solid var(--line)}.sumx .pairs{grid-template-columns:repeat(4,1fr);margin:4px 0 8px}@media (max-width:640px){.mems{grid-template-columns:1fr}.sumx .pairs{grid-template-columns:repeat(2,1fr)}}</style></head><body><div class="mm-bar" dir="rtl" style="all:initial;display:block;box-sizing:border-box;width:100vw;max-width:100vw;margin-inline:calc(50% - 50vw);align-self:stretch;flex:0 0 auto;background:#07091a;border-bottom:2px solid rgba(240,185,46,.35);font-family:Cairo,Tahoma,sans-serif;position:relative;z-index:40"><div style="max-width:1100px;margin:0 auto;padding:8px 18px;display:flex;align-items:center;justify-content:space-between;gap:12px"><a href="/" aria-label="الرئيسية – MR.MAS" style="display:flex;align-items:center"><img src="/logo.png" alt="MR.MAS" style="height:44px;width:auto;display:block;filter:drop-shadow(0 0 8px rgba(255,255,255,.3))"></a><a href="/#materials" class="mm-l" style="color:#fff;text-decoration:none;font:600 15px/1.6 Cairo,Tahoma,sans-serif;border:1.5px solid rgba(255,255,255,.3);border-radius:20px;padding:3px 14px">→ المواد التعليمية</a><style>.mm-bar a.mm-l:hover{border-color:#f0b92e!important;color:#f0b92e!important}.mm-bar a:focus-visible{outline:2px solid #f0b92e!important;outline-offset:2px!important}</style></div></div>
+<title>مادة تعليمية: التقعّر ونقط الانعطاف | MR.MAS</title>
+
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;800&display=swap" rel="stylesheet">
+<style>:root{--th:#0b2a5b;--thx:#fff;--row:#f1f4fb;--tag:#e6ecfa;--tagx:#0b2a5b}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--th:#2d5bb8;--thx:#fff;--row:#172648;--tag:#24365f;--tagx:#ffd36b;color-scheme:dark}}
+:root[data-theme="dark"]{--th:#2d5bb8;--thx:#fff;--row:#172648;--tag:#24365f;--tagx:#ffd36b;color-scheme:dark}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.9 Cairo,Tahoma,"Segoe UI",sans-serif;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+#pg{position:fixed;top:env(safe-area-inset-top,0px);right:0;left:0;height:4px;z-index:30;pointer-events:none}
+#pg::after{content:"";display:block;height:100%;width:var(--p,0%);margin-right:0;margin-left:auto;background:var(--gold);transition:width .15s}
+.wrap{max-width:860px;margin:0 auto;padding-block:18px 50px}
+.hero{text-align:center;padding:6px 0 12px}
+.logo{display:block;width:200px;max-width:60%;margin:0 auto 4px}
+h1{font-size:30px;font-weight:800;margin:6px 0;text-wrap:balance}
+.sub{color:var(--mut);margin:0}.by{color:var(--goldt);font-weight:600;margin:2px 0 0}
+#nv{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;display:flex;gap:8px;overflow-x:auto;padding:8px 2px;margin:8px 0 14px;background:var(--bg);border-bottom:1px solid var(--line);scrollbar-width:thin}
+#nv a{flex:0 0 auto;text-decoration:none;color:var(--ink);font-size:15px;font-weight:600;padding:3px 14px;border:2px solid var(--line);border-radius:20px}
+#nv a.on{background:var(--gold);border-color:var(--gold);color:#1a1a1a}
+.sec{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px 20px;margin:0 0 16px;scroll-margin-top:70px;min-width:0}
+h2{font-size:23px;font-weight:800;margin:0 0 6px;display:flex;align-items:center;gap:10px}
+.no{display:inline-grid;place-items:center;min-width:34px;height:34px;border-radius:50%;background:var(--gold);color:#1a1a1a;font-size:17px}
+h3{font-size:19px;margin:18px 0 6px;color:var(--ink)}h4{font-size:17px;margin:14px 0 4px;color:var(--mut)}
+.lead,.mut{color:var(--mut);margin:2px 0 10px}
+p{margin:8px 0}
+.note{background:var(--soft);border-right:5px solid var(--gold);border-radius:12px;padding:8px 16px;margin:14px 0;color:var(--ink)}
+.tw{overflow-x:auto;margin:10px 0;border:1px solid var(--line);border-radius:10px}
+table{border-collapse:collapse;width:100%;font-size:16px;line-height:1.8}
+th{background:var(--th);color:var(--thx);text-align:right;padding:8px 12px;font-weight:600;white-space:nowrap}
+td{padding:8px 12px;border-top:1px solid var(--line);vertical-align:top}
+tbody tr:nth-child(even){background:var(--row)}
+.tag{display:inline-block;background:var(--tag);color:var(--tagx);border-radius:8px;padding:0 10px;font-size:15px;font-weight:600}
+.qa{border:2px solid var(--line);border-radius:12px;margin:8px 0;background:var(--bg)}
+.qa summary{cursor:pointer;padding:10px 14px;font-weight:600;list-style:none}
+.qa summary::-webkit-details-marker{display:none}
+.qa summary::before{content:"◂";color:var(--goldt);margin-left:8px;display:inline-block;transition:transform .2s}
+.qa[open] summary::before{transform:rotate(-90deg)}
+.qa[open]{border-color:var(--gold)}
+.ans{padding:2px 16px 12px;border-top:1px dashed var(--line)}
+.ans ul,.tick{margin:6px 0;padding-right:22px}
+.tick li{margin:4px 0}
+.bar{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 10px}
+.btn{font:inherit;font-weight:600;border:0;border-radius:10px;padding:6px 18px;background:var(--ink);color:var(--bg);cursor:pointer}
+.btn.l{background:transparent;color:var(--ink);border:2px solid var(--line)}
+.srch{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:6px 0 4px}
+.srch label{font-weight:600}
+input[type=search]{flex:1 1 200px;font:inherit;padding:8px 14px;border:2px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);min-width:0}
+input:focus,button:focus-visible,summary:focus-visible,a:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.ft{text-align:center;color:var(--goldt);font-weight:800;font-size:21px;padding:14px 10px}
+[hidden]{display:none!important}
+@media (max-width:640px){
+ body{font-size:16px}h1{font-size:25px}.sec{padding:14px}
+ .tw{border:0;overflow:visible}
+ table,thead,tbody,tr,td{display:block;width:100%}
+ thead{display:none}
+ tr{border:1px solid var(--line);border-radius:10px;margin:8px 0;padding:4px 0;background:var(--bg)!important}
+ td{border:0;padding:3px 12px}
+ td::before{content:attr(data-l);display:block;width:fit-content;font-size:13px;font-weight:700;background:var(--th);color:var(--thx);border-radius:6px;padding:1px 10px;margin:2px 0 4px}td[data-l=""]::before{display:none}
+}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important}}
+
+.pairs{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin:10px 0}
+.pr{display:flex;align-items:center;justify-content:center;gap:10px;border:1px solid var(--line);border-radius:10px;background:var(--row);padding:4px 10px;min-width:0}
+.pr b{color:var(--ink)}.pr .ar{color:var(--goldt);font-weight:800}
+
+.lab td:first-child{font-weight:700;width:150px}
+td:first-child .tag{white-space:nowrap}
+td[data-l=""]::before{display:none}
+@media (max-width:640px){.lab td:first-child{width:100%;color:var(--goldt)}}
+
+td,.lead,.mut,.sub,.ans,.pr span,.note,.srch label{font-weight:500}
+td b,.note b,.pr b{font-weight:800}
+td::before{font-weight:800}
+.tag,#nv a{font-weight:600}
+.num{counter-reset:n;list-style:none;padding-right:0;margin:6px 0}.num li{counter-increment:n;margin:6px 0;padding-right:36px;position:relative}.num li::before{content:counter(n,arabic-indic);position:absolute;right:0;top:4px;width:26px;height:26px;border-radius:50%;background:var(--gold);color:#1a1a1a;font-weight:800;font-size:14px;display:grid;place-items:center;line-height:1}.plain{margin:6px 0;padding-right:22px}.plain li{margin:4px 0}.rk{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:6px 0 10px}.rk span{background:var(--row);border:1px solid var(--line);border-radius:10px;padding:4px 8px;text-align:center;font-weight:600;line-height:1.6}.rk i{display:block;font-style:normal;font-size:12.5px;color:var(--goldt);font-weight:800}@media (max-width:640px){.rk{grid-template-columns:repeat(2,minmax(0,1fr))}}@media print{.sec h4{break-after:avoid;page-break-after:avoid}.rk span{padding:1px 6px;font-size:13px}.num li{margin:3px 0}}
+
+.exs{margin:6px 0;padding-right:24px}.exs li{margin:8px 0;line-height:2}
+.dgm{display:grid;grid-template-columns:1fr auto 1fr;gap:10px;align-items:center;margin:10px 0 16px}
+.dgm i{display:block;font-style:normal;font-size:13px;font-weight:800}.dgm b{font-size:18px}
+.dbox,.dlink,.dw{border-radius:14px;padding:10px;text-align:center;border:2px solid}
+.c1{border-color:#2f6fd6;background:#e8f0fd;color:#1b4fa3}.c2{border-color:#c8940f;background:#fff3cf;color:#7a5600;border-radius:30px}
+.c3{border-color:#1d8a4e;background:#e2f4e8;color:#13693a}.c4{border-color:#8a3fc2;background:#f3e8fb;color:#6a2a99}
+.dw{grid-column:1/-1;position:relative}.dw small{display:block;font-size:12.5px;opacity:.85}
+.dw::before{content:"";position:absolute;top:-12px;right:16%;left:16%;height:10px;border:2px dashed #8a3fc2;border-bottom:0;border-radius:10px 10px 0 0}
+:root[data-theme="dark"] .c1,:root[data-theme="dark"] .c2,:root[data-theme="dark"] .c3,:root[data-theme="dark"] .c4{background:transparent;color:var(--ink)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .c1,:root:not([data-theme="light"]) .c2,:root:not([data-theme="light"]) .c3,:root:not([data-theme="light"]) .c4{background:transparent;color:var(--ink)}}
+.lgd{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 10px}.lgd span{border-radius:20px;padding:0 12px;font-weight:700;font-size:14px;border:2px solid}
+.k0{border:2px dashed var(--line);color:var(--mut)}.k1{border-color:#2f6fd6;background:#e8f0fd;color:#1b4fa3}.k2{border-color:#c8940f;background:#fff3cf;color:#7a5600}
+.k3{border-color:#1d8a4e;background:#e2f4e8;color:#13693a}.k4{border-color:#8a3fc2;background:#f3e8fb;color:#6a2a99}
+.anr{border:1px solid var(--line);border-radius:14px;padding:10px 12px;margin:10px 0;background:var(--card)}
+.segs{display:flex;flex-wrap:wrap;gap:8px;align-items:flex-start;margin:4px 0 8px}
+.seg{font:inherit;font-size:17px;font-weight:600;cursor:pointer;border-radius:12px;padding:4px 12px;background:var(--bg);line-height:1.6}
+.seg small{display:block;font-size:11.5px;font-weight:800;min-height:16px}
+.acts2{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.fb{font-weight:700;font-size:15px;line-height:1.8}.fb.ok,.fb.no{display:block;flex:1 1 100%;min-width:0;height:auto;border-radius:10px;place-items:normal;padding:6px 12px;margin:6px 0 0;font-size:15px}.fb:empty{display:none!important}.fb.ok{background:#e2f4e8;color:#13693a}.fb.no{background:#fff3cf;color:#8a1c1c}:root[data-theme="dark"] .fb.ok{background:#12402a;color:#7fe0a3}:root[data-theme="dark"] .fb.no{background:#3a3115;color:#ffd36b}@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .fb.ok{background:#12402a;color:#7fe0a3}:root:not([data-theme="light"]) .fb.no{background:#3a3115;color:#ffd36b}}
+.bsel{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:8px 0}
+.bsel label{font-size:13px;font-weight:800;display:block}.bsel select{width:100%;font:inherit;padding:6px;border-radius:10px;border:2px solid var(--line);background:var(--bg);color:var(--ink)}
+.bout{font-size:22px;font-weight:700;text-align:center;padding:12px;border:2px dashed var(--gold);border-radius:14px;margin:8px 0;line-height:2}
+.bout span{border-radius:8px;padding:0 6px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}.chip2{font:inherit;font-size:18px;font-weight:700;cursor:pointer;border:2px solid var(--line);border-radius:20px;padding:2px 16px;background:var(--bg);color:var(--ink)}
+.chip2.on{border-color:var(--gold);background:var(--soft)}
+.bins{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.bin{font:inherit;cursor:pointer;min-height:110px;border:2px dashed var(--line);border-radius:14px;background:var(--card);color:var(--ink);padding:8px;text-align:center;vertical-align:top}
+.bin b{display:block;font-size:17px;margin-bottom:6px}.bin span{display:inline-block;margin:3px;border-radius:14px;padding:0 10px;font-weight:700}
+.bin span.ok{background:#e2f4e8;color:#13693a}
+.fcs{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:10px}
+.fcd{font:inherit;cursor:pointer;min-height:120px;border-radius:16px;border:2px solid var(--gold);background:var(--card);color:var(--ink);padding:12px;perspective:600px}
+.fcd .f,.fcd .b{display:block}.fcd .b{display:none;font-size:15px;line-height:1.8}.fcd .f{font-size:20px;font-weight:800;color:var(--goldt)}
+.fcd.fl .f{display:none}.fcd.fl .b{display:block}.fcd.fl{background:var(--soft)}
+@media (max-width:640px){.bsel{grid-template-columns:repeat(2,minmax(0,1fr))}.dgm b{font-size:16px}}
+@media print{.noprint{display:none!important}}
+
+u.hl{text-decoration:underline 2px var(--gold);text-underline-offset:6px;font-weight:700}
+.dgm2{display:grid;grid-template-columns:1fr auto 1fr;gap:10px;align-items:center;margin:10px 0 16px}
+.dgm2 .dbox{border-radius:14px;padding:10px;text-align:center;border:2px solid}.dgm2 i{display:block;font-style:normal;font-size:13px;font-weight:800}
+.dgm2 b{font-size:19px;display:block}.dgm2 small{display:block;font-size:12.5px;opacity:.85}
+.dq{font-weight:800;color:var(--goldt);font-size:15px;text-align:center}
+.opts{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0}.opt{font:inherit;font-size:15px;font-weight:700;cursor:pointer;border:2px solid var(--line);border-radius:12px;padding:4px 12px;background:var(--bg);color:var(--ink)}
+.opt.ok{border-color:#1d8a4e;background:#e2f4e8;color:#13693a}.opt.no{border-color:#b3261e;background:#fde4e1;color:#8a1c1c}
+.snt{font-size:20px;font-weight:600;margin:4px 0 6px;line-height:2}
+.w2{display:inline-block;cursor:pointer;border-radius:8px;padding:0 6px;border:2px dashed transparent}.w2:hover{border-color:var(--line)}
+.w2.h{background:#e2f4e8;color:#13693a;border-color:#1d8a4e}.w2.s{background:#e8f0fd;color:#1b4fa3;border-color:#2f6fd6}
+.step{font-size:13.5px;font-weight:800;color:var(--mut);margin:2px 0}
+@media (max-width:640px){.dgm2{grid-template-columns:1fr}.dq{transform:rotate(-90deg)}}
+
+main{zoom:var(--z,1)}
+.fsz{display:flex;align-items:center;justify-content:flex-end;gap:6px;margin:4px 0 8px;font-size:14px;color:var(--mut)}
+.fsz button{font:inherit;font-weight:800;min-width:38px;height:32px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);border-radius:10px;cursor:pointer}
+.fsz button[data-z="1"]{font-size:17px}.fsz button[data-z="-1"]{font-size:12px}
+.imap{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px;margin:6px 0 14px}
+.imap a{display:flex;gap:8px;align-items:center;text-decoration:none;color:var(--ink);border:1.5px solid var(--line);border-radius:12px;padding:6px 10px;background:var(--card);font-weight:700;font-size:15px;line-height:1.5}
+.imap a b{flex-shrink:0;width:26px;height:26px;border-radius:50%;background:var(--gold);color:#1a1a1a;display:flex;align-items:center;justify-content:center;font-size:13px}
+.imap a:hover{border-color:var(--gold)}
+.pj{border:1.5px solid var(--line);border-radius:14px;padding:10px 14px;margin:0 0 10px;background:var(--card)}
+.pjq{margin:0 0 6px;font-weight:700}
+.pjb{display:flex;flex-wrap:wrap;gap:6px}
+.pja{display:none;margin-top:8px;padding:8px 12px;border-radius:10px;background:var(--soft);line-height:1.8}
+.pj.done .pja{display:block}
+@media print{.pja{display:block!important}}
+.sumg{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:12px}
+.sm{border:1.5px solid var(--line);border-radius:14px;padding:10px 14px;background:var(--card)}
+.sm h4{margin:0 0 4px;color:var(--goldt);font-size:17px}.sm ol,.sm ul{margin:0;padding-right:20px}.sm li{margin:1px 0}
+.sm1{grid-column:1/-1;border-color:var(--gold);background:var(--soft)}.sm1 p{margin:0;font-weight:700}
+.ordb{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}.ordb .opt.ok{opacity:.65}
+.ordl{margin:6px 0;padding-right:22px;font-weight:700}
+@media print{main{zoom:1}}
+
+.hw{color:var(--goldt);font-weight:800;cursor:pointer;position:relative;border-bottom:2px dotted var(--gold)}
+.hw .hm{display:none;position:absolute;bottom:calc(100% + 6px);right:50%;transform:translateX(50%);z-index:30;min-width:150px;max-width:240px;width:max-content;white-space:normal;text-indent:0;background:var(--ink);color:var(--card);font-size:15px;font-weight:700;line-height:1.6;padding:6px 10px;border-radius:10px;box-shadow:0 6px 18px rgba(0,0,0,.25)}
+.hw .hm::after{content:"";position:absolute;top:100%;right:50%;transform:translateX(50%);border:6px solid transparent;border-top-color:var(--ink)}
+.hw.on .hm{display:block}
+details.story{border:1.5px solid var(--line);border-radius:14px;margin:12px 0;background:var(--card)}
+details.story>summary{cursor:pointer;font-weight:800;padding:10px 14px;font-size:17px}
+details.story>summary small{font-weight:600;color:var(--mut);font-size:13px}
+.stx{padding:4px 16px 12px;line-height:2.2;font-size:18px}.stx p{margin:0 0 10px;text-indent:1.2em}
+@media print{details.story{display:none}}
+.fpath{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin:8px 0 14px;counter-reset:f}
+.fst{border:1.5px solid var(--line);border-radius:14px;padding:8px 10px;background:var(--card);position:relative}
+.fst .fe{display:block;font-size:13px;color:var(--mut);font-weight:700}.fst b{display:block;font-size:17px;color:var(--goldt);margin:2px 0}
+.fst q{display:block;font-size:13.5px;line-height:1.7;quotes:none}
+.irony{border-inline-start:4px solid var(--gold)}
+
+.dlx{margin:22px 0 10px;border:1.5px solid var(--gold);border-radius:18px;background:var(--card);overflow:hidden}
+.dlx>summary{list-style:none;display:flex;align-items:center;gap:12px;padding:12px 16px;cursor:pointer}
+.dlx>summary::-webkit-details-marker{display:none}
+.dli{flex:0 0 44px;height:44px;border-radius:14px;background:var(--soft);color:var(--goldt);display:flex;align-items:center;justify-content:center}
+.dli svg,.dli2 svg,.dlx .chev{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.dlt b{display:block;font-size:18px}.dlt small{display:block;font-size:13.5px;color:var(--mut)}
+.dlx .chev{margin-inline-start:auto;color:var(--mut);transition:transform .2s}.dlx[open] .chev{transform:rotate(180deg)}
+.dlg{display:grid;gap:10px;padding:0 14px 14px}.dlg.n3{grid-template-columns:repeat(3,1fr)}.dlg.n2{grid-template-columns:repeat(2,1fr)}
+.dlc.pdfb{display:flex;flex-direction:column;align-items:center;gap:4px;border:1.5px solid var(--line);border-radius:14px;padding:12px 8px;background:var(--bg);color:var(--ink);cursor:pointer;font:inherit;transition:.15s}
+.dlc.pdfb:hover{border-color:var(--gold);background:var(--soft);color:var(--ink)}
+.dli2{width:38px;height:38px;border-radius:12px;background:var(--soft);color:var(--goldt);display:flex;align-items:center;justify-content:center}
+.dlc b{font-size:15.5px}.dlc small{font-size:12.5px;color:var(--mut);font-weight:600}
+@media (max-width:560px){.dlg.n3,.dlg.n2{grid-template-columns:1fr}.dlc.pdfb{flex-direction:row;justify-content:flex-start;text-align:right;gap:10px}.dlc small{margin-inline-start:auto}}
+.sumx{display:none}
+.meas.pm{width:726px;font-size:14px;line-height:1.7}
+.meas.pm .hero{padding:4px 0 6px;margin:0;text-align:center}.meas.pm .hero .logo{width:auto;height:74px}.meas.pm .hero h1{font-size:22px;margin:2px 0}.meas.pm .hero p{margin:0}
+.meas.pm .sec{padding:10px 12px;margin:8px 0;border:1px solid transparent}
+.meas.pm .sec h2{font-size:18px;margin:0 0 6px}.meas.pm .sec h3{font-size:15.5px;margin:8px 0 4px}
+.meas.pm .sec p,.meas.pm .sec li{line-height:1.7;margin-block:3px}
+.meas.pm td,.meas.pm th{padding:4px 8px;font-size:13px;line-height:1.6}.meas.pm .tag{font-size:12.5px}
+@media print{
+ .dlx{display:none!important}
+ body:not(.p-sum) .sumx{display:none!important}
+ body.p-sum main>*:not(.sumx):not(#pdef){display:none!important}
+ body.p-sum .sumx{display:block!important}
+ body.p-sum #pdef{border:0!important;background:none!important;box-shadow:none!important;padding:0!important}
+}
+
+.sumx ol.sl,.sumx ul.sl{margin:2px 0 6px;padding-inline-start:20px}.sumx .sl li{margin:1px 0}.sumx ul.two{columns:2;column-gap:20px}
+.tlx{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:4px 0 8px}
+.tli{display:flex;gap:6px;align-items:center;border:1px solid var(--line);border-radius:10px;padding:5px 7px;break-inside:avoid}
+.tli b{flex:0 0 22px;height:22px;border-radius:50%;background:var(--gold);color:#fff;display:flex;align-items:center;justify-content:center;font-size:12px}
+.tli em{display:block;font-style:normal;font-weight:800;font-size:13.5px}
+.sfl{display:grid;grid-template-columns:repeat(6,1fr);gap:5px;margin:4px 0 8px}
+.sfl span{border:1px solid var(--line);border-radius:10px;padding:4px 6px;text-align:center;break-inside:avoid}
+.sfl small{display:block;font-size:11.5px;color:var(--mut);line-height:1.4}.sfl b{display:block;font-size:13.5px;color:var(--goldt)}
+.sumx tr{break-inside:avoid}
+</style>
+<div id="pg"></div>
+<div class="wrap" dir="rtl" lang="ar">
+<style>/* إضافات درس الرياضيات */
+.iv,.fr{unicode-bidi:isolate;direction:rtl}
+.iv{white-space:nowrap;font-weight:600}
+.fr{display:inline-flex;flex-direction:column;align-items:center;vertical-align:middle;line-height:1.25;font-size:.9em;margin:0 2px}
+.fr>span:first-child{border-bottom:1.5px solid currentColor;padding:0 3px}
+.fr>span:last-child{padding:0 3px}
+sup,sub{line-height:0}
+.cu{color:var(--c3);font-size:1.25em}.cd{color:var(--c4);font-size:1.25em}
+.def{background:var(--card);border:2px solid var(--gold);border-radius:14px;padding:10px 16px;margin:12px 0}
+.def>b{display:inline-block;background:var(--gold);color:#1a1a1a;border-radius:8px;padding:0 12px;margin-bottom:4px}
+.def ol{margin:4px 0;padding-right:22px}.def li{margin:4px 0}
+.def.thm{border-color:var(--c5)}.def.thm>b{background:var(--c5);color:#fff}
+.warn{background:var(--nob);border-right:5px solid var(--no);border-radius:12px;padding:8px 16px;margin:14px 0}
+.warn>b{color:var(--no);display:block}.warn ul{margin:4px 0;padding-right:20px}.warn p{margin:4px 0}
+.num{margin:6px 0;padding-right:24px}.num li{margin:3px 0}
+.ex,.exr{border:1px solid var(--line);border-radius:14px;padding:10px 14px;margin:14px 0;background:var(--bg)}
+.exh{display:flex;gap:10px;align-items:flex-start;margin:0 0 6px}
+.exn{flex:0 0 auto;background:var(--c4);color:#fff;font-weight:800;border-radius:8px;padding:0 12px;white-space:nowrap}
+.exr .exn{background:var(--ink);color:var(--bg);min-width:34px;text-align:center}
+.exq{font-weight:600}
+.steps ol{margin:6px 0;padding-right:24px}.steps li{margin:6px 0}
+.sbar{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 4px}
+.sgn{display:flex;flex-wrap:wrap;align-items:stretch;margin:8px 0 2px;border:1px solid var(--line);border-radius:10px;overflow:hidden;width:fit-content;max-width:100%;font-size:15px;background:var(--card)}
+.sgn span{padding:2px 10px;display:flex;align-items:center;justify-content:center;white-space:nowrap}
+.sgn .e{color:var(--mut)}
+.sgn .z{background:var(--ink);color:var(--bg);font-weight:800;min-width:34px}
+.sgn .z.o{background:var(--no);color:#fff}
+.sgn .p{color:var(--c3);font-weight:800;background:color-mix(in srgb,var(--c3) 10%,transparent)}
+.sgn .m{color:var(--c4);font-weight:800;background:color-mix(in srgb,var(--c4) 10%,transparent)}
+.cmp{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0}
+.cmp>div{border-radius:12px;padding:8px 12px;display:flex;flex-direction:column}
+.cmp .ok1{background:var(--okb);border:1.5px solid var(--ok)}.cmp .ok1 b{color:var(--ok)}
+.cmp .no1{background:var(--nob);border:1.5px solid var(--no)}.cmp .no1 b{color:var(--no)}
+.cmap{display:grid;grid-template-columns:1fr auto 1fr;gap:8px;align-items:center;margin:4px 0 14px}
+.cm{border-radius:14px;padding:10px 14px;display:flex;flex-direction:column;gap:2px;border:2px solid}
+.cm b{font-size:18px}.cm.c1{border-color:var(--c2)}.cm.c1 b{color:var(--goldt)}.cm.c2{border-color:var(--c3)}.cm.c2 b{color:var(--c3)}
+.cmarrow{color:var(--mut);font-weight:700;font-size:14px;text-align:center}
+.gfig{margin:10px 0;direction:ltr}
+.gsv{width:100%;height:auto;display:block;background:var(--card);border:1px solid var(--line);border-radius:12px;touch-action:manipulation}
+.gsv .ax line{stroke:var(--mut);stroke-width:1.4}
+.gsv .tk line{stroke:var(--mut);stroke-width:1.2}.gsv text{fill:var(--ink);font:600 13px Cairo,Tahoma,sans-serif}
+.gsv .gd{stroke:var(--mut);stroke-dasharray:4 4;stroke-width:1}
+.gsv .cv{fill:none;stroke-width:3.4;stroke-linecap:round;stroke-linejoin:round}
+.gsv .ovl{fill:none;stroke-width:2;stroke-dasharray:7 5;opacity:.9}
+.gsv .ov2 .ovl{stroke-dasharray:2 5;stroke-width:2.6}
+.gsv .tn{stroke:var(--c2);stroke-width:2;stroke-dasharray:6 4}
+.gsv .op{fill:var(--card);stroke:var(--ink);stroke-width:2}.gsv .fd{fill:var(--ink)}
+.gsv .ip{fill:var(--gold);stroke:var(--ink);stroke-width:1.5}
+.gsv .lb{font-size:15px;fill:var(--c1)}
+.gsv .tn2{stroke-width:3;stroke:var(--mut)}.gsv .tn2[data-k=u]{stroke:var(--c3)}.gsv .tn2[data-k=d]{stroke:var(--c4)}.gsv .tn2[data-k=z]{stroke:var(--gold)}
+.gsv .mv{fill:var(--gold);stroke:var(--ink);stroke-width:2}
+.gfig figcaption{direction:rtl;display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;font-size:14px;margin-top:6px}
+.lg{font-weight:700}.lg.u{color:var(--c3)}.lg.d{color:var(--c4)}.lg.i{color:var(--goldt)}.lg.o{color:var(--mut)}
+.gbt{display:flex;flex-wrap:wrap;gap:6px;margin-inline-start:auto}
+.btn.sm{font-size:14px;padding:2px 12px}.btn.on{background:var(--gold);border-color:var(--gold);color:#1a1a1a}
+.gn{flex:1 1 100%;margin:2px 0;color:var(--mut)}
+.tlui{margin:6px 0 10px}.tlr{display:flex;align-items:center;gap:10px;font-weight:700}.tlr input{flex:1;accent-color:var(--gold)}
+.tls{min-height:2em;margin:4px 0;font-size:16px}
+.tyh{font-weight:800;color:var(--goldt);margin-bottom:2px}
+.try .anr{border-style:dashed}
+.sgw{overflow-x:auto;margin:6px 0}
+.sgr{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(64px,1fr);gap:4px;margin:3px 0;min-width:fit-content}
+.sgr.x span{text-align:center;color:var(--mut);font-weight:700}.sgr.x .cr{color:var(--ink);background:var(--tag);border-radius:8px}
+.sgr.s,.sgr.b{padding-inline:32px}
+.sgc,.sgb{font:inherit;font-size:20px;font-weight:800;cursor:pointer;border:2px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);min-height:42px}
+.sgc.ok,.sgb.ok{border-color:var(--ok);background:var(--okb)}.sgc.no,.sgb.no{border-color:var(--no);background:var(--nob)}
+.tric{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px}
+.trc{border:1px solid var(--line);border-radius:12px;padding:6px;background:var(--bg)}.trc .opts{justify-content:center}
+.say{font:inherit;font-size:14px;font-weight:700;margin-inline-start:auto;border:1.5px solid var(--line);border-radius:20px;padding:1px 12px;background:var(--bg);color:var(--ink);cursor:pointer}
+.say.on{background:var(--gold);border-color:var(--gold);color:#1a1a1a}
+@media (max-width:640px){.cmap{grid-template-columns:1fr}.cmarrow{transform:rotate(-90deg)}.cmp{grid-template-columns:1fr}.exh{flex-direction:column;gap:4px}}
+@media print{.gfig{max-width:66%;margin-inline:auto}.gfig,.ex,.exr,.def,.warn,.sgn{break-inside:avoid}.say,.sbar,.gbt{display:none!important}.steps li[hidden]{display:list-item!important}}
+.sgg{display:grid;gap:4px 2px;align-items:center;min-width:fit-content}
+.sgl{text-align:center;color:var(--mut);font-weight:700;padding:0 2px;white-space:nowrap}.sgl.cr{color:var(--bg);background:var(--ink);border-radius:8px;padding:0 8px}
+.gsv .mn{fill:var(--c5);stroke:var(--ink);stroke-width:1.5}.lg.n{color:var(--c5)}
+</style>
+<header class="hero"><img class="logo" alt="شعار MR.MAS" src="/logo.png"><h1>درس «التقعّر ونقط الانعطاف»</h1><p class="sub">مادة تعليمية · الرياضيات · الثاني عشر العلمي</p><p class="by">إعداد: أ. رامي السكني و أ. محمد السلاخي</p><div class="pqr pon"><svg class="qrimg" role="img" aria-label="رمز QR لرابط الدرس" xmlns="http://www.w3.org/2000/svg" viewBox="-4 -4 37 37" shape-rendering="crispEdges"><rect x="-4" y="-4" width="37" height="37" fill="#fff"/><path fill="#000" d="M0 0h1v1h-1zM1 0h1v1h-1zM2 0h1v1h-1zM3 0h1v1h-1zM4 0h1v1h-1zM5 0h1v1h-1zM6 0h1v1h-1zM12 0h1v1h-1zM13 0h1v1h-1zM14 0h1v1h-1zM16 0h1v1h-1zM18 0h1v1h-1zM19 0h1v1h-1zM20 0h1v1h-1zM22 0h1v1h-1zM23 0h1v1h-1zM24 0h1v1h-1zM25 0h1v1h-1zM26 0h1v1h-1zM27 0h1v1h-1zM28 0h1v1h-1zM0 1h1v1h-1zM6 1h1v1h-1zM9 1h1v1h-1zM11 1h1v1h-1zM12 1h1v1h-1zM15 1h1v1h-1zM18 1h1v1h-1zM20 1h1v1h-1zM22 1h1v1h-1zM28 1h1v1h-1zM0 2h1v1h-1zM2 2h1v1h-1zM3 2h1v1h-1zM4 2h1v1h-1zM6 2h1v1h-1zM8 2h1v1h-1zM9 2h1v1h-1zM14 2h1v1h-1zM15 2h1v1h-1zM16 2h1v1h-1zM20 2h1v1h-1zM22 2h1v1h-1zM24 2h1v1h-1zM25 2h1v1h-1zM26 2h1v1h-1zM28 2h1v1h-1zM0 3h1v1h-1zM2 3h1v1h-1zM3 3h1v1h-1zM4 3h1v1h-1zM6 3h1v1h-1zM8 3h1v1h-1zM9 3h1v1h-1zM10 3h1v1h-1zM11 3h1v1h-1zM12 3h1v1h-1zM13 3h1v1h-1zM15 3h1v1h-1zM16 3h1v1h-1zM17 3h1v1h-1zM19 3h1v1h-1zM22 3h1v1h-1zM24 3h1v1h-1zM25 3h1v1h-1zM26 3h1v1h-1zM28 3h1v1h-1zM0 4h1v1h-1zM2 4h1v1h-1zM3 4h1v1h-1zM4 4h1v1h-1zM6 4h1v1h-1zM8 4h1v1h-1zM9 4h1v1h-1zM10 4h1v1h-1zM12 4h1v1h-1zM13 4h1v1h-1zM16 4h1v1h-1zM19 4h1v1h-1zM20 4h1v1h-1zM22 4h1v1h-1zM24 4h1v1h-1zM25 4h1v1h-1zM26 4h1v1h-1zM28 4h1v1h-1zM0 5h1v1h-1zM6 5h1v1h-1zM8 5h1v1h-1zM11 5h1v1h-1zM13 5h1v1h-1zM14 5h1v1h-1zM15 5h1v1h-1zM16 5h1v1h-1zM20 5h1v1h-1zM22 5h1v1h-1zM28 5h1v1h-1zM0 6h1v1h-1zM1 6h1v1h-1zM2 6h1v1h-1zM3 6h1v1h-1zM4 6h1v1h-1zM5 6h1v1h-1zM6 6h1v1h-1zM8 6h1v1h-1zM10 6h1v1h-1zM12 6h1v1h-1zM14 6h1v1h-1zM16 6h1v1h-1zM18 6h1v1h-1zM20 6h1v1h-1zM22 6h1v1h-1zM23 6h1v1h-1zM24 6h1v1h-1zM25 6h1v1h-1zM26 6h1v1h-1zM27 6h1v1h-1zM28 6h1v1h-1zM8 7h1v1h-1zM9 7h1v1h-1zM10 7h1v1h-1zM12 7h1v1h-1zM15 7h1v1h-1zM18 7h1v1h-1zM19 7h1v1h-1zM20 7h1v1h-1zM0 8h1v1h-1zM2 8h1v1h-1zM3 8h1v1h-1zM4 8h1v1h-1zM5 8h1v1h-1zM6 8h1v1h-1zM9 8h1v1h-1zM10 8h1v1h-1zM13 8h1v1h-1zM14 8h1v1h-1zM17 8h1v1h-1zM19 8h1v1h-1zM22 8h1v1h-1zM23 8h1v1h-1zM24 8h1v1h-1zM25 8h1v1h-1zM26 8h1v1h-1zM0 9h1v1h-1zM2 9h1v1h-1zM3 9h1v1h-1zM8 9h1v1h-1zM13 9h1v1h-1zM16 9h1v1h-1zM17 9h1v1h-1zM18 9h1v1h-1zM19 9h1v1h-1zM22 9h1v1h-1zM23 9h1v1h-1zM24 9h1v1h-1zM28 9h1v1h-1zM4 10h1v1h-1zM6 10h1v1h-1zM11 10h1v1h-1zM12 10h1v1h-1zM15 10h1v1h-1zM18 10h1v1h-1zM21 10h1v1h-1zM23 10h1v1h-1zM24 10h1v1h-1zM0 11h1v1h-1zM1 11h1v1h-1zM2 11h1v1h-1zM3 11h1v1h-1zM4 11h1v1h-1zM5 11h1v1h-1zM7 11h1v1h-1zM9 11h1v1h-1zM10 11h1v1h-1zM11 11h1v1h-1zM16 11h1v1h-1zM18 11h1v1h-1zM20 11h1v1h-1zM22 11h1v1h-1zM24 11h1v1h-1zM25 11h1v1h-1zM27 11h1v1h-1zM1 12h1v1h-1zM2 12h1v1h-1zM3 12h1v1h-1zM4 12h1v1h-1zM6 12h1v1h-1zM9 12h1v1h-1zM10 12h1v1h-1zM12 12h1v1h-1zM13 12h1v1h-1zM14 12h1v1h-1zM15 12h1v1h-1zM16 12h1v1h-1zM17 12h1v1h-1zM18 12h1v1h-1zM19 12h1v1h-1zM21 12h1v1h-1zM25 12h1v1h-1zM26 12h1v1h-1zM2 13h1v1h-1zM3 13h1v1h-1zM4 13h1v1h-1zM9 13h1v1h-1zM10 13h1v1h-1zM12 13h1v1h-1zM14 13h1v1h-1zM16 13h1v1h-1zM19 13h1v1h-1zM20 13h1v1h-1zM21 13h1v1h-1zM22 13h1v1h-1zM23 13h1v1h-1zM24 13h1v1h-1zM28 13h1v1h-1zM1 14h1v1h-1zM2 14h1v1h-1zM3 14h1v1h-1zM4 14h1v1h-1zM5 14h1v1h-1zM6 14h1v1h-1zM8 14h1v1h-1zM9 14h1v1h-1zM12 14h1v1h-1zM14 14h1v1h-1zM15 14h1v1h-1zM16 14h1v1h-1zM18 14h1v1h-1zM20 14h1v1h-1zM22 14h1v1h-1zM23 14h1v1h-1zM24 14h1v1h-1zM25 14h1v1h-1zM26 14h1v1h-1zM0 15h1v1h-1zM1 15h1v1h-1zM2 15h1v1h-1zM3 15h1v1h-1zM5 15h1v1h-1zM7 15h1v1h-1zM11 15h1v1h-1zM15 15h1v1h-1zM19 15h1v1h-1zM20 15h1v1h-1zM21 15h1v1h-1zM22 15h1v1h-1zM23 15h1v1h-1zM27 15h1v1h-1zM0 16h1v1h-1zM3 16h1v1h-1zM5 16h1v1h-1zM6 16h1v1h-1zM7 16h1v1h-1zM9 16h1v1h-1zM13 16h1v1h-1zM14 16h1v1h-1zM15 16h1v1h-1zM17 16h1v1h-1zM18 16h1v1h-1zM19 16h1v1h-1zM25 16h1v1h-1zM26 16h1v1h-1zM0 17h1v1h-1zM1 17h1v1h-1zM4 17h1v1h-1zM7 17h1v1h-1zM10 17h1v1h-1zM12 17h1v1h-1zM13 17h1v1h-1zM16 17h1v1h-1zM19 17h1v1h-1zM20 17h1v1h-1zM22 17h1v1h-1zM23 17h1v1h-1zM24 17h1v1h-1zM26 17h1v1h-1zM28 17h1v1h-1zM0 18h1v1h-1zM3 18h1v1h-1zM6 18h1v1h-1zM7 18h1v1h-1zM8 18h1v1h-1zM12 18h1v1h-1zM14 18h1v1h-1zM15 18h1v1h-1zM16 18h1v1h-1zM17 18h1v1h-1zM18 18h1v1h-1zM20 18h1v1h-1zM21 18h1v1h-1zM26 18h1v1h-1zM0 19h1v1h-1zM3 19h1v1h-1zM4 19h1v1h-1zM5 19h1v1h-1zM12 19h1v1h-1zM14 19h1v1h-1zM18 19h1v1h-1zM19 19h1v1h-1zM20 19h1v1h-1zM22 19h1v1h-1zM24 19h1v1h-1zM27 19h1v1h-1zM0 20h1v1h-1zM6 20h1v1h-1zM7 20h1v1h-1zM9 20h1v1h-1zM11 20h1v1h-1zM13 20h1v1h-1zM14 20h1v1h-1zM15 20h1v1h-1zM17 20h1v1h-1zM18 20h1v1h-1zM19 20h1v1h-1zM20 20h1v1h-1zM21 20h1v1h-1zM22 20h1v1h-1zM23 20h1v1h-1zM24 20h1v1h-1zM26 20h1v1h-1zM27 20h1v1h-1zM28 20h1v1h-1zM8 21h1v1h-1zM9 21h1v1h-1zM10 21h1v1h-1zM11 21h1v1h-1zM13 21h1v1h-1zM16 21h1v1h-1zM17 21h1v1h-1zM18 21h1v1h-1zM20 21h1v1h-1zM24 21h1v1h-1zM25 21h1v1h-1zM26 21h1v1h-1zM27 21h1v1h-1zM28 21h1v1h-1zM0 22h1v1h-1zM1 22h1v1h-1zM2 22h1v1h-1zM3 22h1v1h-1zM4 22h1v1h-1zM5 22h1v1h-1zM6 22h1v1h-1zM9 22h1v1h-1zM10 22h1v1h-1zM12 22h1v1h-1zM14 22h1v1h-1zM15 22h1v1h-1zM17 22h1v1h-1zM19 22h1v1h-1zM20 22h1v1h-1zM22 22h1v1h-1zM24 22h1v1h-1zM25 22h1v1h-1zM26 22h1v1h-1zM0 23h1v1h-1zM6 23h1v1h-1zM8 23h1v1h-1zM9 23h1v1h-1zM10 23h1v1h-1zM11 23h1v1h-1zM16 23h1v1h-1zM19 23h1v1h-1zM20 23h1v1h-1zM24 23h1v1h-1zM27 23h1v1h-1zM28 23h1v1h-1zM0 24h1v1h-1zM2 24h1v1h-1zM3 24h1v1h-1zM4 24h1v1h-1zM6 24h1v1h-1zM8 24h1v1h-1zM10 24h1v1h-1zM11 24h1v1h-1zM17 24h1v1h-1zM20 24h1v1h-1zM21 24h1v1h-1zM22 24h1v1h-1zM23 24h1v1h-1zM24 24h1v1h-1zM26 24h1v1h-1zM27 24h1v1h-1zM28 24h1v1h-1zM0 25h1v1h-1zM2 25h1v1h-1zM3 25h1v1h-1zM4 25h1v1h-1zM6 25h1v1h-1zM8 25h1v1h-1zM9 25h1v1h-1zM11 25h1v1h-1zM12 25h1v1h-1zM16 25h1v1h-1zM18 25h1v1h-1zM23 25h1v1h-1zM25 25h1v1h-1zM26 25h1v1h-1zM27 25h1v1h-1zM28 25h1v1h-1zM0 26h1v1h-1zM2 26h1v1h-1zM3 26h1v1h-1zM4 26h1v1h-1zM6 26h1v1h-1zM8 26h1v1h-1zM9 26h1v1h-1zM13 26h1v1h-1zM14 26h1v1h-1zM15 26h1v1h-1zM16 26h1v1h-1zM17 26h1v1h-1zM18 26h1v1h-1zM20 26h1v1h-1zM21 26h1v1h-1zM22 26h1v1h-1zM23 26h1v1h-1zM24 26h1v1h-1zM25 26h1v1h-1zM26 26h1v1h-1zM27 26h1v1h-1zM0 27h1v1h-1zM6 27h1v1h-1zM9 27h1v1h-1zM13 27h1v1h-1zM16 27h1v1h-1zM20 27h1v1h-1zM21 27h1v1h-1zM23 27h1v1h-1zM24 27h1v1h-1zM25 27h1v1h-1zM27 27h1v1h-1zM0 28h1v1h-1zM1 28h1v1h-1zM2 28h1v1h-1zM3 28h1v1h-1zM4 28h1v1h-1zM5 28h1v1h-1zM6 28h1v1h-1zM8 28h1v1h-1zM9 28h1v1h-1zM13 28h1v1h-1zM14 28h1v1h-1zM17 28h1v1h-1zM19 28h1v1h-1zM22 28h1v1h-1zM23 28h1v1h-1zM26 28h1v1h-1z"/></svg><span>امسح الرمز لفتح الدرس على الموقع<br><b dir="ltr">mrmas.school/math12/concavity.html</b></span></div></header>
+<nav id="nv" aria-label="أقسام المادة"><a href="#s1">مدخل</a><a href="#s2">المفهوم</a><a href="#s3">فترات التقعّر</a><a href="#s4">نقطة الانعطاف</a><a href="#s5">منحنى ق′</a><a href="#s6">إيجاد القاعدة</a><a href="#s7">اختبار المشتقة الثانية</a><a href="#s8">حلول التمارين</a><a href="#s9">الدرس في دقيقة</a><a href="#s10">أنشطة</a></nav>
+<main><div class="fsz noprint" role="group" aria-label="حجم الخط"><span>حجم الخط</span><button type="button" data-z="-1" aria-label="تصغير الخط">أ−</button><button type="button" data-z="0" aria-label="الحجم الأصلي">أ</button><button type="button" data-z="1" aria-label="تكبير الخط">أ+</button></div>
+<section id="s1" class="sec"><h2><span class="no">١</span>مدخل: قطار الملاهي والمماسات</h2>
+<div class="tw lab"><table><tbody>
+<tr><td data-l="">الوحدة</td><td data-l="">الثانية: تطبيقات التفاضل</td></tr>
+<tr><td data-l="">الدرس</td><td data-l="">الثالث (٢ – ٣): <span class="tag">التقعّر</span> ونقط الانعطاف</td></tr>
+<tr><td data-l="">يلزمك قبل البدء</td><td data-l="">المشتقة الأولى والثانية، التزايد والتناقص، القيم القصوى</td></tr>
+</tbody></table></div>
+<h3>نشاط ١: أين يشعر راكب القطار بالرعب؟</h3>
+<p>في مدن الملاهي قطارات يصعد مسارها ويهبط وينحني. في الأجزاء التي ينحني فيها المسار <b>كالقبّة ∩</b> يكاد الراكب يرتفع عن مقعده فيشعر بالخطر، وفي الأجزاء التي ينحني فيها <b>كالوعاء ∪</b> يُضغط إلى مقعده فيشعر بأمان أكبر.</p>
+<p>هذا الانحناء هو ما نسمّيه في الرياضيات <b>التقعّر</b>: الوعاء ∪ تقعّر للأعلى، والقبّة ∩ تقعّر للأسفل.</p>
+<h3>نشاط ٢: مختبر المماسات</h3>
+<p class="mut">حرّك النقطة على المنحنى ولاحظ موقع المماس: هل هو <b>فوق</b> المنحنى أم <b>تحته</b>؟ ثم اضغط «نقطة جديدة» وحدّد نوع التقعّر بنفسك.</p>
+<div id="tlab" class="noprint"></div>
+<div class="note"><b>ما الذي لاحظته؟</b> عند جـ و د (قبّة ∩) يقع المماس <b>فوق</b> المنحنى، وعند هـ و و (وعاء ∪) يقع المماس <b>تحت</b> المنحنى.</div>
+</section>
+<section id="s2" class="sec"><h2><span class="no">٢</span>مفهوم التقعّر واختباره</h2>
+<div class="def"><b>تعريف</b><p>يقال لمنحنى الاقتران ق(س) إنه <b>مقعّر للأعلى</b> في الفترة <span class="iv">]أ ، ب[</span> إذا كان واقعًا <b>فوق</b> جميع مماساته في تلك الفترة، وإنه <b>مقعّر للأسفل</b> في الفترة <span class="iv">]أ ، ب[</span> إذا كان واقعًا <b>تحت</b> جميع مماساته فيها.</p></div>
+<h3>اختبار التقعّر باستخدام المشتقة الثانية</h3>
+<p>إذا كان ق(س) متصلًا في الفترة <span class="iv">]أ ، ب[</span>، وكانت ق″(س) موجودة في الفترة <span class="iv">]أ ، ب[</span> فإن منحنى ق(س) يكون:</p>
+<div class="tw"><table><thead><tr><th>إشارة ق″(س) في الفترة</th><th>المنحنى</th><th>الشكل</th></tr></thead><tbody>
+<tr><td data-l="إشارة ق″(س)">ق″(س) &gt; ٠ لجميع قيم س</td><td data-l="المنحنى"><span class="tag">مقعّر للأعلى</span></td><td data-l="الشكل"><b class="cu">∪</b></td></tr>
+<tr><td data-l="إشارة ق″(س)">ق″(س) &lt; ٠ لجميع قيم س</td><td data-l="المنحنى"><span class="tag">مقعّر للأسفل</span></td><td data-l="الشكل"><b class="cd">∩</b></td></tr>
+<tr><td data-l="إشارة ق″(س)">ق″(س) = ٠ لجميع قيم س</td><td data-l="المنحنى">غير مقعّر للأعلى أو للأسفل</td><td data-l="الشكل"><b>—</b></td></tr>
+</tbody></table></div>
+<p class="mut">نتعامل في هذا الدرس مع الفترات المفتوحة.</p>
+<h3>مصطلحات الدرس</h3>
+<p class="mut">اضغط على أي مصطلح ليظهر تعريفه.</p>
+<div class="tw"><table><thead><tr><th>المصطلح</th><th>باختصار</th></tr></thead><tbody>
+<tr><td data-l="المصطلح"><span class="tag">مقعّر للأعلى</span></td><td data-l="باختصار">المنحنى فوق مماساته، وق″(س) &gt; ٠</td></tr>
+<tr><td data-l="المصطلح"><span class="tag">مقعّر للأسفل</span></td><td data-l="باختصار">المنحنى تحت مماساته، وق″(س) &lt; ٠</td></tr>
+<tr><td data-l="المصطلح"><span class="tag">نقطة الانعطاف</span></td><td data-l="باختصار">نقطة يتصل عندها الاقتران ويتغيّر اتجاه تقعّره</td></tr>
+<tr><td data-l="المصطلح"><span class="tag">زاوية الانعطاف</span></td><td data-l="باختصار">زاوية ميل المماس عند نقطة الانعطاف</td></tr>
+<tr><td data-l="المصطلح"><span class="tag">نقطة الانعطاف الأفقي</span></td><td data-l="باختصار">نقطة انعطاف يكون عندها ق′(س) = ٠</td></tr>
+<tr><td data-l="المصطلح"><span class="tag">اختبار المشتقة الثانية</span></td><td data-l="باختصار">تحديد نوع القيمة القصوى من إشارة ق″(س) عند النقطة الحرجة</td></tr>
+</tbody></table></div>
+<h3>خطوات إيجاد فترات التقعّر</h3>
+<ol class="num"><li>تأكّد أن ق(س) متصل في الفترة.</li><li>جد ق′(س) ثم ق″(س).</li><li>جد قيم س التي تجعل ق″(س) = ٠ أو غير موجودة.</li><li>ارسم خط الأعداد وضع عليه إشارة ق″(س) في كل فترة.</li><li>حيث الإشارة موجبة: مقعّر للأعلى ∪، وحيث سالبة: مقعّر للأسفل ∩.</li></ol>
+</section>
+<section id="s3" class="sec"><h2><span class="no">٣</span>إيجاد فترات التقعّر</h2>
+<p class=lead>حاول حلّ المثال بنفسك أولًا، ثم افتح الحل واضغط «الخطوة التالية» لتقارن خطوة بخطوة.</p>
+<div class="ex" id="ex1"><div class="exh"><span class="exn">مثال ١</span><div class="exq">جد فترات التقعّر للأعلى وللأسفل لمنحنى الاقتران ق(س) = ٣س<sup>٢</sup> − س<sup>٣</sup> ، س ∈ <span class="iv">]<bdi dir="ltr">−٢</bdi> ، ٥[</span></div></div><details class="qa"><summary>الحل خطوة بخطوة</summary><div class="ans"><div class="steps"><ol><li>ق(س) متصل في <span class="iv">]<bdi dir="ltr">−٢</bdi> ، ٥[</span> لأنه كثير حدود.</li><li>ق′(س) = ٦س − ٣س<sup>٢</sup> ، ق″(س) = ٦ − ٦س</li><li>نضع ق″(س) = ٠ ⇐ ٦ − ٦س = ٠ ⇐ س = ١</li><li>نختبر الإشارة: عند س = ٠ تكون ق″(س) = ٦ &gt; ٠، وعند س = ٢ تكون ق″(س) = <bdi dir="ltr">−٦</bdi> &lt; ٠.<div class="sgn" dir="ltr"><span class="e">−٢</span><span class="p">+ + + ∪</span><span class="z">١</span><span class="m">− − − ∩</span><span class="e">٥</span></div></li><li>إذن المنحنى <b>مقعّر للأعلى</b> في <span class="iv">]<bdi dir="ltr">−٢</bdi> ، ١[</span>، و<b>مقعّر للأسفل</b> في <span class="iv">]١ ، ٥[</span>.</li></ol><div class="sbar noprint"><button type="button" class="btn snext">الخطوة التالية ←</button><button type="button" class="btn l sall">أظهر الحل كاملًا</button></div></div><div class="graph" data-g="e1"></div></div></details><div class="try noprint" data-t="e1"></div></div><div class="ex" id="ex2"><div class="exh"><span class="exn">مثال ٢</span><div class="exq">جد فترات التقعّر للأعلى وللأسفل لمنحنى الاقتران ق(س) = <span class="fr"><span>س<sup>٢</sup> + ١</span><span>س</span></span> ، س ≠ ٠</div></div><details class="qa"><summary>الحل خطوة بخطوة</summary><div class="ans"><div class="steps"><ol><li>ق(س) متصل على مجاله (كل الأعداد الحقيقية ما عدا الصفر).</li><li>نكتبه بصورة أسهل: ق(س) = س + <span class="fr"><span>١</span><span>س</span></span> ، ومنها ق′(س) = ١ − <span class="fr"><span>١</span><span>س<sup>٢</sup></span></span></li><li>ق″(س) = <span class="fr"><span>٢</span><span>س<sup>٣</sup></span></span> ≠ ٠ دائمًا، لكنها غير معرّفة عند س = ٠ (خارج المجال).</li><li>إشارة ق″(س) هي إشارة س<sup>٣</sup>: سالبة عندما س &lt; ٠، وموجبة عندما س &gt; ٠.<div class="sgn" dir="ltr"><span class="e">−∞</span><span class="m">− − − ∩</span><span class="z o">٠</span><span class="p">+ + + ∪</span><span class="e">∞</span></div></li><li>إذن المنحنى <b>مقعّر للأسفل</b> في <span class="iv">]<bdi dir="ltr">−∞</bdi> ، ٠[</span>، و<b>مقعّر للأعلى</b> في <span class="iv">]٠ ، ∞[</span>.</li><li>لماذا لا نقول إن الصفر يفصل بين تقعّرين في «نقطة»؟ لأن الاقتران غير معرّف عند س = ٠، فلا توجد نقطة على المنحنى هناك.</li></ol><div class="sbar noprint"><button type="button" class="btn snext">الخطوة التالية ←</button><button type="button" class="btn l sall">أظهر الحل كاملًا</button></div></div><div class="graph" data-g="e2"></div></div></details><div class="try noprint" data-t="e2"></div></div><div class="ex" id="ex3"><div class="exh"><span class="exn">مثال ٣</span><div class="exq">أثبت أن منحنى الاقتران ق(س) = لو<sub>هـ</sub> جتاس ، س ∈ <span class="iv">]٠ ، <span class="fr"><span>π</span><span>٣</span></span>[</span> مقعّر للأسفل.</div></div><details class="qa"><summary>الحل خطوة بخطوة</summary><div class="ans"><div class="steps"><ol><li>ق(س) متصل في الفترة لأن جتاس &gt; ٠ فيها (فاللوغاريتم معرّف ومتصل).</li><li>ق′(س) = <span class="fr"><span>− جاس</span><span>جتاس</span></span> = − ظاس</li><li>ق″(س) = − قا<sup>٢</sup>س</li><li>قا<sup>٢</sup>س موجبة دائمًا، إذن ق″(س) &lt; ٠ لكل س في الفترة، ولا تساوي الصفر أبدًا.</li><li>إذن منحنى ق(س) <b>مقعّر للأسفل</b> في <span class="iv">]٠ ، <span class="fr"><span>π</span><span>٣</span></span>[</span>.</li></ol><div class="sbar noprint"><button type="button" class="btn snext">الخطوة التالية ←</button><button type="button" class="btn l sall">أظهر الحل كاملًا</button></div></div><div class="graph" data-g="e3"></div></div></details><div class="try noprint" data-t="e3"></div></div>
+<div class="warn"><b>⚠️ احذر</b><p>اكتب فترات التقعّر دائمًا <b>فترات مفتوحة</b>، ولا تضمّ إليها نقاطًا خارج مجال الاقتران.</p></div>
+</section>
+<section id="s4" class="sec"><h2><span class="no">٤</span>نقطة الانعطاف</h2>
+<div class="def"><b>تعريف</b><ol>
+<li>تسمّى النقطة (جـ ، ق(جـ)) <b>نقطة انعطاف</b> للاقتران ق(س) إذا كان: ق(س) متصلًا عند س = جـ، و<b>تغيّر</b> اتجاه تقعّر منحناه عند س = جـ من الأعلى إلى الأسفل أو العكس.</li>
+<li><b>زاوية الانعطاف</b>: هي زاوية ميل المماس المرسوم لمنحنى ق(س) عند نقطة الانعطاف.</li>
+<li>إذا كانت (جـ ، ق(جـ)) نقطة انعطاف، وكان ق′(جـ) = ٠ فتسمّى <b>نقطة انعطاف أفقي</b>.</li></ol></div>
+<div class="cmp"><div class="ok1"><b>نقطة انعطاف ✔</b><span>متصل + يتغيّر التقعّر</span></div><div class="no1"><b>ليست نقطة انعطاف ✘</b><span>لا يتغيّر التقعّر، أو الاقتران غير متصل عندها</span></div></div>
+<div class="ex" id="ex4"><div class="exh"><span class="exn">مثال ٤</span><div class="exq">جد نقاط الانعطاف (إن وجدت) للاقتران ق(س) = ٣جاس جتاس ، س ∈ <span class="iv">]٠ ، π[</span></div></div><details class="qa"><summary>الحل خطوة بخطوة</summary><div class="ans"><div class="steps"><ol><li>ق′(س) = −٣جا<sup>٢</sup>س + ٣جتا<sup>٢</sup>س = ٣جتا٢س</li><li>ق″(س) = −٦جا٢س</li><li>نضع ق″(س) = ٠ ⇐ جا٢س = ٠ ⇐ ٢س = π ⇐ س = <span class="fr"><span>π</span><span>٢</span></span> (الوحيدة في الفترة).</li><li>الإشارة: قبل <span class="fr"><span>π</span><span>٢</span></span> تكون جا٢س &gt; ٠ فـ ق″(س) &lt; ٠ (∩)، وبعدها جا٢س &lt; ٠ فـ ق″(س) &gt; ٠ (∪).<div class="sgn" dir="ltr"><span class="e">٠</span><span class="m">− − − ∩</span><span class="z">π/٢</span><span class="p">+ + + ∪</span><span class="e">π</span></div></li><li>ق(س) متصل عند س = <span class="fr"><span>π</span><span>٢</span></span> واتجاه التقعّر تغيّر عندها، إذن النقطة (<span class="fr"><span>π</span><span>٢</span></span> ، ق(<span class="fr"><span>π</span><span>٢</span></span>)) = (<span class="fr"><span>π</span><span>٢</span></span> ، ٠) <b>نقطة انعطاف</b>.</li><li>هل هي نقطة انعطاف أفقي؟ ق′(<span class="fr"><span>π</span><span>٢</span></span>) = ٣جتاπ = <bdi dir="ltr">−٣</bdi> ≠ ٠، إذن <b>ليست</b> نقطة انعطاف أفقي.</li></ol><div class="sbar noprint"><button type="button" class="btn snext">الخطوة التالية ←</button><button type="button" class="btn l sall">أظهر الحل كاملًا</button></div></div><div class="graph" data-g="e4"></div></div></details><div class="try noprint" data-t="e4"></div></div><div class="ex" id="ex5"><div class="exh"><span class="exn">مثال ٥</span><div class="exq">بيّن أنه لا توجد للاقتران ق(س) = √(٩ − س<sup>٢</sup>) نقطة انعطاف في الفترة <span class="iv">]<bdi dir="ltr">−٣</bdi> ، ٣[</span></div></div><details class="qa"><summary>الحل خطوة بخطوة</summary><div class="ans"><div class="steps"><ol><li>ق(س) متصل في <span class="iv">]<bdi dir="ltr">−٣</bdi> ، ٣[</span> لأن ٩ − س<sup>٢</sup> &gt; ٠ فيها.</li><li>ق′(س) = <span class="fr"><span>− س</span><span>√(٩ − س<sup>٢</sup>)</span></span></li><li>ق″(س) = <span class="fr"><span><bdi dir="ltr">−٩</bdi></span><span>(٩ − س<sup>٢</sup>)√(٩ − س<sup>٢</sup>)</span></span> ≠ ٠ لكل س في الفترة، بل ق″(س) &lt; ٠ دائمًا (البسط سالب والمقام موجب).</li><li>إذن المنحنى <b>مقعّر للأسفل</b> في <span class="iv">]<bdi dir="ltr">−٣</bdi> ، ٣[</span> كله.</li><li>وبما أن اتجاه التقعّر لا يتغيّر، فلا توجد نقاط انعطاف في الفترة.</li></ol><div class="sbar noprint"><button type="button" class="btn snext">الخطوة التالية ←</button><button type="button" class="btn l sall">أظهر الحل كاملًا</button></div></div><div class="graph" data-g="e5"></div></div></details><div class="try noprint" data-t="e5"></div></div><div class="ex" id="ex6"><div class="exh"><span class="exn">مثال ٦</span><div class="exq">إذا كان ق(س) = س<sup>٤</sup> − ٢س<sup>٣</sup> ، س ∈ ح، فجد فترات التقعّر للأعلى وللأسفل، ثم جد نقط الانعطاف وزوايا الانعطاف (إن وجدت).</div></div><details class="qa"><summary>الحل خطوة بخطوة</summary><div class="ans"><div class="steps"><ol><li>ق(س) متصل لأنه كثير حدود.</li><li>ق′(س) = ٤س<sup>٣</sup> − ٦س<sup>٢</sup> ، ق″(س) = ١٢س<sup>٢</sup> − ١٢س = ١٢س(س − ١)</li><li>نضع ق″(س) = ٠ ⇐ س = ٠ أو س = ١</li><li>إشارة ق″(س):<div class="sgn" dir="ltr"><span class="e">−∞</span><span class="p">+ + ∪</span><span class="z">٠</span><span class="m">− − ∩</span><span class="z">١</span><span class="p">+ + ∪</span><span class="e">∞</span></div></li><li>مقعّر للأعلى في <span class="iv">]<bdi dir="ltr">−∞</bdi> ، ٠[</span> وفي <span class="iv">]١ ، ∞[</span>، ومقعّر للأسفل في <span class="iv">]٠ ، ١[</span>.</li><li>يتغيّر التقعّر عند س = ٠ وس = ١ والاقتران متصل عندهما، إذن (٠ ، ٠) و(١ ، <bdi dir="ltr">−١</bdi>) نقطتا انعطاف.</li><li>زاوية الانعطاف عند (٠ ، ٠): ظا هـ<sub>١</sub> = ق′(٠) = ٠ ⇐ هـ<sub>١</sub> = ٠ (والنقطة نقطة انعطاف أفقي).</li><li>زاوية الانعطاف عند (١ ، <bdi dir="ltr">−١</bdi>): ظا هـ<sub>٢</sub> = ق′(١) = ٤ − ٦ = <bdi dir="ltr">−٢</bdi> ⇐ هـ<sub>٢</sub> = π − ظا<sup>−١</sup>(٢) ≈ ١١٦٫٦°</li></ol><div class="sbar noprint"><button type="button" class="btn snext">الخطوة التالية ←</button><button type="button" class="btn l sall">أظهر الحل كاملًا</button></div></div><div class="graph" data-g="e6"></div></div></details><div class="try noprint" data-t="e6"></div></div><div class="ex" id="ex7"><div class="exh"><span class="exn">مثال ٧</span><div class="exq">عيّن فترات التقعّر للأعلى وللأسفل لمنحنى الاقتران: ق(س) = س<sup>٣</sup> عندما ٠ &lt; س ≤ ٢ ، وق(س) = س<sup>٢</sup> عندما ٢ &lt; س &lt; ٤</div></div><details class="qa"><summary>الحل خطوة بخطوة</summary><div class="ans"><div class="steps"><ol><li>ق(س) غير متصل عند س = ٢ (ق(٢) = ٨ بينما تقترب القيم من اليمين من ٤)، ومنها ق′(٢) غير موجودة.</li><li>ق′(س) = ٣س<sup>٢</sup> في <span class="iv">]٠ ، ٢[</span> ، وق′(س) = ٢س في <span class="iv">]٢ ، ٤[</span></li><li>ق″(س) = ٦س في <span class="iv">]٠ ، ٢[</span> ، وق″(س) = ٢ في <span class="iv">]٢ ، ٤[</span></li><li>في <span class="iv">]٠ ، ٢[</span>: ٦س = ٠ تعطي س = ٠، وهي ليست في الفترة فتُرفض، وق″(س) &gt; ٠ فيها. وفي <span class="iv">]٢ ، ٤[</span>: ق″(س) = ٢ &gt; ٠.<div class="sgn" dir="ltr"><span class="e">٠</span><span class="p">+ + ∪</span><span class="z o">٢</span><span class="p">+ + ∪</span><span class="e">٤</span></div></li><li>إذن المنحنى <b>مقعّر للأعلى</b> في <span class="iv">]٠ ، ٢[</span> وكذلك في <span class="iv">]٢ ، ٤[</span>، ولا توجد نقطة انعطاف.</li></ol><div class="sbar noprint"><button type="button" class="btn snext">الخطوة التالية ←</button><button type="button" class="btn l sall">أظهر الحل كاملًا</button></div></div><div class="graph" data-g="e7"></div></div></details><div class="try noprint" data-t="e7"></div></div>
+<div class="note"><b>ملاحظة:</b> إذا كان ق(س) كثير حدود وكانت (س<sub>١</sub> ، ق(س<sub>١</sub>)) نقطة انعطاف له، فإن ق″(س<sub>١</sub>) = ٠.</div>
+<div class="warn"><b>⚠️ احذر</b><ul><li>ق″(جـ) = ٠ <b>لا تعني دائمًا</b> أن عند جـ نقطة انعطاف، فلا بد أن تتغيّر الإشارة. مثال: ق(س) = س<sup>٤</sup> عندها ق″(٠) = ٠ لكن المنحنى مقعّر للأعلى من الجهتين.</li><li>نقطة عدم الاتصال <b>ليست</b> نقطة انعطاف حتى لو تغيّر التقعّر عندها.</li><li>قد تكون نقطة الانعطاف حيث ق″ <b>غير موجودة</b>، ما دام الاقتران متصلًا والتقعّر تغيّر.</li></ul></div>
+</section>
+<section id="s5" class="sec"><h2><span class="no">٥</span>القراءة من منحنى المشتقة الأولى</h2>
+<p>عندما يُعطى <b>منحنى ق′</b> لا منحنى ق: إشارة ق′ (فوق محور السينات أو تحته) تخبرنا بالتزايد والتناقص، أما <b>صعود منحنى ق′ أو هبوطه</b> فيخبرنا بإشارة ق″ أي بالتقعّر.</p>
+<div class="graph" data-g="e8g"></div>
+<div class="ex" id="ex8"><div class="exh"><span class="exn">مثال ٨</span><div class="exq">الشكل المجاور يمثّل منحنى الاقتران ق′(س). معتمدًا عليه جد: (١) فترات التزايد والتناقص للاقتران ق(س)، (٢) القيم القصوى المحلية، (٣) فترات التقعّر للأعلى وللأسفل، (٤) قيم س التي يكون عندها نقاط انعطاف (إن وجدت).</div></div><details class="qa"><summary>الحل خطوة بخطوة</summary><div class="ans"><div class="steps"><ol><li>من الرسم: ق′ تساوي صفرًا عند س = <bdi dir="ltr">−٣</bdi> ، ٠ ، ٣. وهي سالبة في <span class="iv">]<bdi dir="ltr">−∞</bdi> ، <bdi dir="ltr">−٣</bdi>[</span> و<span class="iv">]٠ ، ٣[</span>، وموجبة في <span class="iv">]<bdi dir="ltr">−٣</bdi> ، ٠[</span> و<span class="iv">]٣ ، ∞[</span>.<div class="sgn" dir="ltr"><span class="e">−∞</span><span class="m">− ↘</span><span class="z">−٣</span><span class="p">+ ↗</span><span class="z">٠</span><span class="m">− ↘</span><span class="z">٣</span><span class="p">+ ↗</span><span class="e">∞</span></div></li><li>(١) ق(س) متزايد في <span class="iv">[<bdi dir="ltr">−٣</bdi> ، ٠]</span> وفي <span class="iv">[٣ ، ∞[</span>، ومتناقص في <span class="iv">]<bdi dir="ltr">−∞</bdi> ، <bdi dir="ltr">−٣</bdi>]</span> وفي <span class="iv">[٠ ، ٣]</span>.</li><li>(٢) ق(<bdi dir="ltr">−٣</bdi>) قيمة صغرى محلية، ق(٠) قيمة عظمى محلية، ق(٣) قيمة صغرى محلية.</li><li>(٣) حيث ق′ <b>متزايد</b> تكون ق″ &gt; ٠، وحيث ق′ <b>متناقص</b> تكون ق″ &lt; ٠. ومن الرسم: ق′ متزايد قبل س = <bdi dir="ltr">−١</bdi> وبعد س = ١، ومتناقص بينهما.<div class="sgn" dir="ltr"><span class="e">−∞</span><span class="p">+ + ∪</span><span class="z">−١</span><span class="m">− − ∩</span><span class="z">١</span><span class="p">+ + ∪</span><span class="e">∞</span></div></li><li>المنحنى مقعّر للأعلى في <span class="iv">]<bdi dir="ltr">−∞</bdi> ، <bdi dir="ltr">−١</bdi>[</span> وفي <span class="iv">]١ ، ∞[</span>، ومقعّر للأسفل في <span class="iv">]<bdi dir="ltr">−١</bdi> ، ١[</span>.</li><li>(٤) نقاط الانعطاف عند س = <bdi dir="ltr">−١</bdi> ، س = ١؛ لأن ق(س) متصل (قابل للاشتقاق) ويتغيّر التقعّر عندهما.</li></ol><div class="sbar noprint"><button type="button" class="btn snext">الخطوة التالية ←</button><button type="button" class="btn l sall">أظهر الحل كاملًا</button></div></div><div class="graph" data-g="e8"></div></div></details><div class="try noprint" data-t="e8"></div></div>
+<div class="warn"><b>⚠️ احذر</b><p>لا تخلط: نقطة تقاطع منحنى ق′ مع محور السينات تعطي <b>قيمة قصوى</b> محتملة، أما <b>قمة منحنى ق′ أو قاعه</b> فتعطي <b>نقطة انعطاف</b>.</p></div>
+</section>
+<section id="s6" class="sec"><h2><span class="no">٦</span>إيجاد قاعدة الاقتران من معلومات الانعطاف</h2>
+<div class="exh"><span class="exn">نشاط</span><div class="exq">إذا كان ق(س) كثير حدود من الدرجة الثالثة، وكان منحناه يمرّ بالنقطة (٠ ، ٥) وله نقطة انعطاف أفقي عند النقطة (٢ ، ١)، فجد قاعدة الاقتران ق(س).</div></div>
+<p class="mut">فكّر أولًا: ما المعلومات التي تعطيها «نقطة انعطاف أفقي»؟ ثلاث معادلات!</p>
+<details class="qa"><summary>الحل خطوة بخطوة</summary><div class="ans"><div class="steps"><ol><li>نفرض ق(س) = أ س<sup>٣</sup> + ب س<sup>٢</sup> + جـ س + د ، حيث أ ≠ ٠</li><li>المنحنى يمر بـ (٠ ، ٥): ق(٠) = ٥ ⇐ د = ٥</li><li>النقطة (٢ ، ١) على المنحنى: ق(٢) = ١ ⇐ ٨أ + ٤ب + ٢جـ + ٥ = ١ ⇐ ٨أ + ٤ب + ٢جـ = <bdi dir="ltr">−٤</bdi> …… (١)</li><li>انعطاف <b>أفقي</b> ⇐ ق′(٢) = ٠: ق′(س) = ٣أ س<sup>٢</sup> + ٢ب س + جـ ⇐ ١٢أ + ٤ب + جـ = ٠ …… (٢)</li><li><b>انعطاف</b> (كثير حدود) ⇐ ق″(٢) = ٠: ق″(س) = ٦أ س + ٢ب ⇐ ١٢أ + ٢ب = ٠ ⇐ ب = −٦أ …… (٣)</li><li>نعوّض (٣) في (٢): ١٢أ − ٢٤أ + جـ = ٠ ⇐ جـ = ١٢أ</li><li>نعوّض في (١): ٨أ − ٢٤أ + ٢٤أ = <bdi dir="ltr">−٤</bdi> ⇐ ٨أ = <bdi dir="ltr">−٤</bdi> ⇐ أ = <bdi dir="ltr">−<span class="fr"><span>١</span><span>٢</span></span></bdi></li><li>إذن ب = ٣ ، جـ = <bdi dir="ltr">−٦</bdi></li><li>ق(س) = <bdi dir="ltr">−<span class="fr"><span>١</span><span>٢</span></span></bdi>س<sup>٣</sup> + ٣س<sup>٢</sup> − ٦س + ٥</li><li>تحقّق: ق(٢) = −٤ + ١٢ − ١٢ + ٥ = ١ ✔</li></ol><div class="sbar noprint"><button type="button" class="btn snext">الخطوة التالية ←</button><button type="button" class="btn l sall">أظهر الحل كاملًا</button></div></div></div></details>
+<div class="graph" data-g="e0"></div>
+</section>
+<section id="s7" class="sec"><h2><span class="no">٧</span>اختبار المشتقة الثانية في تعيين القيم القصوى</h2>
+<div class="def thm"><b>نظرية</b><p>إذا كان ق(س) قابلًا للاشتقاق في فترة مفتوحة تحوي جـ، وكان ق′(جـ) = ٠ فإن:</p><ol>
+<li>ق(جـ) <b>قيمة عظمى محلية</b> إذا كانت ق″(جـ) &lt; ٠ <span class="cd">∩</span></li>
+<li>ق(جـ) <b>قيمة صغرى محلية</b> إذا كانت ق″(جـ) &gt; ٠ <span class="cu">∪</span></li>
+<li><b>يفشل</b> الاختبار إذا كانت ق″(جـ) = ٠ أو ق″(جـ) غير موجودة، وعندها نستخدم اختبار المشتقة الأولى.</li></ol></div>
+<p class="mut">تذكّر الصورة: الوعاء ∪ له قاع (صغرى)، والقبّة ∩ لها قمّة (عظمى).</p>
+<div class="ex" id="ex9"><div class="exh"><span class="exn">مثال ٩</span><div class="exq">جد القيم العظمى والصغرى المحلية للاقتران ق(س) = ٣س<sup>٤</sup> − ٨س<sup>٣</sup> + ٦س<sup>٢</sup> باستخدام اختبار المشتقة الثانية (إن أمكن).</div></div><details class="qa"><summary>الحل خطوة بخطوة</summary><div class="ans"><div class="steps"><ol><li>ق(س) متصل وقابل للاشتقاق في ح لأنه كثير حدود.</li><li>ق′(س) = ١٢س<sup>٣</sup> − ٢٤س<sup>٢</sup> + ١٢س = ١٢س(س − ١)<sup>٢</sup></li><li>ق′(س) = ٠ ⇐ س = ٠ أو س = ١ (نقطتان حرجتان).</li><li>ق″(س) = ٣٦س<sup>٢</sup> − ٤٨س + ١٢</li><li>ق″(٠) = ١٢ &gt; ٠ ⇐ ق(٠) = ٠ <b>قيمة صغرى محلية</b>.</li><li>ق″(١) = ٣٦ − ٤٨ + ١٢ = ٠ ⇐ <b>يفشل</b> الاختبار، فنلجأ إلى اختبار المشتقة الأولى.</li><li>إشارة ق′(س) = ١٢س(س − ١)<sup>٢</sup>: موجبة قبل ١ وبعده (بين ٠ و∞)، فلا تتغيّر الإشارة عند س = ١.<div class="sgn" dir="ltr"><span class="e">−∞</span><span class="m">− ↘</span><span class="z">٠</span><span class="p">+ ↗</span><span class="z">١</span><span class="p">+ ↗</span><span class="e">∞</span></div></li><li>إذن لا توجد قيمة قصوى محلية عند س = ١ (وهي في الحقيقة نقطة انعطاف أفقي).</li></ol><div class="sbar noprint"><button type="button" class="btn snext">الخطوة التالية ←</button><button type="button" class="btn l sall">أظهر الحل كاملًا</button></div></div><div class="graph" data-g="e9"></div></div></details><div class="try noprint" data-t="e9"></div></div>
+</section><section id="s8" class="sec"><h2><span class="no">٨</span>حلول تمارين ٢ – ٣</h2><p class=lead>حلّ التمرين في دفترك أولًا، ثم افتح الحل وقارن خطوة بخطوة.</p><div class="bar noprint"><button type="button" class="btn" id="oa">افتح كل الإجابات</button><button type="button" class="btn l" id="ca">أغلق الكل</button></div><div class="exr"><div class="exh"><span class="exn">١</span><div class="exq">عيّن فترات التقعّر للأعلى وللأسفل لمنحنى ق(س) في الحالات الآتية:</div></div><details class="qa"><summary>أ) ق″(س) = (س<sup>٢</sup> − ٣س − ٤)(س + ٢) ، س ∈ ح</summary><div class="ans"><div class="steps"><ol><li>ق″(س) = (س − ٤)(س + ١)(س + ٢) ⇐ أصفارها: <bdi dir="ltr">−٢</bdi> ، <bdi dir="ltr">−١</bdi> ، ٤</li><li>الإشارة:<div class="sgn" dir="ltr"><span class="e">−∞</span><span class="m">− ∩</span><span class="z">−٢</span><span class="p">+ ∪</span><span class="z">−١</span><span class="m">− ∩</span><span class="z">٤</span><span class="p">+ ∪</span><span class="e">∞</span></div></li><li>مقعّر للأعلى في <span class="iv">]<bdi dir="ltr">−٢</bdi> ، <bdi dir="ltr">−١</bdi>[</span> و<span class="iv">]٤ ، ∞[</span>، ومقعّر للأسفل في <span class="iv">]<bdi dir="ltr">−∞</bdi> ، <bdi dir="ltr">−٢</bdi>[</span> و<span class="iv">]<bdi dir="ltr">−١</bdi> ، ٤[</span>.</li></ol><div class="sbar noprint"><button type="button" class="btn snext">الخطوة التالية ←</button><button type="button" class="btn l sall">أظهر الحل كاملًا</button></div></div></div></details><details class="qa"><summary>ب) ق′(س) = جاس − س ، س ∈ <span class="iv">]<bdi dir="ltr">−<span class="fr"><span>π</span><span>٢</span></span></bdi> ، <span class="fr"><span>π</span><span>٢</span></span>[</span></summary><div class="ans"><div class="steps"><ol><li>ق″(س) = جتاس − ١</li><li>جتاس ≤ ١ دائمًا ⇐ ق″(س) ≤ ٠، ولا تساوي الصفر في الفترة إلا عند س = ٠.</li><li>إذن ق″(س) &lt; ٠ في <span class="iv">]<bdi dir="ltr">−<span class="fr"><span>π</span><span>٢</span></span></bdi> ، ٠[</span> وفي <span class="iv">]٠ ، <span class="fr"><span>π</span><span>٢</span></span>[</span>: المنحنى <b>مقعّر للأسفل</b> فيهما، ولا يتغيّر التقعّر عند الصفر.</li></ol><div class="sbar noprint"><button type="button" class="btn snext">الخطوة التالية ←</button><button type="button" class="btn l sall">أظهر الحل كاملًا</button></div></div></div></details><details class="qa"><summary>جـ) ق(س) = ٤س<sup>٣</sup> − س<sup>٤</sup> + س ، س ∈ <span class="iv">]٠ ، ٤[</span></summary><div class="ans"><div class="steps"><ol><li>ق′(س) = ١٢س<sup>٢</sup> − ٤س<sup>٣</sup> + ١ ، ق″(س) = ٢٤س − ١٢س<sup>٢</sup> = ١٢س(٢ − س)</li><li>ق″(س) = ٠ ⇐ س = ٠ (مرفوضة، خارج الفترة) أو س = ٢</li><li>مقعّر للأعلى في <span class="iv">]٠ ، ٢[</span> (الإشارة +)، ومقعّر للأسفل في <span class="iv">]٢ ، ٤[</span> (الإشارة −).</li></ol><div class="sbar noprint"><button type="button" class="btn snext">الخطوة التالية ←</button><button type="button" class="btn l sall">أظهر الحل كاملًا</button></div></div></div></details><details class="qa"><summary>د) ق(س) = (س − ٣)<sup><span class="fr"><span>٣</span><span>٢</span></span></sup> ، س &gt; ٣</summary><div class="ans"><div class="steps"><ol><li>ق′(س) = <span class="fr"><span>٣</span><span>٢</span></span>(س − ٣)<sup><span class="fr"><span>١</span><span>٢</span></span></sup> ، ق″(س) = <span class="fr"><span>٣</span><span>٤</span></span>(س − ٣)<sup>−<span class="fr"><span>١</span><span>٢</span></span></sup> = <span class="fr"><span>٣</span><span>٤√(س − ٣)</span></span></li><li>ق″(س) &gt; ٠ لكل س &gt; ٣ ⇐ المنحنى <b>مقعّر للأعلى</b> في <span class="iv">]٣ ، ∞[</span>.</li></ol><div class="sbar noprint"><button type="button" class="btn snext">الخطوة التالية ←</button><button type="button" class="btn l sall">أظهر الحل كاملًا</button></div></div></div></details><details class="qa"><summary>هـ) ق(س) = جا<span class="fr"><span>س</span><span>٢</span></span> ، س ∈ <span class="iv">]٠ ، π[</span></summary><div class="ans"><div class="steps"><ol><li>ق′(س) = <span class="fr"><span>١</span><span>٢</span></span>جتا<span class="fr"><span>س</span><span>٢</span></span> ، ق″(س) = −<span class="fr"><span>١</span><span>٤</span></span>جا<span class="fr"><span>س</span><span>٢</span></span></li><li>عندما س ∈ <span class="iv">]٠ ، π[</span> تكون <span class="fr"><span>س</span><span>٢</span></span> ∈ <span class="iv">]٠ ، <span class="fr"><span>π</span><span>٢</span></span>[</span> فـ جا<span class="fr"><span>س</span><span>٢</span></span> &gt; ٠ ⇐ ق″(س) &lt; ٠</li><li>المنحنى <b>مقعّر للأسفل</b> في <span class="iv">]٠ ، π[</span>.</li></ol><div class="sbar noprint"><button type="button" class="btn snext">الخطوة التالية ←</button><button type="button" class="btn l sall">أظهر الحل كاملًا</button></div></div></div></details><details class="qa"><summary>و) ق(س) = هـ<sup>س</sup> جتاس ، س ∈ <span class="iv">]٠ ، ٢π[</span></summary><div class="ans"><div class="steps"><ol><li>ق′(س) = هـ<sup>س</sup>(جتاس − جاس)</li><li>ق″(س) = هـ<sup>س</sup>(جتاس − جاس) + هـ<sup>س</sup>(−جاس − جتاس) = −٢هـ<sup>س</sup> جاس</li><li>ق″(س) = ٠ ⇐ جاس = ٠ ⇐ س = π (في الفترة)</li><li>في <span class="iv">]٠ ، π[</span>: جاس &gt; ٠ ⇐ ق″(س) &lt; ٠ مقعّر للأسفل، وفي <span class="iv">]π ، ٢π[</span>: جاس &lt; ٠ ⇐ ق″(س) &gt; ٠ مقعّر للأعلى.</li></ol><div class="sbar noprint"><button type="button" class="btn snext">الخطوة التالية ←</button><button type="button" class="btn l sall">أظهر الحل كاملًا</button></div></div></div></details><details class="qa"><summary>ز) ق(س) = ⟦<span class="fr"><span>١</span><span>٣</span></span>س − ١⟧ عندما ١ &lt; س ≤ ٣ ، وق(س) = س<sup>٣</sup> عندما ٣ &lt; س &lt; ٥</summary><div class="ans"><div class="steps"><ol><li>في <span class="iv">]١ ، ٣[</span>: <span class="fr"><span>١</span><span>٣</span></span>س − ١ بين <bdi dir="ltr">−<span class="fr"><span>٢</span><span>٣</span></span></bdi> و٠، فقيمة أكبر عدد صحيح <bdi dir="ltr">−١</bdi>: ق(س) = <bdi dir="ltr">−١</bdi> ثابت ⇐ ق″(س) = ٠</li><li>إذن المنحنى في <span class="iv">]١ ، ٣[</span> <b>غير مقعّر</b> للأعلى أو للأسفل.</li><li>في <span class="iv">]٣ ، ٥[</span>: ق″(س) = ٦س &gt; ٠ ⇐ مقعّر للأعلى.</li><li>وعند س = ٣ الاقتران غير متصل (ق(٣) = ٠)، فلا توجد نقطة انعطاف.</li></ol><div class="sbar noprint"><button type="button" class="btn snext">الخطوة التالية ←</button><button type="button" class="btn l sall">أظهر الحل كاملًا</button></div></div></div></details></div><div class="exr"><div class="exh"><span class="exn">٢</span><div class="exq">حدّد نقاط الانعطاف لمنحنى ق(س) في الحالات الآتية (إن وجدت):</div></div><details class="qa"><summary>أ) ق(س) = س<sup>٣</sup> + س</summary><div class="ans"><div class="steps"><ol><li>ق″(س) = ٦س ⇐ صفرها س = ٠، وتتغيّر الإشارة من − إلى +.</li><li>ق متصل، إذن (٠ ، ٠) نقطة انعطاف.</li></ol><div class="sbar noprint"><button type="button" class="btn snext">الخطوة التالية ←</button><button type="button" class="btn l sall">أظهر الحل كاملًا</button></div></div></div></details><details class="qa"><summary>ب) ق(س) = جتاس ، س ∈ <span class="iv">]٠ ، ٢π[</span></summary><div class="ans"><div class="steps"><ol><li>ق″(س) = −جتاس ⇐ أصفارها: س = <span class="fr"><span>π</span><span>٢</span></span> ، س = <span class="fr"><span>٣π</span><span>٢</span></span></li><li>الإشارة: − في <span class="iv">]٠ ، <span class="fr"><span>π</span><span>٢</span></span>[</span> ، + في <span class="iv">]<span class="fr"><span>π</span><span>٢</span></span> ، <span class="fr"><span>٣π</span><span>٢</span></span>[</span> ، − في <span class="iv">]<span class="fr"><span>٣π</span><span>٢</span></span> ، ٢π[</span></li><li>نقطتا الانعطاف: (<span class="fr"><span>π</span><span>٢</span></span> ، ٠) و(<span class="fr"><span>٣π</span><span>٢</span></span> ، ٠).</li></ol><div class="sbar noprint"><button type="button" class="btn snext">الخطوة التالية ←</button><button type="button" class="btn l sall">أظهر الحل كاملًا</button></div></div></div></details><details class="qa"><summary>جـ) ق(س) = ∛(٥ − س)</summary><div class="ans"><div class="steps"><ol><li>ق(س) = (٥ − س)<sup><span class="fr"><span>١</span><span>٣</span></span></sup> ، ق′(س) = −<span class="fr"><span>١</span><span>٣</span></span>(٥ − س)<sup>−<span class="fr"><span>٢</span><span>٣</span></span></sup></li><li>ق″(س) = −<span class="fr"><span>٢</span><span>٩</span></span>(٥ − س)<sup>−<span class="fr"><span>٥</span><span>٣</span></span></sup>: غير موجودة عند س = ٥ ولا تساوي الصفر.</li><li>عندما س &lt; ٥: (٥ − س) &gt; ٠ ⇐ ق″(س) &lt; ٠ (∩)، وعندما س &gt; ٥: (٥ − س) &lt; ٠ ⇐ ق″(س) &gt; ٠ (∪).</li><li>ق متصل عند س = ٥ وتغيّر التقعّر، إذن (٥ ، ٠) نقطة انعطاف مع أن ق″(٥) غير موجودة.</li></ol><div class="sbar noprint"><button type="button" class="btn snext">الخطوة التالية ←</button><button type="button" class="btn l sall">أظهر الحل كاملًا</button></div></div></div></details></div><div class="exr"><div class="exh"><span class="exn">٣</span><div class="exq">جد القيم القصوى المحلية لكل من الاقترانات الآتية، وحدّد نوع كل منها باستخدام اختبار المشتقة الثانية (إن أمكن)، وإلا فاستخدم اختبار المشتقة الأولى:</div></div><details class="qa"><summary>أ) ق(س) = س<sup>٣</sup> + ٦س<sup>٢</sup></summary><div class="ans"><div class="steps"><ol><li>ق′(س) = ٣س<sup>٢</sup> + ١٢س = ٣س(س + ٤) ⇐ س = ٠ أو س = <bdi dir="ltr">−٤</bdi></li><li>ق″(س) = ٦س + ١٢</li><li>ق″(٠) = ١٢ &gt; ٠ ⇐ ق(٠) = ٠ قيمة صغرى محلية.</li><li>ق″(<bdi dir="ltr">−٤</bdi>) = <bdi dir="ltr">−١٢</bdi> &lt; ٠ ⇐ ق(<bdi dir="ltr">−٤</bdi>) = −٦٤ + ٩٦ = ٣٢ قيمة عظمى محلية.</li></ol><div class="sbar noprint"><button type="button" class="btn snext">الخطوة التالية ←</button><button type="button" class="btn l sall">أظهر الحل كاملًا</button></div></div></div></details><details class="qa"><summary>ب) ق(س) = |س + ٦|</summary><div class="ans"><div class="steps"><ol><li>ق′(س) غير موجودة عند س = <bdi dir="ltr">−٦</bdi> (نقطة حرجة)، فلا يمكن تطبيق اختبار المشتقة الثانية.</li><li>اختبار المشتقة الأولى: ق′(س) = <bdi dir="ltr">−١</bdi> عندما س &lt; <bdi dir="ltr">−٦</bdi> ، وق′(س) = ١ عندما س &gt; <bdi dir="ltr">−٦</bdi></li><li>تتغيّر الإشارة من − إلى + ⇐ ق(<bdi dir="ltr">−٦</bdi>) = ٠ قيمة صغرى محلية.</li></ol><div class="sbar noprint"><button type="button" class="btn snext">الخطوة التالية ←</button><button type="button" class="btn l sall">أظهر الحل كاملًا</button></div></div></div></details></div><div class="exr"><div class="exh"><span class="exn">٤</span><div class="exq">إذا كان للاقتران ق(س) = أس<sup>٢</sup> + س<sup>٣</sup> نقطة انعطاف عند س = <bdi dir="ltr">−١</bdi>، فجد قيمة الثابت أ.</div></div><details class="qa"><summary>الحل</summary><div class="ans"><div class="steps"><ol><li>ق′(س) = ٢أس + ٣س<sup>٢</sup> ، ق″(س) = ٢أ + ٦س</li><li>كثير حدود ⇐ ق″(<bdi dir="ltr">−١</bdi>) = ٠ ⇐ ٢أ − ٦ = ٠ ⇐ أ = ٣</li><li>تحقّق: ق″(س) = ٦ + ٦س تتغيّر إشارتها عند س = <bdi dir="ltr">−١</bdi> ✔</li></ol><div class="sbar noprint"><button type="button" class="btn snext">الخطوة التالية ←</button><button type="button" class="btn l sall">أظهر الحل كاملًا</button></div></div></div></details></div><div class="exr"><div class="exh"><span class="exn">٥</span><div class="exq">الشكل المجاور يمثّل منحنى الاقتران ق″(س). إذا علمت أن ق′(٠) = ق′(٦) = ٠، فجد: (أ) فترات التقعّر ونقاط الانعطاف، (ب) القيم القصوى المحلية، (جـ) فترات التزايد والتناقص.</div></div><div class="graph" data-g="x5"></div><details class="qa"><summary>الحل</summary><div class="ans"><div class="steps"><ol><li>من الرسم: ق″ &lt; ٠ عندما س &lt; ٣، وق″ &gt; ٠ عندما س &gt; ٣، وق″(٣) = ٠.</li><li>(أ) مقعّر للأسفل في <span class="iv">]<bdi dir="ltr">−∞</bdi> ، ٣[</span>، ومقعّر للأعلى في <span class="iv">]٣ ، ∞[</span>، ونقطة الانعطاف عند س = ٣.</li><li>(ب) ق′(٠) = ٠ وق″(٠) &lt; ٠ ⇐ ق(٠) قيمة عظمى محلية. ق′(٦) = ٠ وق″(٦) &gt; ٠ ⇐ ق(٦) قيمة صغرى محلية.</li><li>(جـ) ق′ متناقص حتى ٣ ثم متزايد، وأصفاره ٠ و٦، إذن ق′ &gt; ٠ قبل ٠ وبعد ٦، وق′ &lt; ٠ بينهما: ق(س) متزايد في <span class="iv">]<bdi dir="ltr">−∞</bdi> ، ٠]</span> و<span class="iv">[٦ ، ∞[</span>، ومتناقص في <span class="iv">[٠ ، ٦]</span>.</li></ol><div class="sbar noprint"><button type="button" class="btn snext">الخطوة التالية ←</button><button type="button" class="btn l sall">أظهر الحل كاملًا</button></div></div></div></details></div><div class="exr"><div class="exh"><span class="exn">٦</span><div class="exq">إذا كان ق(س) كثير حدود من الدرجة الثالثة، يمرّ منحناه بالنقطة (١ ، ٥) وله نقطة انعطاف عند س = ٢ بحيث إن معادلة المماس عند نقطة الانعطاف هي ٣س + ص = ٧، فجد قاعدة ق(س).</div></div><details class="qa"><summary>الحل</summary><div class="ans"><div class="steps"><ol><li>نفرض ق(س) = أس<sup>٣</sup> + بس<sup>٢</sup> + جـس + د</li><li>المماس: ص = ٧ − ٣س ⇐ ميله <bdi dir="ltr">−٣</bdi>، وعند س = ٢: ص = ١، فنقطة الانعطاف (٢ ، ١).</li><li>ق″(٢) = ٠ ⇐ ١٢أ + ٢ب = ٠ ⇐ ب = −٦أ</li><li>ق′(٢) = <bdi dir="ltr">−٣</bdi> ⇐ ١٢أ + ٤ب + جـ = <bdi dir="ltr">−٣</bdi> ⇐ جـ = ١٢أ − ٣</li><li>ق(٢) = ١ ⇐ ٨أ + ٤ب + ٢جـ + د = ١ ⇐ ٨أ + د = ٧</li><li>ق(١) = ٥ ⇐ أ + ب + جـ + د = ٥ ⇐ ٧أ + د = ٨</li><li>بالطرح: أ = <bdi dir="ltr">−١</bdi> ، د = ١٥ ، ب = ٦ ، جـ = <bdi dir="ltr">−١٥</bdi></li><li>ق(س) = −س<sup>٣</sup> + ٦س<sup>٢</sup> − ١٥س + ١٥</li></ol><div class="sbar noprint"><button type="button" class="btn snext">الخطوة التالية ←</button><button type="button" class="btn l sall">أظهر الحل كاملًا</button></div></div></div></details></div><div class="exr"><div class="exh"><span class="exn">٧</span><div class="exq">إذا كان للاقتران كثير الحدود ق(س) = س<sup>٤</sup> − ٤س<sup>٣</sup> + ك(س) نقطة انعطاف أفقي هي (١ ، ٢)، وكان ع(س) = ك<sup>٢</sup>(س)، فاحسب ع′(١).</div></div><details class="qa"><summary>الحل</summary><div class="ans"><div class="steps"><ol><li>ق(١) = ٢ ⇐ ١ − ٤ + ك(١) = ٢ ⇐ ك(١) = ٥</li><li>انعطاف أفقي ⇐ ق′(١) = ٠: ق′(س) = ٤س<sup>٣</sup> − ١٢س<sup>٢</sup> + ك′(س) ⇐ ٤ − ١٢ + ك′(١) = ٠ ⇐ ك′(١) = ٨</li><li>ع′(س) = ٢ك(س) × ك′(س) ⇐ ع′(١) = ٢ × ٥ × ٨ = ٨٠</li></ol><div class="sbar noprint"><button type="button" class="btn snext">الخطوة التالية ←</button><button type="button" class="btn l sall">أظهر الحل كاملًا</button></div></div></div></details></div><div class="exr"><div class="exh"><span class="exn">٨</span><div class="exq">إذا كان ق(س) اقترانًا متصلًا في الفترة <span class="iv">[<bdi dir="ltr">−٣</bdi> ، ٢]</span> ويحقّق: ق(٠) = ٠ ، ق′(١) = ٠ ، ق′(<bdi dir="ltr">−٢</bdi>) = ٠ ، ق″(س) &gt; ٠ عندما س &gt; ٠ ، ق″(س) &lt; ٠ عندما س &lt; ٠. أجب عمّا يأتي:</div></div><details class="qa"><summary>الحل</summary><div class="ans"><div class="steps"><ol><li>من إشارة ق″: ق′ متناقص في <span class="iv">]<bdi dir="ltr">−٣</bdi> ، ٠[</span> ومتزايد في <span class="iv">]٠ ، ٢[</span>.</li><li>ق′(<bdi dir="ltr">−٢</bdi>) = ٠ وق′ متناقص هناك ⇐ ق′ &gt; ٠ قبل <bdi dir="ltr">−٢</bdi> وق′ &lt; ٠ بعدها حتى ٠. وق′(١) = ٠ وق′ متزايد هناك ⇐ ق′ &lt; ٠ قبل ١ وق′ &gt; ٠ بعدها.</li><li>(أ) ق(س) متزايد في <span class="iv">[<bdi dir="ltr">−٣</bdi> ، <bdi dir="ltr">−٢</bdi>]</span> و<span class="iv">[١ ، ٢]</span>، ومتناقص في <span class="iv">[<bdi dir="ltr">−٢</bdi> ، ١]</span>.</li><li>(ب) ق(<bdi dir="ltr">−٢</bdi>) قيمة عظمى محلية (ق″(<bdi dir="ltr">−٢</bdi>) &lt; ٠)، وق(١) قيمة صغرى محلية (ق″(١) &gt; ٠). ومن أطراف الفترة: ق(<bdi dir="ltr">−٣</bdi>) صغرى محلية، وق(٢) عظمى محلية.</li><li>(جـ) نقطة الانعطاف عند س = ٠؛ لأن ق متصل ويتغيّر التقعّر عندها، وهي (٠ ، ٠).</li></ol><div class="sbar noprint"><button type="button" class="btn snext">الخطوة التالية ←</button><button type="button" class="btn l sall">أظهر الحل كاملًا</button></div></div></div></details></div></section>
+<section id="s9" class="sec"><h2><span class="no">٩</span>الدرس في دقيقة</h2>
+<div class="cmap"><div class="cm c1"><b>إشارة ق′</b><span>+ متزايد ↗ ، − متناقص ↘</span><span>تغيّر الإشارة ⇐ قيمة قصوى</span></div>
+<div class="cmarrow" aria-hidden="true">⟵ نشتق مرة أخرى ⟵</div>
+<div class="cm c2"><b>إشارة ق″</b><span>+ مقعّر للأعلى ∪ ، − مقعّر للأسفل ∩</span><span>تغيّر الإشارة + اتصال ⇐ نقطة انعطاف</span></div></div>
+<div class="sumg">
+<div class="sm sm1"><h4>الفكرة</h4><p>التقعّر يصف <b>انحناء</b> المنحنى: فوق مماساته ∪ أو تحتها ∩، ونحدّده بإشارة المشتقة الثانية.</p></div>
+<div class="sm"><h4>فترات التقعّر</h4><ol><li>اتصال ق(س)</li><li>جد ق″(س)</li><li>أصفارها وما لا تُعرّف عنده</li><li>خط الإشارة</li></ol></div>
+<div class="sm"><h4>نقطة الانعطاف</h4><ul><li>اتصال + تغيّر التقعّر</li><li>زاويتها: ظا هـ = ق′(جـ)</li><li>أفقية إذا ق′(جـ) = ٠</li></ul></div>
+<div class="sm"><h4>اختبار المشتقة الثانية</h4><ul><li>ق′(جـ) = ٠ و ق″(جـ) &lt; ٠ ⇐ عظمى</li><li>ق′(جـ) = ٠ و ق″(جـ) &gt; ٠ ⇐ صغرى</li><li>ق″(جـ) = ٠ ⇐ يفشل، استخدم ق′</li></ul></div>
+<div class="sm"><h4>انتبه</h4><ul><li>ق″ = ٠ وحدها لا تكفي للانعطاف</li><li>عدم الاتصال يمنع الانعطاف</li><li>من منحنى ق′: قمّته وقاعه انعطاف</li></ul></div>
+</div></section>
+<section id="s10" class="sec noprint"><h2><span class="no">١٠</span>أنشطة تفاعلية</h2>
+<p class=lead>تدرّب بنفسك، وستصلك الملاحظة فورًا.</p>
+<h3>أ) جدول الإشارات بالنقر</h3><p class="mut">اضغط على كل خانة لتبدّل الإشارة (+ / −) وشكل التقعّر (∪ / ∩)، ثم اضغط «تحقّق».</p><div id="sg"></div>
+<h3>ب) صيّاد الانعطاف</h3><p class="mut">اضغط على المنحنى في موضع كل نقطة انعطاف. إن لم توجد، اضغط «لا توجد نقاط انعطاف».</p><div id="hunt"></div>
+<h3>ج) ثلاثي المنحنيات</h3><p class="mut">أمامك ثلاثة منحنيات بلا أسماء: ق و ق′ و ق″. اختر لكل منحنى اسمه.</p><div id="tri"></div>
+<h3>د) بطاقات المراجعة</h3><p class="mut">اضغط على البطاقة لتقلبها.</p><div id="fc" class="fcs"></div>
+</section><details class="dlx noprint"><summary><span class="dli"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3v12m0 0l-5-5m5 5l5-5M4 19h16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="dlt"><b>تحميل الدرس</b><small>ملف PDF للمذاكرة أو الطباعة</small></span><svg class="dlch" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2"/></svg></summary><div class="dlg n3"><button type="button" class="pdfb dlc" data-a="0"><b>الدرس كاملًا</b><small>بدون الإجابات، للتدرّب</small></button><button type="button" class="pdfb dlc" data-a="1"><b>مع الإجابات</b><small>للمراجعة والتصحيح</small></button><button type="button" class="pdfb dlc" data-a="s"><b>التلخيص فقط</b><small>صفحة مركّزة للحفظ السريع</small></button></div></details><section class="sec sumx" aria-hidden="true"><h2>ملخّص درس «التقعّر ونقط الانعطاف»</h2>
+<div class="scard def"><b>التقعّر</b><p>المنحنى مقعّر للأعلى ∪ إذا وقع فوق جميع مماساته في الفترة، ومقعّر للأسفل ∩ إذا وقع تحتها.</p></div>
+<h3>١. اختبار التقعّر</h3><ul class="sl"><li>ق″(س) &gt; ٠ في الفترة ⇐ مقعّر للأعلى ∪</li><li>ق″(س) &lt; ٠ في الفترة ⇐ مقعّر للأسفل ∩</li><li>ق″(س) = ٠ في الفترة ⇐ غير مقعّر</li></ul>
+<h3>٢. خطوات إيجاد فترات التقعّر</h3><div class="tlx"><div class="tli"><b>١</b><span>تحقّق من الاتصال</span></div><div class="tli"><b>٢</b><span>جد ق′ ثم ق″</span></div><div class="tli"><b>٣</b><span>أصفار ق″ وما لا تُعرّف عنده</span></div><div class="tli"><b>٤</b><span>خط الإشارة</span></div><div class="tli"><b>٥</b><span>+ ∪ ، − ∩</span></div><div class="tli"><b>٦</b><span>الفترات مفتوحة</span></div></div>
+<h3>٣. نقطة الانعطاف</h3><ul class="sl"><li>(جـ ، ق(جـ)) نقطة انعطاف إذا: ق متصل عند جـ ، ويتغيّر التقعّر عندها.</li><li>زاوية الانعطاف: ظا هـ = ق′(جـ).</li><li>انعطاف أفقي: نقطة انعطاف فيها ق′(جـ) = ٠.</li><li>كثير الحدود: عند نقطة الانعطاف ق″ = ٠.</li></ul>
+<h3>٤. اختبار المشتقة الثانية للقيم القصوى</h3><ul class="sl"><li>ق′(جـ) = ٠ ، ق″(جـ) &lt; ٠ ⇐ ق(جـ) عظمى محلية</li><li>ق′(جـ) = ٠ ، ق″(جـ) &gt; ٠ ⇐ ق(جـ) صغرى محلية</li><li>ق″(جـ) = ٠ أو غير موجودة ⇐ يفشل الاختبار (استخدم اختبار المشتقة الأولى)</li></ul>
+<h3>٥. احذر</h3><ul class="sl"><li>ق″ = ٠ لا تكفي وحدها للانعطاف (مثل س<sup>٤</sup>).</li><li>نقطة عدم الاتصال ليست نقطة انعطاف.</li><li>من منحنى ق′: نقاط تقاطعه مع المحور ⇐ قيم قصوى محتملة، وقمّته وقاعه ⇐ نقاط انعطاف.</li></ul>
+</section><section class="sec pon" id="pdef"></section>
+<footer class="pft pon"><svg class="qrimg" role="img" aria-label="رمز QR لرابط الدرس" xmlns="http://www.w3.org/2000/svg" viewBox="-4 -4 37 37" shape-rendering="crispEdges"><rect x="-4" y="-4" width="37" height="37" fill="#fff"/><path fill="#000" d="M0 0h1v1h-1zM1 0h1v1h-1zM2 0h1v1h-1zM3 0h1v1h-1zM4 0h1v1h-1zM5 0h1v1h-1zM6 0h1v1h-1zM12 0h1v1h-1zM13 0h1v1h-1zM14 0h1v1h-1zM16 0h1v1h-1zM18 0h1v1h-1zM19 0h1v1h-1zM20 0h1v1h-1zM22 0h1v1h-1zM23 0h1v1h-1zM24 0h1v1h-1zM25 0h1v1h-1zM26 0h1v1h-1zM27 0h1v1h-1zM28 0h1v1h-1zM0 1h1v1h-1zM6 1h1v1h-1zM9 1h1v1h-1zM11 1h1v1h-1zM12 1h1v1h-1zM15 1h1v1h-1zM18 1h1v1h-1zM20 1h1v1h-1zM22 1h1v1h-1zM28 1h1v1h-1zM0 2h1v1h-1zM2 2h1v1h-1zM3 2h1v1h-1zM4 2h1v1h-1zM6 2h1v1h-1zM8 2h1v1h-1zM9 2h1v1h-1zM14 2h1v1h-1zM15 2h1v1h-1zM16 2h1v1h-1zM20 2h1v1h-1zM22 2h1v1h-1zM24 2h1v1h-1zM25 2h1v1h-1zM26 2h1v1h-1zM28 2h1v1h-1zM0 3h1v1h-1zM2 3h1v1h-1zM3 3h1v1h-1zM4 3h1v1h-1zM6 3h1v1h-1zM8 3h1v1h-1zM9 3h1v1h-1zM10 3h1v1h-1zM11 3h1v1h-1zM12 3h1v1h-1zM13 3h1v1h-1zM15 3h1v1h-1zM16 3h1v1h-1zM17 3h1v1h-1zM19 3h1v1h-1zM22 3h1v1h-1zM24 3h1v1h-1zM25 3h1v1h-1zM26 3h1v1h-1zM28 3h1v1h-1zM0 4h1v1h-1zM2 4h1v1h-1zM3 4h1v1h-1zM4 4h1v1h-1zM6 4h1v1h-1zM8 4h1v1h-1zM9 4h1v1h-1zM10 4h1v1h-1zM12 4h1v1h-1zM13 4h1v1h-1zM16 4h1v1h-1zM19 4h1v1h-1zM20 4h1v1h-1zM22 4h1v1h-1zM24 4h1v1h-1zM25 4h1v1h-1zM26 4h1v1h-1zM28 4h1v1h-1zM0 5h1v1h-1zM6 5h1v1h-1zM8 5h1v1h-1zM11 5h1v1h-1zM13 5h1v1h-1zM14 5h1v1h-1zM15 5h1v1h-1zM16 5h1v1h-1zM20 5h1v1h-1zM22 5h1v1h-1zM28 5h1v1h-1zM0 6h1v1h-1zM1 6h1v1h-1zM2 6h1v1h-1zM3 6h1v1h-1zM4 6h1v1h-1zM5 6h1v1h-1zM6 6h1v1h-1zM8 6h1v1h-1zM10 6h1v1h-1zM12 6h1v1h-1zM14 6h1v1h-1zM16 6h1v1h-1zM18 6h1v1h-1zM20 6h1v1h-1zM22 6h1v1h-1zM23 6h1v1h-1zM24 6h1v1h-1zM25 6h1v1h-1zM26 6h1v1h-1zM27 6h1v1h-1zM28 6h1v1h-1zM8 7h1v1h-1zM9 7h1v1h-1zM10 7h1v1h-1zM12 7h1v1h-1zM15 7h1v1h-1zM18 7h1v1h-1zM19 7h1v1h-1zM20 7h1v1h-1zM0 8h1v1h-1zM2 8h1v1h-1zM3 8h1v1h-1zM4 8h1v1h-1zM5 8h1v1h-1zM6 8h1v1h-1zM9 8h1v1h-1zM10 8h1v1h-1zM13 8h1v1h-1zM14 8h1v1h-1zM17 8h1v1h-1zM19 8h1v1h-1zM22 8h1v1h-1zM23 8h1v1h-1zM24 8h1v1h-1zM25 8h1v1h-1zM26 8h1v1h-1zM0 9h1v1h-1zM2 9h1v1h-1zM3 9h1v1h-1zM8 9h1v1h-1zM13 9h1v1h-1zM16 9h1v1h-1zM17 9h1v1h-1zM18 9h1v1h-1zM19 9h1v1h-1zM22 9h1v1h-1zM23 9h1v1h-1zM24 9h1v1h-1zM28 9h1v1h-1zM4 10h1v1h-1zM6 10h1v1h-1zM11 10h1v1h-1zM12 10h1v1h-1zM15 10h1v1h-1zM18 10h1v1h-1zM21 10h1v1h-1zM23 10h1v1h-1zM24 10h1v1h-1zM0 11h1v1h-1zM1 11h1v1h-1zM2 11h1v1h-1zM3 11h1v1h-1zM4 11h1v1h-1zM5 11h1v1h-1zM7 11h1v1h-1zM9 11h1v1h-1zM10 11h1v1h-1zM11 11h1v1h-1zM16 11h1v1h-1zM18 11h1v1h-1zM20 11h1v1h-1zM22 11h1v1h-1zM24 11h1v1h-1zM25 11h1v1h-1zM27 11h1v1h-1zM1 12h1v1h-1zM2 12h1v1h-1zM3 12h1v1h-1zM4 12h1v1h-1zM6 12h1v1h-1zM9 12h1v1h-1zM10 12h1v1h-1zM12 12h1v1h-1zM13 12h1v1h-1zM14 12h1v1h-1zM15 12h1v1h-1zM16 12h1v1h-1zM17 12h1v1h-1zM18 12h1v1h-1zM19 12h1v1h-1zM21 12h1v1h-1zM25 12h1v1h-1zM26 12h1v1h-1zM2 13h1v1h-1zM3 13h1v1h-1zM4 13h1v1h-1zM9 13h1v1h-1zM10 13h1v1h-1zM12 13h1v1h-1zM14 13h1v1h-1zM16 13h1v1h-1zM19 13h1v1h-1zM20 13h1v1h-1zM21 13h1v1h-1zM22 13h1v1h-1zM23 13h1v1h-1zM24 13h1v1h-1zM28 13h1v1h-1zM1 14h1v1h-1zM2 14h1v1h-1zM3 14h1v1h-1zM4 14h1v1h-1zM5 14h1v1h-1zM6 14h1v1h-1zM8 14h1v1h-1zM9 14h1v1h-1zM12 14h1v1h-1zM14 14h1v1h-1zM15 14h1v1h-1zM16 14h1v1h-1zM18 14h1v1h-1zM20 14h1v1h-1zM22 14h1v1h-1zM23 14h1v1h-1zM24 14h1v1h-1zM25 14h1v1h-1zM26 14h1v1h-1zM0 15h1v1h-1zM1 15h1v1h-1zM2 15h1v1h-1zM3 15h1v1h-1zM5 15h1v1h-1zM7 15h1v1h-1zM11 15h1v1h-1zM15 15h1v1h-1zM19 15h1v1h-1zM20 15h1v1h-1zM21 15h1v1h-1zM22 15h1v1h-1zM23 15h1v1h-1zM27 15h1v1h-1zM0 16h1v1h-1zM3 16h1v1h-1zM5 16h1v1h-1zM6 16h1v1h-1zM7 16h1v1h-1zM9 16h1v1h-1zM13 16h1v1h-1zM14 16h1v1h-1zM15 16h1v1h-1zM17 16h1v1h-1zM18 16h1v1h-1zM19 16h1v1h-1zM25 16h1v1h-1zM26 16h1v1h-1zM0 17h1v1h-1zM1 17h1v1h-1zM4 17h1v1h-1zM7 17h1v1h-1zM10 17h1v1h-1zM12 17h1v1h-1zM13 17h1v1h-1zM16 17h1v1h-1zM19 17h1v1h-1zM20 17h1v1h-1zM22 17h1v1h-1zM23 17h1v1h-1zM24 17h1v1h-1zM26 17h1v1h-1zM28 17h1v1h-1zM0 18h1v1h-1zM3 18h1v1h-1zM6 18h1v1h-1zM7 18h1v1h-1zM8 18h1v1h-1zM12 18h1v1h-1zM14 18h1v1h-1zM15 18h1v1h-1zM16 18h1v1h-1zM17 18h1v1h-1zM18 18h1v1h-1zM20 18h1v1h-1zM21 18h1v1h-1zM26 18h1v1h-1zM0 19h1v1h-1zM3 19h1v1h-1zM4 19h1v1h-1zM5 19h1v1h-1zM12 19h1v1h-1zM14 19h1v1h-1zM18 19h1v1h-1zM19 19h1v1h-1zM20 19h1v1h-1zM22 19h1v1h-1zM24 19h1v1h-1zM27 19h1v1h-1zM0 20h1v1h-1zM6 20h1v1h-1zM7 20h1v1h-1zM9 20h1v1h-1zM11 20h1v1h-1zM13 20h1v1h-1zM14 20h1v1h-1zM15 20h1v1h-1zM17 20h1v1h-1zM18 20h1v1h-1zM19 20h1v1h-1zM20 20h1v1h-1zM21 20h1v1h-1zM22 20h1v1h-1zM23 20h1v1h-1zM24 20h1v1h-1zM26 20h1v1h-1zM27 20h1v1h-1zM28 20h1v1h-1zM8 21h1v1h-1zM9 21h1v1h-1zM10 21h1v1h-1zM11 21h1v1h-1zM13 21h1v1h-1zM16 21h1v1h-1zM17 21h1v1h-1zM18 21h1v1h-1zM20 21h1v1h-1zM24 21h1v1h-1zM25 21h1v1h-1zM26 21h1v1h-1zM27 21h1v1h-1zM28 21h1v1h-1zM0 22h1v1h-1zM1 22h1v1h-1zM2 22h1v1h-1zM3 22h1v1h-1zM4 22h1v1h-1zM5 22h1v1h-1zM6 22h1v1h-1zM9 22h1v1h-1zM10 22h1v1h-1zM12 22h1v1h-1zM14 22h1v1h-1zM15 22h1v1h-1zM17 22h1v1h-1zM19 22h1v1h-1zM20 22h1v1h-1zM22 22h1v1h-1zM24 22h1v1h-1zM25 22h1v1h-1zM26 22h1v1h-1zM0 23h1v1h-1zM6 23h1v1h-1zM8 23h1v1h-1zM9 23h1v1h-1zM10 23h1v1h-1zM11 23h1v1h-1zM16 23h1v1h-1zM19 23h1v1h-1zM20 23h1v1h-1zM24 23h1v1h-1zM27 23h1v1h-1zM28 23h1v1h-1zM0 24h1v1h-1zM2 24h1v1h-1zM3 24h1v1h-1zM4 24h1v1h-1zM6 24h1v1h-1zM8 24h1v1h-1zM10 24h1v1h-1zM11 24h1v1h-1zM17 24h1v1h-1zM20 24h1v1h-1zM21 24h1v1h-1zM22 24h1v1h-1zM23 24h1v1h-1zM24 24h1v1h-1zM26 24h1v1h-1zM27 24h1v1h-1zM28 24h1v1h-1zM0 25h1v1h-1zM2 25h1v1h-1zM3 25h1v1h-1zM4 25h1v1h-1zM6 25h1v1h-1zM8 25h1v1h-1zM9 25h1v1h-1zM11 25h1v1h-1zM12 25h1v1h-1zM16 25h1v1h-1zM18 25h1v1h-1zM23 25h1v1h-1zM25 25h1v1h-1zM26 25h1v1h-1zM27 25h1v1h-1zM28 25h1v1h-1zM0 26h1v1h-1zM2 26h1v1h-1zM3 26h1v1h-1zM4 26h1v1h-1zM6 26h1v1h-1zM8 26h1v1h-1zM9 26h1v1h-1zM13 26h1v1h-1zM14 26h1v1h-1zM15 26h1v1h-1zM16 26h1v1h-1zM17 26h1v1h-1zM18 26h1v1h-1zM20 26h1v1h-1zM21 26h1v1h-1zM22 26h1v1h-1zM23 26h1v1h-1zM24 26h1v1h-1zM25 26h1v1h-1zM26 26h1v1h-1zM27 26h1v1h-1zM0 27h1v1h-1zM6 27h1v1h-1zM9 27h1v1h-1zM13 27h1v1h-1zM16 27h1v1h-1zM20 27h1v1h-1zM21 27h1v1h-1zM23 27h1v1h-1zM24 27h1v1h-1zM25 27h1v1h-1zM27 27h1v1h-1zM0 28h1v1h-1zM1 28h1v1h-1zM2 28h1v1h-1zM3 28h1v1h-1zM4 28h1v1h-1zM5 28h1v1h-1zM6 28h1v1h-1zM8 28h1v1h-1zM9 28h1v1h-1zM13 28h1v1h-1zM14 28h1v1h-1zM17 28h1v1h-1zM19 28h1v1h-1zM22 28h1v1h-1zM23 28h1v1h-1zM26 28h1v1h-1z"/></svg><div><b>درس «التقعّر ونقط الانعطاف» – الرياضيات – الثاني عشر العلمي</b><br>تابع الدرس واختباره على الموقع: <b dir="ltr">https://mrmas.school/math12/concavity.html</b><br>© المعلم محمد السلاخي – MR.MAS</div></footer></main>
+<footer class="ft">أ. محمد السلاخي – MR.MAS</footer>
+</div>
+<script>(function(){
+var d=document;
+function all(a,b){return Array.prototype.slice.call((b||d).querySelectorAll(a))}
+all('.qa').length;
+var oa=d.getElementById('oa'),ca=d.getElementById('ca');
+if(oa)oa.onclick=function(){all('.qa').forEach(function(x){x.open=true})};
+if(ca)ca.onclick=function(){all('.qa').forEach(function(x){x.open=false})};
+var vs=d.getElementById('vs'),vc=d.getElementById('vc');
+function filt(){var q=(vs.value||'').trim().replace(/[ً-ْـ]/g,''),n=0,t=0;
+ all('table.vt tbody tr,.vt tbody tr').forEach(function(r){t++;var s=r.textContent.replace(/[ً-ْـ]/g,'');var m=!q||s.indexOf(q)>-1;r.hidden=!m;if(m)n++});
+ vc.textContent=q?('النتائج: '+n):''}
+if(vs)vs.addEventListener('input',filt);
+var links=all('#nv a'),secs=links.map(function(a){return d.querySelector(a.getAttribute('href'))});
+function upd(){var y=window.scrollY+110,cur=0;secs.forEach(function(s,i){if(s&&s.offsetTop<=y)cur=i});
+ links.forEach(function(a,i){a.classList.toggle('on',i===cur)});
+ var h=d.documentElement.scrollHeight-window.innerHeight,p=h>0?Math.min(100,window.scrollY/h*100):0;
+ d.getElementById('pg').style.setProperty('--p',p+'%')}
+window.addEventListener('scroll',upd,{passive:true});upd();
+})();
+</script>
+<script>
+(function () {
+  var G = function (t) { return '<span class="g">' + t + '</span>'; }, R = function (t) { return '<span class="r">' + t + '</span>'; };
+  var LEG = '<span class="g">مذكور</span> · <span class="r">محذوف</span>';
+  var DEF = {
+    "التقعّر": { d: "وصفٌ لانحناء منحنى الاقتران في فترة: يكون " + G("للأعلى ∪") + " أو " + G("للأسفل ∩") + "، ونحدّده بإشارة المشتقة الثانية.", k: "🔑 مسار قطار الملاهي: الوعاء ∪ تقعّر للأعلى، والقبّة ∩ تقعّر للأسفل." },
+    "مقعّر للأعلى": { d: "يكون منحنى ق(س) مقعّرًا للأعلى في فترة إذا وقع " + G("فوق جميع مماساته") + " فيها، ويحدث ذلك عندما ق″(س) > ٠ في الفترة.", k: "🔑 مثال: ق(س) = س² مقعّر للأعلى في ح، لأن ق″(س) = ٢ > ٠." },
+    "مقعّر للأسفل": { d: "يكون منحنى ق(س) مقعّرًا للأسفل في فترة إذا وقع " + G("تحت جميع مماساته") + " فيها، ويحدث ذلك عندما ق″(س) < ٠ في الفترة.", k: "🔑 مثال: ق(س) = −س² مقعّر للأسفل في ح، لأن ق″(س) = −٢ < ٠." },
+    "نقطة الانعطاف": { d: "النقطة (جـ ، ق(جـ)) التي يكون الاقتران " + G("متصلًا") + " عندها، و" + G("يتغيّر") + " اتجاه تقعّر منحناه عندها من الأعلى إلى الأسفل أو العكس.", k: "🔑 ق(س) = س³ لها نقطة انعطاف عند (٠ ، ٠). أما ق(س) = س⁴ فليس لها نقطة انعطاف مع أن ق″(٠) = ٠." },
+    "زاوية الانعطاف": { d: "زاوية ميل المماس المرسوم لمنحنى ق(س) عند نقطة الانعطاف، وظلّها يساوي ق′(جـ).", k: "🔑 إذا كانت ق′(جـ) = −٢ فإن ظا هـ = −٢ ، ومنها هـ = π − ظا⁻¹(٢)." },
+    "نقطة الانعطاف الأفقي": { d: "نقطة انعطاف يكون المماس عندها " + G("أفقيًا") + "، أي أن ق′(جـ) = ٠.", k: "🔑 ق(س) = س³ : ق′(٠) = ٠ ، فالنقطة (٠ ، ٠) نقطة انعطاف أفقي." },
+    "اختبار المشتقة الثانية": { d: "إذا كانت ق′(جـ) = ٠ : فإن ق(جـ) " + G("عظمى محلية") + " إذا كانت ق″(جـ) < ٠ ، و" + G("صغرى محلية") + " إذا كانت ق″(جـ) > ٠ ، ويفشل الاختبار إذا كانت ق″(جـ) = ٠ أو غير موجودة.", k: "🔑 عند الفشل نستخدم اختبار المشتقة الأولى (تغيّر إشارة ق′)." }
+  };
+  window.__DEF = DEF;
+  document.querySelectorAll("td[data-l='الأسلوب'] .tag, td[data-l='النوع'] .tag, td[data-l='المصطلح'] .tag, .lab .tag").forEach(function (t) {
+    var k = t.textContent.trim(); if (!DEF[k]) return;
+    var b = document.createElement("button"); b.type = "button"; b.className = "tag tip"; b.textContent = k;
+    b.setAttribute("aria-label", "شرح " + k);
+    var row = t.closest("tr"), cells = row ? [].slice.call(row.querySelectorAll("td")) : [], td = t.closest("td");
+    var ph = row && (row.querySelector("td[data-l='العبارة من الدرس']") || row.querySelector("td[data-l='مثال']") || cells.filter(function (c) { return c !== td; })[0]);
+    b.onclick = function () { show(k, ph ? ph.textContent.trim() : ""); };
+    t.replaceWith(b);
+  });
+  function show(k, ex) {
+    var D = DEF[k], ov = document.createElement("div"); ov.className = "tipov"; ov.dir = "rtl";
+    ov.innerHTML = '<div class="tipbx" role="dialog" aria-modal="true"><h4></h4><p class="df">' + D.d + '</p>' + (D.lg ? '<p class="lg">' + LEG + '</p>' : "") + (D.k ? '<p class="ky">' + D.k + '</p>' : "") + (ex ? '<p class="ex"></p>' : "") + '<button type="button">فهمت ✔</button></div>';
+    ov.querySelector("h4").textContent = k;
+    if (ex) ov.querySelector(".ex").textContent = "في الدرس: " + ex;
+    var btn = ov.querySelector("button"), last = document.activeElement;
+    function close() { ov.remove(); if (last) last.focus(); }
+    btn.onclick = close;
+    ov.addEventListener("keydown", function (e) { if (e.key === "Escape") close(); });
+    document.body.appendChild(ov); btn.focus();
+  }
+})();
+</script>
+<script>
+(function(){
+ var bs=document.querySelectorAll(".pdfb"),saved=[];
+ function prep(withAns){
+  document.body.classList.toggle("p-noans",!withAns);
+  saved=[].map.call(document.querySelectorAll("details"),function(d){return [d,d.open]});
+  document.querySelectorAll("details").forEach(function(d){d.open=withAns||!d.classList.contains("qa")});
+  grids();
+  var box=document.getElementById("pdef"),D=window.__DEF||{};
+  var keys=[];document.querySelectorAll(".tag.tip").forEach(function(t){var k=t.textContent.trim();if(D[k]&&keys.indexOf(k)<0)keys.push(k)});
+  // الخاتمة (الرمز والرابط) تقع في الثلث الأخير من الصفحة الأخيرة:
+  // تُجمع مع آخر التعريفات في كتلة لا تنقسم، ارتفاعها نحو ثلثي الصفحة أو أكثر
+  var one=function(k){return '<div class="pdl"><h4>'+k+'</h4><p>'+D[k].d+'</p>'+(D[k].k?'<p>'+D[k].k+'</p>':'')+'</div>'};
+  var ft=document.querySelector("footer.pft"),fh=ft?'<div class="pft pfin">'+ft.innerHTML+'</div>':"";
+  var head=keys.length?'<h2>ملحق: تعريفات المفاهيم</h2>':"",items=keys.map(one);
+  var PAGE=1017,TARGET=PAGE*0.70,MAXH=PAGE*0.92;
+  var m=document.createElement("div");m.className="meas";document.body.appendChild(m);
+  var hgt=function(html){m.innerHTML=html;return m.offsetHeight};
+  var n=0;while(n<items.length&&hgt(items.slice(items.length-n).join("")+fh)<TARGET)n++;
+  while(n>0&&hgt(items.slice(items.length-n).join("")+fh)>MAXH)n--;
+  var withHead=n>=items.length&&hgt(head+items.join("")+fh)<=MAXH,H0=withHead?hgt(head+items.join("")+fh):0;
+  m.remove();
+  box.style.breakBefore="";box.innerHTML=withHead?'<div class="pend">'+head+items.join("")+fh+'</div>':head+items.slice(0,items.length-n).join("")+'<div class="pend">'+items.slice(items.length-n).join("")+fh+'</div>';if(withHead&&H0<TARGET){box.style.breakBefore="page";var pf=box.querySelector(".pfin");if(pf)pf.style.marginTop=Math.round(TARGET-H0)+"px"}
+ }
+
+ function prepSum(){
+  document.body.classList.add("p-sum");
+  saved=[].map.call(document.querySelectorAll("details"),function(d){return [d,d.open]});
+  document.querySelectorAll(".sumx details").forEach(function(d){d.open=true});
+  var box=document.getElementById("pdef"),sx=document.querySelector(".sumx");
+  var ft=document.querySelector("footer.pft"),fh=ft?'<div class="pft pfin">'+ft.innerHTML+'</div>':"";
+  var PAGE=1017,TARGET=PAGE*0.70;
+  // قياس بأنماط الطباعة نفسها (عرض الصفحة وأحجام الخط) لتقدير موضع نهاية التلخيص في صفحته الأخيرة
+  var m=document.createElement("div");m.className="meas pm";document.body.appendChild(m);
+  var hero=document.querySelector(".hero");
+  m.innerHTML=(hero?'<div class="hero">'+hero.innerHTML+'</div>':'')+'<div class="sec sumx" style="display:block">'+sx.innerHTML+'</div>';var H=m.offsetHeight;
+  m.innerHTML='<div class="pft pfin" style="display:flex">'+(ft?ft.innerHTML:"")+'</div>';var FH=m.offsetHeight+20;m.remove();
+  // لا فاصل صفحة قسري أبدًا: إن لم تتّسع المساحة يلي التذييلُ المحتوى مباشرة؛ وإن اتّسعت نزل إلى الثلث الأخير
+  var pos=H%PAGE,mt=0,room=PAGE*0.95-FH-pos;box.style.breakBefore="";
+  // الوضع الافتراضي: التذييل بعد الكلام مباشرة؛ و«third» ينزله إلى الثلث الأخير إن اتّسعت الصفحة
+  if(window.SUMFOOT==="third"&&room>0&&pos<TARGET)mt=Math.max(0,Math.min(TARGET-pos,room-30));
+  box.innerHTML='<div class="pend">'+fh+'</div>';var pf=box.querySelector(".pfin");if(pf)pf.style.marginTop=Math.round(mt)+"px";
+ }
+ function grids(){
+  document.querySelectorAll("#s4 .tw.vt").forEach(function(w){
+   if(w.nextElementSibling&&w.nextElementSibling.classList.contains("vgrid"))return;
+   var rows=[].slice.call(w.querySelectorAll("tbody tr")),three=rows[0]&&rows[0].children.length>2;
+   var g=document.createElement("div");g.className="vgrid "+(three?"c2":"c3");
+   g.innerHTML=rows.map(function(r){var c=r.children;return '<div class="vi"><b>'+c[0].textContent.trim()+'</b>: <span>'+c[1].textContent.trim()+'</span>'+(three&&c[2]?'<i>'+c[2].textContent.trim()+'</i>':'')+'</div>'}).join("");
+   w.after(g);
+  });
+ }
+ window.addEventListener("beforeprint",grids);
+ function restore(){document.body.classList.remove("p-noans","p-sum");saved.forEach(function(x){x[0].open=x[1]});saved=[]}
+ bs.forEach(function(b){b.onclick=function(){if(b.dataset.a==="s")prepSum();else prep(b.dataset.a==="1");setTimeout(function(){window.print()},60)}});
+ window.addEventListener("afterprint",restore);
+})();
+</script>
+<script>
+(function(){
+function shuf(a){return a.map(function(x,i){return [Math.random(),i]}).sort(function(x,y){return x[0]-y[0]}).map(function(x){return x[1]})}
+var Z=[0.9,1,1.1,1.2,1.32],zi=1;try{var sr=localStorage.getItem("masZ"),sv=+sr;if(sr!==null&&sv>=0&&sv<Z.length)zi=sv}catch(e){}
+function setZ(){document.documentElement.style.setProperty("--z",Z[zi]);try{localStorage.setItem("masZ",zi)}catch(e){}}
+setZ();document.querySelectorAll(".fsz button").forEach(function(b){b.onclick=function(){var d=+b.dataset.z;zi=d===0?1:Math.max(0,Math.min(Z.length-1,zi+d));setZ()}});
+document.querySelectorAll(".pj").forEach(function(p){var c=+p.dataset.c;p.querySelectorAll(".pjb .opt").forEach(function(o){o.onclick=function(){p.querySelectorAll(".pjb .opt").forEach(function(x){x.classList.remove("ok","no")});o.classList.add(+o.dataset.i===c?"ok":"no");p.querySelector(".pjb .opt[data-i='"+c+"']").classList.add("ok");p.classList.add("done")}})});
+})();</script>
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/gsap.min.js"></script>
+<script>(function(){
+"use strict";
+var D=document,W=window,PI=Math.PI;
+var RM=W.matchMedia&&W.matchMedia("(prefers-reduced-motion: reduce)").matches;
+function ar(s){return String(s).replace(/(\d)\.(\d)/g,"$1٫$2").replace(/-(?=[\d∞])/g,"−").replace(/[0-9]/g,function(d){return "٠١٢٣٤٥٦٧٨٩"[d]})}
+function F(a,b){return '<span class="fr"><span>'+a+'</span><span>'+b+'</span></span>'}
+function IV(t){return '<span class="iv">'+t+'</span>'}
+function el(t,a,h){var e=D.createElement(t);if(a)for(var k in a)e.setAttribute(k,a[k]);if(h!=null)e.innerHTML=h;return e}
+function S(t,a){var e=D.createElementNS("http://www.w3.org/2000/svg",t);if(a)for(var k in a)e.setAttribute(k,a[k]);return e}
+function shuf(a){a=a.slice();for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1)),t=a[i];a[i]=a[j];a[j]=t}return a}
+var hasG=function(){return !!W.gsap&&!RM};
+
+/* ---------- مولّد الرسوم البيانية ---------- */
+function herm(xs,ys,ms){return function(x){var i=0;while(i<xs.length-2&&x>xs[i+1])i++;var h=xs[i+1]-xs[i],t=(x-xs[i])/h,t2=t*t,t3=t2*t;
+ return (2*t3-3*t2+1)*ys[i]+(t3-2*t2+t)*h*ms[i]+(-2*t3+3*t2)*ys[i+1]+(t3-t2)*h*ms[i+1]}}
+var QP=herm([-4.6,-3,-1,0,1,3,4.6],[-4.2,0,2,0,-2,0,4.2],[2.7,2.2,0,-2.6,0,2.2,2.7]);
+var G={
+ e1:{f:function(x){return 3*x*x-x*x*x},f1:function(x){return 6*x-3*x*x},f2:function(x){return 6-6*x},dom:[[-2,5,"o","o"]],x:[-2.6,5.6],y:[-55,25],xt:[-2,1,5],pts:[[1,2]]},
+ e2:{f:function(x){return (x*x+1)/x},f1:function(x){return 1-1/(x*x)},f2:function(x){return 2/(x*x*x)},dom:[[-4.4,-0.02],[0.02,4.4]],x:[-4.4,4.4],y:[-8,8],xt:[-3,-1,1,3]},
+ e3:{f:function(x){return Math.log(Math.cos(x))},f1:function(x){return -Math.tan(x)},f2:function(x){var c=Math.cos(x);return -1/(c*c)},dom:[[0,PI/3,"o","o"]],x:[-0.15,1.3],y:[-0.9,0.2],xt:[[PI/3,"π/3"]]},
+ e4:{f:function(x){return 1.5*Math.sin(2*x)},f1:function(x){return 3*Math.cos(2*x)},f2:function(x){return -6*Math.sin(2*x)},dom:[[0,PI,"o","o"]],x:[-0.3,3.5],y:[-2,2],xt:[[PI/2,"π/2"],[PI,"π"]],pts:[[PI/2,0]]},
+ e5:{f:function(x){return Math.sqrt(9-x*x)},f1:function(x){return -x/Math.sqrt(9-x*x)},f2:function(x){return -9/Math.pow(9-x*x,1.5)},dom:[[-2.999,2.999,"o","o"]],x:[-3.7,3.7],y:[-0.6,3.8],xt:[-3,3]},
+ e6:{f:function(x){return Math.pow(x,4)-2*x*x*x},f1:function(x){return 4*x*x*x-6*x*x},f2:function(x){return 12*x*x-12*x},dom:[[-1.2,2.3]],x:[-1.2,2.3],y:[-1.8,3.4],xt:[1],pts:[[0,0],[1,-1]]},
+ e7:{f:function(x){return x<=2?x*x*x:x*x},f2:function(x){return x<2?6*x:2},dom:[[0,2,"o","f"],[2.0001,4,"o","o"]],x:[-0.4,4.4],y:[-1.5,17.5],xt:[2,4]},
+ e8g:{f:QP,plain:1,lab:"ق′(س)",dom:[[-4.4,4.4]],x:[-4.4,4.4],y:[-3.6,3.6],xt:[-3,-1,1,3],guides:[-1,1]},
+ e8:{f:QP,byd:1,lab:"ق′(س)",dom:[[-4.4,4.4]],x:[-4.4,4.4],y:[-3.6,3.6],xt:[-3,-1,1,3],guides:[-1,1],note:"اللون هنا يصف تقعّر ق: حيث يصعد ق′ يكون ق مقعّرًا للأعلى، وحيث يهبط يكون مقعّرًا للأسفل."},
+ e0:{f:function(x){return -0.5*x*x*x+3*x*x-6*x+5},f1:function(x){return -1.5*x*x+6*x-6},f2:function(x){return -3*x+6},dom:[[-0.6,4.6]],x:[-0.6,4.6],y:[-2.5,7],xt:[1,2,3,4],pts:[[2,1]],tan:[[2,1,0]]},
+ e9:{f:function(x){return 3*Math.pow(x,4)-8*x*x*x+6*x*x},f1:function(x){return 12*x*x*x-24*x*x+12*x},f2:function(x){return 36*x*x-48*x+12},dom:[[-0.75,1.75]],x:[-0.75,1.75],y:[-0.5,3.4],xt:[1],pts:[[1/3,3/81-8/27+6/9],[1,1]],mins:[[0,0]]},
+ x5:{f:function(x){return x-3},plain:1,lab:"ق″(س)",dom:[[-1.5,5.2]],x:[-1.7,5.4],y:[-3.2,2.6],xt:[-1,1,2,3,4]}
+};
+function plot(host,c,opt){opt=opt||{};
+ var w=opt.w||600,h=opt.h||300,p=26;
+ var X=function(x){return p+(x-c.x[0])/(c.x[1]-c.x[0])*(w-2*p)},Y=function(y){return h-p-(y-c.y[0])/(c.y[1]-c.y[0])*(h-2*p)};
+ var svg=S("svg",{viewBox:"0 0 "+w+" "+h,class:"gsv",role:"img","aria-label":opt.aria||"رسم بياني لمنحنى الاقتران"});
+ var ax=S("g",{class:"ax"});
+ if(c.y[0]<0&&c.y[1]>0){ax.appendChild(S("line",{x1:p-6,x2:w-p+6,y1:Y(0),y2:Y(0)}))}
+ if(c.x[0]<0&&c.x[1]>0){ax.appendChild(S("line",{y1:p-6,y2:h-p+6,x1:X(0),x2:X(0)}))}
+ svg.appendChild(ax);
+ var y0=c.y[0]<0&&c.y[1]>0?Y(0):h-p;
+ (c.xt||[]).forEach(function(t){var v=t.length?t[0]:t,l=t.length?t[1]:ar(t);var g=S("g",{class:"tk"});
+  g.appendChild(S("line",{x1:X(v),x2:X(v),y1:y0-4,y2:y0+4}));var tx=S("text",{x:X(v),y:y0+19,"text-anchor":"middle"});tx.textContent=ar(l);g.appendChild(tx);svg.appendChild(g)});
+ (c.guides||[]).forEach(function(v){svg.appendChild(S("line",{class:"gd",x1:X(v),x2:X(v),y1:Y(c.f(v)),y2:y0}))});
+ var curves=[];
+ function seg(fn,cls,col){(c.dom).forEach(function(d){var a=d[0],b=d[1],N=360,pts=[],last=null;
+  function flush(){if(pts.length>1){var pa=S("path",{d:"M"+pts.join("L"),class:cls,stroke:String(last)});svg.appendChild(pa);curves.push(pa)}pts=[]}
+  for(var i=0;i<=N;i++){var x=a+(b-a)*i/N,y=fn(x);if(!isFinite(y)||y<c.y[0]-(c.y[1]-c.y[0])*.08||y>c.y[1]+(c.y[1]-c.y[0])*.08){flush();continue}
+   var k=col?col(x):null;if(last!==null&&k!==last){pts.push(X(x).toFixed(1)+","+Y(y).toFixed(1));flush()}
+   last=k;pts.push(X(x).toFixed(1)+","+Y(y).toFixed(1))}flush()})}
+ var sg=function(x){var v=c.byd?(c.f(x+1e-4)-c.f(x-1e-4)):(c.f2?c.f2(x):0);return Math.abs(v)<1e-9?"z":(v>0?"u":"d")};
+ var CL={u:"var(--c3)",d:"var(--c4)",z:"var(--mut)"};
+ var main=S("g",{class:"main"});
+ seg(c.f,"cv",c.plain?function(){return "p"}:sg);
+ curves.forEach(function(pa){var k=pa.getAttribute("stroke");pa.setAttribute("stroke",k==="p"?"var(--c1)":CL[k]);main.appendChild(pa)});
+ svg.appendChild(main);
+ var ov={};
+ if(c.f1||c.f2){[["f1","var(--c2)","ov1"],["f2","var(--c1)","ov2"]].forEach(function(o){if(!c[o[0]])return;var g=S("g",{class:"ov "+o[2]});g.style.display="none";var keep=curves;curves=[];
+  seg(c[o[0]],"ovl",function(){return 0});curves.forEach(function(pa){pa.setAttribute("stroke",o[1]);g.appendChild(pa)});curves=keep;svg.appendChild(g);ov[o[0]]=g})}
+ (c.tan||[]).forEach(function(t){var L=(c.x[1]-c.x[0])*.18;svg.appendChild(S("line",{class:"tn",x1:X(t[0]-L),y1:Y(t[1]-L*t[2]),x2:X(t[0]+L),y2:Y(t[1]+L*t[2])}))});
+ (c.dom).forEach(function(d){[[d[0],d[2]],[d[1],d[3]]].forEach(function(e){if(!e[1])return;var y=c.f(e[0]);if(!isFinite(y))return;svg.appendChild(S("circle",{class:e[1]==="o"?"op":"fd",cx:X(e[0]),cy:Y(y),r:5}))})});
+ (c.pts||[]).forEach(function(q){svg.appendChild(S("circle",{class:"ip",cx:X(q[0]),cy:Y(q[1]),r:6}))});
+ (c.mins||[]).forEach(function(q){svg.appendChild(S("rect",{class:"mn",x:X(q[0])-6,y:Y(q[1])-6,width:12,height:12,rx:2}))});
+ if(c.lab){var t=S("text",{x:w-p-4,y:p+4,class:"lb","text-anchor":"end"});t.textContent=c.lab;svg.appendChild(t)}
+ var box=el("figure",{class:"gfig",dir:"ltr"});box.appendChild(svg);
+ if(!opt.bare){var cap=el("figcaption",{dir:"rtl"});
+  if(!c.plain){cap.innerHTML=c.byd?'<span class="lg u">∪ ق مقعّر للأعلى</span><span class="lg d">∩ ق مقعّر للأسفل</span>':'<span class="lg u">∪ مقعّر للأعلى</span><span class="lg d">∩ مقعّر للأسفل</span>'+(c.pts?'<span class="lg i">● نقطة انعطاف</span>':"")+(c.mins?'<span class="lg n">■ قيمة صغرى</span>':"");
+   if(c.dom.some(function(d){return d[2]||d[3]}))cap.innerHTML+='<span class="lg o">○ طرف مفتوح</span>'}
+  var bt=el("div",{class:"gbt noprint"});
+  if(ov.f1){var b1=el("button",{type:"button",class:"btn l sm"},"أظهر ق′");b1.onclick=function(){var on=ov.f1.style.display==="none";ov.f1.style.display=on?"":"none";b1.classList.toggle("on",on)};bt.appendChild(b1)}
+  if(ov.f2){var b2=el("button",{type:"button",class:"btn l sm"},"أظهر ق″");b2.onclick=function(){var on=ov.f2.style.display==="none";ov.f2.style.display=on?"":"none";b2.classList.toggle("on",on)};bt.appendChild(b2)}
+  if(W.gsap){var b3=el("button",{type:"button",class:"btn l sm"},"↻ أعد الرسم");b3.onclick=function(){draw(true)};bt.appendChild(b3)}
+  cap.appendChild(bt);if(c.note){cap.appendChild(el("p",{class:"gn"},c.note))}box.appendChild(cap)}
+ host.appendChild(box);
+ function draw(force){if(!hasG())return;var ps=[].slice.call(main.querySelectorAll("path"));var tl=gsap.timeline();
+  ps.forEach(function(pa){var L=pa.getTotalLength();pa.style.strokeDasharray=L;pa.style.strokeDashoffset=L});
+  ps.forEach(function(pa){tl.to(pa,{strokeDashoffset:0,duration:1.2/ps.length,ease:"none"})});
+  tl.eventCallback("onComplete",function(){ps.forEach(function(pa){pa.style.strokeDasharray="";pa.style.strokeDashoffset=""})})}
+ if(hasG()&&W.IntersectionObserver){var done=false,io=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting&&!done){done=true;draw();io.disconnect()}})},{threshold:.4});io.observe(svg)}
+ return {svg:svg,X:X,Y:Y,w:w,h:h,p:p,c:c};
+}
+D.querySelectorAll(".graph[data-g]").forEach(function(h){var c=G[h.dataset.g];if(c)plot(h,c)});
+
+/* ---------- الحل خطوة بخطوة ---------- */
+D.querySelectorAll(".steps").forEach(function(s){var li=[].slice.call(s.querySelectorAll("ol>li")),i=1,nx=s.querySelector(".snext"),al=s.querySelector(".sall");
+ function upd(){li.forEach(function(l,k){var was=l.hidden;l.hidden=k>=i;if(was&&!l.hidden&&hasG())gsap.from(l,{opacity:0,y:8,duration:.3})});if(nx)nx.hidden=i>=li.length;if(al)al.hidden=i>=li.length}
+ if(nx)nx.onclick=function(){i++;upd()};if(al)al.onclick=function(){i=li.length;upd()};upd();s._all=function(){i=li.length;upd()}});
+W.addEventListener("beforeprint",function(){D.querySelectorAll(".steps").forEach(function(s){if(s._all)s._all()})});
+
+/* ---------- جرّب بنفسك ---------- */
+var TRY={
+ e1:["إذا كانت ق″(س) = 6 − 6س، فما إشارتها عند س = 3؟",["سالبة، فالمنحنى مقعّر للأسفل","موجبة، فالمنحنى مقعّر للأعلى","صفر، فالمنحنى غير مقعّر"],"ق″(3) = 6 − 18 = −12 < 0"],
+ e2:["منحنى ق(س) = "+F(1,"س")+" في الفترة "+IV("]0 ، ∞[")+" يكون:",["مقعّرًا للأعلى","مقعّرًا للأسفل","غير مقعّر"],"ق″(س) = "+F(2,"س³")+" > 0 عندما س > 0"],
+ e3:["منحنى ق(س) = هـ<sup>س</sup> يكون في ح:",["مقعّرًا للأعلى دائمًا","مقعّرًا للأسفل دائمًا","له نقطة انعطاف عند الصفر"],"ق″(س) = هـ<sup>س</sup> > 0 لكل س"],
+ e4:["ما نقطة انعطاف ق(س) = جاس في الفترة "+IV("]0 ، 2π[")+"؟",["(π ، 0)","("+F("π",2)+" ، 1)","("+F("3π",2)+" ، <bdi dir=\"ltr\">−1</bdi>)"],"ق″(س) = −جاس تتغيّر إشارتها عند س = π"],
+ e5:["للاقتران ق(س) = س⁴ تكون ق″(0) = 0. هل (0 ، 0) نقطة انعطاف؟",["لا، لأن إشارة ق″ لا تتغيّر","نعم، لأن ق″(0) = 0","نعم، لأن الاقتران متصل عندها"],"ق″(س) = 12س² ≥ 0 من الجهتين، فالتقعّر لا يتغيّر"],
+ e6:["زاوية الانعطاف لمنحنى ق(س) = س³ عند (0 ، 0) تساوي:",["0","45°","90°"],"ظا هـ = ق′(0) = 0، فهي نقطة انعطاف أفقي"],
+ e7:["تغيّر التقعّر عند س = جـ لكن ق غير متصل عندها، إذن:",["لا توجد نقطة انعطاف عند جـ","توجد نقطة انعطاف أفقي","توجد نقطة انعطاف"],"شرط الاتصال أساسي في تعريف نقطة الانعطاف"],
+ e8:["إذا كان منحنى ق′ يصعد في فترة، فإن منحنى ق فيها:",["مقعّر للأعلى","مقعّر للأسفل","متزايد بالضرورة"],"صعود ق′ يعني ق″ > 0. أما التزايد فيحدّده موقع ق′ فوق المحور"],
+ e9:["إذا كانت ق′(2) = 0 وق″(2) = −5، فإن ق(2):",["قيمة عظمى محلية","قيمة صغرى محلية","يفشل الاختبار عندها"],"ق″ سالبة: المنحنى ∩ فالنقطة قمّة"]
+};
+function mcq(host,q,opts,exp,head){var d=el("div",{class:"anr"});var ord=shuf(opts.map(function(_,i){return i}));
+ d.innerHTML=(head?'<div class="tyh">'+head+'</div>':"")+'<div class="snt">'+ar(q)+'</div><div class="opts">'+ord.map(function(i){return '<button type="button" class="opt" data-i="'+i+'">'+ar(opts[i])+'</button>'}).join("")+'</div><div class="fb" aria-live="polite"></div>';
+ var fb=d.querySelector(".fb");d.querySelectorAll(".opt").forEach(function(o){o.onclick=function(){d.querySelectorAll(".opt").forEach(function(x){x.classList.remove("ok","no")});
+  if(+o.dataset.i===0){o.classList.add("ok");fb.className="fb ok";fb.textContent="صحيح ✔ "+ar(exp)}else{o.classList.add("no");fb.className="fb no";fb.textContent="ليس هذا. راجع خطوات المثال ثم حاول مرة أخرى."; if(hasG())gsap.fromTo(o,{x:-4},{x:0,duration:.3,ease:"elastic.out(1,.3)"})}}});
+ host.appendChild(d)}
+D.querySelectorAll(".try[data-t]").forEach(function(h){var t=TRY[h.dataset.t];if(t)mcq(h,t[0],t[1],t[2],"✍️ جرّب بنفسك")});
+
+/* ---------- مختبر المماسات ---------- */
+(function(){var host=D.getElementById("tlab");if(!host)return;
+ var c={f:function(x){return x*x*x-3*x},x:[-2.4,2.4],y:[-3,3],dom:[[-2.2,2.2]],xt:[-2,-1,1,2],f2:function(x){return 6*x}};
+ var g=plot(host,c,{bare:1,h:280,aria:"مختبر المماسات: منحنى ونقطة متحركة ومماسها"}),svg=g.svg;
+ var tn=S("line",{class:"tn2"}),pt=S("circle",{class:"mv",r:8});svg.appendChild(tn);svg.appendChild(pt);
+ var ui=el("div",{class:"tlui",dir:"rtl"});
+ ui.innerHTML='<label class="tlr"><span>حرّك النقطة</span><input type="range" min="-2.1" max="2.1" step="0.01" value="-1.5" aria-label="موضع النقطة على المنحنى"></label><div class="tls" aria-live="polite"></div><div class="bar"><button type="button" class="btn" data-a="play">▶ شغّل الحركة</button><button type="button" class="btn l" data-a="quiz">🎯 نقطة جديدة: حدّد أنت</button></div><div class="tlq" hidden><div class="opts"><button type="button" class="opt" data-k="u">مقعّر للأعلى ∪ (المماس تحت المنحنى)</button><button type="button" class="opt" data-k="d">مقعّر للأسفل ∩ (المماس فوق المنحنى)</button></div><div class="fb" aria-live="polite"></div><p class="mut sc"></p></div>';
+ host.appendChild(ui);
+ var rg=ui.querySelector("input"),st=ui.querySelector(".tls"),qz=ui.querySelector(".tlq"),fb=qz.querySelector(".fb"),sc=qz.querySelector(".sc"),quiz=false,cur=-1.5,ok=0,tot=0;
+ function set(x,hide){cur=x;var y=c.f(x),m=3*x*x-3,L=.9;
+  tn.setAttribute("x1",g.X(x-L));tn.setAttribute("y1",g.Y(y-L*m));tn.setAttribute("x2",g.X(x+L));tn.setAttribute("y2",g.Y(y+L*m));
+  pt.setAttribute("cx",g.X(x));pt.setAttribute("cy",g.Y(y));
+  var k=Math.abs(x)<.04?"z":(x>0?"u":"d");tn.setAttribute("data-k",hide?"h":k);pt.setAttribute("data-k",hide?"h":k);
+  st.innerHTML=hide?"أين المماس: فوق المنحنى أم تحته؟":(k==="z"?"<b>نقطة انعطاف:</b> المماس يقطع المنحنى، والتقعّر يتغيّر هنا.":k==="u"?"المماس <b>تحت</b> المنحنى ⇐ مقعّر <b>للأعلى ∪</b> و ق″("+ar(x.toFixed(2))+") > ٠":"المماس <b>فوق</b> المنحنى ⇐ مقعّر <b>للأسفل ∩</b> و ق″("+ar(x.toFixed(2))+") < ٠")}
+ rg.oninput=function(){quiz=false;qz.hidden=true;set(+rg.value)};
+ ui.querySelector('[data-a="play"]').onclick=function(){quiz=false;qz.hidden=true;if(!hasG()){set(2);rg.value=2;return}var o={x:-2.1};gsap.to(o,{x:2.1,duration:5,ease:"none",onUpdate:function(){set(o.x);rg.value=o.x}})};
+ ui.querySelector('[data-a="quiz"]').onclick=function(){quiz=true;qz.hidden=false;fb.className="fb";fb.textContent="";qz.querySelectorAll(".opt").forEach(function(o){o.classList.remove("ok","no")});
+  var x;do{x=(Math.random()*4.2-2.1)}while(Math.abs(x)<.35);rg.value=x;set(x,true)};
+ qz.querySelectorAll(".opt").forEach(function(o){o.onclick=function(){if(!quiz)return;var k=cur>0?"u":"d";tot++;qz.querySelectorAll(".opt").forEach(function(x){x.classList.remove("ok","no")});
+  if(o.dataset.k===k){ok++;o.classList.add("ok");fb.className="fb ok";fb.textContent="صحيح ✔ "+(k==="u"?"المماس تحت المنحنى.":"المماس فوق المنحنى.")}else{o.classList.add("no");fb.className="fb no";fb.textContent="انظر جيدًا: "+(k==="u"?"المماس تحت المنحنى، فهو مقعّر للأعلى.":"المماس فوق المنحنى، فهو مقعّر للأسفل.")}
+  set(cur);quiz=false;sc.textContent="نتيجتك: "+ar(ok)+" من "+ar(tot)}});
+ set(-1.5)})();
+
+/* ---------- جدول الإشارات بالنقر ---------- */
+(function(){var host=D.getElementById("sg");if(!host)return;
+ var T=[["ق″(س) = 6 − 6س",[1],["+","-"]],["ق″(س) = 12س(س − 1)",[0,1],["+","-","+"]],["ق″(س) = (س − 4)(س + 1)(س + 2)",[-2,-1,4],["-","+","-","+"]]];
+ T.forEach(function(t,ti){var d=el("div",{class:"anr sgt"});var n=t[2].length;
+  var h='<div class="snt">'+ar(t[0])+'</div><div class="sgw" dir="ltr"><div class="sgg" style="grid-template-columns:repeat('+n+',auto minmax(56px,1fr)) auto">';
+  var lab=["−∞"].concat(t[1].map(function(v){return ar(v)})).concat(["∞"]);
+  lab.forEach(function(l,i){h+='<span class="sgl'+(i&&i<n?' cr':'')+'" style="grid-row:1;grid-column:'+(2*i+1)+'">'+l+'</span>'});
+  for(var i=0;i<n;i++){h+='<button type="button" class="sgc" data-i="'+i+'" style="grid-row:2;grid-column:'+(2*i+2)+'" aria-label="إشارة ق″ في الفترة '+(i+1)+'">?</button><button type="button" class="sgb" data-i="'+i+'" style="grid-row:3;grid-column:'+(2*i+2)+'" aria-label="شكل التقعّر في الفترة '+(i+1)+'">?</button>'}
+h+='</div></div><div class="bar"><button type="button" class="btn chk">تحقّق</button></div><div class="fb" aria-live="polite"></div>';d.innerHTML=h;
+  d.querySelectorAll(".sgc").forEach(function(b){b.onclick=function(){b.textContent=b.textContent==="+"?"−":"+";b.classList.remove("ok","no")}});
+  d.querySelectorAll(".sgb").forEach(function(b){b.onclick=function(){b.textContent=b.textContent==="∪"?"∩":"∪";b.classList.remove("ok","no")}});
+  d.querySelector(".chk").onclick=function(){var good=true,fb=d.querySelector(".fb");
+   d.querySelectorAll(".sgc").forEach(function(b,i){var w=t[2][i]==="+"?"+":"−",r=b.textContent===w;b.classList.toggle("ok",r);b.classList.toggle("no",!r);good=good&&r});
+   d.querySelectorAll(".sgb").forEach(function(b,i){var w=t[2][i]==="+"?"∪":"∩",r=b.textContent===w;b.classList.toggle("ok",r);b.classList.toggle("no",!r);good=good&&r});
+   fb.className="fb "+(good?"ok":"no");fb.textContent=good?"ممتاز ✔ الإشارة الموجبة ∪ والسالبة ∩، ونقاط الانعطاف عند: "+ar(t[1].join(" ، ")):"راجع الخانات الحمراء: اختر عددًا من كل فترة وعوّضه في ق″، وتذكّر: + ⇐ ∪ ، − ⇐ ∩"};
+  host.appendChild(d)})})();
+
+/* ---------- صيّاد الانعطاف ---------- */
+(function(){var host=D.getElementById("hunt");if(!host)return;
+ var R=[{t:"ق(س) = س³ − 3س",f:function(x){return x*x*x-3*x},f2:function(x){return 6*x},x:[-2.4,2.4],y:[-3,3],a:[0],xt:[-2,-1,1,2]},
+  {t:"ق(س) = (س⁴ − 6س²) ÷ 4",f:function(x){return (Math.pow(x,4)-6*x*x)/4},f2:function(x){return 3*x*x-3},x:[-3,3],y:[-3,7],a:[-1,1],xt:[-2,-1,1,2]},
+  {t:"ق(س) = جاس ، س ∈ "+IV("]0 ، 2π["),f:Math.sin,f2:function(x){return -Math.sin(x)},x:[-0.2,6.5],y:[-1.5,1.5],a:[PI],xt:[[PI/2,"π/2"],[PI,"π"],[3*PI/2,"3π/2"]],d:[0.001,2*PI-.001]},
+  {t:"ق(س) = س⁴",f:function(x){return Math.pow(x,4)},f2:function(x){return 12*x*x},x:[-1.6,1.6],y:[-0.4,4.2],a:[],xt:[-1,1]},
+  {t:"ق(س) = ∛س",f:Math.cbrt,f2:function(x){return x===0?0:(-2/9)*Math.pow(Math.abs(x),-5/3)*Math.sign(x)},x:[-2.6,2.6],y:[-1.6,1.6],a:[0],xt:[-2,-1,1,2]}];
+ var ri=0,box=el("div",{class:"anr hunt"});host.appendChild(box);
+ function round(){var r=R[ri];box.innerHTML='<div class="snt">الجولة '+ar(ri+1)+' من '+ar(R.length)+': '+ar(r.t)+'</div>';
+  var gh=el("div");box.appendChild(gh);var c={f:r.f,f2:r.f2,x:r.x,y:r.y,dom:[r.d?[r.d[0],r.d[1],"o","o"]:[r.x[0],r.x[1]]],xt:r.xt,plain:1};
+  var g=plot(gh,c,{bare:1,h:260,aria:"منحنى للبحث عن نقاط الانعطاف"});var found=[];
+  var ui=el("div",{dir:"rtl"});ui.innerHTML='<div class="bar"><button type="button" class="btn l none">لا توجد نقاط انعطاف</button><button type="button" class="btn nxt" hidden>الجولة التالية ←</button></div><div class="fb" aria-live="polite"></div>';box.appendChild(ui);
+  var fb=ui.querySelector(".fb"),nx=ui.querySelector(".nxt");
+  function win(){fb.className="fb ok";fb.textContent=r.a.length?"أحسنت ✔ وجدت كل نقاط الانعطاف: عندها يتغيّر التقعّر والاقتران متصل.":"صحيح ✔ ق″(0) = ٠ لكن الإشارة لا تتغيّر، فلا انعطاف.";if(ri<R.length-1)nx.hidden=false;else{nx.hidden=false;nx.textContent="↻ ابدأ من جديد"}
+   g.svg.querySelectorAll(".cv").forEach(function(pa){pa.setAttribute("stroke","var(--c3)")})}
+  g.svg.style.cursor="crosshair";
+  g.svg.addEventListener("click",function(e){if(found.length===r.a.length&&r.a.length)return;var bb=g.svg.getBoundingClientRect(),px=(e.clientX-bb.left)/bb.width*g.w,x=r.x[0]+(px-g.p)/(g.w-2*g.p)*(r.x[1]-r.x[0]),tol=(r.x[1]-r.x[0])*.045;
+   var hit=r.a.filter(function(a){return Math.abs(a-x)<tol&&found.indexOf(a)<0})[0];
+   if(hit!==undefined){found.push(hit);g.svg.appendChild(S("circle",{class:"ip",cx:g.X(hit),cy:g.Y(r.f(hit)),r:7}));if(found.length===r.a.length)win();else{fb.className="fb ok";fb.textContent="صحيح ✔ بقي "+ar(r.a.length-found.length)}}
+   else{var v=r.f2(x);fb.className="fb no";fb.textContent="ليست هنا: عند هذا الموضع المنحنى "+(v>0?"مقعّر للأعلى ∪":"مقعّر للأسفل ∩")+" ولا يتغيّر تقعّره. ابحث عن موضع يتحوّل فيه الانحناء."}});
+  ui.querySelector(".none").onclick=function(){if(!r.a.length)win();else{fb.className="fb no";fb.textContent="بل توجد! ابحث عن موضع يتحوّل فيه المنحنى من ∪ إلى ∩ أو العكس."}};
+  nx.onclick=function(){ri=(ri+1)%R.length;round()}}
+ round()})();
+
+/* ---------- ثلاثي المنحنيات ---------- */
+(function(){var host=D.getElementById("tri");if(!host)return;
+ var SETS=[[function(x){return x*x*x-3*x},function(x){return 3*x*x-3},function(x){return 6*x}],[function(x){return Math.pow(x,4)/4-x*x},function(x){return x*x*x-2*x},function(x){return 3*x*x-2}]];
+ var NM=["ق","ق′","ق″"],si=0,box=el("div",{class:"anr"});host.appendChild(box);
+ function go(){var F=SETS[si],ord=shuf([0,1,2]);box.innerHTML='<div class="snt">المجموعة '+ar(si+1)+' من '+ar(SETS.length)+'</div><div class="tric"></div><div class="fb" aria-live="polite"></div><p class="mut">💡 تلميح: حيث يكون للمنحنى قمّة أو قاع، تكون مشتقته صفرًا (يقطع منحناها محور السينات).</p><div class="bar"><button type="button" class="btn nx">المجموعة التالية ←</button></div>';
+  var wrap=box.querySelector(".tric"),fb=box.querySelector(".fb"),done=0;
+  ord.forEach(function(k,pos){var card=el("div",{class:"trc"});var gh=el("div");card.appendChild(gh);
+   plot(gh,{f:F[k],x:[-2.3,2.3],y:[-5,5],dom:[[-2.3,2.3]],xt:[-2,-1,1,2],plain:1},{bare:1,w:300,h:220,aria:"منحنى رقم "+(pos+1)});
+   var bt=el("div",{class:"opts"});NM.forEach(function(nm,j){var b=el("button",{type:"button",class:"opt"},nm);b.onclick=function(){bt.querySelectorAll(".opt").forEach(function(x){x.classList.remove("ok","no")});
+     if(j===k){b.classList.add("ok");if(!card.dataset.ok){card.dataset.ok=1;done++}fb.className="fb ok";fb.textContent=done===3?"ممتاز ✔ عرفت الثلاثة!":"صحيح ✔"}else{b.classList.add("no");fb.className="fb no";fb.textContent="ليس هذا. انظر: أين قمم هذا المنحنى وقيعانه؟ ومن يقطع المحور عندها؟"}};bt.appendChild(b)});
+   card.appendChild(bt);wrap.appendChild(card)});
+  box.querySelector(".nx").onclick=function(){si=(si+1)%SETS.length;go()}}
+ go()})();
+
+/* ---------- بطاقات المراجعة ---------- */
+var FC=[["مقعّر للأعلى","ق″(س) > ٠ — المنحنى فوق مماساته ∪"],["مقعّر للأسفل","ق″(س) < ٠ — المنحنى تحت مماساته ∩"],["شرطا نقطة الانعطاف","الاتصال + تغيّر اتجاه التقعّر"],["زاوية الانعطاف","ظا هـ = ق′(جـ) عند نقطة الانعطاف"],["الانعطاف الأفقي","نقطة انعطاف فيها ق′(جـ) = ٠"],["ق′(جـ) = ٠ و ق″(جـ) < ٠","ق(جـ) قيمة عظمى محلية"],["ق′(جـ) = ٠ و ق″(جـ) > ٠","ق(جـ) قيمة صغرى محلية"],["ق″(جـ) = ٠ في اختبار المشتقة الثانية","يفشل الاختبار، فنستخدم اختبار المشتقة الأولى"],["قمّة منحنى ق′ أو قاعه","نقطة انعطاف لمنحنى ق"],["ق(س) = س⁴ عند الصفر","ق″(٠) = ٠ لكن لا انعطاف: التقعّر لا يتغيّر"]];
+var fc=D.getElementById("fc");if(fc)FC.forEach(function(c){var b=el("button",{type:"button",class:"fcd"},'<span class="f">'+c[0]+'</span><span class="b">'+c[1]+'</span>');b.onclick=function(){b.classList.toggle("fl")};fc.appendChild(b)});
+
+/* ---------- اقرأ لي (صوت المتصفح) ---------- */
+(function(){if(!("speechSynthesis" in W))return;var syn=W.speechSynthesis,voice=null,btns=[],cur=null;
+ function pick(){var v=syn.getVoices();voice=v.filter(function(x){return /^ar/i.test(x.lang)})[0]||null;btns.forEach(function(b){b.hidden=v.length>0&&!voice})}
+ function txt(sec){var c=sec.cloneNode(true);c.querySelectorAll(".noprint,.graph,svg,.sbar,button,.sgn,figure,table,.cmap,h2 .no").forEach(function(x){x.remove()});
+  c.querySelectorAll("sup").forEach(function(s){s.textContent=" أُس "+s.textContent+" "});c.querySelectorAll(".fr").forEach(function(f){var a=f.children;if(a.length===2)f.textContent=a[0].textContent+" على "+a[1].textContent});
+  var t=c.textContent.replace(/ق″\(س\)/g,"المشتقة الثانية").replace(/ق′\(س\)/g,"المشتقة الأولى").replace(/ق″/g,"المشتقة الثانية عند ").replace(/ق′/g,"المشتقة الأولى عند ").replace(/ق\(س\)/g,"الاقتران")
+   .replace(/⇐/g," إذن ").replace(/≠/g," لا تساوي ").replace(/≤/g," أصغر من أو يساوي ").replace(/≥/g," أكبر من أو يساوي ").replace(/>/g," أكبر من ").replace(/</g," أصغر من ").replace(/∞/g," ما لا نهاية ").replace(/π/g," باي ").replace(/−/g," سالب ").replace(/[∪∩\]\[⟦⟧]/g," ").replace(/\s+/g," ");return t}
+ D.querySelectorAll("main .sec[id^=s]").forEach(function(sec){if(sec.id==="s10")return;var h=sec.querySelector("h2");var b=el("button",{type:"button",class:"say noprint","aria-label":"استمع إلى هذا القسم"},"🔊 استمع");
+  b.onclick=function(){if(cur===b){syn.cancel();return}syn.cancel();var u=new SpeechSynthesisUtterance(txt(sec));u.lang="ar";if(voice)u.voice=voice;u.rate=.95;
+   u.onstart=function(){cur=b;b.textContent="⏹ إيقاف";b.classList.add("on")};u.onend=u.onerror=function(){if(cur===b){cur=null};b.textContent="🔊 استمع";b.classList.remove("on")};
+   btns.forEach(function(x){if(x!==b){x.textContent="🔊 استمع";x.classList.remove("on")}});syn.speak(u)};h.appendChild(b);btns.push(b)});
+ pick();if(syn.onvoiceschanged!==undefined)syn.onvoiceschanged=pick;W.addEventListener("pagehide",function(){syn.cancel()})})();
+})();
+</script>
+<script type="module" src="../assets/gate.js"></script>
+<script type="module" src="../assets/track.js"></script>
+</body></html>
