@@ -14,6 +14,7 @@ const P = {
   material: '<path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z"/><path d="M4 20.5A2.5 2.5 0 0 0 6.5 23H20v-5"/><path d="M12 7v6M9 10h6"/>',
   shown: '<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
   quiz: '<rect x="3" y="4.5" width="18" height="16.5" rx="2.5"/><path d="M3 9.5h18M8 2.5v4M16 2.5v4"/><path d="M8.5 15l2.2 2.2 4.8-4.7"/>',
+  book: '<path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z"/><path d="M4 20.5A2.5 2.5 0 0 0 6.5 23H20v-5"/><path d="M12 6.5v6M9.5 10l2.5 2.5 2.5-2.5"/>',
   open: '<circle cx="12" cy="12" r="9.5"/><path d="M10 8.5l5.5 3.5-5.5 3.5z"/>',
   closing: '<circle cx="12" cy="13" r="8.5"/><path d="M12 8.5V13l3 2M9.5 2.5h5"/>',
   live: '<path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3"/>',
@@ -35,6 +36,7 @@ function textOf(n, f) {
   const t = `«${esc(n.title)}»`, q = /^اختبار/.test(n.title || "") ? t : "اختبار " + t;
   switch (n.kind) {
     case "material": return { h: "مادة تعليمية جديدة", b: `${n.text ? esc(n.text) + " – " : ""}درس ${t}` };
+    case "book": return { h: "رزمة تعليمية جديدة", b: `${t}${n.text ? " – " + esc(n.text) : ""} في المكتبة` };
     case "shown": return { h: "درس متاح الآن", b: `${n.text ? esc(n.text) + " في " : ""}درس ${t}` };
     case "quiz": return { h: "موعد اختبار", b: `${q}${n.at ? " يُفتح " + fmt(n.at) : ""}` };
     case "open": return { h: "اختبار مفتوح الآن", b: `${q} – ${f ? "ابدئي" : "ابدأ"} الحل` };

@@ -112,6 +112,8 @@ import { setMsg, statusAr, genderHTML, bindGender, validId, genderIcon } from ".
 import { getFunctions, httpsCallable } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-functions.js";
 import { buildReport, aiPromptStudent, REPORT_PARTS, fmtDayY } from "../assets/fb.js";
 import { getLessons, KINDS, planStatus, progressOf, fmtDay, addDoc, compressImage, mediaSrc, newId, imageUrl, dayKey } from "../assets/fb.js";
+import { BOOK_KINDS, bookSubject, bookCmp, driveId, bookLinks, fmtSize, isNewBook, termName, packName, bookTitle } from "../assets/books.js";
+import { BOOK_SEED } from "../assets/books-seed.js";
 import { MODES, quizState, finalScore, weighted, wMax, countLabel, gradeLabel, DEFAULT_SCALE, toDate, fmtDate, r2, minAr } from "../assets/fb.js";
 
 const $ = s => document.querySelector(s), main = $("#main");
@@ -169,8 +171,8 @@ const isOwner = site.ownerUid === user.uid;
 if (!isAdmin && !isTeacher && !isPrincipal && !isSupervisor) { main.innerHTML = `<div class="card center"><h2>لا تملك صلاحية الدخول إلى لوحة التحكم</h2><a class="btn" href="../account.html">إلى حسابي</a></div>`; await new Promise(() => {}); }
 
 /* ========== الهيكل ========== */
-const TABS = isSupervisor ? [SPERM.results && ["pr", "النتائج والتقارير"], SPERM.progress && ["sp", "تقدم المنهاج"], SPERM.content && ["sk", "الدروس والاختبارات"], SPERM.notes && ["no", "ملاحظاتي للمعلمين"], SPERM.compare && ["sm", "المقارنة بين المدارس"], SPERM.live && ["sl", "المسابقات المباشرة"]].filter(Boolean) : isPrincipal ? [["st", "الطلاب"], ["te", "المعلمون"], ["pr", "النتائج والتقارير"], ["sc", "بيانات المدرسة"], ["pg", "صفحات المدرسة"], ["no", "ملاحظات المشرفين"], ["sx", "الإحصاءات"]] : isAdmin ? [["st", "الطلاب"], ["ls", "الدروس والخطة"], ["qz", "الاختبارات"], ["lv", "المسابقات المباشرة"], ["rp", "التقارير"], ["nt", "التنبيهات المرسلة"], ["te", "المعلمون"], ["pg", "صفحات المدارس"], ["no", "ملاحظات المشرفين"], ["se", "الإعدادات"], ["sx", "الإحصاءات"]] : [["st", "الطلاب"], ["ls", "الدروس والخطة"], ["qz", "الاختبارات"], ["lv", "المسابقات المباشرة"], ["rp", "التقارير"], ["nt", "التنبيهات المرسلة"], ["pg", "اقتراحات لصفحات المدرسة"], ["no", "ملاحظات المشرف"], ["sx", "الإحصاءات"]];
-const ICO = { pg: "school", no: "note", sm: "scale", sl: "trophy", sp: "trend", sk: "book", pr: "chart", sc: "school", st: "users", ls: "book", qz: "quiz", lv: "trophy", rp: "file", nt: "bell", sx: "chart", te: "teacher", se: "set" }, MAIN_K = ["st", "ls", "qz", "lv", "rp", "nt", "sx", "pr", "sc", "sp", "sk", "no", "sm", "sl", "pg"];
+const TABS = isSupervisor ? [SPERM.results && ["pr", "النتائج والتقارير"], SPERM.progress && ["sp", "تقدم المنهاج"], SPERM.content && ["sk", "الدروس والاختبارات"], SPERM.notes && ["no", "ملاحظاتي للمعلمين"], SPERM.compare && ["sm", "المقارنة بين المدارس"], SPERM.live && ["sl", "المسابقات المباشرة"]].filter(Boolean) : isPrincipal ? [["st", "الطلاب"], ["te", "المعلمون"], ["pr", "النتائج والتقارير"], ["sc", "بيانات المدرسة"], ["pg", "صفحات المدرسة"], ["no", "ملاحظات المشرفين"], ["sx", "الإحصاءات"]] : isAdmin ? [["st", "الطلاب"], ["ls", "الدروس والخطة"], ["qz", "الاختبارات"], ["lv", "المسابقات المباشرة"], ["rp", "التقارير"], ["nt", "التنبيهات المرسلة"], ["bk", "الرزم والكتب"], ["te", "المعلمون"], ["pg", "صفحات المدارس"], ["no", "ملاحظات المشرفين"], ["se", "الإعدادات"], ["sx", "الإحصاءات"]] : [["st", "الطلاب"], ["ls", "الدروس والخطة"], ["qz", "الاختبارات"], ["lv", "المسابقات المباشرة"], ["rp", "التقارير"], ["nt", "التنبيهات المرسلة"], ["pg", "اقتراحات لصفحات المدرسة"], ["no", "ملاحظات المشرف"], ["sx", "الإحصاءات"]];
+const ICO = { pg: "school", no: "note", sm: "scale", sl: "trophy", sp: "trend", sk: "book", pr: "chart", sc: "school", st: "users", ls: "book", qz: "quiz", lv: "trophy", rp: "file", nt: "bell", bk: "book", sx: "chart", te: "teacher", se: "set" }, MAIN_K = ["st", "ls", "qz", "lv", "rp", "nt", "bk", "sx", "pr", "sc", "sp", "sk", "no", "sm", "sl", "pg"];
 const side = $("#side"), dim = $("#sdim"), mnu = $("#mnu"), wide = () => matchMedia("(min-width:901px)").matches;
 const navBtn = ([k, t]) => `<button type="button" data-k="${k}"><i>${icon(ICO[k] || "list")}</i>${t}<span id="b_${k}"></span></button>`;
 side.innerHTML = `<div class="hi">مرحبًا ${esc(me.name || "")}<br>${isSupervisor ? `مشرف ${esc(me.subject || "")} – ${(me.schools || []).length ? me.schools.map(esc).join("، ") : "كل المدارس"}` : isPrincipal ? `مدير مدرسة: ${PS.map(esc).join("، ")}` : isAdmin ? "مدير الموقع" : `معلم ${esc(me.subject || "")} – ${(me.grades || []).map(gradeName).join("، ")}`}</div>
@@ -201,6 +203,7 @@ mark();
 const fmtN = n => Number(n || 0).toLocaleString("en-US");
 async function loadVisits() { const r = await getDocs(collection(db, "visits")); const m = {}; r.docs.forEach(d => { m[d.id] = d.data().count || 0; }); return m; }
 loadVisits().then(m => { $("#visN").textContent = fmtN(m[dayKey()]); }).catch(() => { $("#visN").textContent = "—"; });
+bookBadge();
 $("#visQ").onclick = () => { tab = "sx"; LSet("mrmasAdmTab", tab); mark(); if (!wide()) setSide(false); scrollTo(0, 0); show(); };
 function visitsCard(m) {
   const now = new Date(), day = n => { const d = new Date(now); d.setDate(d.getDate() - n); return dayKey(d); };
@@ -245,7 +248,7 @@ async function loadTeachers() {
 
 function show() {
   const v = $("#v");
-  try { ({ st: vStudents, ls: vLessons, qz: vQuizzes, lv: vLive, rp: vReports, nt: vNotices, te: vTeachers, se: vSettings, sx: vStats, pr: vPResults, sc: vPSchool, sp: vSProgress, sk: vSContent, no: vNotes, pg: vPages, sm: vSCompare, sl: vSLive, none: x => x.innerHTML = '<div class="card center"><h2>لم تُحدَّد لك صلاحيات بعد</h2><p class="hint">تواصل مع مالك الموقع.</p></div>' })[tab](v); }
+  try { ({ st: vStudents, ls: vLessons, qz: vQuizzes, lv: vLive, rp: vReports, nt: vNotices, bk: vBooks, te: vTeachers, se: vSettings, sx: vStats, pr: vPResults, sc: vPSchool, sp: vSProgress, sk: vSContent, no: vNotes, pg: vPages, sm: vSCompare, sl: vSLive, none: x => x.innerHTML = '<div class="card center"><h2>لم تُحدَّد لك صلاحيات بعد</h2><p class="hint">تواصل مع مالك الموقع.</p></div>' })[tab](v); }
   catch (er) { v.innerHTML = `<p class="msg err">${esc(errAr(er))}</p>`; }
 }
 
@@ -417,6 +420,91 @@ function vNotices(v) {
     });
 }
 
+
+/* ========== الرزم التعليمية والكتب ========== */
+const BF = { g: "", t: "", k: "", q: "" };
+async function loadBookReports() { try { return (await getDocs(collection(db, "bookReports"))).docs.map(d => ({ id: d.id, ...d.data() })); } catch (e) { return []; } }
+async function bookBadge() { if (!isAdmin) return; const n = (await loadBookReports()).length; const el = $("#b_bk"); if (el) el.innerHTML = n ? ` <span class="pill blocked">${n}</span>` : ""; }
+async function vBooks(v) {
+  v.innerHTML = `<p class="loading">جارٍ التحميل…</p>`;
+  const [all, reps] = await Promise.all([getDocs(collection(db, "books")).then(r => r.docs.map(d => ({ id: d.id, ...d.data() })).sort(bookCmp)), loadBookReports()]);
+  const have = new Set(all.map(b => b.id)), missing = BOOK_SEED.filter(b => !have.has(b.id));
+  const tracks = [...new Set(all.filter(b => !BF.g || b.grade == BF.g).map(b => b.track || ""))].filter(Boolean);
+  if (BF.t && !tracks.includes(BF.t)) BF.t = "";
+  const q = BF.q.trim();
+  const view = all.filter(b => (!BF.g || b.grade == BF.g) && (!BF.t || (b.track || "") === BF.t) && (!BF.k || (BF.k === "drive" ? !!driveId(b.url) : BF.k === "moe" ? !driveId(b.url) : (b.kind || "gaza") === BF.k))
+    && (!q || (b.subject + " " + bookSubject(b) + " " + (b.title || "")).includes(q)));
+  const dl = all.reduce((a, b) => a + (b.dl || 0), 0), inDrive = all.filter(b => driveId(b.url)).length;
+  const B = id => all.find(b => b.id === id);
+  reps.sort((a, b) => (toDate(b.at) || 0) - (toDate(a.at) || 0));
+  v.innerHTML = `
+   ${reps.length ? `<div class="card" style="border-color:var(--no)"><h2>بلاغات «الرابط لا يعمل» (${reps.length})</h2><div class="tblw"><table class="tbl cards"><thead><tr><th>الرزمة</th><th>الملاحظة</th><th>التاريخ</th><th>إجراءات</th></tr></thead><tbody>
+     ${reps.map(r => { const b = B(r.book); return `<tr><td><b>${esc(r.title || (b ? bookTitle(b) : r.book))}</b></td><td>${esc(r.note || "—")}</td><td><small>${toDate(r.at) ? esc(fmtDate(toDate(r.at))) : ""}</small></td>
+      <td><div class="acts">${b ? `<a class="btn sm ghost" href="${esc(bookLinks(b).view)}" target="_blank" rel="noopener">فتح الرابط ↗</a><button class="btn sm ghost" data-be="${esc(b.id)}">تعديل الرزمة</button>` : ""}<button class="btn sm ok" data-rd="${esc(r.id)}">✓ تم الإصلاح</button></div></td></tr>`; }).join("")}</tbody></table></div></div>` : ""}
+   <div class="card"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
+     <h2 style="margin:0">الرزم التعليمية والكتب</h2>
+     <span style="display:flex;gap:8px;flex-wrap:wrap">${missing.length ? `<button class="btn sm ok" id="bkSeed">⬇ استيراد رزم الوزارة (${missing.length})</button>` : ""}<button class="btn gold sm" id="bkAdd">+ إضافة رزمة أو كتاب</button></span></div>
+     <p class="hint">${all.length} ملفًا · ${inDrive} على Google Drive · ${all.length - inDrive} على موقع الوزارة · <b>${fmtN(dl)}</b> مرة عرض أو تحميل</p>
+     <p class="hint">تظهر الرزم في مطوية فوق دروس المادة في الصفحة الرئيسية، وفي صفحة <a href="../library.html" target="_blank">المكتبة</a> للجميع حتى الزوار. وتُربط بالمادة عبر «المادة في الموقع».</p></div>
+   <div class="filters">
+    <div><label>الصف</label><select data-bf="g"><option value="">كل الصفوف</option>${GRADES.map((n, i) => `<option value="${i + 1}" ${BF.g == i + 1 ? "selected" : ""}>${n}</option>`).join("")}</select></div>
+    ${tracks.length ? `<div><label>الفرع</label><select data-bf="t"><option value="">كل الفروع</option>${tracks.map(t => `<option ${t === BF.t ? "selected" : ""}>${esc(t)}</option>`).join("")}</select></div>` : ""}
+    <div><label>النوع والمكان</label><select data-bf="k"><option value="">الكل</option><option value="gaza" ${BF.k === "gaza" ? "selected" : ""}>رزم غزة</option><option value="official" ${BF.k === "official" ? "selected" : ""}>كتب رسمية</option><option value="moe" ${BF.k === "moe" ? "selected" : ""}>على موقع الوزارة</option><option value="drive" ${BF.k === "drive" ? "selected" : ""}>على Google Drive</option></select></div>
+    <div><label>بحث</label><input data-bf="q" type="search" value="${esc(BF.q)}" placeholder="اسم المادة"></div>
+   </div>
+   <div class="tblw"><table class="tbl cards"><thead><tr><th>المادة</th><th>الصف / الفرع</th><th>المادة في الموقع</th><th>الحجم</th><th>التحميلات</th><th>المكان</th><th>يظهر</th><th>إجراءات</th></tr></thead><tbody>
+    ${view.length ? view.map(b => `<tr><td><b>${esc(bookTitle(b))}</b>${isNewBook(b) ? ' <span class="pill pending">جديد</span>' : ""}<br><small style="color:var(--mut)">${BOOK_KINDS[b.kind] || BOOK_KINDS.gaza}${termName(b) ? " · " + termName(b) : ""}${packName(b) ? " · " + packName(b) : ""}</small></td>
+      <td>${esc(GRADES[b.grade - 1] || b.grade)}${b.track ? "<br><small>" + esc(b.track) + "</small>" : ""}</td><td>${esc(bookSubject(b))}${b.siteSubject ? "" : ' <small style="color:var(--mut)">(تلقائي)</small>'}</td>
+      <td>${fmtSize(b.size) || "—"}</td><td>${fmtN(b.dl || 0)}</td><td>${driveId(b.url) ? '<span class="pill active">Drive</span>' : '<span class="pill pending">الوزارة</span>'}</td>
+      <td><label class="sw"><input type="checkbox" data-bh="${esc(b.id)}" ${b.hidden ? "" : "checked"}><span></span></label></td>
+      <td><div class="acts"><a class="btn sm ghost" href="${esc(bookLinks(b).view)}" target="_blank" rel="noopener">فتح ↗</a><button class="btn sm ghost" data-be="${esc(b.id)}">تعديل</button></div></td></tr>`).join("")
+     : `<tr><td colspan="8" class="empty">${all.length ? "لا توجد رزم مطابقة." : "لم تُضف رزم بعد. ابدأ باستيراد رزم الوزارة."}</td></tr>`}</tbody></table></div>`;
+  v.querySelectorAll("[data-bf]").forEach(el => { el[el.tagName === "INPUT" ? "onchange" : "onchange"] = () => { BF[el.dataset.bf] = el.value; vBooks(v); }; });
+  $("#bkAdd").onclick = () => bookForm(null, v, all);
+  v.querySelectorAll("[data-be]").forEach(b => b.onclick = () => bookForm(B(b.dataset.be), v, all));
+  v.querySelectorAll("[data-bh]").forEach(c => c.onchange = async () => { try { await updateDoc(doc(db, "books", c.dataset.bh), { hidden: !c.checked }); } catch (er) { alert(errAr(er)); c.checked = !c.checked; } });
+  v.querySelectorAll("[data-rd]").forEach(b => b.onclick = async () => { try { await deleteDoc(doc(db, "bookReports", b.dataset.rd)); vBooks(v); bookBadge(); } catch (er) { alert(errAr(er)); } });
+  if ($("#bkSeed")) $("#bkSeed").onclick = async e => {
+    if (!confirm(`استيراد ${missing.length} رزمة من موقع وزارة التربية والتعليم (رزم غزة لكل الصفوف والفروع)؟\nتُضاف بروابطها وأحجامها، ولا يُرسل للطلاب تنبيه عنها.`)) return;
+    const btn = e.currentTarget; btn.disabled = true;
+    try { let n = 0; for (const { id, ...x } of missing) { btn.textContent = `جارٍ الاستيراد… ${++n} من ${missing.length}`;
+        await setDoc(doc(db, "books", id), { ...x, kind: "gaza", term: 0, pack: 0, dl: 0, seed: true, hidden: false, by: user.uid, createdAt: serverTimestamp() }); }
+      vBooks(v); } catch (er) { alert(errAr(er)); btn.disabled = false; }
+  };
+}
+function bookForm(b, v, all) {
+  const d = { grade: Number(BF.g) || 10, track: BF.t || "", subject: "", title: "", siteSubject: "", kind: "gaza", term: 0, pack: 0, url: "", size: "", note: "", hidden: false, ...(b || {}) };
+  const tracks = [...new Set([...all.map(x => x.track || ""), "علمي", "العلوم الإنسانية", "ريادة الأعمال", "صناعي", "شرعي", "زراعي", "اقتصاد منزلي"])].filter(Boolean);
+  modalDel = b ? async () => { if (!confirm(`حذف «${bookTitle(b)}» من المكتبة؟\n(لا يُحذف الملف من Drive أو من موقع الوزارة)`)) return false; await deleteDoc(doc(db, "books", b.id)); vBooks(v); } : null;
+  openModal(b ? "تعديل رزمة" : "إضافة رزمة أو كتاب", `
+   <div class="row"><div><label>الصف</label><select id="b_g">${GRADES.map((n, i) => `<option value="${i + 1}" ${d.grade == i + 1 ? "selected" : ""}>${n}</option>`).join("")}</select></div>
+   <div><label>الفرع (اتركه فارغًا إن لم يكن للصف فروع)</label><input id="b_t" value="${esc(d.track)}" list="b_tl"><datalist id="b_tl">${tracks.map(t => `<option>${esc(t)}</option>`).join("")}</datalist></div></div>
+   <div class="row"><div><label>اسم المادة</label><input id="b_s" value="${esc(d.subject)}" placeholder="مثال: اللغة العربية"></div>
+   <div><label>المادة في الموقع (تظهر الرزمة فوق دروسها)</label><select id="b_ss"><option value="">تلقائي: ${esc(bookSubject(d) || "حسب اسم المادة")}</option>${(site.subjects || []).map(s => `<option ${s === d.siteSubject ? "selected" : ""}>${esc(s)}</option>`).join("")}</select></div></div>
+   <label>عنوان يظهر بدل اسم المادة (اختياري)</label><input id="b_ti" value="${esc(d.title || "")}" placeholder="مثال: اللغة العربية – الرزمة الثانية">
+   <div class="row"><div><label>النوع</label><select id="b_k">${Object.entries(BOOK_KINDS).map(([k, t]) => `<option value="${k}" ${d.kind === k ? "selected" : ""}>${t}</option>`).join("")}</select></div>
+   <div><label>الفصل الدراسي</label><select id="b_te"><option value="0" ${!d.term ? "selected" : ""}>للفصلين / غير محدد</option><option value="1" ${d.term == 1 ? "selected" : ""}>الأول</option><option value="2" ${d.term == 2 ? "selected" : ""}>الثاني</option></select></div></div>
+   <div class="row"><div><label>رقم الرزمة (اختياري)</label><select id="b_p"><option value="0">—</option>${[1, 2, 3, 4, 5, 6].map(n => `<option value="${n}" ${d.pack == n ? "selected" : ""}>${packName({ pack: n })}</option>`).join("")}</select></div>
+   <div><label>الحجم بالميغابايت (اختياري)</label><input id="b_z" type="number" min="0" step="0.1" dir="ltr" value="${esc(d.size || "")}"></div></div>
+   <label>رابط الملف</label><input id="b_u" dir="ltr" value="${esc(d.url)}" placeholder="https://drive.google.com/file/d/…">
+   <p class="hint">رابط Google Drive يُحوَّل تلقائيًا إلى رابطي «عرض» و«تحميل». اجعل مشاركة الملف أو مجلده «أي شخص لديه الرابط».</p>
+   <label>ملاحظة للطلاب (اختياري)</label><input id="b_n" value="${esc(d.note || "")}" placeholder="مثال: تشمل الوحدات من الأولى إلى الرابعة">
+   <div class="tg"><div><b>يظهر للطلاب والزوار</b></div><label class="sw"><input type="checkbox" id="b_v" ${d.hidden ? "" : "checked"}><span></span></label></div>
+   ${b ? "" : `<div class="tg"><div><b>إرسال تنبيه لطلاب الصف</b><p class="hint">«رزمة تعليمية جديدة» لطلاب الصف المسجّلين.</p></div><label class="sw"><input type="checkbox" id="b_nt" checked><span></span></label></div>`}`, async () => {
+    const subject = $("#b_s").value.trim(), url = $("#b_u").value.trim();
+    if (!subject) throw new Error("اكتب اسم المادة.");
+    if (!/^https?:\/\/\S+$/.test(url)) throw new Error("الصق رابطًا صحيحًا يبدأ بـ https://");
+    const data = { grade: Number($("#b_g").value), track: $("#b_t").value.trim(), subject, title: $("#b_ti").value.trim(), siteSubject: $("#b_ss").value, kind: $("#b_k").value,
+      term: Number($("#b_te").value), pack: Number($("#b_p").value), url, size: Number($("#b_z").value) || 0, note: $("#b_n").value.trim(), hidden: !$("#b_v").checked };
+    if (b) await updateDoc(doc(db, "books", b.id), data);
+    else {
+      await addDoc(collection(db, "books"), { ...data, dl: 0, order: 99, by: user.uid, createdAt: serverTimestamp() });
+      if ($("#b_nt").checked && !data.hidden) await notify({ grade: data.grade, subject: bookSubject(data), kind: "book", title: bookTitle(data), text: [data.track, packName(data)].filter(Boolean).join(" – "), url: "library.html?g=" + data.grade });
+    }
+    vBooks(v);
+  });
+}
+
 /* ========== الدروس والخطة الفصلية ========== */
 // خطة مبحث اللغة العربية – الصف العاشر – الفصل الأول 2026-2027
 const SEED = [{"title": "الكلمة مفتاح القلوب","category": "المطالعة","unit": "الوحدة الأولى","from": "2026-09-15","to": "2026-09-19","materials": []},{"title": "الحال (1)","category": "القواعد اللغوية","unit": "الوحدة الأولى","from": "2026-09-20","to": "2026-09-25","materials": []},{"title": "التشبيه","category": "البلاغة","unit": "الوحدة الأولى","from": "2026-09-26","to": "2026-09-30","materials": []},{"title": "مرثية بيت المقدس","category": "النص الشعري","unit": "الوحدة الثانية","from": "2026-10-01","to": "2026-10-06","materials": []},{"title": "الحال (2)","category": "القواعد اللغوية","unit": "الوحدة الثالثة","from": "2026-10-07","to": "2026-10-11","materials": [{"kind": "quiz","title": "الاختبار","desc": "اختبار تقويمي في درسي الحال 1 و 2.","url": "ar10/hal-quiz.html"}]},{"title": "الكتابة العروضية","category": "العروض","unit": "الوحدة الثالثة","from": "2026-10-12","to": "2026-10-17","materials": []},{"title": "السلامة المهنية","category": "المطالعة","unit": "الوحدة الثالثة","from": "2026-10-18","to": "2026-10-25","materials": []},{"title": "النداء","category": "القواعد اللغوية","unit": "الوحدة الثالثة","from": "2026-10-26","to": "2026-10-31","materials": [{"kind": "quiz","title": "الاختبار","desc": "اختبار شامل في أدوات النداء وأنواع المنادى.","url": "ar10/nida-quiz.html"}]},{"title": "ساحة الحناطير","category": "المطالعة","unit": "الوحدة الرابعة","from": "2026-11-01","to": "2026-11-08","materials": [{"kind": "quiz","title": "الاختبار","desc": "اختبار تقويمي بأنواع أسئلة متنوعة.","url": "ar10/hanatir-quiz.html"}]},{"title": "المقاطع الصوتية","category": "العروض","unit": "الوحدة الرابعة","from": "2026-11-09","to": "2026-11-12","materials": [{"kind": "study","title": "المادة التعليمية","desc": "أنواع المقاطع الصوتية وطريقة تقطيع البيت.","url": "ar10/arud.html"},{"kind": "quiz","title": "الاختبار","desc": "اختبار فهم درس المقاطع الصوتية.","url": "ar10/arud-quiz.html"}]},{"title": "صلاح الدين الأيوبي","category": "المطالعة","unit": "الوحدة الخامسة","from": "2026-11-13","to": "2026-11-20","materials": [{"kind": "study","title": "المادة التعليمية","desc": "الأفكار، والمفردات، والبلاغة، والقواعد.","url": "ar10/salahuddin.html"}],"isNew": true},{"title": "بكائية إلى أبي فراس الحمداني","category": "النص الشعري","unit": "الوحدة الخامسة","from": "2026-11-21","to": "2026-11-25","materials": []},{"title": "كتابة السيرة الذاتية","category": "التعبير","unit": "الوحدة الخامسة","from": "2026-11-26","to": "2026-11-30","materials": []},{"title": "مستودع الذخائر","category": "المطالعة","unit": "الوحدة السادسة","from": "2026-12-01","to": "2026-12-10","materials": []},{"title": "اسم الآلة","category": "القواعد اللغوية","unit": "الوحدة السادسة","from": "2026-12-11","to": "2026-12-17","materials": []},{"title": "هنا باقون","category": "النص الشعري","unit": "الوحدة السادسة","from": "2026-12-18","to": "2026-12-24","materials": []},{"title": "معاني زيادات الأفعال المزيدة بحرف","category": "القواعد اللغوية","unit": "الوحدة السادسة","from": "2026-12-25","to": "2026-12-31","materials": []}];
@@ -498,6 +586,7 @@ async function vLessons(v) {
 
 async function lessonForm(l, v) {
   const qz = (await getDocs(collection(db, "quizzes"))).docs.map(d => ({ id: d.id, ...d.data() })).filter(q => q.type !== "manual" && q.grade == LF.g && q.subject === LF.sub);
+  const bks = (await getDocs(collection(db, "books")).catch(() => ({ docs: [] }))).docs.map(x => ({ id: x.id, ...x.data() })).filter(b => b.grade == LF.g && bookSubject(b) === LF.sub).sort(bookCmp);
   const d = { title: "", category: "", term: LF.term || 1, isNew: false, visible: true, plannedFrom: null, plannedTo: null, materials: [], ...(l || {}) };
   modalDel = l ? async () => { if (!confirm(`حذف الدرس «${l.title}» من الخطة والصفحة الرئيسية؟\n(لا تُحذف صفحاته من الموقع)`)) return false; await deleteDoc(doc(db, "lessons", l.id)); vLessons(v); } : null;
   let mats = (d.materials || []).map(m => ({ ...m, images: (m.images || []).map(x => ({ ...x })) })), busy = false;
@@ -511,6 +600,9 @@ async function lessonForm(l, v) {
    <div class="tg"><div><b>يظهر للطلاب في المواد التعليمية</b></div><label class="sw"><input type="checkbox" id="l_v" ${d.visible !== false ? "checked" : ""}><span></span></label></div>
    <div class="tg"><div><b>علامة «جديد»</b></div><label class="sw"><input type="checkbox" id="l_n" ${d.isNew ? "checked" : ""}><span></span></label></div>
    ${secPickHTML("l_sec", d.sections)}
+   ${bks.length ? `<div class="row"><div><label>موضع الدرس في الرزمة (اختياري)</label><select id="l_bk"><option value="">—</option>${bks.map(b => `<option value="${esc(b.id)}" ${b.id === d.bookId ? "selected" : ""}>${esc(bookTitle(b))}${b.track ? " – " + esc(b.track) : ""}${packName(b) ? " – " + packName(b) : ""}</option>`).join("")}</select></div>
+    <div><label>رقم الصفحة</label><input id="l_bp" type="number" min="1" dir="ltr" value="${esc(d.bookPage || "")}" placeholder="34"></div></div>
+    <p class="hint">يظهر للطالب داخل الدرس: «في الرزمة…، ص 34» مع رابط الرزمة.</p>` : ""}
    <h2 style="margin-top:14px">مواد الدرس</h2><div id="l_m"></div>
    <button type="button" class="btn sm ghost" id="l_add">+ إضافة مادة</button>`, async () => {
     const title = $("#l_t").value.trim(); if (!title) throw new Error("اكتب عنوان الدرس.");
@@ -524,7 +616,8 @@ async function lessonForm(l, v) {
       return { ...o, url: (m.url || "").trim().replace(/^https?:\/\/(www\.)?mrmas\.school\/?/, "").replace(/^\/+/, "") };
     }).filter(m => m && m.url);
     const data = { title, unit: $("#l_u").value.trim(), category: $("#l_c").value.trim(), term: Number($("#l_term").value), visible: $("#l_v").checked, isNew: $("#l_n").checked,
-      plannedFrom: f ? new Date(f + "T00:00") : null, plannedTo: t ? new Date(t + "T23:59") : null, materials, subject: LF.sub, grade: Number(LF.g), sections: readSecPick("l_sec") };
+      plannedFrom: f ? new Date(f + "T00:00") : null, plannedTo: t ? new Date(t + "T23:59") : null, materials, subject: LF.sub, grade: Number(LF.g), sections: readSecPick("l_sec"),
+      bookId: $("#l_bk") ? $("#l_bk").value : (d.bookId || ""), bookPage: $("#l_bp") ? (Number($("#l_bp").value) || 0) : (d.bookPage || 0) };
     let lid = l ? l.id : null;
     if (l) await updateDoc(doc(db, "lessons", l.id), data);
     else lid = (await addDoc(collection(db, "lessons"), { ...data, order: lessons.length + 1, taughtAt: null, createdBy: user.uid, createdAt: serverTimestamp() })).id;

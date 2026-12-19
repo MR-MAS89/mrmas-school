@@ -153,7 +153,7 @@ service cloud.firestore {
       allow read: if signedIn();
       allow create: if (isAdmin() || teachesGrade(request.resource.data.grade))
         && request.resource.data.keys().hasOnly(['grade', 'subject', 'sections', 'kind', 'title', 'text', 'url', 'ref', 'at', 'createdAt', 'by'])
-        && request.resource.data.grade is int && request.resource.data.kind in ['material', 'shown', 'quiz'];
+        && request.resource.data.grade is int && request.resource.data.kind in ['material', 'shown', 'quiz', 'book'];
       allow delete: if isAdmin() || teachesGrade(resource.data.grade);
     }
 
@@ -577,6 +577,22 @@ service cloud.firestore {
         allow create, update: if anyAuth() && uid == request.auth.uid && request.resource.data.keys().hasOnly(['at']) && request.resource.data.at == request.time
           && (resource == null || request.time > resource.data.at + duration.value(2, 's'));
       }
+    }
+
+    // الرزم التعليمية والكتب: يقرؤها الجميع حتى الزوار، ويديرها المدير، ويزيد أي زائر عدّاد التحميل واحدًا فقط
+    match /books/{bid} {
+      allow read: if true;
+      allow create, delete: if isAdmin();
+      allow update: if isAdmin() || (changed().hasOnly(['dl']) && request.resource.data.dl == resource.data.get('dl', 0) + 1);
+    }
+    // بلاغات «الرابط لا يعمل»: يرسلها أي زائر، ويقرؤها المدير ويحذفها
+    match /bookReports/{rid} {
+      allow read, delete: if isAdmin();
+      allow create: if request.resource.data.keys().hasOnly(['book', 'title', 'note', 'at'])
+        && request.resource.data.book is string && request.resource.data.book.size() <= 60
+        && request.resource.data.title is string && request.resource.data.title.size() <= 200
+        && request.resource.data.note is string && request.resource.data.note.size() <= 300
+        && request.resource.data.at == request.time;
     }
 
     match /{document=**} {

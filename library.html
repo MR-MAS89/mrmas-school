@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><script>try{var t=localStorage.getItem("masTheme");if(t)document.documentElement.dataset.theme=t}catch(e){}</script><link rel="manifest" href="/manifest.webmanifest"><link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>مكتبة الرزم التعليمية | MR.MAS</title>
+<meta name="description" content="رزم غزة التعليمية للصفوف من الأول إلى الثاني عشر بكل فروعها، للعرض والتحميل مجانًا – المعلم محمد السلاخي">
+<link rel="icon" type="image/png" href="/favicon.png">
+<meta name="theme-color" content="#07091a">
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/assets/tokens.css"><link rel="stylesheet" href="/assets/app.css">
+<style>
+.lw{max-width:980px;margin:0 auto;padding:16px 14px 56px}
+.lh{text-align:center;margin:6px 0 16px}.lh h1{margin:0;font-size:clamp(22px,5vw,30px)}.lh p{margin:4px 0 0;color:var(--mut)}
+.gr{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:8px;margin:0 0 14px}
+.gr button{font:inherit;font-weight:800;min-height:48px;border-radius:var(--r-m);border:1.5px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+.gr button[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+.gr button:focus-visible,.fl select:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.fl{display:flex;gap:10px;flex-wrap:wrap;margin:0 0 14px}.fl>div{flex:1;min-width:200px}.fl label{margin-top:0}
+.fl select,.fl input{min-height:46px}
+.cnt{color:var(--mut);font-weight:700;margin:0 2px 8px}
+.emp{text-align:center;color:var(--mut);padding:26px 10px}
+.src{color:var(--mut);font-size:13px;text-align:center;margin-top:22px}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+</style>
+</head>
+<body>
+<header class="bar"><div class="in"><a href="./"><img src="logo.png" alt="MR.MAS – الصفحة الرئيسية"></a><nav><a href="./">→ الرئيسية</a></nav></div></header>
+<main class="lw" id="main">
+ <div class="lh"><h1>مكتبة الرزم التعليمية</h1><p>رزم غزة التعليمية لكل الصفوف وبكل فروعها، للعرض والتحميل مجانًا</p></div>
+ <h2 id="gT" class="sr-only">اختر الصف</h2>
+ <div class="gr" id="gr" role="group" aria-labelledby="gT"></div>
+ <div class="fl" id="fl"></div>
+ <div id="out" aria-live="polite"><p class="loading">جارٍ التحميل…</p></div>
+ <p class="src">المصدر: وزارة التربية والتعليم العالي – <a href="https://www.moe.edu.ps/gaza/subjects" target="_blank" rel="noopener">صفحة الرزم التعليمية</a></p>
+</main>
+<script type="module">
+import { GRADES, esc, countVisit } from "./assets/fb.js";
+import { getBooks, bookGroups, bindBooks, ensureBookCss, bookItem, bookSubject } from "./assets/books.js";
+ensureBookCss();
+const $ = s => document.querySelector(s), out = $("#out");
+const U = new URL(location.href), LS = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { return null; } };
+let all = [];
+try { all = await getBooks(); } catch (e) { out.innerHTML = '<div class="card center"><h2>تعذّر تحميل المكتبة</h2><p>تحقق من الاتصال وحاول مرة أخرى.</p></div>'; throw e; }
+countVisit();
+const F = { g: Number(U.searchParams.get("g") || LS("mrmasLibG") || 0), t: U.searchParams.get("t") || "", q: "" };
+const has = g => all.some(b => b.grade == g);
+$("#gr").innerHTML = GRADES.map((n, i) => has(i + 1) ? `<button type="button" data-g="${i + 1}" aria-pressed="${F.g == i + 1}">${n}</button>` : "").join("");
+$("#gr").querySelectorAll("[data-g]").forEach(b => b.onclick = () => { F.g = Number(b.dataset.g); F.t = ""; LS("mrmasLibG", F.g); syncUrl(); draw(); });
+const syncUrl = () => { const u = new URL(location.href); u.searchParams.set("g", F.g); F.t ? u.searchParams.set("t", F.t) : u.searchParams.delete("t"); history.replaceState(null, "", u); };
+function draw() {
+  $("#gr").querySelectorAll("[data-g]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.g == F.g)));
+  const q = F.q.trim();
+  if (!F.g && !q) {
+    $("#fl").innerHTML = searchBox();
+    bindSearch();
+    out.innerHTML = '<p class="emp">اختر الصف لتظهر رزمه التعليمية، أو ابحث باسم المادة.</p>'; return;
+  }
+  const inG = F.g ? all.filter(b => b.grade == F.g) : all, tracks = [...new Set(inG.map(b => b.track || ""))].filter(Boolean);
+  if (F.t && !tracks.includes(F.t)) F.t = "";
+  $("#fl").innerHTML = (tracks.length && F.g ? `<div><label for="ft">الفرع</label><select id="ft"><option value="">كل الفروع</option>${tracks.map(t => `<option ${t === F.t ? "selected" : ""}>${esc(t)}</option>`).join("")}</select></div>` : "") + searchBox();
+  if ($("#ft")) $("#ft").onchange = e => { F.t = e.target.value; syncUrl(); draw(); };
+  bindSearch();
+  const list = (q ? (F.g ? inG : all) : inG).filter(b => (!F.t || (b.track || "") === F.t) && (!q || (b.subject + " " + bookSubject(b) + " " + (b.title || "")).includes(q)));
+  if (!list.length) { out.innerHTML = '<p class="emp">لا توجد رزم مطابقة.</p>'; return; }
+  const nm = list.length === 1 ? "ملف واحد" : list.length === 2 ? "ملفان" : list.length <= 10 ? list.length + " ملفات" : list.length + " ملفًا";
+  out.innerHTML = `<p class="cnt">${F.g ? "الصف " + esc(GRADES[F.g - 1]) + " · " : ""}${nm}</p>` +
+    (F.g ? bookGroups(list) : `<div class="bkl">${list.map(b => bookItem(b, { showGrade: true })).join("")}</div>`);
+  bindBooks(out, list);
+}
+const searchBox = () => `<div><label for="fq">بحث باسم المادة</label><input id="fq" type="search" value="${esc(F.q)}" placeholder="مثال: الرياضيات"></div>`;
+const bindSearch = () => { const i = $("#fq"); if (!i) return; i.oninput = () => { F.q = i.value; const pos = i.selectionStart; draw(); const n = $("#fq"); n.focus(); try { n.setSelectionRange(pos, pos); } catch (e) {} }; };
+draw();
+</script>
+</body>
+</html>

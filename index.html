@@ -234,6 +234,7 @@ footer .logo{height:120px;margin:0 auto 10px}
     <p class="intro">أجمع بين حب العربية وشغف التقنية، فأصمّم لطلابي مواد تعليمية واختبارات تفاعلية تجعل التعلّم أسهل وأمتع، وتساعد كل طالب على معرفة مستواه وتطوير نفسه.</p>
     <div class="btns">
      <a class="btn go" href="#materials">المواد التعليمية</a>
+     <a class="btn go" href="/library.html">مكتبة الرزم التعليمية</a>
     </div>
    </div>
    <img class="photo" src="photo.jpg" alt="صورة المعلم محمد السلاخي">
@@ -330,6 +331,13 @@ footer .logo{height:120px;margin:0 auto 10px}
    <span aria-hidden="true" style="font-weight:800;color:#f0b92e">←</span>
   </a>
  </section>
+ <section class="sec" id="libHome" aria-labelledby="lbT">
+  <a href="/library.html" style="display:flex;align-items:center;gap:14px;padding:16px 18px;border-radius:18px;background:var(--card);border:1.5px solid var(--line);color:var(--ink);text-decoration:none;box-shadow:0 6px 20px rgba(11,42,91,.08)">
+   <svg viewBox="0 0 24 24" width="40" height="40" fill="none" stroke="#c8940f" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z"/><path d="M4 20.5A2.5 2.5 0 0 0 6.5 23H20v-5"/><path d="M12 6.5v6M9.5 10l2.5 2.5 2.5-2.5"/></svg>
+   <span style="flex:1"><b id="lbT" style="display:block;font-size:1.2rem">مكتبة الرزم التعليمية</b><span style="color:var(--mut)">رزم غزة التعليمية لكل الصفوف من الأول إلى الثاني عشر وبكل فروعها، للعرض والتحميل مجانًا.</span></span>
+   <span aria-hidden="true" style="font-weight:800;color:#c8940f">←</span>
+  </a>
+ </section>
  <section class="sec" id="materials">
   <h2>المواد التعليمية</h2>
   <div class="lock" id="lock" hidden></div>
@@ -390,11 +398,12 @@ document.addEventListener('keydown',function(e){if(e.key==='Escape')qm.hidden=tr
 <script type="module">
 import { start as notifyStart } from "./assets/notify.js";
 import { completeProfiles, genderIcon } from "./assets/ui.js";
+import { getBooks, bookSubject, booksDrawer, bindBooks, ensureBookCss, bookTitle, packName, bookLinks } from "./assets/books.js";
 import { authReady, getSite, getMe, myStudents, activeSid, getLessons, getProgress, progressOf, trackable, mkey, KINDS, GRADES, esc, mediaSrc, toDate, countVisit } from "./assets/fb.js";
 // درس هذا الأسبوع: اليوم يقع في الفترة المخططة للدرس
 const thisWeek = l => { const a = l.plannedFrom && toDate(l.plannedFrom), b = l.plannedTo && toDate(l.plannedTo), n = Date.now(); return !!(a && b && a <= n && n <= b); };
 const lock = document.getElementById("lock"), acct = document.getElementById("acct"), sec = document.getElementById("materials");
-const lessonsP = getLessons().catch(() => []);
+const lessonsP = getLessons().catch(() => []), booksP = getBooks().catch(() => []);
 const [user, site] = await Promise.all([authReady(), getSite()]);
 // روابط صفحات المدارس الظاهرة (المبدعون، الاحتياجات، المبادرات، الإنجازات)
 { const PK = [["creator", "🌟", "المبدعون وصناع المحتوى"], ["need", "🤝", "احتياجات المدارس"], ["initiative", "🌱", "المبادرات والأنشطة"], ["achievement", "🏆", "الإنجازات"]].filter(([k]) => ((site || {}).pages || {})[k]);
@@ -433,6 +442,11 @@ if (!st && !staff && !site.guestAccess) {
   try { lessons = (await lessonsP).filter(l => l.visible !== false && (l.materials || []).length); } catch (e) {}
   if (lessons.length) {
     const prog = st ? (await getProgress(st.id)) || {} : {};
+    const books = await booksP; ensureBookCss();
+    const bookById = id => books.find(b => b.id === id);
+    // سطر «في الرزمة…» داخل الدرس المربوط برزمة
+    const bookLine = l => { const b = l.bookId && bookById(l.bookId); if (!b) return "";
+      return `<a class="mat bkln" href="${esc(bookLinks(b).view)}" target="_blank" rel="noopener" style="grid-column:1/-1;display:flex;align-items:center;gap:8px;text-decoration:none;font-weight:700;padding:10px 14px"><span aria-hidden="true">📖</span><span>في ${esc(packName(b) || "رزمة " + bookTitle(b))}${l.bookPage ? "، ص " + esc(l.bookPage) : ""}</span><span style="margin-inline-start:auto;color:var(--mut)">افتح الرزمة ↗</span></a>`; };
     const done = prog.done || {};
     if (st) lessons = lessons.filter(l => l.grade == st.grade);
     const groups = {}; lessons.forEach(l => { const k = l.subject + "|" + l.grade; (groups[k] = groups[k] || []).push(l); });
@@ -451,9 +465,10 @@ if (!st && !staff && !site.guestAccess) {
         return `<div class="gset" data-k="${esc(k)}" ${gi ? "hidden" : ""}>
          ${st && p.total ? `<div class="prg"><div class="prg-t"><b>إنجازك في ${esc(sub)}</b><span>${p.pct}% · ${p.done} من ${p.total}</span></div><div class="prg-b"><i style="width:${p.pct}%"></i></div>
            ${last ? `<a class="prg-l" href="${esc(last.url)}">📍 أكمل من حيث توقفت: <b>${esc(last.title || "")}</b> ←</a>` : ""}</div>` : ""}
+         ${booksDrawer(books.filter(b => b.grade == g && bookSubject(b) === sub), sub)}
          <p class="sub">اختر الدرس لتظهر مواده</p>
          <div class="drawers">${L.map((l, i) => `<details class="dr"><summary><span class="dn">${i + 1}</span><span class="dt"><b>${esc(l.title)}</b><small>${esc(l.category || "")}${l.category ? " · " : ""}${l.materials.length} ${l.materials.length === 1 ? "مادة" : "مواد"}</small></span>${l.isNew ? '<em class="new">جديد</em>' : ""}${thisWeek(l) ? '<em class="wk">درس هذا الأسبوع</em>' : ""}${st && progressOf([l], done).total && progressOf([l], done).pct === 100 ? '<em class="now">✓</em>' : ""}<span class="chev" aria-hidden="true"></span></summary>
-           <div class="mats">${l.materials.map(m => mat(l, m)).join("")}</div></details>`).join("")}</div></div>`;
+           <div class="mats">${bookLine(l)}${l.materials.map(m => mat(l, m)).join("")}</div></details>`).join("")}</div></div>`;
       }).join("");
       const tabs = `<div class="tabs" role="tablist">${keys.map((k, i) => { const [sub, g] = k.split("|"); return `<button class="tab${i ? " off" : ""}" role="tab" data-k="${esc(k)}" aria-selected="${!i}">${esc(sub)} – الصف ${GRADES[g - 1]}</button>`; }).join("")}</div>`;
       lock.insertAdjacentHTML("afterend", tabs + html);
@@ -462,6 +477,7 @@ if (!st && !staff && !site.guestAccess) {
         sets().forEach(x => x.hidden = x.dataset.k !== b.dataset.k);
       });
       sec.querySelectorAll(".qrb").forEach(b => b.onclick = () => window.showQR(b.dataset.u, b.dataset.t));
+      bindBooks(sec, books);
       // معاينة مصغّرة لصور المادة (تُحمَّل عند فتح الدرس)
       const loadThumbs = root => root.querySelectorAll("[data-ms]").forEach(t => { const src = t.dataset.ms; t.removeAttribute("data-ms"); mediaSrc(src).then(u => { if (u) t.style.backgroundImage = `url("${u}")`; }).catch(() => {}); });
       sec.querySelectorAll(".dr").forEach(d => { if (d.open) loadThumbs(d); d.addEventListener("toggle", () => d.open && loadThumbs(d)); });
