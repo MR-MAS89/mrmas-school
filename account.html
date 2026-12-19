@@ -94,7 +94,7 @@ body.mini .kid{justify-content:center}
 </style>
 </head>
 <body>
-<header class="bar"><div class="in"><div class="lg"><button class="mnu" id="mnu" type="button" aria-label="إظهار القائمة أو طيّها">☰</button><a href="./"><img src="logo.png" alt="MR.MAS"></a></div><nav><a href="./#materials">المواد التعليمية</a><a href="admin/" id="toAdmin" hidden>لوحة التحكم</a><span data-bell hidden></span><button id="out" type="button">خروج</button></nav></div></header>
+<header class="bar"><div class="in"><div class="lg"><button class="mnu" id="mnu" type="button" aria-label="إظهار القائمة أو طيّها">☰</button><a href="./"><img src="logo.png" alt="MR.MAS"></a></div><nav><a href="./#materials">المواد التعليمية</a><a href="admin/" id="toAdmin" hidden>لوحة التحكم</a><span data-bell hidden></span><span id="gearw" style="display:inline-flex"></span><button id="out" type="button">خروج</button></nav></div></header>
 
 <div class="acc">
  <aside class="aside" id="side" aria-label="أقسام حسابي">
@@ -105,7 +105,7 @@ body.mini .kid{justify-content:center}
  </aside>
  <main class="accm" id="main"><p class="loading">جارٍ التحميل…</p></main>
 </div>
-<nav class="bnav" id="bnav" aria-label="أقسام حسابي"></nav>
+<nav class="bnav ub" id="bnav" aria-label="تنقّل الطالب"></nav>
 
 <div class="modal" id="mod" hidden><form class="card" id="mf" novalidate>
  <h2 id="mt">إضافة طالب</h2>
@@ -116,6 +116,7 @@ body.mini .kid{justify-content:center}
 
 <script type="module">
 import { ICP } from "./assets/icons.js";
+import { bnavHTML, gearHTML } from "./assets/bnav.js";
 import { auth, db, authReady, getSite, getMe, myStudents, activeSid, gradeName, errAr, esc, signOut, doc, setDoc, addDoc, collection, serverTimestamp, updatePassword, reauthenticateWithCredential, EmailAuthProvider } from "./assets/fb.js";
 import { getLessons, getProgress, progressOf, planStatus, fmtDay, trackable, mkey, quizState } from "./assets/fb.js";
 import { getDocs, getDoc, query, where, finalScore, weighted, wMax, gradeLabel, MODES, toDate } from "./assets/fb.js";
@@ -155,7 +156,7 @@ const params = new URLSearchParams(location.search);
 function pickSec() { const h = location.hash.slice(1); return SECS.some(s => s[0] === h) ? h : (LS("masAccSec") || "overview"); }
 
 function navHTML(mobile) {
-  return `<a href="/challenges.html"><i>${I("swords")}</i><span class="lb">${mobile ? "التحديات" : "ساحة التحديات"}</span></a>` + SECS.map(([k, ic, lb, sh]) => { const n = badges[k] || 0, dis = !stu && k !== "settings";
+  return `<a href="/challenges.html"><i>${I("swords")}</i><span class="lb">${mobile ? "التحديات" : "ساحة التحديات"}</span></a>` + SECS.filter(x => x[0] !== "settings").map(([k, ic, lb, sh]) => { const n = badges[k] || 0, dis = !stu && k !== "settings";
     return `<button type="button" data-sec="${k}" class="${sec === k ? "on" : ""}" ${dis ? "disabled style=\"opacity:.45\"" : ""} aria-current="${sec === k ? "page" : "false"}"><i>${I(ic)}</i><span class="lb">${mobile ? sh : lb}</span>${n ? `<em class="bd">${n}</em>` : ""}</button>`; }).join("");
 }
 function kidsHTML() {
@@ -164,7 +165,7 @@ function kidsHTML() {
 }
 function drawNav() {
   $("#who").innerHTML = `<div class="wt">${students.length > 1 ? "الأبناء" : "الطالب"}</div>${kidsHTML() || '<p class="hint" style="margin:4px 6px">لا يوجد طلاب بعد.</p>'}`;
-  $("#snav").innerHTML = navHTML(false); $("#bnav").innerHTML = navHTML(true);
+  $("#snav").innerHTML = navHTML(false); $("#bnav").innerHTML = bnavHTML(sec, true, badges, !stu); $("#gearw").innerHTML = gearHTML(true, sec === "settings");
 }
 document.addEventListener("click", e => {
   const b = e.target.closest("[data-sec]"); if (b && !b.disabled) { go(b.dataset.sec); return; }

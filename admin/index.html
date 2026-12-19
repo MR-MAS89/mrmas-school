@@ -114,6 +114,7 @@ import { buildReport, aiPromptStudent, REPORT_PARTS, fmtDayY } from "../assets/f
 import { getLessons, KINDS, planStatus, progressOf, fmtDay, addDoc, compressImage, mediaSrc, newId, imageUrl, dayKey } from "../assets/fb.js";
 import { BOOK_KINDS, bookSubject, bookCmp, driveId, bookLinks, fmtSize, isNewBook, termName, packName, bookTitle } from "../assets/books.js";
 import { BOOK_SEED } from "../assets/books-seed.js";
+import { SEED as PSEED, pick as pPick, editorHTML as pEditor, bindEditor as pBind, readEditor as pRead } from "../assets/tprofile.js";
 import { MODES, quizState, finalScore, weighted, wMax, countLabel, gradeLabel, DEFAULT_SCALE, toDate, fmtDate, r2, minAr } from "../assets/fb.js";
 
 const $ = s => document.querySelector(s), main = $("#main");
@@ -171,8 +172,8 @@ const isOwner = site.ownerUid === user.uid;
 if (!isAdmin && !isTeacher && !isPrincipal && !isSupervisor) { main.innerHTML = `<div class="card center"><h2>لا تملك صلاحية الدخول إلى لوحة التحكم</h2><a class="btn" href="../account.html">إلى حسابي</a></div>`; await new Promise(() => {}); }
 
 /* ========== الهيكل ========== */
-const TABS = isSupervisor ? [SPERM.results && ["pr", "النتائج والتقارير"], SPERM.progress && ["sp", "تقدم المنهاج"], SPERM.content && ["sk", "الدروس والاختبارات"], SPERM.notes && ["no", "ملاحظاتي للمعلمين"], SPERM.compare && ["sm", "المقارنة بين المدارس"], SPERM.live && ["sl", "المسابقات المباشرة"]].filter(Boolean) : isPrincipal ? [["st", "الطلاب"], ["te", "المعلمون"], ["pr", "النتائج والتقارير"], ["sc", "بيانات المدرسة"], ["pg", "صفحات المدرسة"], ["no", "ملاحظات المشرفين"], ["sx", "الإحصاءات"]] : isAdmin ? [["st", "الطلاب"], ["ls", "الدروس والخطة"], ["qz", "الاختبارات"], ["lv", "المسابقات المباشرة"], ["rp", "التقارير"], ["nt", "التنبيهات المرسلة"], ["bk", "الرزم والكتب"], ["te", "المعلمون"], ["pg", "صفحات المدارس"], ["no", "ملاحظات المشرفين"], ["se", "الإعدادات"], ["sx", "الإحصاءات"]] : [["st", "الطلاب"], ["ls", "الدروس والخطة"], ["qz", "الاختبارات"], ["lv", "المسابقات المباشرة"], ["rp", "التقارير"], ["nt", "التنبيهات المرسلة"], ["pg", "اقتراحات لصفحات المدرسة"], ["no", "ملاحظات المشرف"], ["sx", "الإحصاءات"]];
-const ICO = { pg: "school", no: "note", sm: "scale", sl: "trophy", sp: "trend", sk: "book", pr: "chart", sc: "school", st: "users", ls: "book", qz: "quiz", lv: "trophy", rp: "file", nt: "bell", bk: "book", sx: "chart", te: "teacher", se: "set" }, MAIN_K = ["st", "ls", "qz", "lv", "rp", "nt", "bk", "sx", "pr", "sc", "sp", "sk", "no", "sm", "sl", "pg"];
+const TABS = isSupervisor ? [SPERM.results && ["pr", "النتائج والتقارير"], SPERM.progress && ["sp", "تقدم المنهاج"], SPERM.content && ["sk", "الدروس والاختبارات"], SPERM.notes && ["no", "ملاحظاتي للمعلمين"], SPERM.compare && ["sm", "المقارنة بين المدارس"], SPERM.live && ["sl", "المسابقات المباشرة"]].filter(Boolean) : isPrincipal ? [["st", "الطلاب"], ["te", "المعلمون"], ["pr", "النتائج والتقارير"], ["sc", "بيانات المدرسة"], ["pg", "صفحات المدرسة"], ["no", "ملاحظات المشرفين"], ["sx", "الإحصاءات"]] : isAdmin ? [["st", "الطلاب"], ["ls", "الدروس والخطة"], ["qz", "الاختبارات"], ["lv", "المسابقات المباشرة"], ["rp", "التقارير"], ["nt", "التنبيهات المرسلة"], ["bk", "الرزم والكتب"], ["te", "المعلمون"], ["pg", "صفحات المدارس"], ["no", "ملاحظات المشرفين"], ["se", "الإعدادات"], ["sx", "الإحصاءات"]] : [["st", "الطلاب"], ["ls", "الدروس والخطة"], ["qz", "الاختبارات"], ["lv", "المسابقات المباشرة"], ["rp", "التقارير"], ["nt", "التنبيهات المرسلة"], ["pg", "اقتراحات لصفحات المدرسة"], ["no", "ملاحظات المشرف"], ["sx", "الإحصاءات"], ["pf", "ملفي التعريفي"]];
+const ICO = { pg: "school", no: "note", sm: "scale", sl: "trophy", sp: "trend", sk: "book", pr: "chart", sc: "school", st: "users", ls: "book", qz: "quiz", lv: "trophy", rp: "file", nt: "bell", bk: "book", sx: "chart", te: "teacher", se: "set", pf: "teacher" }, MAIN_K = ["st", "ls", "qz", "lv", "rp", "nt", "bk", "sx", "pr", "sc", "sp", "sk", "no", "sm", "sl", "pg"];
 const side = $("#side"), dim = $("#sdim"), mnu = $("#mnu"), wide = () => matchMedia("(min-width:901px)").matches;
 const navBtn = ([k, t]) => `<button type="button" data-k="${k}"><i>${icon(ICO[k] || "list")}</i>${t}<span id="b_${k}"></span></button>`;
 side.innerHTML = `<div class="hi">مرحبًا ${esc(me.name || "")}<br>${isSupervisor ? `مشرف ${esc(me.subject || "")} – ${(me.schools || []).length ? me.schools.map(esc).join("، ") : "كل المدارس"}` : isPrincipal ? `مدير مدرسة: ${PS.map(esc).join("، ")}` : isAdmin ? "مدير الموقع" : `معلم ${esc(me.subject || "")} – ${(me.grades || []).map(gradeName).join("، ")}`}</div>
@@ -248,7 +249,7 @@ async function loadTeachers() {
 
 function show() {
   const v = $("#v");
-  try { ({ st: vStudents, ls: vLessons, qz: vQuizzes, lv: vLive, rp: vReports, nt: vNotices, bk: vBooks, te: vTeachers, se: vSettings, sx: vStats, pr: vPResults, sc: vPSchool, sp: vSProgress, sk: vSContent, no: vNotes, pg: vPages, sm: vSCompare, sl: vSLive, none: x => x.innerHTML = '<div class="card center"><h2>لم تُحدَّد لك صلاحيات بعد</h2><p class="hint">تواصل مع مالك الموقع.</p></div>' })[tab](v); }
+  try { ({ st: vStudents, ls: vLessons, qz: vQuizzes, lv: vLive, rp: vReports, nt: vNotices, bk: vBooks, te: vTeachers, se: vSettings, pf: vMyProfile, sx: vStats, pr: vPResults, sc: vPSchool, sp: vSProgress, sk: vSContent, no: vNotes, pg: vPages, sm: vSCompare, sl: vSLive, none: x => x.innerHTML = '<div class="card center"><h2>لم تُحدَّد لك صلاحيات بعد</h2><p class="hint">تواصل مع مالك الموقع.</p></div>' })[tab](v); }
   catch (er) { v.innerHTML = `<p class="msg err">${esc(errAr(er))}</p>`; }
 }
 
@@ -1150,8 +1151,61 @@ async function vTeachers(v) {
     const t = teachers.find(x => x.id === b.dataset.ts);
     await updateDoc(doc(db, "users", t.id), { status: t.status === "active" ? "blocked" : "active" }); vTeachers(v);
   });
+  if (isAdmin) vProfiles(v);
   if (isAdmin) vPrincipals(v);
   if (isOwner) vSupervisors(v);
+}
+
+/* ========== ملفات المعلمين في الصفحة الرئيسية (لكل مادة ملف) ========== */
+async function vProfiles(v) {
+  const box = document.createElement("div"); box.className = "card"; box.style.marginTop = "16px"; v.appendChild(box);
+  box.innerHTML = '<h2>ملفات المعلمين في الصفحة الرئيسية</h2><p class="hint">جارٍ التحميل…</p>';
+  const subs = site.subjects || [];
+  const pub = {}, drafts = {};
+  await Promise.all(subs.map(async sub => { try { const d = await getDoc(doc(db, "profiles", sub)); if (d.exists()) pub[sub] = d.data(); } catch (e) {} }));
+  try { (await getDocs(collection(db, "profileDrafts"))).docs.forEach(d => { const x = d.data(); if (x.status === "pending") drafts[x.subject] = { id: d.id, ...x }; }); } catch (e) {}
+  box.innerHTML = `<h2>ملفات المعلمين في الصفحة الرئيسية</h2>
+   <p class="hint" style="margin-top:0">عندما يختار الطالب مادة تظهر صورة معلمها وبياناته مكان ملفك. المادة التي ليس لها ملف تُظهر ملفك أنت.</p>
+   <div class="tblw"><table class="tbl cards"><thead><tr><th>المادة</th><th>الملف</th><th>تعديل المعلم</th><th>إجراءات</th></tr></thead><tbody>
+   ${subs.map(sub => { const p = pub[sub], dr = drafts[sub], sd = !p && PSEED[sub];
+     return `<tr><td><b>${esc(sub)}</b></td><td>${p ? `<span class="pill active">منشور</span> ${esc(p.name)}` : sd ? `<span class="pill pending">مبدئي</span> ${esc(sd.name)}` : '<span class="hint">ملفك أنت</span>'}</td>
+      <td>${dr ? `<span class="pill pending">بانتظار موافقتك</span><br><small class="hint">${esc(dr.teacherName || "")}</small>` : '<span class="hint">—</span>'}</td>
+      <td><div class="acts"><button class="btn sm ghost" data-pe="${esc(sub)}">${p ? "تعديل" : "إنشاء"}</button>${dr ? `<button class="btn sm ok" data-pa="${esc(sub)}">مراجعة واعتماد</button>` : ""}${p ? `<button class="btn sm ghost" data-pd="${esc(sub)}">حذف</button>` : ""}</div></td></tr>`; }).join("") || '<tr><td colspan="4" class="empty">أضف المواد من الإعدادات أولًا.</td></tr>'}</tbody></table></div>`;
+  const edit = (sub, base, draft) => {
+    openModal(`ملف معلم ${sub}${draft ? " (تعديل المعلم)" : ""}`, pEditor(base) + (draft ? '<p class="hint">راجع التعديل ثم اضغط «حفظ» لاعتماده ونشره.</p>' : ""), async () => {
+      const d = pRead(); await setDoc(doc(db, "profiles", sub), { ...d, subject: sub, by: user.uid, updatedAt: serverTimestamp() });
+      if (draft) await deleteDoc(doc(db, "profileDrafts", draft.id));
+      box.remove(); vProfiles(v);
+    });
+    pBind(compressImage);
+  };
+  box.querySelectorAll("[data-pe]").forEach(b => b.onclick = () => edit(b.dataset.pe, pub[b.dataset.pe] || PSEED[b.dataset.pe] || {}));
+  box.querySelectorAll("[data-pa]").forEach(b => b.onclick = () => { const dr = drafts[b.dataset.pa];
+    modalDel = async () => { if (!confirm("رفض تعديل المعلم وحذفه؟")) return false; await deleteDoc(doc(db, "profileDrafts", dr.id)); box.remove(); vProfiles(v); };
+    edit(b.dataset.pa, pPick(dr), dr); });
+  box.querySelectorAll("[data-pd]").forEach(b => b.onclick = async () => {
+    if (!confirm(`حذف ملف معلم «${b.dataset.pd}» من الصفحة الرئيسية؟`)) return;
+    await deleteDoc(doc(db, "profiles", b.dataset.pd)); box.remove(); vProfiles(v); });
+}
+
+/* ========== ملفي التعريفي (المعلم يعدّل ملفه وينتظر الموافقة) ========== */
+async function vMyProfile(v) {
+  const sub = me.subject || "";
+  v.innerHTML = '<p class="loading">جارٍ التحميل…</p>';
+  let pub = null, dr = null;
+  try { const d = await getDoc(doc(db, "profiles", sub)); if (d.exists()) pub = d.data(); } catch (e) {}
+  try { const d = await getDoc(doc(db, "profileDrafts", user.uid)); if (d.exists()) dr = d.data(); } catch (e) {}
+  const base = dr || pub || PSEED[sub] || { name: me.name || "" };
+  v.innerHTML = `<div class="card"><h2>ملفي التعريفي في الصفحة الرئيسية</h2>
+   <p class="hint" style="margin-top:0">يظهر ملفك لطلاب مادة «${esc(sub)}» عندما يختارونها. بعد الحفظ يراجع مدير الموقع التعديل ثم ينشره.</p>
+   <p>${dr && dr.status === "pending" ? '<span class="pill pending">تعديلك بانتظار الموافقة</span>' : pub ? '<span class="pill active">ملفك منشور</span>' : '<span class="pill pending">لم يُنشر ملف بعد</span>'}</p>
+   <form id="pff">${pEditor(base)}<p class="msg" id="pfm"></p><button class="btn gold" type="submit">حفظ وإرسال للموافقة</button></form></div>`;
+  pBind(compressImage);
+  $("#pff").onsubmit = async e => { e.preventDefault(); const b = e.submitter; b.disabled = true;
+    try { const d = pRead(); await setDoc(doc(db, "profileDrafts", user.uid), { ...d, uid: user.uid, subject: sub, teacherName: me.name || "", status: "pending", at: serverTimestamp() });
+      setMsg($("#pfm"), "تم الإرسال ✔ سيظهر بعد موافقة مدير الموقع.", "ok"); }
+    catch (er) { setMsg($("#pfm"), er.code ? errAr(er) : er.message); }
+    b.disabled = false; };
 }
 
 /* ========== مديرو المدارس (يديرهم المالك ومدير الموقع) ========== */
