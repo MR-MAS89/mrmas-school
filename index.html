@@ -424,11 +424,12 @@ if (user) {
 }
 if (!staff) countVisit();
 if (st) { // الشريط السفلي الموحّد للطالب المسجّل على الجوال، وزر الإعدادات أعلى الشاشة
-  const { bnavHTML, gearHTML } = await import("./assets/bnav.js");
+  const { bnavHTML, gearHTML, bindGear } = await import("./assets/bnav.js");
   const nav = document.createElement("nav"); nav.className = "bnav ub"; nav.setAttribute("aria-label", "تنقّل الطالب");
   nav.innerHTML = bnavHTML("materials", false);
   document.body.appendChild(nav);
-  acct.insertAdjacentHTML("afterend", gearHTML(false));
+  acct.insertAdjacentHTML("afterend", gearHTML());
+  bindGear({ onLogout: async () => { const f = await import("./assets/fb.js"); await f.signOut(f.auth); activeSid.set(null); location.reload(); } });
 }
 const sets = () => [...sec.querySelectorAll(".gset")];
 function showLock(title, text, btns) {

@@ -94,7 +94,7 @@ body.mini .kid{justify-content:center}
 </style>
 </head>
 <body>
-<header class="bar"><div class="in"><div class="lg"><button class="mnu" id="mnu" type="button" aria-label="إظهار القائمة أو طيّها">☰</button><a href="./"><img src="logo.png" alt="MR.MAS"></a></div><nav><a href="./#materials">المواد التعليمية</a><a href="admin/" id="toAdmin" hidden>لوحة التحكم</a><span data-bell hidden></span><span id="gearw" style="display:inline-flex"></span><button id="out" type="button">خروج</button></nav></div></header>
+<header class="bar"><div class="in"><div class="lg"><button class="mnu" id="mnu" type="button" aria-label="إظهار القائمة أو طيّها">☰</button><a href="./"><img src="logo.png" alt="MR.MAS"></a></div><nav><a href="admin/" id="toAdmin" hidden>لوحة التحكم</a><span data-bell hidden></span><span id="gearw" style="display:inline-flex"></span></nav></div></header>
 
 <div class="acc">
  <aside class="aside" id="side" aria-label="أقسام حسابي">
@@ -116,7 +116,7 @@ body.mini .kid{justify-content:center}
 
 <script type="module">
 import { ICP } from "./assets/icons.js";
-import { bnavHTML, gearHTML } from "./assets/bnav.js";
+import { bnavHTML, gearHTML, bindGear } from "./assets/bnav.js";
 import { auth, db, authReady, getSite, getMe, myStudents, activeSid, gradeName, errAr, esc, signOut, doc, setDoc, addDoc, collection, serverTimestamp, updatePassword, reauthenticateWithCredential, EmailAuthProvider } from "./assets/fb.js";
 import { getLessons, getProgress, progressOf, planStatus, fmtDay, trackable, mkey, quizState } from "./assets/fb.js";
 import { getDocs, getDoc, query, where, finalScore, weighted, wMax, gradeLabel, MODES, toDate } from "./assets/fb.js";
@@ -136,7 +136,10 @@ if (!me) {
   me = { phone, role: "family", status: "active" };
 }
 if (["admin", "teacher", "principal", "supervisor"].includes(me.role)) $("#toAdmin").hidden = false;
-$("#out").onclick = async () => { await signOut(auth); activeSid.set(null); location.href = "./"; };
+const logout = async () => { await signOut(auth); activeSid.set(null); location.href = "./"; };
+$("#gearw").innerHTML = gearHTML();
+const openSet = k => { const d = document.getElementById("set_" + k) || document.getElementById(k); if (d) { d.open = true; d.scrollIntoView({ block: "start", behavior: "smooth" }); } };
+bindGear({ onLogout: logout, onSection: k => { if (sec !== "settings") go("settings"); setTimeout(() => openSet(k), 60); } });
 
 // ---------- القائمة ----------
 // الأيقونات من الملف الموحد assets/icons.js
@@ -165,7 +168,7 @@ function kidsHTML() {
 }
 function drawNav() {
   $("#who").innerHTML = `<div class="wt">${students.length > 1 ? "الأبناء" : "الطالب"}</div>${kidsHTML() || '<p class="hint" style="margin:4px 6px">لا يوجد طلاب بعد.</p>'}`;
-  $("#snav").innerHTML = navHTML(false); $("#bnav").innerHTML = bnavHTML(sec, true, badges, !stu); $("#gearw").innerHTML = gearHTML(true, sec === "settings");
+  $("#snav").innerHTML = navHTML(false); $("#bnav").innerHTML = bnavHTML(sec, true, badges, !stu);
 }
 document.addEventListener("click", e => {
   const b = e.target.closest("[data-sec]"); if (b && !b.disabled) { go(b.dataset.sec); return; }
@@ -322,10 +325,10 @@ function secPlan() {
 function secSettings() {
   const th = LS("masTheme") || "auto";
   return header("إعداداتي") + `
-   ${stu ? `<details class="card coll"><summary><h2 class="ih" style="margin:0">${I("user")} الصورة الرمزية لـ${name1()}</h2><span class="cs"><span class="stav${avCls(stu)}" style="width:34px;height:34px;font-size:19px;border-radius:9px">${avIn(stu)}</span><span class="chv" aria-hidden="true"></span></span></summary><div class="cb"><div class="avs" id="avs">${stu.gender ? `<button type="button" data-av="" class="gdef ${!av(stu) ? "sel" : ""}" aria-pressed="${!av(stu)}" title="الأيقونة الافتراضية">${genderIcon(stu.gender)}</button>` : ""}${AVS.map(a => `<button type="button" data-av="${a}" class="${av(stu) === a ? "sel" : ""}" aria-pressed="${av(stu) === a}">${a}</button>`).join("")}</div>
+   ${stu ? `<details class="card coll" id="set_avatar"><summary><h2 class="ih" style="margin:0">${I("user")} الصورة الرمزية لـ${name1()}</h2><span class="cs"><span class="stav${avCls(stu)}" style="width:34px;height:34px;font-size:19px;border-radius:9px">${avIn(stu)}</span><span class="chv" aria-hidden="true"></span></span></summary><div class="cb"><div class="avs" id="avs">${stu.gender ? `<button type="button" data-av="" class="gdef ${!av(stu) ? "sel" : ""}" aria-pressed="${!av(stu)}" title="الأيقونة الافتراضية">${genderIcon(stu.gender)}</button>` : ""}${AVS.map(a => `<button type="button" data-av="${a}" class="${av(stu) === a ? "sel" : ""}" aria-pressed="${av(stu) === a}">${a}</button>`).join("")}</div>
     <p class="hint">تظهر بجانب اسمه في القائمة.</p></div></details>` : ""}
    <details class="card coll"><summary><h2 class="ih" style="margin:0">${I("auto")} المظهر</h2><span class="cs"><span class="pill active">${({ auto: "تلقائي", light: "فاتح", dark: "داكن" })[th]}</span><span class="chv" aria-hidden="true"></span></span></summary><div class="cb"><div class="thm" id="thm">${[["auto", "auto", "تلقائي"], ["light", "sun", "فاتح"], ["dark", "moon", "داكن"]].map(([k, ic, l]) => `<button type="button" class="${th === k ? "sel" : ""}" data-th="${k}" aria-pressed="${th === k}"><i>${I(ic, "lg")}</i>${l}</button>`).join("")}</div><p class="hint">«تلقائي» يتبع إعداد هاتفك أو حاسوبك.</p></div></details>
-   <details class="card coll"><summary><h2 class="ih" style="margin:0">${I("users")} الطلاب في الحساب</h2><span class="cs"><span class="pill active">${students.length}</span><span class="chv" aria-hidden="true"></span></span></summary><div class="cb">
+   <details class="card coll" id="set_students"><summary><h2 class="ih" style="margin:0">${I("users")} الطلاب في الحساب</h2><span class="cs"><span class="pill active">${students.length}</span><span class="chv" aria-hidden="true"></span></span></summary><div class="cb">
     <p class="sub" style="margin:0 0 8px">رقم الجوال: <b dir="ltr">${esc(me.phone)}</b></p>
     <div class="list">${students.map(s => `<div class="st"><span class="av stav${avCls(s)}">${avIn(s)}</span><span class="tx"><b>${esc(s.name)}</b><small>${gradeName(s.grade)} – الشعبة ${s.section} · ${esc(s.school)}</small></span><span class="sa"><span class="pill ${s.status}">${statusAr[s.status] || s.status}</span></span></div>`).join("") || '<p class="empty">لا يوجد طلاب في هذا الحساب بعد.</p>'}</div>
     <p class="hint ih">${I("lock", "sm")} بيانات الطالب مقفلة بعد التسجيل. لتصحيح أي بيان تواصل مع المعلم.</p>
@@ -362,7 +365,7 @@ function secNoStudent() {
 function drawMain() {
   const m = $("#main");
   if (!stu && sec !== "settings") { m.innerHTML = secNoStudent(); $("#add2").onclick = () => openForm(); return; }
-  if (sec === "settings") { m.innerHTML = secSettings(); bindSettings(); return; }
+  if (sec === "settings") { m.innerHTML = secSettings(); bindSettings(); const ok = params.get("open"); if (ok) { params.delete("open"); setTimeout(() => openSet(ok), 60); } return; }
   if (!D) { m.innerHTML = header("…") + '<p class="loading">جارٍ التحميل…</p>'; return; }
   m.innerHTML = ({ overview: secOverview, results: secResults, reports: secReports, plan: secPlan })[sec]();
   if (sec === "results") bindResults();
