@@ -114,7 +114,7 @@ import { buildReport, aiPromptStudent, REPORT_PARTS, fmtDayY } from "../assets/f
 import { getLessons, KINDS, planStatus, progressOf, fmtDay, addDoc, compressImage, mediaSrc, newId, imageUrl, dayKey } from "../assets/fb.js";
 import { BOOK_KINDS, bookSubject, bookCmp, driveId, bookLinks, fmtSize, isNewBook, termName, packName, bookTitle } from "../assets/books.js";
 import { BOOK_SEED } from "../assets/books-seed.js";
-import { SEED as PSEED, pick as pPick, editorHTML as pEditor, bindEditor as pBind, readEditor as pRead } from "../assets/tprofile.js";
+import { SEED as PSEED, pick as pPick, editorHTML as pEditor, bindEditor as pBind, readEditor as pRead, slugOf } from "../assets/tprofile.js";
 import { MODES, quizState, finalScore, weighted, wMax, countLabel, gradeLabel, DEFAULT_SCALE, toDate, fmtDate, r2, minAr } from "../assets/fb.js";
 
 const $ = s => document.querySelector(s), main = $("#main");
@@ -1157,6 +1157,12 @@ async function vTeachers(v) {
 }
 
 /* ========== ملفات المعلمين في الصفحة الرئيسية (لكل مادة ملف) ========== */
+// رابط صفحة المعلم الخاصة مع زر نسخ
+const tLink = sub => { const k = slugOf(sub); if (!k) return '<span class="hint">لم يُنشأ بعد</span>';
+  const u = "https://mrmas.school/" + k; return `<a href="${u}" target="_blank" rel="noopener" dir="ltr">mrmas.school/${k}</a> <button class="btn sm ghost" type="button" data-cp="${u}">نسخ</button>`; };
+const bindCopy = root => root.querySelectorAll("[data-cp]").forEach(b => b.onclick = async () => {
+  try { await navigator.clipboard.writeText(b.dataset.cp); b.textContent = "نُسخ ✓"; } catch (e) { prompt("انسخ الرابط:", b.dataset.cp); }
+  setTimeout(() => b.textContent = "نسخ", 2000); });
 async function vProfiles(v) {
   const box = document.createElement("div"); box.className = "card"; box.style.marginTop = "16px"; v.appendChild(box);
   box.innerHTML = '<h2>ملفات المعلمين في الصفحة الرئيسية</h2><p class="hint">جارٍ التحميل…</p>';
@@ -1166,9 +1172,10 @@ async function vProfiles(v) {
   try { (await getDocs(collection(db, "profileDrafts"))).docs.forEach(d => { const x = d.data(); if (x.status === "pending") drafts[x.subject] = { id: d.id, ...x }; }); } catch (e) {}
   box.innerHTML = `<h2>ملفات المعلمين في الصفحة الرئيسية</h2>
    <p class="hint" style="margin-top:0">عندما يختار الطالب مادة تظهر صورة معلمها وبياناته مكان ملفك. المادة التي ليس لها ملف تُظهر ملفك أنت.</p>
-   <div class="tblw"><table class="tbl cards"><thead><tr><th>المادة</th><th>الملف</th><th>تعديل المعلم</th><th>إجراءات</th></tr></thead><tbody>
+   <div class="tblw"><table class="tbl cards"><thead><tr><th>المادة</th><th>الملف</th><th>رابط صفحته</th><th>تعديل المعلم</th><th>إجراءات</th></tr></thead><tbody>
    ${subs.map(sub => { const p = pub[sub], dr = drafts[sub], sd = !p && PSEED[sub];
      return `<tr><td><b>${esc(sub)}</b></td><td>${p ? `<span class="pill active">منشور</span> ${esc(p.name)}` : sd ? `<span class="pill pending">مبدئي</span> ${esc(sd.name)}` : '<span class="hint">ملفك أنت</span>'}</td>
+      <td>${tLink(sub)}</td>
       <td>${dr ? `<span class="pill pending">بانتظار موافقتك</span><br><small class="hint">${esc(dr.teacherName || "")}</small>` : '<span class="hint">—</span>'}</td>
       <td><div class="acts"><button class="btn sm ghost" data-pe="${esc(sub)}">${p ? "تعديل" : "إنشاء"}</button>${dr ? `<button class="btn sm ok" data-pa="${esc(sub)}">مراجعة واعتماد</button>` : ""}${p ? `<button class="btn sm ghost" data-pd="${esc(sub)}">حذف</button>` : ""}</div></td></tr>`; }).join("") || '<tr><td colspan="4" class="empty">أضف المواد من الإعدادات أولًا.</td></tr>'}</tbody></table></div>`;
   const edit = (sub, base, draft) => {
@@ -1179,6 +1186,7 @@ async function vProfiles(v) {
     });
     pBind(compressImage);
   };
+  bindCopy(box);
   box.querySelectorAll("[data-pe]").forEach(b => b.onclick = () => edit(b.dataset.pe, pub[b.dataset.pe] || PSEED[b.dataset.pe] || {}));
   box.querySelectorAll("[data-pa]").forEach(b => b.onclick = () => { const dr = drafts[b.dataset.pa];
     modalDel = async () => { if (!confirm("رفض تعديل المعلم وحذفه؟")) return false; await deleteDoc(doc(db, "profileDrafts", dr.id)); box.remove(); vProfiles(v); };
@@ -1198,8 +1206,10 @@ async function vMyProfile(v) {
   const base = dr || pub || PSEED[sub] || { name: me.name || "" };
   v.innerHTML = `<div class="card"><h2>ملفي التعريفي في الصفحة الرئيسية</h2>
    <p class="hint" style="margin-top:0">يظهر ملفك لطلاب مادة «${esc(sub)}» عندما يختارونها. بعد الحفظ يراجع مدير الموقع التعديل ثم ينشره.</p>
+   ${slugOf(sub) ? `<p style="margin:0 0 12px"><b>رابط صفحتك لطلابك:</b> ${tLink(sub)}</p>` : ""}
    <p>${dr && dr.status === "pending" ? '<span class="pill pending">تعديلك بانتظار الموافقة</span>' : pub ? '<span class="pill active">ملفك منشور</span>' : '<span class="pill pending">لم يُنشر ملف بعد</span>'}</p>
    <form id="pff">${pEditor(base)}<p class="msg" id="pfm"></p><button class="btn gold" type="submit">حفظ وإرسال للموافقة</button></form></div>`;
+  bindCopy(v);
   pBind(compressImage);
   $("#pff").onsubmit = async e => { e.preventDefault(); const b = e.submitter; b.disabled = true;
     try { const d = pRead(); await setDoc(doc(db, "profileDrafts", user.uid), { ...d, uid: user.uid, subject: sub, teacherName: me.name || "", status: "pending", at: serverTimestamp() });

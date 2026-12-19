@@ -399,11 +399,19 @@ document.addEventListener('keydown',function(e){if(e.key==='Escape')qm.hidden=tr
 import { start as notifyStart } from "./assets/notify.js";
 import { completeProfiles, genderIcon } from "./assets/ui.js";
 import { getBooks, bookSubject, booksDrawer, bindBooks, ensureBookCss, bookTitle, packName, bookLinks } from "./assets/books.js";
-import { showFor as showTeacher } from "./assets/tprofile.js";
+import { showFor as showTeacher, TEACHERS } from "./assets/tprofile.js";
 import { authReady, getSite, getMe, myStudents, activeSid, getLessons, getProgress, progressOf, trackable, mkey, KINDS, GRADES, esc, mediaSrc, toDate, countVisit } from "./assets/fb.js";
 // درس هذا الأسبوع: اليوم يقع في الفترة المخططة للدرس
 const thisWeek = l => { const a = l.plannedFrom && toDate(l.plannedFrom), b = l.plannedTo && toDate(l.plannedTo), n = Date.now(); return !!(a && b && a <= n && n <= b); };
 const lock = document.getElementById("lock"), acct = document.getElementById("acct"), sec = document.getElementById("materials");
+// صفحة المعلم: /?t=math-rami (تصل إليها من الرابط القصير mrmas.school/math-rami)
+const TP = TEACHERS[new URLSearchParams(location.search).get("t")] || null;
+if (TP) {
+  document.title = `${TP.name} – ${TP.role} | MR.MAS`;
+  showTeacher(TP.sub);
+  const h = sec.querySelector("h2"); h.textContent = `مواد ${TP.sub}`;
+  h.insertAdjacentHTML("afterend", `<p class="sub"><a href="library.html?q=${encodeURIComponent(TP.sub)}">📚 رزم ${TP.sub} في المكتبة</a> · <a href="/">عرض جميع المواد في الموقع</a></p>`);
+}
 const lessonsP = getLessons().catch(() => []), booksP = getBooks().catch(() => []);
 const [user, site] = await Promise.all([authReady(), getSite()]);
 // روابط صفحات المدارس الظاهرة (المبدعون، الاحتياجات، المبادرات، الإنجازات)
@@ -451,6 +459,7 @@ if (!st && !staff && !site.guestAccess) {
       return `<a class="mat bkln" href="${esc(bookLinks(b).view)}" target="_blank" rel="noopener" style="grid-column:1/-1;display:flex;align-items:center;gap:8px;text-decoration:none;font-weight:700;padding:10px 14px"><span aria-hidden="true">📖</span><span>في ${esc(packName(b) || "رزمة " + bookTitle(b))}${l.bookPage ? "، ص " + esc(l.bookPage) : ""}</span><span style="margin-inline-start:auto;color:var(--mut)">افتح الرزمة ↗</span></a>`; };
     const done = prog.done || {};
     if (st) lessons = lessons.filter(l => l.grade == st.grade);
+    if (TP) lessons = lessons.filter(l => l.subject === TP.sub);
     const groups = {}; lessons.forEach(l => { const k = l.subject + "|" + l.grade; (groups[k] = groups[k] || []).push(l); });
     const keys = Object.keys(groups);
     sets().forEach(x => x.remove());

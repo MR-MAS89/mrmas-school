@@ -9,6 +9,12 @@ export const SEED = {
 };
 
 // حقول الملف: [المفتاح، التسمية، النوع، تلميح]
+// صفحة خاصة لكل معلم: mrmas.school/<المادة>-<المعلم>
+export const TEACHERS = {
+  "arabic-mohammed": { sub: "اللغة العربية", name: "أ. محمد السلاخي", role: "معلم اللغة العربية" },
+  "math-rami": { sub: "الرياضيات", name: "أ. رامي السكني", role: "معلم الرياضيات" }
+};
+export const slugOf = sub => Object.keys(TEACHERS).find(k => TEACHERS[k].sub === sub) || "";
 export const FIELDS = [
   ["name", "اسم المعلم", "text", "يظهر بعد كلمة «المعلم»"],
   ["role", "سطر التعريف", "text", "مثل: معلم الرياضيات منذ عام 2015"],
@@ -21,7 +27,10 @@ export const FIELDS = [
   ["hobbies", "الهوايات", "area", "كل هواية في سطر، ويمكن أن تبدأ برمز: 🏊 السباحة"],
   ["path", "المسيرة المهنية", "area", "كل مدرسة في سطر: المدرسة | المديرية"],
   ["skills", "المهارات", "area", "كل مهارة في سطر: المهارة | وصف قصير"],
-  ["courses", "الدورات التدريبية", "area", "كل دورة في سطر"]
+  ["courses", "الدورات التدريبية", "area", "كل دورة في سطر"],
+  ["whatsapp", "رقم واتساب للتواصل", "text", "بالأرقام مع رمز الدولة، مثل: 970599123456"],
+  ["facebook", "رابط صفحة فيسبوك", "text", "مثل: https://www.facebook.com/name"],
+  ["tiktok", "حساب تيك توك", "text", "مثل: @name"]
 ];
 export const KEYS = ["photo", ...FIELDS.map(f => f[0])];
 export const pick = o => { const r = {}; KEYS.forEach(k => { r[k] = String((o && o[k]) || "").trim(); }); return r; };
@@ -39,6 +48,19 @@ export async function getProfile(sub) {
 const lines = s => String(s || "").split(/\n+/).map(x => x.trim()).filter(Boolean);
 const two = (s, sep) => { const i = s.indexOf(sep); return i < 0 ? [s, ""] : [s.slice(0, i).trim(), s.slice(i + 1).trim()]; };
 const SKI = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.4 6.8 19.1l1-5.8L3.5 9.2l5.9-.9z"/></svg>';
+
+const SOC = {
+  whatsapp: ["واتساب", v => "https://wa.me/" + String(v).replace(/\D/g, "")],
+  facebook: ["فيسبوك", v => /^https?:/.test(v) ? v : "https://www.facebook.com/" + v.replace(/^@/, "")],
+  tiktok: ["تيك توك", v => /^https?:/.test(v) ? v : "https://www.tiktok.com/@" + v.replace(/^@/, "")]
+};
+export function contactsHTML(p) {
+  const a = Object.keys(SOC).filter(k => p && p[k]).map(k => { const u = SOC[k][1](p[k]); return /^https:\/\//.test(u) ? `<a class="soc soc-${k}" href="${esc(u)}" target="_blank" rel="noopener">${SOC[k][0]}</a>` : ""; }).join("");
+  return a ? `<div class="socs">${a}</div>` : "";
+}
+const css = document.createElement("style");
+css.textContent = ".socs{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 0}.soc{display:inline-flex;align-items:center;gap:6px;color:#fff;text-decoration:none;font-weight:700;font-size:14px;border:1.5px solid rgba(255,255,255,.4);border-radius:30px;padding:3px 14px}.soc:hover{border-color:#f0b92e;color:#f0b92e}.soc:focus-visible{outline:3px solid #f0b92e;outline-offset:2px}";
+document.head.appendChild(css);
 
 let saved = null;
 function snap(q) { return q ? { el: q, html: q.innerHTML, hidden: q.hidden } : null; }
@@ -68,7 +90,7 @@ export async function showFor(sub) {
     const txt = hg.firstElementChild, img = hg.querySelector("img.photo");
     const btns = saved.find(x => x.el === hg);
     const tmp = document.createElement("div"); tmp.innerHTML = btns.html; const b = tmp.querySelector(".btns");
-    txt.innerHTML = `<p class="hello">مرحبًا بكم، أنا</p><h1>المعلم ${esc(first)}</h1>${p.role ? `<p class="role">${esc(p.role)}</p>` : ""}${p.intro ? `<p class="intro">${esc(p.intro)}</p>` : ""}${b ? b.outerHTML : ""}`;
+    txt.innerHTML = `<p class="hello">مرحبًا بكم، أنا</p><h1>المعلم ${esc(first)}</h1>${p.role ? `<p class="role">${esc(p.role)}</p>` : ""}${p.intro ? `<p class="intro">${esc(p.intro)}</p>` : ""}${contactsHTML(p)}${b ? b.outerHTML : ""}`;
     if (img) { img.src = p.photo || "photo.jpg"; img.alt = "صورة المعلم " + first; }
   }
   const stats = $(".stats"), S = [[p.years, "عامًا في التعليم"], [p.schools, "مدارس"], [p.ncourses, "دورات تدريبية"]].filter(x => x[0]);

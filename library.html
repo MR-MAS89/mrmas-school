@@ -43,7 +43,7 @@ const U = new URL(location.href), LS = (k, v) => { try { if (v === undefined) re
 let all = [];
 try { all = await getBooks(); } catch (e) { out.innerHTML = '<div class="card center"><h2>تعذّر تحميل المكتبة</h2><p>تحقق من الاتصال وحاول مرة أخرى.</p></div>'; throw e; }
 countVisit();
-const F = { g: Number(U.searchParams.get("g") || LS("mrmasLibG") || 0), t: U.searchParams.get("t") || "", q: "" };
+const F = { g: Number(U.searchParams.get("g") || LS("mrmasLibG") || 0), t: U.searchParams.get("t") || "", q: U.searchParams.get("q") || "" };
 const has = g => all.some(b => b.grade == g);
 $("#gr").innerHTML = GRADES.map((n, i) => has(i + 1) ? `<button type="button" data-g="${i + 1}" aria-pressed="${F.g == i + 1}">${n}</button>` : "").join("");
 $("#gr").querySelectorAll("[data-g]").forEach(b => b.onclick = () => { F.g = Number(b.dataset.g); F.t = ""; LS("mrmasLibG", F.g); syncUrl(); draw(); });
