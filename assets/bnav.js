@@ -3,6 +3,7 @@ import { ICP } from "./icons.js";
 // [المفتاح، الأيقونة، التسمية، الرابط]
 export const BNAV = [
   ["materials", "book", "المواد", "/#materials"],
+  ["challenges", "swords", "التحديات", "/challenges.html"],
   ["plan", "cal", "الخطة", "/account.html#plan"],
   ["reports", "file", "التقارير", "/account.html#reports"],
   ["results", "chart", "النتائج", "/account.html#results"],
@@ -28,9 +29,11 @@ nav.bnav.ub .on{color:var(--ink)}nav.bnav.ub .on i{background:var(--soft,#fff3cf
 nav.bnav.ub .bd{position:absolute;top:0;left:calc(50% - 22px);min-width:17px;height:17px;border-radius:9px;background:#e5484d;color:#fff;font-size:11px;font-style:normal;display:flex;align-items:center;justify-content:center;padding:0 4px}
 }
 :root[data-theme=dark] nav.bnav.ub .on i{color:#f0b92e}@media (prefers-color-scheme:dark){:root:not([data-theme=light]) nav.bnav.ub .on i{color:#f0b92e}}
-.gearb{display:inline-grid;place-items:center;width:38px;height:38px;border-radius:50%;border:1.5px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;text-decoration:none;padding:0;flex:0 0 auto}
-.gearb .ic{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-.gearb:hover{border-color:var(--gold)}.gearb:focus-visible{outline:3px solid var(--gold);outline-offset:2px}.gearb.on{background:var(--gold);border-color:var(--gold);color:#1a1a1a}`;
+.gearb,.bar nav .gearb{display:inline-grid;place-items:center;width:38px;height:38px;border-radius:50%;border:1.5px solid rgba(255,255,255,.45);background:transparent;color:#fff;cursor:pointer;text-decoration:none;padding:0;flex:0 0 auto}
+.gearb .ic{width:21px;height:21px;fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.gearb:hover,.bar nav .gearb:hover{border-color:#f0b92e;color:#f0b92e}.gearb:hover .ic{stroke:#f0b92e}
+.gearb:focus-visible{outline:3px solid #f0b92e;outline-offset:2px}
+.gearb.on,.bar nav .gearb.on{background:#f0b92e;border-color:#f0b92e}.gearb.on .ic{stroke:#1a1a1a}`;
 document.head.appendChild(css);
 export const gearHTML = (inAccount, on) => inAccount
   ? `<button type="button" class="gearb${on ? " on" : ""}" data-sec="settings" aria-label="إعداداتي" title="إعداداتي">${I("gear")}</button>`
