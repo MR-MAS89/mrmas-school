@@ -49,8 +49,8 @@ const CSS = `
 .bkw[open]{border-color:var(--gold)}
 .bkw .bki{width:38px;height:38px;flex:none;border-radius:12px;display:grid;place-items:center;background:var(--soft);color:var(--goldt)}
 .bkw .bkt{flex:1;display:flex;flex-direction:column;line-height:1.5}.bkw .bkt small{font-weight:600;color:var(--mut)}
-.bkw .chev{width:10px;height:10px;border-right:2.5px solid var(--mut);border-bottom:2.5px solid var(--mut);transform:rotate(45deg);transition:transform .2s;margin:0 4px 4px}
-.bkw[open] .chev{transform:rotate(-135deg);margin:4px 4px 0}
+.bkw .bkchev{width:12px;height:12px;border-left:3px solid var(--mut);border-bottom:3px solid var(--mut);transform:rotate(-45deg);transition:.2s;margin-left:6px}
+.bkw[open] .bkchev{transform:rotate(135deg);margin-top:8px}
 .bkb{padding:0 14px 14px}
 .bkg{margin-top:10px}.bkg>h4{margin:6px 2px 8px;font-size:14px;color:var(--mut);font-weight:800}
 .bkl{display:grid;gap:8px}
@@ -110,7 +110,7 @@ export function bookGroups(list, o = {}) {
 export function booksDrawer(list, sub) {
   if (!list.length) return "";
   const nNew = list.filter(isNewBook).length;
-  return `<details class="bkw"><summary><span class="bki">${IC.book}</span><span class="bkt">الرزم التعليمية<small>${list.length} ${list.length === 1 ? "ملف" : list.length === 2 ? "ملفان" : list.length <= 10 ? "ملفات" : "ملفًا"} PDF${sub ? " – " + esc(sub) : ""}${nNew ? " · " + nNew + " جديد" : ""}</small></span>${nNew ? '<span class="bkp nw">جديد</span>' : ""}<span class="chev" aria-hidden="true"></span></summary>
+  return `<details class="bkw"><summary><span class="bki">${IC.book}</span><span class="bkt">الرزم التعليمية<small>${list.length === 1 ? "ملف واحد" : list.length === 2 ? "ملفان" : list.length + (list.length <= 10 ? " ملفات" : " ملفًا")} PDF${sub ? " – " + esc(sub) : ""}${nNew ? " · " + nNew + " جديد" : ""}</small></span>${nNew ? '<span class="bkp nw">جديد</span>' : ""}<span class="bkchev" aria-hidden="true"></span></summary>
    <div class="bkb">${bookGroups(list)}</div></details>`;
 }
 
