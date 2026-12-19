@@ -20,8 +20,11 @@ export async function getBooks(filter) {
     .filter(b => b.hidden !== true && (!filter || ((!filter.grade || b.grade == filter.grade) && (!filter.subject || bookSubject(b) === filter.subject))))
     .sort(bookCmp);
 }
+// ترتيب الفروع كما في موقع الوزارة، وأي فرع آخر بعدها أبجديًا
+const TRACK_ORDER = ["", "علمي", "العلوم الإنسانية", "ريادة الأعمال", "صناعي", "صناعي – الرسم الصناعي", "صناعي – علم الصناعة", "شرعي", "زراعي", "اقتصاد منزلي"];
+const trI = t => { const i = TRACK_ORDER.indexOf(t || ""); return i < 0 ? 99 : i; };
 export function bookCmp(a, b) {
-  return a.grade - b.grade || String(a.track || "").localeCompare(String(b.track || ""), "ar") || (a.term || 9) - (b.term || 9) || (a.pack || 0) - (b.pack || 0)
+  return a.grade - b.grade || trI(a.track) - trI(b.track) || String(a.track || "").localeCompare(String(b.track || ""), "ar") || (a.term || 9) - (b.term || 9) || (a.pack || 0) - (b.pack || 0)
     || (a.order || 0) - (b.order || 0) || String(a.subject).localeCompare(String(b.subject), "ar");
 }
 
@@ -93,7 +96,7 @@ export function bookItem(b, o = {}) {
 
 // تجميع الرزم: حسب الفرع ثم الفصل الدراسي
 export function bookGroups(list, o = {}) {
-  const tracks = [...new Set(list.map(b => b.track || ""))];
+  const tracks = [...new Set(list.map(b => b.track || ""))].sort((x, y) => trI(x) - trI(y) || x.localeCompare(y, "ar"));
   const multi = tracks.length > 1 || (tracks[0] || "") !== "";
   return tracks.map(t => {
     const L = list.filter(b => (b.track || "") === t), terms = [...new Set(L.map(b => b.term || 0))];
