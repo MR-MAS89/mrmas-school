@@ -19,7 +19,9 @@ def html(src):
     s = re.sub(r'<meta name="apple-mobile-web-app-[^>]*>', '', s)
     s = re.sub(r'<script[^>]*src="/assets/pwa\.js"[^>]*></script>', '', s)
     s = re.sub(r'<script type="module" src="\.\./assets/(gate|quiz|track)\.js"[^>]*></script>', '', s)
-    s = s.replace('https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js', '/assets/qrcode.js')
+    s = s.replace('/assets/vendor/qrcode.min.js', '/assets/qrcode.js')
+    # سياسة أمان الموقع تمنع الاتصال بجهاز المعلم على الشبكة المحلية، فتُحذف من النسخة بدون إنترنت
+    s = re.sub(r'<meta http-equiv="Content-Security-Policy"[^>]*>', '', s, count=1)
     s = s.replace(GS_FS, FS).replace(GS_AU, AU)
     s = s.replace("حُفظت نتيجتك في حسابك", "حُفظت نتيجتك على جهاز المعلم")
     s = s.replace("<head>", '<head><script>window.MRMAS_OFFLINE=true</script>', 1)

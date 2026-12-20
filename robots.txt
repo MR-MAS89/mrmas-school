@@ -1,0 +1,8 @@
+User-agent: *
+Disallow: /admin/
+Disallow: /templates/
+Disallow: /offline/
+Disallow: /functions/
+Disallow: /tools/
+
+Sitemap: https://mrmas.school/sitemap.xml
