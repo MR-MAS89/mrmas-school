@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url><loc>https://mrmas.school/</loc></url>
-  <url><loc>https://mrmas.school/library.html</loc></url>
+  <url><loc>https://mrmas.school/library.html</loc><lastmod>2026-12-20</lastmod></url>
   <url><loc>https://mrmas.school/pages.html</loc></url>
   <url><loc>https://mrmas.school/ar10/arud-quiz.html</loc></url>
   <url><loc>https://mrmas.school/ar10/arud-wheel.html</loc></url>
@@ -34,4 +34,16 @@
   <url><loc>https://mrmas.school/arabic-mohammed/</loc></url>
   <url><loc>https://mrmas.school/math-rami/</loc></url>
   <url><loc>https://mrmas.school/math12/concavity.html</loc></url>
+  <url><loc>https://mrmas.school/rizam/grade-1.html</loc><lastmod>2026-12-20</lastmod></url>
+  <url><loc>https://mrmas.school/rizam/grade-2.html</loc><lastmod>2026-12-20</lastmod></url>
+  <url><loc>https://mrmas.school/rizam/grade-3.html</loc><lastmod>2026-12-20</lastmod></url>
+  <url><loc>https://mrmas.school/rizam/grade-4.html</loc><lastmod>2026-12-20</lastmod></url>
+  <url><loc>https://mrmas.school/rizam/grade-5.html</loc><lastmod>2026-12-20</lastmod></url>
+  <url><loc>https://mrmas.school/rizam/grade-6.html</loc><lastmod>2026-12-20</lastmod></url>
+  <url><loc>https://mrmas.school/rizam/grade-7.html</loc><lastmod>2026-12-20</lastmod></url>
+  <url><loc>https://mrmas.school/rizam/grade-8.html</loc><lastmod>2026-12-20</lastmod></url>
+  <url><loc>https://mrmas.school/rizam/grade-9.html</loc><lastmod>2026-12-20</lastmod></url>
+  <url><loc>https://mrmas.school/rizam/grade-10.html</loc><lastmod>2026-12-20</lastmod></url>
+  <url><loc>https://mrmas.school/rizam/grade-11.html</loc><lastmod>2026-12-20</lastmod></url>
+  <url><loc>https://mrmas.school/rizam/grade-12.html</loc><lastmod>2026-12-20</lastmod></url>
 </urlset>
