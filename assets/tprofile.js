@@ -58,16 +58,24 @@ export function contactsHTML(p) {
   const a = Object.keys(SOC).filter(k => p && p[k]).map(k => { const u = SOC[k][1](p[k]); return /^https:\/\//.test(u) ? `<a class="soc soc-${k}" href="${esc(u)}" target="_blank" rel="noopener">${SOC[k][0]}</a>` : ""; }).join("");
   return a ? `<div class="socs">${a}</div>` : "";
 }
-const css = document.createElement("style");
-css.textContent = ".socs{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 0}.soc{display:inline-flex;align-items:center;gap:6px;color:#fff;text-decoration:none;font-weight:700;font-size:14px;border:1.5px solid rgba(255,255,255,.4);border-radius:30px;padding:3px 14px}.soc:hover{border-color:#f0b92e;color:#f0b92e}.soc:focus-visible{outline:3px solid #f0b92e;outline-offset:2px}";
-document.head.appendChild(css);
+// روابط تذييل الصفحة (.soc .wa/.fb/.tt) حسب حسابات معلم الصفحة
+const FOOT = { whatsapp: ".wa", facebook: ".fb", tiktok: ".tt" };
+const fcss = document.createElement("style"); fcss.textContent = "footer .soc[hidden],footer .soc a[hidden]{display:none}"; document.head.appendChild(fcss);
+function setFooter(p, own) {
+  const box = document.querySelector("footer .soc"); if (!box) return;
+  let n = 0;
+  Object.keys(FOOT).forEach(k => { const a = box.querySelector(FOOT[k]); if (!a) return;
+    const u = p && p[k] ? SOC[k][1](p[k]) : "";
+    if (/^https:\/\//.test(u)) { a.href = u; a.hidden = false; n++; } else if (!own) a.hidden = true; else n++; });
+  box.hidden = !n;
+}
 
 let saved = null;
 function snap(q) { return q ? { el: q, html: q.innerHTML, hidden: q.hidden } : null; }
 function save() {
   if (saved) return;
   const $ = s => document.querySelector(s);
-  saved = ["header .hgrid", ".stats", ".ibar", "#about", "#path", "#skills", "#courses"].map(s => snap($(s))).filter(Boolean);
+  saved = ["header .hgrid", ".stats", ".ibar", "#about", "#path", "#skills", "#courses", "footer .soc"].map(s => snap($(s))).filter(Boolean);
 }
 export function restore() {
   if (!saved) return;
@@ -84,13 +92,15 @@ export async function showFor(sub) {
   save();
   const p = await getProfile(sub);
   if (!p) { restore(); return; }
+  // صفحة صاحب الموقع: كل قسم لم يُعبّأ في لوحة التحكم يبقى بسيرته الأصلية
+  const own = sub === "اللغة العربية", keep = sel => { const x = saved.find(y => y.el === document.querySelector(sel)); if (x) { x.el.innerHTML = x.html; x.el.hidden = x.hidden; } };
   const $ = s => document.querySelector(s), first = String(p.name).replace(/^(أ\.|الأستاذ|المعلم)\s*/, "");
   const hg = $("header .hgrid");
   if (hg) {
     const txt = hg.firstElementChild, img = hg.querySelector("img.photo");
     const btns = saved.find(x => x.el === hg);
     const tmp = document.createElement("div"); tmp.innerHTML = btns.html; const b = tmp.querySelector(".btns");
-    txt.innerHTML = `<p class="hello">مرحبًا بكم، أنا</p><h1>المعلم ${esc(first)}</h1>${p.role ? `<p class="role">${esc(p.role)}</p>` : ""}${p.intro ? `<p class="intro">${esc(p.intro)}</p>` : ""}${contactsHTML(p)}${b ? b.outerHTML : ""}`;
+    txt.innerHTML = `<p class="hello">مرحبًا بكم، أنا</p><h1>المعلم ${esc(first)}</h1>${p.role ? `<p class="role">${esc(p.role)}</p>` : ""}${p.intro ? `<p class="intro">${esc(p.intro)}</p>` : ""}${b ? b.outerHTML : ""}`;
     if (img) { img.src = p.photo || "photo.jpg"; img.alt = "صورة المعلم " + first; }
   }
   const stats = $(".stats"), S = [[p.years, "عامًا في التعليم"], [p.schools, "مدارس"], [p.ncourses, "دورات تدريبية"]].filter(x => x[0]);
@@ -106,6 +116,12 @@ export async function showFor(sub) {
   if (co) co.innerHTML = `<h2>الدورات التدريبية</h2><div class="chips">${lines(p.courses).map(c => `<span class="chip">${esc(c)}</span>`).join("")}</div>`;
   document.querySelectorAll(".ib").forEach(b => { b.hidden = !has[b.dataset.p]; });
   const ib = $(".ibar"); if (ib) ib.hidden = !Object.values(has).some(Boolean);
+  if (own) {
+    if (!S.length) keep(".stats");
+    [["#about", has.about], ["#path", has.path], ["#skills", has.skills], ["#courses", has.courses]].forEach(([q, v]) => { if (!v) { keep(q); has[q.slice(1)] = true; } });
+    document.querySelectorAll(".ib").forEach(b => { b.hidden = !has[b.dataset.p]; }); if (ib) ib.hidden = false;
+  }
+  setFooter(p, own);
   bindPanels(); document.documentElement.dataset.prof = sub;
 }
 
