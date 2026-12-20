@@ -292,7 +292,7 @@ service cloud.firestore {
     function chalJoinOk(code, sid, d) {
       let st = get(/databases/$(database)/documents/students/$(sid)).data;
       let L = chalDoc(code);
-      return signedIn() && st.ownerUid == request.auth.uid && st.status == 'active' && st.grade == L.grade && d.name == st.name
+      return signedIn() && st.ownerUid == request.auth.uid && st.status == 'active' && st.grade == L.grade && d.name == st.name.trim().split('\\s+')[0]
         && (L.section == 0 || st.section == L.section) && (L.get('school', '') == '' || st.get('school', '') == L.school)
         && (L.gender == 'all' || st.get('gender', '') == L.gender);
     }
@@ -390,7 +390,7 @@ service cloud.firestore {
           && request.resource.data.uid == request.auth.uid && request.resource.data.at == request.time
           && request.resource.data.keys().hasOnly(['uid', 'sid', 'name', 'role', 'av', 'text', 'at'])
           && request.resource.data.text is string && request.resource.data.text.size() > 0 && request.resource.data.text.size() <= 200
-          && request.resource.data.name is string && request.resource.data.name.size() <= 60
+          && request.resource.data.name is string && request.resource.data.name.size() <= 40
           && getAfter(/databases/$(database)/documents/live/$(code)/rate/$(request.auth.uid)).data.at == request.time
           && ((request.resource.data.role == 'host' && isLiveHost(code))
             || (request.resource.data.role == 'sup' && isLiveSup(code))
@@ -530,6 +530,7 @@ service cloud.firestore {
         allow read: if anyAuth();
         allow create: if anyAuth() && request.resource.data.uid == request.auth.uid && request.resource.data.sid == sid
           && request.resource.data.keys().hasOnly(['uid', 'sid', 'name', 'av', 'gender', 'section', 'team', 'present', 'ack', 'hand', 'score', 'cs', 'streak', 'kicked', 'last', 'rank', 'game', 'joinedAt', 'guest'])
+          && request.resource.data.name is string && request.resource.data.name.size() >= 1 && request.resource.data.name.size() <= 40
           && (!('av' in request.resource.data) || (request.resource.data.av is string && request.resource.data.av.size() <= 8))
           && request.resource.data.score == 0 && request.resource.data.kicked == false && request.resource.data.present == false && request.resource.data.team == -1
           && chalDoc(code).status == 'lobby' && chalDoc(code).get('full', false) != true && request.resource.data.game == chalDoc(code).game
@@ -573,7 +574,7 @@ service cloud.firestore {
           && request.resource.data.uid == request.auth.uid && request.resource.data.at == request.time
           && request.resource.data.keys().hasOnly(['uid', 'sid', 'name', 'role', 'av', 'text', 'at']) && request.resource.data.role == 'student'
           && request.resource.data.text is string && request.resource.data.text.size() > 0 && request.resource.data.text.size() <= 200
-          && request.resource.data.name is string && request.resource.data.name.size() <= 60
+          && request.resource.data.name is string && request.resource.data.name.size() <= 40
           && getAfter(/databases/$(database)/documents/chal/$(code)/rate/$(request.auth.uid)).data.at == request.time
           && get(/databases/$(database)/documents/chal/$(code)/players/$(request.resource.data.sid)).data.uid == request.auth.uid;
         allow update, delete: if false;

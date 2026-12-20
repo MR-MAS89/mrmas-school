@@ -87,7 +87,7 @@ html,body{overflow-x:hidden}
   </div>
 </div>
 <script type="module">
-import { db, authReady, getSite, myStudents, activeSid, esc, doc, getDoc, setDoc, collection, query, where, getDocs, serverTimestamp } from "./assets/fb.js";
+import { db, authReady, getSite, myStudents, activeSid, firstName, esc, doc, getDoc, setDoc, collection, query, where, getDocs, serverTimestamp } from "./assets/fb.js";
 import { onSnapshot } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { CHAL_COMPS, CHAL_TYPES, SCOPES, SCOPE_ORDER, CHAL_LIMITS, compOf } from "./assets/chal.js";
 import { pickQs, PTS } from "./assets/arud-game.js";
@@ -174,7 +174,7 @@ $("#cf").onsubmit = async e => {
       maxScore: qids.reduce((a, id) => a + pts[lv[id]], 0), board: [], teamScores: [], rv: null,
       cd: 3, cdM: false, chatOn: true, chat: $("#fChat").checked ? "open" : "off", chatQ: true, mix: "bal", vib: true, cheerN: 5, toast: { h: true, s: true, v: true, p: true },
       auto: true, autoWait: wait, autoRev: 6, autoAt: now + wait * 6e4, createdAt: serverTimestamp(),
-      chal: { by: stu.id, byName: stu.name, type, scope, guests: !!(cf.guests && $("#fGuests").checked) }, chalG: Number(stu.grade), chalBy: stu.id, hostName: stu.name, hostDesc: "منشئ التحدي" };
+      chal: { by: stu.id, byName: firstName(stu.name), type, scope, guests: !!(cf.guests && $("#fGuests").checked) }, chalG: Number(stu.grade), chalBy: stu.id, hostName: firstName(stu.name), hostDesc: "منشئ التحدي" };
     await setDoc(doc(db, "chal", code), L);
     // مفتاح كل سؤال في وثيقة لا تُقرأ إلا بعد انتهاء وقته، فيصحّح كل جهاز بنفسه
     const FULL = Object.fromEntries(BANK.map(q => [q.id, q]));

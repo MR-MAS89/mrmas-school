@@ -121,7 +121,7 @@ main{max-width:720px}
 <div class="ov hide" id="pause">⏸ المسابقة متوقفة مؤقتًا<br>انتظر المعلم</div>
 
 <script type="module">
-import { auth, db, authReady, myStudents, activeSid, doc, getDoc, setDoc, updateDoc, collection, query, where, getDocs, serverTimestamp } from "../assets/fb.js";
+import { auth, db, authReady, myStudents, activeSid, firstName, doc, getDoc, setDoc, updateDoc, collection, query, where, getDocs, serverTimestamp } from "../assets/fb.js";
 import { onSnapshot } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { BANKQ } from "../assets/arud-bank-q.js";
 import { joinVoice, micTest, primeAudio } from "../assets/live-voice.js";
@@ -209,7 +209,7 @@ async function join() {
     if (ps.exists()) { if (ps.data().kicked) { if (ps.data().ban) throw new Error(`حظرك ${d.chal ? "منشئ التحدي" : "المعلم"} من ${TWt(d)}.`); await updateDoc(pref, { kicked: false, present: false }); } }
     else if (stu.guest) {
       if (!allowed) throw new Error("لم يسمح منشئ التحدي بمشاركة الزوار، أو بدأ التحدي.");
-      await setDoc(pref, { uid: user.uid, sid: stu.id, name: stu.name, guest: true, gender: "", section: 0, team: -1, present: false, ack: -1, score: 0, streak: 0, kicked: false, last: null, rank: null, game: d.game, joinedAt: serverTimestamp() });
+      await setDoc(pref, { uid: user.uid, sid: stu.id, name: stu.name.slice(0, 40), guest: true, gender: "", section: 0, team: -1, present: false, ack: -1, score: 0, streak: 0, kicked: false, last: null, rank: null, game: d.game, joinedAt: serverTimestamp() });
     }
     else {
       if (Number(stu.grade) !== Number(d.grade)) throw new Error(`${TWt(d)} للصف العاشر.`);
@@ -218,7 +218,7 @@ async function join() {
       if (d.gender !== "all" && stu.gender !== d.gender) throw new Error(d.gender === "m" ? `${TWt(d)} للطلاب (الذكور) فقط.` : `${TWt(d)} للطالبات فقط.`);
       if (d.status !== "lobby" && !allowed) throw new Error(d.chal ? "بدأ التحدي ولم يعد الدخول متاحًا. تستطيع مشاهدته كجمهور." : "بدأت المسابقة ولم يعد الدخول متاحًا. اطلب من المعلم قبول مشاركتك من وضع المشاهدة.");
       if (d.full && !allowed) throw new Error(`اكتمل عدد المتسابقين في ${TWt(d)}.`);
-      await setDoc(pref, { uid: user.uid, sid: stu.id, name: stu.name, av: (() => { try { return (localStorage.getItem("masAv_" + stu.id) || "").slice(0, 8); } catch (e) { return ""; } })(), gender: stu.gender || "", section: Number(stu.section) || 0, team: -1, present: false, ack: -1, score: 0, streak: 0, kicked: false, last: null, rank: null, game: d.game, joinedAt: serverTimestamp() });
+      await setDoc(pref, { uid: user.uid, sid: stu.id, name: firstName(stu.name), av: (() => { try { return (localStorage.getItem("masAv_" + stu.id) || "").slice(0, 8); } catch (e) { return ""; } })(), gender: stu.gender || "", section: Number(stu.section) || 0, team: -1, present: false, ack: -1, score: 0, streak: 0, kicked: false, last: null, rank: null, game: d.game, joinedAt: serverTimestamp() });
     }
     try { history.replaceState(null, "", "?c=" + c); } catch (e) {}
     show("vGame"); W = wheel($("#cv")); $("#hub").innerHTML = HUB + "<span>أدِر</span>";
@@ -227,7 +227,7 @@ async function join() {
     clockStart(code, user.uid, "chal"); onNet(netUi);
     const beat = () => { if (!document.hidden && P && !P.kicked) updateDoc(pref, { seen: serverTimestamp(), ...(NET.q ? { net: { r: NET.rtt, q: NET.q } } : {}) }).catch(() => {}); };
     beat(); setInterval(beat, 20000); document.addEventListener("visibilitychange", beat);
-    if (d.chatOn !== false) { CHAT = chatFab({ root: "chal", onCheer: c => { CHC = c; drawCheer(); }, code, role: "student", uid: user.uid, sid: stu.id, name: stu.name, av: (() => { try { return (localStorage.getItem("masAv_" + stu.id) || "").slice(0, 8); } catch (e) { return ""; } })(), getL: () => L, AV }); CHAT.el.addEventListener("click", () => voiceUi()); }
+    if (d.chatOn !== false) { CHAT = chatFab({ root: "chal", onCheer: c => { CHC = c; drawCheer(); }, code, role: "student", uid: user.uid, sid: stu.id, name: firstName(stu.name), av: (() => { try { return (localStorage.getItem("masAv_" + stu.id) || "").slice(0, 8); } catch (e) { return ""; } })(), getL: () => L, AV }); CHAT.el.addEventListener("click", () => voiceUi()); }
   } catch (e) { $("#jErr").textContent = e.code === "permission-denied" ? "لا يمكنك الدخول إلى هذه المسابقة (تحقق من الشعبة أو أن المسابقة لم تبدأ)." : e.message; $("#join").disabled = false; }
 }
 /* ---------- الصوت ---------- */
@@ -237,7 +237,7 @@ let VBUSY = false;
 async function startVoice(out) {
   if (VC || VBUSY) return; VBUSY = true; VSTART = true;
   VS = { text: "جارٍ الاتصال بالصوت…", act: "wait" }; voiceUi();
-  try { VC = await joinVoice(code, { out, pid: stu.id, uid: user.uid, name: stu.name, role: "student", onState: (x, i) => { VS = x === "connected" ? (VC && VC.noMic ? { text: "متصل · استماع فقط (المايك غير متاح)", act: "", brief: true } : { text: "", act: "" }) : x === "connecting" ? { text: "جارٍ الاتصال بالصوت…", act: "wait" } : { text: vText(x, i), sub: "اضغط لإعادة الاتصال", act: "retry" }; voiceUi(); },
+  try { VC = await joinVoice(code, { out, pid: stu.id, uid: user.uid, name: firstName(stu.name), role: "student", onState: (x, i) => { VS = x === "connected" ? (VC && VC.noMic ? { text: "متصل · استماع فقط (المايك غير متاح)", act: "", brief: true } : { text: "", act: "" }) : x === "connecting" ? { text: "جارٍ الاتصال بالصوت…", act: "wait" } : { text: vText(x, i), sub: "اضغط لإعادة الاتصال", act: "retry" }; voiceUi(); },
       blocked: () => { VS = { text: "اضغط لسماع الصوت", sub: "المتصفح أوقف الصوت حتى تلمس الشاشة", act: "unmute" }; voiceUi(); } });
     document.addEventListener("click", () => VC && VC.unmute(), { capture: true });
     if (!SPK) VC.speaker(false); voiceUi();

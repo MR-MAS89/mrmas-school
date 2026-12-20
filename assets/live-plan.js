@@ -1,7 +1,7 @@
 // مسابقة بخطة محمّلة – MR.MAS
 // تُحسب خطة التحدي كاملة عند إنشائه (ترتيب الأسئلة، دورات العجلة، مواعيد كل سؤال)، فيعرض كل جهاز
 // ما يجب أن يظهر الآن حسب ساعة الخادم، ويحسب النتائج من الإجابات المحفوظة؛ فلا يحتاج التحدي إلى جهاز يديره.
-import { db, doc, getDoc, getDocs, collection } from "./fb.js";
+import { db, firstName, doc, getDoc, getDocs, collection } from "./fb.js";
 import { onSnapshot } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { isRight, rightText, PTS } from "./arud-game.js";
 import { now } from "./live-clock.js";
@@ -51,7 +51,7 @@ export function score(L, players, rd) {
   }
   const sorted = pl.filter(p => p.present).sort((x, y) => st[y.sid].score - st[x.sid].score); let rk = 0, prev = null;
   sorted.forEach((p, i) => { const s = st[p.sid].score; if (s !== prev) { rk = i + 1; prev = s; } st[p.sid].rank = rk; st[p.sid].of = sorted.length; });
-  const board = sorted.slice(0, L.top5 ? 5 : 50).map(p => ({ n: p.name + (isOff(p) ? " · 📡 غير متصل" : ""), s: st[p.sid].score, f: p.gender === "f", a: p.av || "" }));
+  const board = sorted.slice(0, L.top5 ? 5 : 50).map(p => ({ n: firstName(p.name) + (isOff(p) ? " · 📡 غير متصل" : ""), s: st[p.sid].score, f: p.gender === "f", a: p.av || "" }));
   const teamScores = L.mode === "teams" ? (L.teams || []).map((t, i) => { const m = sorted.filter(p => p.team === i); return { n: t, s: m.length ? Math.round(m.reduce((a, p) => a + st[p.sid].score, 0) / m.length * 10) / 10 : 0, c: m.length }; }) : [];
   return { done, rv, board, teamScores, st };
 }

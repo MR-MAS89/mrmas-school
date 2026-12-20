@@ -90,6 +90,8 @@ export function errAr(e) {
   return m[c] || ("حدث خطأ: " + (c || (e && e.message) || "غير معروف"));
 }
 
+// الاسم الأول فقط: يُعرض للعموم في التحديات والمسابقات (لوحة الترتيب والدردشة وقائمة اللاعبين)
+export const firstName = s => (String(s == null ? "" : s).trim().split(/\s+/)[0] || "").slice(0, 40);
 export const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
 /* ===== الاختبارات ===== */

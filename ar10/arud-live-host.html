@@ -384,7 +384,7 @@ body.proj .more{display:none}
 <script src="/assets/vendor/qrcode.min.js"></script>
 <script type="module">
 import { signInAnonymously } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import { db, auth, authReady, getMe, getSite, doc, getDoc, setDoc, updateDoc, collection, query, where, getDocs, serverTimestamp } from "../assets/fb.js";
+import { db, auth, authReady, firstName, getMe, getSite, doc, getDoc, setDoc, updateDoc, collection, query, where, getDocs, serverTimestamp } from "../assets/fb.js";
 import { onSnapshot, writeBatch, arrayUnion, arrayRemove, deleteDoc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { hostVoice, joinVoice, micTest } from "../assets/live-voice.js";
 import { icon } from "../assets/icons.js";
@@ -1018,7 +1018,7 @@ async function endQ0(skipped) {
   await b.commit();
   rep = rep.filter(r => r.round !== L.round); rep.push({ round: L.round, qid: q.id, skipped: !!skipped, res });
   setDoc(doc(db, "live", code, "secret", "rep"), { game: L.game, rep: JSON.parse(JSON.stringify(rep)) }).catch(() => {});
-  const left = L.left.filter(i => i !== pick), board = sorted.slice(0, L.top5 ? 5 : 50).map(p => ({ n: p.name, s: p.score, f: p.gender === "f", a: p.av || "" }));
+  const left = L.left.filter(i => i !== pick), board = sorted.slice(0, L.top5 ? 5 : 50).map(p => ({ n: firstName(p.name), s: p.score, f: p.gender === "f", a: p.av || "" }));
   const teamScores = L.mode === "teams" ? L.teams.map((t, i) => { const m = sorted.filter(p => p.team === i); return { n: t, s: m.length ? Math.round(m.reduce((a, p) => a + p.score, 0) / m.length * 10) / 10 : 0, c: m.length }; }) : [];
   const rv = { txt: rightText(q), e: q.e, ok: okN, n: aN, total: sorted.length, skipped: !!skipped };
   if (skipped) L.skipped = [...(L.skipped || []), q.id];
@@ -1053,7 +1053,7 @@ $("#stop").onclick = () => { if (confirm("إنهاء المسابقة الآن �
 async function finish() {
   const pl = present().sort((a, b) => b.score - a.score);
   let pod = [], k = 0, prev = null; pl.forEach((p, i) => { if (p.score !== prev) { k = i; prev = p.score; } pod.push(k); });
-  const board = pl.map(p => ({ n: p.name, s: p.score, f: p.gender === "f", a: p.av || "" }));
+  const board = pl.map(p => ({ n: firstName(p.name), s: p.score, f: p.gender === "f", a: p.av || "" }));
   const played = rep.filter(r => !r.skipped).map(r => r.qid), maxScore = played.reduce((a, id) => a + PT(BY[id].l), 0) || 1;
   // أسماء أعضاء كل فريق تُحفظ مع النتيجة لتظهر في شاشات الطلاب والجمهور
   const tm = L.mode === "teams" ? L.teams.map((_, i) => pl.filter(p => p.team === i).map(p => p.name).join("، ")) : [];
