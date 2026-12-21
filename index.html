@@ -40,7 +40,7 @@ a{color:inherit}
 .hgrid{display:grid;grid-template-columns:1.2fr 1fr;gap:30px;align-items:center;margin-top:40px;position:relative;z-index:1}
 /* صورة المعلم وزرّا الواجهة: شفق قطبي بألوان الهوية (أزرق ووردي) يتموّج ويتلاشى نحو الخارج */
 .phw{position:relative;width:100%;max-width:360px;justify-self:center;aspect-ratio:1;display:block;isolation:isolate}
-.photo{position:relative;z-index:1;width:100%;height:100%;object-fit:cover;border-radius:50%;display:block;clip-path:circle(41.6% at 50% 50%)}
+.photo{position:relative;z-index:1;width:100%;height:100%;object-fit:cover;border-radius:50%;display:block;-webkit-mask:radial-gradient(closest-side,#000 74%,rgba(0,0,0,.6) 79%,transparent 84%);mask:radial-gradient(closest-side,#000 74%,rgba(0,0,0,.6) 79%,transparent 84%)}
 .hello{color:var(--cy);font-weight:600;margin:0}
 h1{font-size:46px;line-height:1.35;margin:4px 0 6px;font-weight:800}
 h1 span{background:linear-gradient(90deg,var(--cy),var(--mg));-webkit-background-clip:text;background-clip:text;color:transparent}
@@ -52,13 +52,14 @@ h1 span{background:linear-gradient(90deg,var(--cy),var(--mg));-webkit-background
 .btn.fb{border-color:var(--cy);color:#fff}.btn.fb:hover{background:var(--cy);color:var(--dark)}
 @property --na{syntax:"<angle>";inherits:false;initial-value:0deg}
 @property --nb{syntax:"<angle>";inherits:false;initial-value:120deg}
-.btn.go{position:relative;isolation:isolate;border-color:rgba(255,255,255,.22);background:rgba(10,8,30,.85);color:#fff}
-.btn.go:hover,.btn.go:focus-visible{background:linear-gradient(90deg,var(--mg),var(--cy));color:var(--dark);border-color:transparent}
+.btn.go{position:relative;isolation:isolate;border-color:transparent;background:linear-gradient(90deg,#0f6b8a,#8a1f76);color:#fff;box-shadow:inset 0 0 14px rgba(255,255,255,.18),inset 0 1px 0 rgba(255,255,255,.22);transition:filter .25s}
+.btn.go:hover,.btn.go:focus-visible{background:linear-gradient(90deg,#0f6b8a,#8a1f76);color:#fff;filter:brightness(1.18) saturate(1.15)}
 .btn.go:focus-visible{outline:3px solid #fff;outline-offset:4px}
 .phw::before,.phw::after,.btn.go::before,.btn.go::after{content:"";position:absolute;border-radius:50%;z-index:-1;pointer-events:none;
   -webkit-mask:radial-gradient(closest-side,#000 55%,transparent 100%);mask:radial-gradient(closest-side,#000 55%,transparent 100%)}
 .phw::before,.phw::after{inset:-2%;z-index:0}
-.btn.go::before,.btn.go::after{inset:-18px -16px;border-radius:999px}
+.btn.go::before,.btn.go::after{inset:-20px -18px;border-radius:999px}
+.btn.go::before,.btn.go::after{filter:blur(20px)}
 .phw::before,.btn.go::before{filter:blur(14px);background:conic-gradient(from var(--na),transparent,var(--cy) 18%,transparent 34%,var(--mg) 55%,transparent 72%,var(--cy) 88%,transparent);animation:aur1 7s linear infinite,aflo 5s ease-in-out infinite}
 .phw::after,.btn.go::after{filter:blur(18px);mix-blend-mode:screen;background:conic-gradient(from var(--nb),transparent,var(--mg) 20%,transparent 40%,var(--cy) 62%,transparent 80%);animation:aur2 11s linear infinite,aflo 6.5s ease-in-out infinite reverse}
 .phw::before,.phw::after{filter:blur(22px)}
