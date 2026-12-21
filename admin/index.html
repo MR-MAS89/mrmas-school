@@ -88,6 +88,14 @@ body.sopen #main{margin-right:240px}
 .lvl .tx{flex:1;min-width:0;display:flex;flex-direction:column}.lvl .tx small{color:var(--mut,#51607d)}.lvl .tx .u{font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:right}
 .lvl .ac{display:flex;gap:6px;flex-wrap:wrap}
 @media (max-width:600px){.lvl{flex-wrap:wrap}.lvl .ac{width:100%}}
+.ytp{display:block;width:100%;max-width:280px;border-radius:10px;margin:8px 0 0;aspect-ratio:16/9;object-fit:cover}
+.icp{display:flex;gap:10px;align-items:flex-start;flex-wrap:wrap}
+.icv{flex:0 0 52px;height:52px;border-radius:14px;background:#fff3cf;display:grid;place-items:center;font-size:30px;line-height:1;overflow:hidden}
+.icv img{width:100%;height:100%;object-fit:contain;padding:6px}
+.icl{display:flex;flex-wrap:wrap;gap:4px;flex:1;min-width:200px}
+.ice{font:inherit;font-size:20px;width:40px;height:40px;border-radius:10px;border:1.5px solid var(--line);background:var(--card);cursor:pointer;line-height:1}
+.ice.on{border-color:var(--gold);box-shadow:0 0 0 2px var(--gold)}
+.ice:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 </style>
 </head>
 <body>
@@ -111,7 +119,7 @@ import { CHAL_COMPS, CHAL_TYPES, SCOPES } from "../assets/chal.js";
 import { setMsg, statusAr, genderHTML, bindGender, validId, genderIcon } from "../assets/ui.js";
 import { getFunctions, httpsCallable } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-functions.js";
 import { buildReport, aiPromptStudent, REPORT_PARTS, fmtDayY } from "../assets/fb.js";
-import { getLessons, KINDS, planStatus, progressOf, fmtDay, addDoc, compressImage, mediaSrc, newId, imageUrl, dayKey } from "../assets/fb.js";
+import { getLessons, KINDS, ytId, planStatus, progressOf, fmtDay, addDoc, compressImage, mediaSrc, newId, imageUrl, dayKey } from "../assets/fb.js";
 import { BOOK_KINDS, bookSubject, bookCmp, driveId, bookLinks, fmtSize, isNewBook, termName, packName, bookTitle } from "../assets/books.js";
 import { BOOK_SEED } from "../assets/books-seed.js";
 import { SEED as PSEED, pick as pPick, editorHTML as pEditor, bindEditor as pBind, readEditor as pRead, slugOf } from "../assets/tprofile.js";
@@ -508,6 +516,7 @@ function bookForm(b, v, all) {
 
 /* ========== الدروس والخطة الفصلية ========== */
 // خطة مبحث اللغة العربية – الصف العاشر – الفصل الأول 2026-2027
+const LINK_ICONS = ["🔗", "🌐", "📄", "📑", "🎧", "🎮", "🧪", "🧩", "📊", "🗺️", "✍️", "💡", "📌", "⭐", "🎯", "🏆"];
 const SEED = [{"title": "الكلمة مفتاح القلوب","category": "المطالعة","unit": "الوحدة الأولى","from": "2026-09-15","to": "2026-09-19","materials": []},{"title": "الحال (1)","category": "القواعد اللغوية","unit": "الوحدة الأولى","from": "2026-09-20","to": "2026-09-25","materials": []},{"title": "التشبيه","category": "البلاغة","unit": "الوحدة الأولى","from": "2026-09-26","to": "2026-09-30","materials": []},{"title": "مرثية بيت المقدس","category": "النص الشعري","unit": "الوحدة الثانية","from": "2026-10-01","to": "2026-10-06","materials": []},{"title": "الحال (2)","category": "القواعد اللغوية","unit": "الوحدة الثالثة","from": "2026-10-07","to": "2026-10-11","materials": [{"kind": "quiz","title": "الاختبار","desc": "اختبار تقويمي في درسي الحال 1 و 2.","url": "ar10/hal-quiz.html"}]},{"title": "الكتابة العروضية","category": "العروض","unit": "الوحدة الثالثة","from": "2026-10-12","to": "2026-10-17","materials": []},{"title": "السلامة المهنية","category": "المطالعة","unit": "الوحدة الثالثة","from": "2026-10-18","to": "2026-10-25","materials": []},{"title": "النداء","category": "القواعد اللغوية","unit": "الوحدة الثالثة","from": "2026-10-26","to": "2026-10-31","materials": [{"kind": "quiz","title": "الاختبار","desc": "اختبار شامل في أدوات النداء وأنواع المنادى.","url": "ar10/nida-quiz.html"}]},{"title": "ساحة الحناطير","category": "المطالعة","unit": "الوحدة الرابعة","from": "2026-11-01","to": "2026-11-08","materials": [{"kind": "quiz","title": "الاختبار","desc": "اختبار تقويمي بأنواع أسئلة متنوعة.","url": "ar10/hanatir-quiz.html"}]},{"title": "المقاطع الصوتية","category": "العروض","unit": "الوحدة الرابعة","from": "2026-11-09","to": "2026-11-12","materials": [{"kind": "study","title": "المادة التعليمية","desc": "أنواع المقاطع الصوتية وطريقة تقطيع البيت.","url": "ar10/arud.html"},{"kind": "quiz","title": "الاختبار","desc": "اختبار فهم درس المقاطع الصوتية.","url": "ar10/arud-quiz.html"}]},{"title": "صلاح الدين الأيوبي","category": "المطالعة","unit": "الوحدة الخامسة","from": "2026-11-13","to": "2026-11-20","materials": [{"kind": "study","title": "المادة التعليمية","desc": "الأفكار، والمفردات، والبلاغة، والقواعد.","url": "ar10/salahuddin.html"}],"isNew": true},{"title": "بكائية إلى أبي فراس الحمداني","category": "النص الشعري","unit": "الوحدة الخامسة","from": "2026-11-21","to": "2026-11-25","materials": []},{"title": "كتابة السيرة الذاتية","category": "التعبير","unit": "الوحدة الخامسة","from": "2026-11-26","to": "2026-11-30","materials": []},{"title": "مستودع الذخائر","category": "المطالعة","unit": "الوحدة السادسة","from": "2026-12-01","to": "2026-12-10","materials": []},{"title": "اسم الآلة","category": "القواعد اللغوية","unit": "الوحدة السادسة","from": "2026-12-11","to": "2026-12-17","materials": []},{"title": "هنا باقون","category": "النص الشعري","unit": "الوحدة السادسة","from": "2026-12-18","to": "2026-12-24","materials": []},{"title": "معاني زيادات الأفعال المزيدة بحرف","category": "القواعد اللغوية","unit": "الوحدة السادسة","from": "2026-12-25","to": "2026-12-31","materials": []}];
 const LF = { sub: "", g: "", term: "" };
 let lessons = [];
@@ -614,7 +623,9 @@ async function lessonForm(l, v) {
     const materials = mats.map(m => {
       const o = { kind: m.kind, title: (m.title || "").trim() || (KINDS[m.kind] || "").replace(/^\S+\s/, ""), desc: (m.desc || "").trim() };
       if (m.kind === "images") { if (!(m.images || []).length) return null; const gid = m.gid || newId(); return { ...o, gid, url: "view.html?g=" + gid, images: m.images.map(x => ({ src: x.src, cap: (x.cap || "").trim() })) }; }
-      return { ...o, url: (m.url || "").trim().replace(/^https?:\/\/(www\.)?mrmas\.school\/?/, "").replace(/^\/+/, "") };
+      if (m.kind === "video") { const y = ytId(m.url); if (!y) { if ((m.url || "").trim()) throw new Error(`رابط الفيديو في المادة «${o.title}» ليس رابط يوتيوب صحيحًا.`); return null; } return { ...o, url: "https://www.youtube.com/watch?v=" + y, count: m.count !== false }; }
+      const lk = m.kind === "link" && m.icon ? { icon: m.icon } : {};
+      return { ...o, ...lk, url: (m.url || "").trim().replace(/^https?:\/\/(www\.)?mrmas\.school\/?/, "").replace(/^\/+/, "") };
     }).filter(m => m && m.url);
     const data = { title, unit: $("#l_u").value.trim(), category: $("#l_c").value.trim(), term: Number($("#l_term").value), visible: $("#l_v").checked, isNew: $("#l_n").checked,
       plannedFrom: f ? new Date(f + "T00:00") : null, plannedTo: t ? new Date(t + "T23:59") : null, materials, subject: LF.sub, grade: Number(LF.g), sections: readSecPick("l_sec"),
@@ -637,7 +648,17 @@ async function lessonForm(l, v) {
        <div class="acts" style="flex-wrap:wrap;margin-top:6px"><label class="btn sm gold" style="margin:0">📤 رفع صور من الجهاز<input type="file" accept="image/*" multiple hidden data-gf="${i}"></label>
         <span class="addrow" style="flex:1;min-width:220px"><input data-gl="${i}" dir="ltr" placeholder="أو الصق رابط صورة https://…"><button type="button" class="btn sm" data-gla="${i}">إضافة</button></span></div>
        <p class="hint" data-gs="${i}">تُضغط الصور تلقائيًا قبل حفظها. ويُحتسب الإنجاز للطالب بعد مشاهدة كل الصور.<br>صور Google Drive: اجعل مشاركة الملف «أي شخص لديه الرابط» ثم الصق رابطه.</p>`
-      : `<label>الرابط</label><input data-mu="${i}" dir="ltr" value="${esc(m.url || "")}" placeholder="ar10/lesson.html">`}
+      : m.kind === "video" ? `<label>رابط فيديو يوتيوب</label><input data-mu="${i}" dir="ltr" value="${esc(m.url || "")}" placeholder="https://youtu.be/…">
+       ${ytId(m.url) ? `<img class="ytp" src="https://i.ytimg.com/vi/${ytId(m.url)}/mqdefault.jpg" alt="معاينة الفيديو">` : (m.url || "").trim() ? '<p class="hint" style="color:var(--no)">هذا ليس رابط فيديو يوتيوب صحيحًا.</p>' : ""}
+       <div class="tg" style="margin-top:8px"><div><b>يُحتسب ضمن إنجاز الطالب</b><small style="display:block;color:var(--mut)">بعد مشاهدة 90% من الفيديو داخل الموقع</small></div><label class="sw"><input type="checkbox" data-mcnt="${i}" ${m.count !== false ? "checked" : ""}><span></span></label></div>`
+      : `<label>الرابط</label><input data-mu="${i}" dir="ltr" value="${esc(m.url || "")}" placeholder="${m.kind === "link" ? "https://…" : "ar10/lesson.html"}">
+       ${m.kind === "link" ? `<label>الأيقونة</label>
+        <div class="icp"><span class="icv" data-icv="${i}" aria-hidden="true">${!m.icon ? "🔗" : m.icon === "fav" ? "🌐" : /^(media:|https?:)/.test(m.icon) ? `<img data-src="${esc(m.icon)}" alt="">` : esc(m.icon)}</span>
+         <span class="icl">${LINK_ICONS.map(x => `<button type="button" class="ice${m.icon === x ? " on" : ""}" data-ice="${i}" data-v="${x}" aria-label="اختيار الرمز ${x}">${x}</button>`).join("")}</span></div>
+        <div class="acts" style="flex-wrap:wrap;margin-top:6px"><label class="btn sm gold" style="margin:0">📤 رفع أيقونة<input type="file" accept="image/*" hidden data-icf="${i}"></label>
+         <button type="button" class="btn sm${m.icon === "fav" ? " gold" : ""}" data-icfav="${i}">🌐 شعار الموقع تلقائيًا</button>
+         <span class="addrow" style="flex:1;min-width:200px"><input data-icl="${i}" dir="ltr" placeholder="أو الصق رابط صورة https://…"><button type="button" class="btn sm" data-icla="${i}">إضافة</button></span>
+         ${m.icon ? `<button type="button" class="btn sm" data-icx="${i}">↺ الأيقونة الافتراضية</button>` : ""}</div>` : ""}`}
       <label>وصف قصير</label><input data-md="${i}" value="${esc(m.desc || "")}">
       <button type="button" class="btn sm no" data-mr="${i}" style="margin-top:8px">حذف المادة</button></div>`).join("") : '<p class="hint">لم تُضف مواد بعد.</p>';
     const on = (a, f) => document.querySelectorAll(`#l_m [${a}]`).forEach(e => f(e, Number(e.getAttribute(a))));
@@ -645,6 +666,19 @@ async function lessonForm(l, v) {
     on("data-mt", (e, i) => e.oninput = () => mats[i].title = e.value);
     on("data-mu", (e, i) => e.oninput = () => mats[i].url = e.value);
     on("data-md", (e, i) => e.oninput = () => mats[i].desc = e.value);
+    on("data-mcnt", (e, i) => e.onchange = () => mats[i].count = e.checked);
+    document.querySelectorAll('#l_m [data-mk]').forEach(e => { const i = Number(e.dataset.mk); if (mats[i].kind === "video") { const u = document.querySelector(`#l_m [data-mu="${i}"]`); u.onchange = () => { mats[i].url = u.value; drawM(); }; } });
+    // أيقونة الرابط: رمز جاهز، أو صورة مرفوعة، أو رابط صورة، أو شعار الموقع
+    on("data-ice", (e, i) => e.onclick = () => { mats[i].icon = e.dataset.v; drawM(); });
+    on("data-icfav", (e, i) => e.onclick = () => { mats[i].icon = "fav"; drawM(); });
+    on("data-icx", (e, i) => e.onclick = () => { delete mats[i].icon; drawM(); });
+    on("data-icla", (e, i) => e.onclick = () => { const u = document.querySelector(`#l_m [data-icl="${i}"]`).value.trim();
+      if (!/^https:\/\/\S+$/.test(u)) { alert("الصق رابط صورة يبدأ بـ https://"); return; } mats[i].icon = imageUrl(u); drawM(); });
+    on("data-icf", (e, i) => e.onchange = async () => { const f = e.files[0]; if (!f) return; busy = true;
+      try { const c = await compressImage(f, 160, 60000), id = newId();
+        await setDoc(doc(db, "media", id), { data: c.data, w: c.w, h: c.h, subject: LF.sub, grade: Number(LF.g), createdBy: user.uid, createdAt: serverTimestamp() });
+        mats[i].icon = "media:" + id; } catch (er) { alert(er.code ? errAr(er) : er.message); }
+      busy = false; drawM(); });
     on("data-mq", (e, i) => e.onchange = () => { if (e.value) { mats[i].url = e.value; drawM(); } });
     on("data-mr", (e, i) => e.onclick = () => { mats.splice(i, 1); drawM(); });
     // ترتيب المواد: أسهم على الجوال، وسحب وإفلات على الحاسوب

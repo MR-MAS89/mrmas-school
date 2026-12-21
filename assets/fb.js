@@ -141,8 +141,10 @@ export async function countVisit() {
 }
 
 /* ===== الدروس والإنجاز ===== */
-export const KINDS = { study: "📘 المادة التعليمية", images: "🖼️ صور", quiz: "📝 الاختبار", link: "🔗 رابط" };
-export const pageKey = u => { u = String(u || "").replace(/^https?:\/\/[^/]+/, "").replace(/^\/+/, "").replace(/#.*$/, ""); const g = u.match(/^view\.html\?g=([\w-]+)/); return g ? "view.html?g=" + g[1] : u.replace(/\?.*$/, ""); };
+export const KINDS = { study: "📘 المادة التعليمية", images: "🖼️ صور", video: "🎬 فيديو يوتيوب", quiz: "📝 الاختبار", link: "🔗 رابط" };
+// معرّف فيديو يوتيوب من أي صيغة رابط (watch، youtu.be، shorts، embed، live)
+export const ytId = u => { const m = String(u || "").match(/(?:youtube(?:-nocookie)?\.com\/(?:watch\?(?:.*&)?v=|embed\/|shorts\/|live\/|v\/)|youtu\.be\/)([\w-]{11})/); return m ? m[1] : ""; };
+export const pageKey = u => { const y = ytId(u); if (y) return "yt/" + y; u = String(u || "").replace(/^https?:\/\/[^/]+/, "").replace(/^\/+/, "").replace(/#.*$/, ""); const g = u.match(/^view\.html\?g=([\w-]+)/); return g ? "view.html?g=" + g[1] : u.replace(/\?.*$/, ""); };
 export const mkey = u => pageKey(u).replace(/[^a-zA-Z0-9]/g, "_");
 export async function getLessons(filter) {
   const r = await getDocs(collection(db, "lessons"));
@@ -159,7 +161,7 @@ export function lessonCmp(a, b) {
   if (ta !== null && tb !== null && ta !== tb) return ta - tb;
   return (a.order || 0) - (b.order || 0);
 }
-export const trackable = m => m && (m.kind === "study" || m.kind === "quiz" || m.kind === "images") && m.url;
+export const trackable = m => m && (m.kind === "study" || m.kind === "quiz" || m.kind === "images" || (m.kind === "video" && m.count !== false)) && m.url;
 // نسبة إنجاز طالب في مجموعة دروس
 export function progressOf(lessons, done) {
   done = done || {};
