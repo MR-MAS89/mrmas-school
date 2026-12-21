@@ -38,13 +38,9 @@ a{color:inherit}
 .menu{display:flex;gap:18px;font-size:15px;font-weight:600}
 .menu a{text-decoration:none;opacity:.85}.menu a:hover{opacity:1;color:var(--cy)}
 .hgrid{display:grid;grid-template-columns:1.2fr 1fr;gap:30px;align-items:center;margin-top:40px;position:relative;z-index:1}
-/* صورة المعلم: تُقصّ داخل الحلقة، وحلقة نيون حيّة (أزرق ووردي) تدور حولها بنفس إيقاع زرّي الواجهة */
+/* صورة المعلم وزرّا الواجهة: شفق قطبي بألوان الهوية (أزرق ووردي) يتموّج ويتلاشى نحو الخارج */
 .phw{position:relative;width:100%;max-width:360px;justify-self:center;aspect-ratio:1;display:block;isolation:isolate}
-.photo{width:100%;height:100%;object-fit:cover;border-radius:50%;display:block;clip-path:circle(41.6% at 50% 50%)}
-.phw::before,.phw::after{content:"";position:absolute;inset:7%;border-radius:50%;padding:1.1%;pointer-events:none;background:conic-gradient(from var(--na),var(--cy),var(--mg) 25%,var(--cy) 50%,var(--mg) 75%,var(--cy));
-  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;animation:nspin var(--nspd) linear infinite}
-.phw::before{filter:brightness(1.25) saturate(1.2)}
-.phw::after{inset:4.5%;padding:3.6%;filter:blur(12px) saturate(1.4);opacity:.95;z-index:-1}
+.photo{position:relative;z-index:1;width:100%;height:100%;object-fit:cover;border-radius:50%;display:block;clip-path:circle(41.6% at 50% 50%)}
 .hello{color:var(--cy);font-weight:600;margin:0}
 h1{font-size:46px;line-height:1.35;margin:4px 0 6px;font-weight:800}
 h1 span{background:linear-gradient(90deg,var(--cy),var(--mg));-webkit-background-clip:text;background-clip:text;color:transparent}
@@ -54,19 +50,22 @@ h1 span{background:linear-gradient(90deg,var(--cy),var(--mg));-webkit-background
 .btn{display:inline-flex;align-items:center;gap:8px;padding:10px 22px;border-radius:30px;font-weight:600;text-decoration:none;border:2px solid transparent;transition:.2s}
 .btn.wa{background:#25d366;color:#06331a}.btn.wa:hover{filter:brightness(1.1)}
 .btn.fb{border-color:var(--cy);color:#fff}.btn.fb:hover{background:var(--cy);color:var(--dark)}
-/* زرّا الواجهة: ضوءا نيون (وردي وأزرق) يدوران حول الزر */
 @property --na{syntax:"<angle>";inherits:false;initial-value:0deg}
-.hero{--nspd:4s}
-.btn.go{position:relative;isolation:isolate;border-color:transparent;background:rgba(10,8,30,.55);color:#fff;text-shadow:0 0 6px rgba(46,230,255,.55)}
-.btn.go::before,.btn.go::after{content:"";position:absolute;inset:-2px;border-radius:inherit;padding:2px;z-index:-1;pointer-events:none;
-  background:conic-gradient(from var(--na),var(--cy),var(--mg) 25%,var(--cy) 50%,var(--mg) 75%,var(--cy));
-  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;animation:nspin var(--nspd) linear infinite}
-.btn.go::after{filter:blur(8px) saturate(1.4);opacity:1;inset:-5px;padding:6px}
-.btn.go{box-shadow:0 0 22px rgba(255,63,216,.25),0 0 22px rgba(46,230,255,.2)}
-.btn.go:hover,.btn.go:focus-visible{background:linear-gradient(90deg,var(--mg),var(--cy));color:var(--dark);text-shadow:none}
+@property --nb{syntax:"<angle>";inherits:false;initial-value:120deg}
+.btn.go{position:relative;isolation:isolate;border-color:rgba(255,255,255,.22);background:rgba(10,8,30,.85);color:#fff}
+.btn.go:hover,.btn.go:focus-visible{background:linear-gradient(90deg,var(--mg),var(--cy));color:var(--dark);border-color:transparent}
 .btn.go:focus-visible{outline:3px solid #fff;outline-offset:4px}
-@keyframes nspin{to{--na:360deg}}
-@media (prefers-reduced-motion:reduce){.btn.go::before,.btn.go::after,.phw::before,.phw::after{animation:none}}
+.phw::before,.phw::after,.btn.go::before,.btn.go::after{content:"";position:absolute;border-radius:50%;z-index:-1;pointer-events:none;
+  -webkit-mask:radial-gradient(closest-side,#000 55%,transparent 100%);mask:radial-gradient(closest-side,#000 55%,transparent 100%)}
+.phw::before,.phw::after{inset:-2%;z-index:0}
+.btn.go::before,.btn.go::after{inset:-18px -16px;border-radius:999px}
+.phw::before,.btn.go::before{filter:blur(14px);background:conic-gradient(from var(--na),transparent,var(--cy) 18%,transparent 34%,var(--mg) 55%,transparent 72%,var(--cy) 88%,transparent);animation:aur1 7s linear infinite,aflo 5s ease-in-out infinite}
+.phw::after,.btn.go::after{filter:blur(18px);mix-blend-mode:screen;background:conic-gradient(from var(--nb),transparent,var(--mg) 20%,transparent 40%,var(--cy) 62%,transparent 80%);animation:aur2 11s linear infinite,aflo 6.5s ease-in-out infinite reverse}
+.phw::before,.phw::after{filter:blur(22px)}
+@keyframes aur1{to{--na:360deg}}
+@keyframes aur2{to{--nb:-240deg}}
+@keyframes aflo{0%,100%{opacity:.55;transform:scale(1)}50%{opacity:.95;transform:scale(1.06)}}
+@media (prefers-reduced-motion:reduce){.btn.go::before,.btn.go::after,.phw::before,.phw::after{animation:none;opacity:.75}}
 .btn svg{width:20px;height:20px;fill:currentColor}
 
 /* الأرقام */
