@@ -558,7 +558,7 @@ async function vLessons(v) {
      <td><span class="pill ${st.c}">${st.t}</span></td>
      <td><label class="sw"><input type="checkbox" data-vis="${l.id}" ${l.visible !== false ? "checked" : ""}><span></span></label></td>
      <td><div class="acts"><button class="btn sm ${l.taughtAt ? "ghost" : "ok"}" data-tt="${l.id}">${l.taughtAt ? "إلغاء التدريس" : "✓ دُرِّس"}</button>
-      <button class="btn sm ghost" data-le="${l.id}">تعديل</button></div></td></tr>`; }).join("")
+      <button class="btn sm ghost" data-le="${l.id}">تعديل</button><button class="btn sm ghost" data-lcp="https://mrmas.school/?lesson=${l.id}" title="رابط يفتح هذا الدرس مباشرة في الموقع">🔗 نسخ رابط الدرس</button></div></td></tr>`; }).join("")
     : `<tr><td colspan="7" class="empty">لا توجد دروس لهذه المادة والصف بعد.</td></tr>`}</tbody></table></div>
    <p class="hint">تُرتَّب الدروس هنا وفي الصفحة الرئيسية حسب بداية «الفترة المخططة» في الخطة الفصلية، والأسهم ▲▼ للدروس التي بلا فترة أو بالفترة نفسها.</p>
    <p class="hint">الدرس الذي يحتوي على مادة واحدة على الأقل ويكون «ظاهرًا» يظهر في الصفحة الرئيسية لطلاب صفه. والدروس المخفية تبقى في الخطة ولا تظهر في المواد.</p>`;
@@ -572,6 +572,7 @@ async function vLessons(v) {
   };
   const L = id => lessons.find(l => l.id === id);
   v.querySelectorAll("[data-le]").forEach(b => b.onclick = () => lessonForm(L(b.dataset.le), v));
+  v.querySelectorAll("[data-lcp]").forEach(b => b.onclick = async () => { const o = b.textContent; try { await navigator.clipboard.writeText(b.dataset.lcp); b.textContent = "✓ نُسخ الرابط"; setTimeout(() => b.textContent = o, 1800); } catch (e) { prompt("انسخ رابط الدرس:", b.dataset.lcp); } });
   v.querySelectorAll("[data-ld]").forEach(b => b.onclick = async () => {
     const l = L(b.dataset.ld); if (!confirm(`حذف الدرس «${l.title}» من الخطة والصفحة الرئيسية؟\n(لا تُحذف صفحاته من الموقع)`)) return;
     try { await deleteDoc(doc(db, "lessons", l.id)); vLessons(v); } catch (er) { alert(errAr(er)); }

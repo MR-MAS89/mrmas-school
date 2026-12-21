@@ -494,7 +494,7 @@ if (!st && !staff && !site.guestAccess) {
            ${last ? `<a class="prg-l" href="${esc(last.url)}">📍 أكمل من حيث توقفت: <b>${esc(last.title || "")}</b> ←</a>` : ""}</div>` : ""}
          ${booksDrawer(books.filter(b => b.grade == g && bookSubject(b) === sub), sub)}
          <p class="sub">اختر الدرس لتظهر مواده</p>
-         <div class="drawers">${L.map((l, i) => `<details class="dr"><summary><span class="dn">${i + 1}</span><span class="dt"><b>${esc(l.title)}</b><small>${esc(l.category || "")}${l.category ? " · " : ""}${l.materials.length} ${l.materials.length === 1 ? "مادة" : "مواد"}</small></span>${l.isNew ? '<em class="new">جديد</em>' : ""}${thisWeek(l) ? '<em class="wk">درس هذا الأسبوع</em>' : ""}${st && progressOf([l], done).total && progressOf([l], done).pct === 100 ? '<em class="now">✓</em>' : ""}<span class="chev" aria-hidden="true"></span></summary>
+         <div class="drawers">${L.map((l, i) => `<details class="dr" data-lid="${esc(l.id)}"><summary><span class="dn">${i + 1}</span><span class="dt"><b>${esc(l.title)}</b><small>${esc(l.category || "")}${l.category ? " · " : ""}${l.materials.length} ${l.materials.length === 1 ? "مادة" : "مواد"}</small></span>${l.isNew ? '<em class="new">جديد</em>' : ""}${thisWeek(l) ? '<em class="wk">درس هذا الأسبوع</em>' : ""}${st && progressOf([l], done).total && progressOf([l], done).pct === 100 ? '<em class="now">✓</em>' : ""}<span class="chev" aria-hidden="true"></span></summary>
            <div class="mats">${bookLine(l)}${l.materials.map(m => mat(l, m)).join("")}</div></details>`).join("")}</div></div>`;
       }).join("");
       const tabs = `<div class="tabs" role="tablist">${keys.map((k, i) => { const [sub, g] = k.split("|"); return `<button class="tab${i ? " off" : ""}" role="tab" data-k="${esc(k)}" aria-selected="${!i}">${esc(sub)} – الصف ${GRADES[g - 1]}</button>`; }).join("")}</div>`;
@@ -520,7 +520,9 @@ if (!st && !staff && !site.guestAccess) {
       }); });
       // فتح الدرس الذي جاء منه الطالب (?open=رابط المادة) من زر «العودة إلى مواد الدرس»
       const op = new URLSearchParams(location.search).get("open");
-      const hit = op && [...sec.querySelectorAll(".mat a.ml")].find(a => a.getAttribute("href") === op);
+      const lid = new URLSearchParams(location.search).get("lesson");
+      // رابط الدرس الثابت (?lesson=المعرّف) أو رابط إحدى مواده (?open=…)
+      const hit = (lid && [...sec.querySelectorAll("details.dr")].find(d => d.dataset.lid === lid)) || (op && [...sec.querySelectorAll(".mat a.ml")].find(a => a.getAttribute("href") === op));
       // الطالب المسجّل يبدأ من المواد التعليمية مباشرة
       if (!hit && st && !location.hash) sec.scrollIntoView({ block: "start" });
       if (hit) {
