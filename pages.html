@@ -22,7 +22,17 @@
 .pc .bd{padding:12px 14px 14px;display:flex;flex-direction:column;gap:6px;flex:1}
 .pc h2{margin:0;font-size:18px;line-height:1.5}
 .pc .mt{color:var(--mut);font-size:14px}
-.pc .tx{margin:0;white-space:pre-wrap;line-height:1.8}
+.pc .tx{margin:0;white-space:pre-wrap;line-height:1.8;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.pc .tx.open{display:block;-webkit-line-clamp:unset}
+.more{align-self:flex-start;font:inherit;font-weight:700;font-size:14px;color:var(--goldt);background:none;border:0;padding:6px 0;min-height:44px;cursor:pointer}
+.more:focus-visible{outline:3px solid var(--gold);outline-offset:2px;border-radius:6px}
+.pc .im.ph0{background:linear-gradient(135deg,#0b2a5b,#16407f)}.pc .im img.lg{object-fit:contain;padding:20px}
+.phx{width:84px;height:84px;border-radius:24px;display:grid;place-items:center;color:#f0b92e;border:1.5px solid rgba(240,185,46,.45);background:rgba(240,185,46,.08)}
+@media (min-width:900px){.pc.feat{grid-column:1/-1;flex-direction:row}.pc.feat .im{flex:0 0 55%;aspect-ratio:16/9}.pc.feat .bd{padding:22px 24px;gap:10px}.pc.feat h2{font-size:24px}.pc.feat .tx{-webkit-line-clamp:6}}
+.ph h1{display:inline-flex;align-items:center;gap:10px}.phi{color:var(--goldt);display:inline-grid}
+.ptabs{flex-wrap:nowrap;overflow-x:auto;width:fit-content;max-width:100%;margin:0 auto 14px;scrollbar-width:none;-webkit-overflow-scrolling:touch}.ptabs::-webkit-scrollbar{display:none}
+.ptabs a{flex:0 0 auto;white-space:nowrap;border:0;background:transparent;color:var(--mut)}.ptabs a:focus-visible{outline:3px solid var(--gold);outline-offset:-3px}
+.empty0{padding:36px 20px}.empty0 .ei{width:76px;height:76px;margin:0 auto 10px;border-radius:22px;display:grid;place-items:center;background:var(--soft);color:var(--goldt)}.empty0 h2{margin:0 0 6px;font-size:20px;justify-content:center}.empty0 h2::before{display:none}.empty0 p{color:var(--mut);margin:0 auto 16px;max-width:46ch;line-height:1.8}
 .pc .ac{margin-top:auto;display:flex;gap:8px;flex-wrap:wrap;padding-top:6px}
 .pc .ac .btn{min-height:44px}
 .tag{display:inline-block;border-radius:var(--r-pill);padding:2px 12px;font-weight:700;font-size:13px}
@@ -34,10 +44,12 @@
 <header class="bar"><div class="in"><a href="./"><img src="logo.png" alt="MR.MAS – الصفحة الرئيسية"></a><nav><a href="./">→ الرئيسية</a></nav></div></header>
 <main class="pw" id="main"><p class="loading">جارٍ التحميل…</p></main>
 <script type="module">
-import { db, getSite, esc, collection, query, where, getDocs } from "./assets/fb.js";
+import { db, getSite, esc, collection, query, where, getDocs, authReady, getMe } from "./assets/fb.js";
+import { icon } from "./assets/icons.js";
 const $ = s => document.querySelector(s), main = $("#main");
-const KINDS = { creator: ["🌟", "المبدعون وصناع المحتوى الهادف", "طلاب صنعوا محتوى نافعًا ومبدعًا"], need: ["🤝", "احتياجات المدارس", "ساهم في توفير ما تحتاجه مدارسنا"],
-  initiative: ["🌱", "مبادرات المدارس وأنشطتها", "ما تقوم به مدارسنا داخل الصف وخارجه"], achievement: ["🏆", "إنجازات المدارس", "نجاحات نفخر بها"] };
+const KINDS = { creator: ["star", "المبدعون وصناع المحتوى الهادف", "طلاب صنعوا محتوى نافعًا ومبدعًا", "هنا تُعرض أعمال الطلاب المبدعة: فيديوهات وقصص ومشاريع نافعة صنعوها بأنفسهم."], need: ["heart", "احتياجات المدارس", "ساهم في توفير ما تحتاجه مدارسنا", "هنا تُعرض احتياجات المدارس ليتمكّن الداعمون من المساهمة في توفيرها."],
+  initiative: ["sprout", "مبادرات المدارس وأنشطتها", "ما تقوم به مدارسنا داخل الصف وخارجه", "هنا تُعرض المبادرات والأنشطة التي تنفذها المدارس داخل الصف وخارجه."], achievement: ["trophy", "إنجازات المدارس", "نجاحات نفخر بها", "هنا تُعرض إنجازات المدارس وطلابها في المسابقات والفعاليات."] };
+const ico = (k, n) => icon(KINDS[k][0], "", n);
 const U = new URL(location.href);
 const site = (await getSite().catch(() => null)) || {}, on = Object.keys(KINDS).filter(k => (site.pages || {})[k]);
 let k = U.searchParams.get("k"); if (!on.includes(k)) k = on[0];
@@ -58,16 +70,24 @@ const wa = p => { const ph = String(S(p.school).phone || "").replace(/\D/g, "");
   const n = ph.startsWith("0") ? "970" + ph.slice(1) : ph, msg = `السلام عليكم، أرغب في دعم احتياج «${p.title}» في ${p.school}. (عبر موقع mrmas.school)`;
   return `https://wa.me/${n}?text=${encodeURIComponent(msg)}`; };
 const href = (kk, s) => `pages.html?k=${kk}${s ? "&s=" + encodeURIComponent(s) : ""}`;
-main.innerHTML = `<div class="ph"><h1>${KINDS[k][0]} ${KINDS[k][1]}</h1><p>${KINDS[k][2]}</p></div>
-  ${on.length > 1 ? `<nav class="tabs" aria-label="صفحات المدارس">${on.map(x => `<a href="${href(x, sch)}" ${x === k ? 'aria-current="page"' : ""}>${KINDS[x][0]} ${KINDS[x][1]}</a>`).join("")}</nav>` : ""}
+const user = await authReady().catch(() => null), me = user ? await getMe(user.uid).catch(() => null) : null;
+const staff = !!(me && ["admin", "principal", "teacher", "supervisor"].includes(me.role));
+main.innerHTML = `<div class="ph"><h1><span class="phi">${ico(k, 26)}</span>${KINDS[k][1]}</h1><p>${KINDS[k][2]}</p></div>
+  ${on.length > 1 ? `<nav class="tabs ptabs" aria-label="صفحات المدارس">${on.map(x => `<a href="${href(x, sch)}" ${x === k ? 'aria-current="page"' : ""}>${ico(x, 18)}${KINDS[x][1]}</a>`).join("")}</nav>` : ""}
   ${names.length > 1 ? `<div class="fl"><label class="sr-only" for="fs">المدرسة</label><select id="fs"><option value="">كل المدارس</option>${names.map(n => `<option ${n === sch ? "selected" : ""}>${esc(n)}</option>`).join("")}</select></div>` : ""}
-  ${shown.length ? `<div class="grid">${shown.map(p => { const w = k === "need" && !p.done ? wa(p) : "", lk = safeUrl(p.link), lg = S(p.school).logo;
-    return `<article class="pc"><div class="im">${p.image ? `<img src="${esc(p.image)}" alt="" loading="lazy">` : lg ? `<img src="${esc(lg)}" alt="" style="object-fit:contain;padding:20px">` : KINDS[k][0]}</div>
+  ${shown.length ? `<div class="grid">${shown.map((p, i) => { const w = k === "need" && !p.done ? wa(p) : "", lk = safeUrl(p.link), lg = S(p.school).logo;
+    return `<article class="pc${i === 0 && shown.length > 2 ? " feat" : ""}"><div class="im${p.image ? "" : " ph0"}">${p.image ? `<img src="${esc(p.image)}" alt="" loading="lazy">` : lg ? `<img src="${esc(lg)}" alt="" class="lg">` : `<span class="phx">${ico(k, 48)}</span>`}</div>
       <div class="bd"><h2>${esc(p.title)}</h2><div class="mt">${esc(p.school)}${p.date ? " · " + esc(day(p.date)) : ""}</div>
       ${k === "need" ? `<div>${p.done ? '<span class="tag ok">✓ تم توفيره، شكرًا للداعمين</span>' : `<span class="tag need">مطلوب${p.qty ? ": " + esc(p.qty) : ""}</span>`}</div>` : ""}
-      ${p.text ? `<p class="tx">${esc(p.text)}</p>` : ""}
+      ${p.text ? `<p class="tx" id="tx${i}">${esc(p.text)}</p><button type="button" class="more" data-more="tx${i}" aria-expanded="false" aria-controls="tx${i}" hidden>اقرأ المزيد</button>` : ""}
       ${w || lk ? `<div class="ac">${w ? `<a class="btn gold" href="${esc(w)}" target="_blank" rel="noopener">🤝 أرغب في الدعم عبر واتساب</a>` : ""}${lk ? `<a class="btn sec" href="${esc(lk)}" target="_blank" rel="noopener">شاهد المحتوى ↗</a>` : ""}</div>` : ""}</div></article>`; }).join("")}</div>`
-    : `<div class="card center"><p>لا يوجد محتوى هنا بعد.</p></div>`}`;
+    : `<div class="card center empty0"><span class="ei">${ico(k, 40)}</span><h2>لم يُنشر شيء هنا بعد</h2><p>${KINDS[k][3]}</p>${staff ? '<a class="btn gold" href="admin/" id="addP">+ أضف منشورًا</a>' : '<a class="btn sec" href="./">العودة إلى الصفحة الرئيسية</a>'}</div>`}`;
+// إظهار التبويب الحالي على الهاتف عندما يكون الشريط أعرض من الشاشة
+{ const cur = document.querySelector('.ptabs [aria-current="page"]'); if (cur) cur.scrollIntoView({ block: "nearest", inline: "center" }); }
+// النص الطويل: 3 أسطر ثم «اقرأ المزيد»
+document.querySelectorAll("[data-more]").forEach(b => { const t = document.getElementById(b.dataset.more);
+  if (t.scrollHeight > t.clientHeight + 2) { b.hidden = false; b.onclick = () => { const o = t.classList.toggle("open"); b.setAttribute("aria-expanded", o); b.textContent = o ? "عرض أقل" : "اقرأ المزيد"; }; } });
+if ($("#addP")) $("#addP").onclick = () => { try { localStorage.setItem("mrmasAdmTab", "pg"); } catch (e) {} };
 if ($("#fs")) $("#fs").onchange = e => location.href = href(k, e.target.value);
 </script>
 </body>

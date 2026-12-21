@@ -150,6 +150,20 @@ footer .logo{height:120px;margin:0 auto 10px}
 .dr[open] .chev{transform:rotate(135deg);margin-top:8px}
 .dr .mats{padding:0 18px 18px}
 .dr{scroll-margin-top:12px}
+.spl{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}
+.spc{display:flex;align-items:center;gap:14px;padding:16px 18px;border-radius:18px;background:var(--card);border:1.5px solid var(--line);color:var(--ink);text-decoration:none;box-shadow:0 6px 20px rgba(11,42,91,.08);transition:border-color .2s,transform .2s}
+.spc:hover{border-color:var(--gold);transform:translateY(-2px)}.spc:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+.spi{flex:0 0 52px;height:52px;border-radius:14px;background:#fff3cf;color:#c8940f;display:grid;place-items:center}
+.spt{flex:1;display:flex;flex-direction:column;line-height:1.55}.spt b{font-size:1.1rem}.spt span{color:var(--mut);font-size:14px}.spt small{color:#8a6400;font-weight:700;font-size:13px;margin-top:2px}
+.spa{font-weight:800;color:#c8940f}
+.spnh{font-size:17px;margin:20px 0 10px}
+.spn{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px}
+.spp{display:flex;flex-direction:column;gap:2px;text-decoration:none;color:var(--ink);background:var(--card);border:1.5px solid var(--line);border-radius:16px;overflow:hidden;padding-bottom:10px}
+.spp:hover{border-color:var(--gold)}.spp:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+.spm{aspect-ratio:16/10;background:linear-gradient(135deg,#0b2a5b,#16407f);margin-bottom:8px}.spm img{width:100%;height:100%;object-fit:cover;display:block}.spm img.lg{object-fit:contain;padding:16px}
+.spp b,.spp small{padding:0 12px;line-height:1.5}.spp b{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.spp small{color:var(--mut)}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .spi{background:#3a3115;color:#f0b92e}:root:not([data-theme=light]) .spt small{color:#f0b92e}}
+:root[data-theme=dark] .spi{background:#3a3115;color:#f0b92e}:root[data-theme=dark] .spt small{color:#f0b92e}
 .mic img{width:72%;height:72%;object-fit:contain}
 .ytt{position:relative;display:block;margin-top:10px;border-radius:12px;overflow:hidden;aspect-ratio:16/9;max-width:360px;background:#000}
 .ytt img{width:100%;height:100%;object-fit:cover;display:block}
@@ -336,7 +350,7 @@ footer .logo{height:120px;margin:0 auto 10px}
   </div>
  </div>
 
- <section class="sec" id="schoolPages" hidden aria-labelledby="spT"><h2 id="spT">صفحات المدارس</h2><div id="spL" style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center"></div></section>
+ <section class="sec" id="schoolPages" hidden aria-labelledby="spT"><h2 id="spT">صفحات المدارس</h2><div id="spL" class="spl"></div><div id="spN" hidden><h3 class="spnh">أحدث المنشورات</h3><div class="spn"></div></div></section>
  <section class="sec" id="chalHome" aria-labelledby="chT">
   <a href="/challenges.html" style="display:flex;align-items:center;gap:14px;padding:16px 18px;border-radius:18px;background:linear-gradient(135deg,#0b2a5b,#16407f);color:#fff;text-decoration:none;box-shadow:0 10px 26px rgba(11,42,91,.22)">
    <svg viewBox="0 0 24 24" width="40" height="40" fill="none" stroke="#f0b92e" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none"><path d="M14.5 17.5L3 6V3h3l11.5 11.5"/><path d="M13 19l6-6M16 16l4 4M19 21l2-2"/><path d="M14.5 6.5L18 3h3v3l-3.5 3.5"/><path d="M5 14l4 4M7 17l-3 3M3 19l2 2"/></svg>
@@ -413,7 +427,8 @@ import { start as notifyStart } from "./assets/notify.js";
 import { completeProfiles, genderIcon } from "./assets/ui.js";
 import { getBooks, bookSubject, booksDrawer, bindBooks, ensureBookCss, bookTitle, packName, bookLinks } from "./assets/books.js";
 import { showFor as showTeacher, TEACHERS } from "./assets/tprofile.js";
-import { authReady, getSite, getMe, myStudents, activeSid, getLessons, getProgress, progressOf, trackable, mkey, KINDS, GRADES, esc, mediaSrc, toDate, countVisit, ytId, db, doc, setDoc, serverTimestamp } from "./assets/fb.js";
+import { icon } from "./assets/icons.js";
+import { authReady, getSite, getMe, myStudents, activeSid, getLessons, getProgress, progressOf, trackable, mkey, KINDS, GRADES, esc, mediaSrc, toDate, countVisit, ytId, db, doc, setDoc, serverTimestamp, collection, query, where, getDocs } from "./assets/fb.js";
 // درس هذا الأسبوع: اليوم يقع في الفترة المخططة للدرس
 const thisWeek = l => { const a = l.plannedFrom && toDate(l.plannedFrom), b = l.plannedTo && toDate(l.plannedTo), n = Date.now(); return !!(a && b && a <= n && n <= b); };
 const lock = document.getElementById("lock"), acct = document.getElementById("acct"), sec = document.getElementById("materials");
@@ -428,8 +443,20 @@ if (TP) {
 const lessonsP = getLessons().catch(() => []), booksP = getBooks().catch(() => []);
 const [user, site] = await Promise.all([authReady(), getSite()]);
 // روابط صفحات المدارس الظاهرة (المبدعون، الاحتياجات، المبادرات، الإنجازات)
-{ const PK = [["creator", "🌟", "المبدعون وصناع المحتوى"], ["need", "🤝", "احتياجات المدارس"], ["initiative", "🌱", "المبادرات والأنشطة"], ["achievement", "🏆", "الإنجازات"]].filter(([k]) => ((site || {}).pages || {})[k]);
-  if (PK.length) { document.getElementById("spL").innerHTML = PK.map(([k, i, t]) => `<a class="btn sec" href="pages.html?k=${k}">${i} ${t}</a>`).join(""); document.getElementById("schoolPages").hidden = false; } }
+// تظهر الصفحة المفعّلة فقط إن نُشر فيها محتوى، مع شريط بأحدث المنشورات
+(async () => { const PK = [["creator", "star", "المبدعون وصناع المحتوى", "طلاب صنعوا محتوى نافعًا ومبدعًا"], ["need", "heart", "احتياجات المدارس", "ساهم في توفير ما تحتاجه مدارسنا"], ["initiative", "sprout", "المبادرات والأنشطة", "ما تقوم به مدارسنا داخل الصف وخارجه"], ["achievement", "trophy", "الإنجازات", "نجاحات نفخر بها"]].filter(([k]) => ((site || {}).pages || {})[k]);
+  if (!PK.length) return;
+  try {
+    const [ps, ss] = await Promise.all([getDocs(query(collection(db, "posts"), where("status", "==", "published"))), getDocs(collection(db, "schools")).catch(() => null)]);
+    const sch = ss ? ss.docs.map(d => d.data()) : [], S = n => sch.find(x => x.name === n) || {};
+    const posts = ps.docs.map(d => d.data()).filter(p => PK.some(([k]) => k === p.kind) && !(S(p.school).pagesOff || []).includes(p.kind));
+    const N = k => posts.filter(p => p.kind === k).length, cnt = n => n === 1 ? "منشور واحد" : n === 2 ? "منشوران" : n <= 10 ? n + " منشورات" : n + " منشورًا";
+    const vis = PK.filter(([k]) => N(k)); if (!vis.length) return;
+    document.getElementById("spL").innerHTML = vis.map(([k, ic, t, d]) => `<a class="spc" href="pages.html?k=${k}"><span class="spi">${icon(ic, "", 30)}</span><span class="spt"><b>${t}</b><span>${d}</span><small>${cnt(N(k))}</small></span><span class="spa" aria-hidden="true">←</span></a>`).join("");
+    const last = posts.filter(p => p.image || S(p.school).logo).sort((a, b) => String(b.date || "").localeCompare(String(a.date || ""))).slice(0, 3);
+    if (last.length) { const nb = document.getElementById("spN"); nb.querySelector(".spn").innerHTML = last.map(p => `<a class="spp" href="pages.html?k=${p.kind}"><span class="spm">${p.image ? `<img src="${esc(p.image)}" alt="" loading="lazy">` : `<img src="${esc(S(p.school).logo)}" alt="" loading="lazy" class="lg">`}</span><b>${esc(p.title)}</b><small>${esc(p.school || "")}</small></a>`).join(""); nb.hidden = false; }
+    document.getElementById("schoolPages").hidden = false;
+  } catch (e) {} })();
 let me = null, st = null, staff = false;
 if (user) {
   try { me = await getMe(user.uid); } catch (e) {}
