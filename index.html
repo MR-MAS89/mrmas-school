@@ -149,6 +149,7 @@ footer .logo{height:120px;margin:0 auto 10px}
 .chev{width:12px;height:12px;border-left:3px solid var(--mut);border-bottom:3px solid var(--mut);transform:rotate(-45deg);transition:.2s;margin-left:6px}
 .dr[open] .chev{transform:rotate(135deg);margin-top:8px}
 .dr .mats{padding:0 18px 18px}
+.dr{scroll-margin-top:12px}
 
 .now,.new{font-style:normal;font-size:12px;font-weight:800;border-radius:20px;padding:1px 10px;margin-right:8px;vertical-align:middle;white-space:nowrap;flex:0 0 auto}
 .now{background:var(--gold);color:#1a1a1a}
@@ -492,7 +493,14 @@ if (!st && !staff && !site.guestAccess) {
       bindBooks(sec, books);
       // معاينة مصغّرة لصور المادة (تُحمَّل عند فتح الدرس)
       const loadThumbs = root => root.querySelectorAll("[data-ms]").forEach(t => { const src = t.dataset.ms; t.removeAttribute("data-ms"); mediaSrc(src).then(u => { if (u) t.style.backgroundImage = `url("${u}")`; }).catch(() => {}); });
-      sec.querySelectorAll(".dr").forEach(d => { if (d.open) loadThumbs(d); d.addEventListener("toggle", () => d.open && loadThumbs(d)); });
+      sec.querySelectorAll(".dr").forEach(d => { if (d.open) loadThumbs(d); d.addEventListener("toggle", () => {
+        if (!d.open) return;
+        loadThumbs(d);
+        // مطوية واحدة مفتوحة فقط: إغلاق الأقدم ثم الانتقال الهادئ إلى عنوان الدرس الجديد
+        let shut = false;
+        sec.querySelectorAll(".dr[open]").forEach(o => { if (o !== d) { o.open = false; shut = true; } });
+        if (shut) requestAnimationFrame(() => { const t = d.getBoundingClientRect().top; if (t < 0 || t > innerHeight * .5) d.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" }); });
+      }); });
       // فتح الدرس الذي جاء منه الطالب (?open=رابط المادة) من زر «العودة إلى مواد الدرس»
       const op = new URLSearchParams(location.search).get("open");
       const hit = op && [...sec.querySelectorAll(".mat a.ml")].find(a => a.getAttribute("href") === op);
