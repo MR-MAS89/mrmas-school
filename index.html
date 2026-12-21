@@ -48,11 +48,19 @@ h1 span{background:linear-gradient(90deg,var(--cy),var(--mg));-webkit-background
 .btn{display:inline-flex;align-items:center;gap:8px;padding:10px 22px;border-radius:30px;font-weight:600;text-decoration:none;border:2px solid transparent;transition:.2s}
 .btn.wa{background:#25d366;color:#06331a}.btn.wa:hover{filter:brightness(1.1)}
 .btn.fb{border-color:var(--cy);color:#fff}.btn.fb:hover{background:var(--cy);color:var(--dark)}
-.btn.go{border-color:var(--mg);color:#fff;text-shadow:0 0 6px rgba(255,63,216,.85);box-shadow:0 0 6px rgba(255,63,216,.9),0 0 16px rgba(255,63,216,.55),inset 0 0 8px rgba(255,63,216,.45);animation:neon 2.6s ease-in-out infinite}
-.btn.go:nth-child(2){animation-delay:1.3s}
-.btn.go:hover,.btn.go:focus-visible{background:var(--mg);color:var(--dark);text-shadow:none;box-shadow:0 0 10px var(--mg),0 0 28px rgba(255,63,216,.8),0 0 48px rgba(255,63,216,.45)}
-@keyframes neon{50%{box-shadow:0 0 10px var(--mg),0 0 26px rgba(255,63,216,.75),0 0 44px rgba(255,63,216,.35),inset 0 0 12px rgba(255,63,216,.6)}}
-@media (prefers-reduced-motion:reduce){.btn.go{animation:none}}
+/* زرّا الواجهة: ضوءا نيون (وردي وأزرق) يدوران حول الزر */
+@property --na{syntax:"<angle>";inherits:false;initial-value:0deg}
+.btn.go{position:relative;isolation:isolate;border-color:transparent;background:rgba(10,8,30,.55);color:#fff;text-shadow:0 0 6px rgba(46,230,255,.55)}
+.btn.go::before,.btn.go::after{content:"";position:absolute;inset:-2px;border-radius:inherit;padding:2px;z-index:-1;pointer-events:none;
+  background:conic-gradient(from var(--na),var(--mg),var(--cy) 25%,var(--mg) 50%,var(--cy) 75%,var(--mg));
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;animation:nspin 3.2s linear infinite}
+.btn.go::after{filter:blur(8px) saturate(1.4);opacity:1;inset:-5px;padding:6px}
+.btn.go{box-shadow:0 0 22px rgba(255,63,216,.25),0 0 22px rgba(46,230,255,.2)}
+.btn.go:nth-child(2)::before,.btn.go:nth-child(2)::after{animation-direction:reverse}
+.btn.go:hover,.btn.go:focus-visible{background:linear-gradient(90deg,var(--mg),var(--cy));color:var(--dark);text-shadow:none}
+.btn.go:focus-visible{outline:3px solid #fff;outline-offset:4px}
+@keyframes nspin{to{--na:360deg}}
+@media (prefers-reduced-motion:reduce){.btn.go::before,.btn.go::after{animation:none}}
 .btn svg{width:20px;height:20px;fill:currentColor}
 
 /* الأرقام */
