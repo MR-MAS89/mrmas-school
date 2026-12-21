@@ -48,7 +48,11 @@ h1 span{background:linear-gradient(90deg,var(--cy),var(--mg));-webkit-background
 .btn{display:inline-flex;align-items:center;gap:8px;padding:10px 22px;border-radius:30px;font-weight:600;text-decoration:none;border:2px solid transparent;transition:.2s}
 .btn.wa{background:#25d366;color:#06331a}.btn.wa:hover{filter:brightness(1.1)}
 .btn.fb{border-color:var(--cy);color:#fff}.btn.fb:hover{background:var(--cy);color:var(--dark)}
-.btn.go{border-color:var(--mg);color:#fff}.btn.go:hover{background:var(--mg);color:var(--dark)}
+.btn.go{border-color:var(--mg);color:#fff;text-shadow:0 0 6px rgba(255,63,216,.85);box-shadow:0 0 6px rgba(255,63,216,.9),0 0 16px rgba(255,63,216,.55),inset 0 0 8px rgba(255,63,216,.45);animation:neon 2.6s ease-in-out infinite}
+.btn.go:nth-child(2){animation-delay:1.3s}
+.btn.go:hover,.btn.go:focus-visible{background:var(--mg);color:var(--dark);text-shadow:none;box-shadow:0 0 10px var(--mg),0 0 28px rgba(255,63,216,.8),0 0 48px rgba(255,63,216,.45)}
+@keyframes neon{50%{box-shadow:0 0 10px var(--mg),0 0 26px rgba(255,63,216,.75),0 0 44px rgba(255,63,216,.35),inset 0 0 12px rgba(255,63,216,.6)}}
+@media (prefers-reduced-motion:reduce){.btn.go{animation:none}}
 .btn svg{width:20px;height:20px;fill:currentColor}
 
 /* الأرقام */
