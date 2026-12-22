@@ -158,7 +158,9 @@ export async function showFor(sub) {
     txt.innerHTML = `<p class="hello">مرحبًا بكم، أنا</p><h1>المعلم ${esc(first)}</h1>${p.role ? `<p class="role">${esc(p.role)}</p>` : ""}${p.intro ? `<p class="intro">${esc(p.intro)}</p>` : ""}${b ? b.outerHTML : ""}`;
     if (img) { img.src = p.photo || "photo.jpg"; img.alt = "صورة المعلم " + first; }
   }
-  const stats = $(".stats"), S = [[p.years, "عامًا في التعليم"], [p.schools, parseInt(String(p.schools).replace(/\D/g, ""), 10) > 10 ? "مدرسة" : "مدارس"], [p.ncourses, "دورات تدريبية"]].filter(x => x[0]);
+  // تمييز العدد بالصيغة الصحيحة: 1 مفرد، 2 مثنى، 3–10 جمع، فوق 10 مفرد منصوب
+  const num = v => parseInt(String(v).replace(/\D/g, ""), 10), cw = (v, w) => { const n = num(v); return n === 1 ? w[0] : n === 2 ? w[1] : n >= 3 && n <= 10 ? w[2] : w[3]; };
+  const stats = $(".stats"), S = [[p.years, cw(p.years, ["عام في التعليم", "عامان في التعليم", "أعوام في التعليم", "عامًا في التعليم"])], [p.schools, cw(p.schools, ["مدرسة", "مدرستان", "مدارس", "مدرسة"])], [p.ncourses, cw(p.ncourses, ["دورة تدريبية", "دورتان تدريبيتان", "دورات تدريبية", "دورة تدريبية"])]].filter(x => x[0]);
   if (stats) { stats.innerHTML = S.map(x => `<div class="stat"><b>${esc(x[0])}</b><span>${x[1]}</span></div>`).join(""); stats.hidden = !S.length; }
   const has = { about: !!(p.about || p.facts || p.hobbies), path: !!p.path, skills: !!p.skills, courses: !!p.courses };
   const ab = $("#about");
