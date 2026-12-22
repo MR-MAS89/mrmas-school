@@ -46,6 +46,28 @@ export const ICP = {
   sprout: '<path d="M12 21v-9"/><path d="M12 12c0-4 3-7 8-7 0 4-3 7-8 7z"/><path d="M12 14c0-3.3-2.5-6-7-6 0 3.3 2.5 6 7 6z"/>',
   heart: '<path d="M12 20s-7.5-4.6-7.5-10A4.3 4.3 0 0 1 12 7.4 4.3 4.3 0 0 1 19.5 10c0 5.4-7.5 10-7.5 10z"/>',
   eye: '<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.8"/>',
+  // أيقونات المواد الدراسية من مكتبة Tabler (رخصة MIT)
+  s_writing: '<path d="M20 17v-12c0 -1.121 -.879 -2 -2 -2s-2 .879 -2 2v12l2 2l2 -2" /> <path d="M16 7h4" /> <path d="M18 19h-13a2 2 0 1 1 0 -4h4a2 2 0 1 0 0 -4h-3" />',
+  s_math_symbols: '<path d="M3 12l18 0" /> <path d="M12 3l0 18" /> <path d="M16.5 4.5l3 3" /> <path d="M19.5 4.5l-3 3" /> <path d="M6 4l0 4" /> <path d="M4 6l4 0" /> <path d="M18 16l.01 0" /> <path d="M18 20l.01 0" /> <path d="M4 18l4 0" />',
+  s_atom: '<path d="M12 12v.01" /> <path d="M19.071 4.929c-1.562 -1.562 -6 .337 -9.9 4.243c-3.905 3.905 -5.804 8.337 -4.242 9.9c1.562 1.561 6 -.338 9.9 -4.244c3.905 -3.905 5.804 -8.337 4.242 -9.9" /> <path d="M4.929 4.929c-1.562 1.562 .337 6 4.243 9.9c3.905 3.905 8.337 5.804 9.9 4.242c1.561 -1.562 -.338 -6 -4.244 -9.9c-3.905 -3.905 -8.337 -5.804 -9.9 -4.242" />',
+  s_flask: '<path d="M9 3l6 0" /> <path d="M10 9l4 0" /> <path d="M10 3v6l-4 11a.7 .7 0 0 0 .5 1h11a.7 .7 0 0 0 .5 -1l-4 -11v-6" />',
+  s_dna_2: '<path d="M17 3v1c-.01 3.352 -1.68 6.023 -5.008 8.014c-3.328 1.99 3.336 -2 .008 -.014c-3.328 1.99 -5 4.662 -5.008 8.014v1" /> <path d="M17 21.014v-1c-.01 -3.352 -1.68 -6.023 -5.008 -8.014c-3.328 -1.99 3.336 2 .008 .014c-3.328 -1.991 -5 -4.662 -5.008 -8.014v-1" /> <path d="M7 4h10" /> <path d="M7 20h10" /> <path d="M8 8h8" /> <path d="M8 16h8" />',
+  s_microscope: '<path d="M5 21h14" /> <path d="M6 18h2" /> <path d="M7 18v3" /> <path d="M9 11l3 3l6 -6l-3 -3l-6 6" /> <path d="M10.5 12.5l-1.5 1.5" /> <path d="M17 3l3 3" /> <path d="M12 21a6 6 0 0 0 3.715 -10.712" />',
+  s_language: '<path d="M9 6.371c0 4.418 -2.239 6.629 -5 6.629" /> <path d="M4 6.371h7" /> <path d="M5 9c0 2.144 2.252 3.908 6 4" /> <path d="M12 20l4 -9l4 9" /> <path d="M19.1 18h-6.2" /> <path d="M6.694 3l.793 .582" />',
+  s_building_monument: '<path d="M8 18l2 -13l2 -2l2 2l2 13" /> <path d="M5 21v-3h14v3" /> <path d="M3 21l18 0" />',
+  s_world: '<path d="M3 12a9 9 0 1 0 18 0a9 9 0 0 0 -18 0" /> <path d="M3.6 9h16.8" /> <path d="M3.6 15h16.8" /> <path d="M11.5 3a17 17 0 0 0 0 18" /> <path d="M12.5 3a17 17 0 0 1 0 18" />',
+  s_book_2: '<path d="M19 4v16h-12a2 2 0 0 1 -2 -2v-12a2 2 0 0 1 2 -2h12" /> <path d="M19 16h-12a2 2 0 0 0 -2 2" /> <path d="M9 8h6" />',
+  s_device_laptop: '<path d="M3 19l18 0" /> <path d="M5 7a1 1 0 0 1 1 -1h12a1 1 0 0 1 1 1v8a1 1 0 0 1 -1 1h-12a1 1 0 0 1 -1 -1l0 -8" />',
+  s_palette: '<path d="M12 21a9 9 0 0 1 0 -18c4.97 0 9 3.582 9 8c0 1.06 -.474 2.078 -1.318 2.828c-.844 .75 -1.989 1.172 -3.182 1.172h-2.5a2 2 0 0 0 -1 3.75a1.3 1.3 0 0 1 -1 2.25" /> <path d="M7.5 10.5a1 1 0 1 0 2 0a1 1 0 1 0 -2 0" /> <path d="M11.5 7.5a1 1 0 1 0 2 0a1 1 0 1 0 -2 0" /> <path d="M15.5 10.5a1 1 0 1 0 2 0a1 1 0 1 0 -2 0" />',
+  s_ball_football: '<path d="M3 12a9 9 0 1 0 18 0a9 9 0 1 0 -18 0" /> <path d="M12 7l4.76 3.45l-1.76 5.55h-6l-1.76 -5.55l4.76 -3.45" /> <path d="M12 7v-4m3 13l2.5 3m-.74 -8.55l3.74 -1.45m-11.44 7.05l-2.56 2.95m.74 -8.55l-3.74 -1.45" />',
+  s_music: '<path d="M3 17a3 3 0 1 0 6 0a3 3 0 0 0 -6 0" /> <path d="M13 17a3 3 0 1 0 6 0a3 3 0 0 0 -6 0" /> <path d="M9 17v-13h10v13" /> <path d="M9 8h10" />',
+  s_school: '<path d="M22 9l-10 -4l-10 4l10 4l10 -4v6" /> <path d="M6 10.6v5.4a6 3 0 0 0 12 0v-5.4" />',
 };
 // icon("users") ← رسم SVG جاهز. size بالبكسل اختياري
 export const icon = (k, cls = "", size = 20) => `<svg class="ic ${cls}" viewBox="0 0 24 24" width="${size}" height="${size}" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${ICP[k] || ""}</svg>`;
+
+// أيقونة المادة الدراسية من اسمها (مطابقة تامة ثم بالكلمة)، والكتاب أيقونة احتياطية
+const SUBJ = [["عرب", "writing"], ["رياض", "math_symbols"], ["فيزياء", "atom"], ["كيمياء", "flask"], ["أحياء", "dna_2"], ["احياء", "dna_2"], ["علوم", "microscope"],
+  ["إنجليز", "language"], ["انجليز", "language"], ["فرنس", "language"], ["تاريخ", "building_monument"], ["جغراف", "world"], ["اجتماع", "world"], ["إسلام", "book_2"], ["اسلام", "book_2"], ["دين", "book_2"],
+  ["تكنولوج", "device_laptop"], ["حاسوب", "device_laptop"], ["فن", "palette"], ["رسم", "palette"], ["رياضة", "ball_football"], ["بدني", "ball_football"], ["موسيق", "music"]];
+export const subjectIcon = (name, cls = "", size = 22) => { const n = String(name || ""); const hit = n === "التربية الرياضية" ? "ball_football" : (SUBJ.find(([k]) => n.includes(k)) || [])[1]; return icon(hit ? "s_" + hit : "s_school", cls, size); };
