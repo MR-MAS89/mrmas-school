@@ -38,6 +38,14 @@ export const SEED = {
 استراتيجيات التعلم النشط
 المنهاج التكاملي
 برنامج MathType لكتابة المعادلات`
+  },
+  "الفيزياء": {
+    name: "محمد قرموط", role: "معلم الفيزياء", photo: "/teachers/mohammed-qarmout.jpg",
+    intro: "حاصل على درجة الماجستير في الفيزياء من جامعة الأزهر – غزة.",
+    about: `معلم فيزياء حاصل على درجة الماجستير في الفيزياء من جامعة الأزهر – غزة.
+أشارك في إعداد دروس فيزياء تفاعلية على موقع MR.MAS، أولها درس «المسافة والإزاحة» للصف العاشر.`,
+    facts: `المؤهل: ماجستير فيزياء
+الجامعة: الأزهر – غزة`
   }
 };
 
@@ -45,7 +53,8 @@ export const SEED = {
 // صفحة خاصة لكل معلم: mrmas.school/<المادة>-<المعلم>
 export const TEACHERS = {
   "arabic-mohammed": { sub: "اللغة العربية", name: "أ. محمد السلاخي", role: "معلم اللغة العربية" },
-  "math-rami": { sub: "الرياضيات", name: "أ. رامي السكني", role: "معلم الرياضيات" }
+  "math-rami": { sub: "الرياضيات", name: "أ. رامي السكني", role: "معلم الرياضيات" },
+  "physics-mohammed": { sub: "الفيزياء", name: "أ. محمد قرموط", role: "معلم الفيزياء" }
 };
 export const slugOf = sub => Object.keys(TEACHERS).find(k => TEACHERS[k].sub === sub) || "";
 export const FIELDS = [
