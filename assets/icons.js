@@ -54,7 +54,7 @@ export const ICP = {
   s_dna_2: '<path d="M17 3v1c-.01 3.352 -1.68 6.023 -5.008 8.014c-3.328 1.99 3.336 -2 .008 -.014c-3.328 1.99 -5 4.662 -5.008 8.014v1" /> <path d="M17 21.014v-1c-.01 -3.352 -1.68 -6.023 -5.008 -8.014c-3.328 -1.99 3.336 2 .008 .014c-3.328 -1.991 -5 -4.662 -5.008 -8.014v-1" /> <path d="M7 4h10" /> <path d="M7 20h10" /> <path d="M8 8h8" /> <path d="M8 16h8" />',
   s_microscope: '<path d="M5 21h14" /> <path d="M6 18h2" /> <path d="M7 18v3" /> <path d="M9 11l3 3l6 -6l-3 -3l-6 6" /> <path d="M10.5 12.5l-1.5 1.5" /> <path d="M17 3l3 3" /> <path d="M12 21a6 6 0 0 0 3.715 -10.712" />',
   s_language: '<path d="M9 6.371c0 4.418 -2.239 6.629 -5 6.629" /> <path d="M4 6.371h7" /> <path d="M5 9c0 2.144 2.252 3.908 6 4" /> <path d="M12 20l4 -9l4 9" /> <path d="M19.1 18h-6.2" /> <path d="M6.694 3l.793 .582" />',
-  s_building_monument: '<path d="M8 18l2 -13l2 -2l2 2l2 13" /> <path d="M5 21v-3h14v3" /> <path d="M3 21l18 0" />',
+  s_building_castle: '<path d="M15 19v-2a3 3 0 0 0 -6 0v2a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1v-14h4v3h3v-3h4v3h3v-3h4v14a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1" /> <path d="M3 11l18 0" />',
   s_world: '<path d="M3 12a9 9 0 1 0 18 0a9 9 0 0 0 -18 0" /> <path d="M3.6 9h16.8" /> <path d="M3.6 15h16.8" /> <path d="M11.5 3a17 17 0 0 0 0 18" /> <path d="M12.5 3a17 17 0 0 1 0 18" />',
   s_book_2: '<path d="M19 4v16h-12a2 2 0 0 1 -2 -2v-12a2 2 0 0 1 2 -2h12" /> <path d="M19 16h-12a2 2 0 0 0 -2 2" /> <path d="M9 8h6" />',
   s_device_laptop: '<path d="M3 19l18 0" /> <path d="M5 7a1 1 0 0 1 1 -1h12a1 1 0 0 1 1 1v8a1 1 0 0 1 -1 1h-12a1 1 0 0 1 -1 -1l0 -8" />',
@@ -68,6 +68,6 @@ export const icon = (k, cls = "", size = 20) => `<svg class="ic ${cls}" viewBox=
 
 // أيقونة المادة الدراسية من اسمها (مطابقة تامة ثم بالكلمة)، والكتاب أيقونة احتياطية
 const SUBJ = [["عرب", "writing"], ["رياض", "math_symbols"], ["فيزياء", "atom"], ["كيمياء", "flask"], ["أحياء", "dna_2"], ["احياء", "dna_2"], ["علوم", "microscope"],
-  ["إنجليز", "language"], ["انجليز", "language"], ["فرنس", "language"], ["تاريخ", "building_monument"], ["جغراف", "world"], ["اجتماع", "world"], ["إسلام", "book_2"], ["اسلام", "book_2"], ["دين", "book_2"],
+  ["إنجليز", "language"], ["انجليز", "language"], ["فرنس", "language"], ["تاريخ", "building_castle"], ["جغراف", "world"], ["اجتماع", "world"], ["إسلام", "book_2"], ["اسلام", "book_2"], ["دين", "book_2"],
   ["تكنولوج", "device_laptop"], ["حاسوب", "device_laptop"], ["فن", "palette"], ["رسم", "palette"], ["رياضة", "ball_football"], ["بدني", "ball_football"], ["موسيق", "music"]];
 export const subjectIcon = (name, cls = "", size = 22) => { const n = String(name || ""); const hit = n === "التربية الرياضية" ? "ball_football" : (SUBJ.find(([k]) => n.includes(k)) || [])[1]; return icon(hit ? "s_" + hit : "s_school", cls, size); };
