@@ -14,16 +14,23 @@
 .thd h1{margin:0;font-size:clamp(24px,5vw,34px);line-height:1.4;color:#fff}.thd .rl{margin:2px 0 0;color:#f0b92e;font-weight:700}.thd .in{margin:8px 0 0;color:#dbe3f6;line-height:1.9;max-width:60ch}
 .tph{width:150px;height:150px;border-radius:50%;overflow:hidden;border:3px solid #f0b92e;background:#13203d;display:grid;place-items:center}.tph img{width:100%;height:100%;object-fit:cover;display:block}.noph{color:#f0b92e;display:grid}
 .socs{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}.socs a{display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border-radius:var(--r-pill);border:1px solid rgba(255,255,255,.45);color:#fff;font-weight:700;text-decoration:none}.socs a:hover{background:rgba(255,255,255,.12)}.socs a:focus-visible{outline:3px solid #f0b92e;outline-offset:2px}
-.sts{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:12px;margin:14px 0 0}.st{background:var(--card);border:1px solid var(--line);border-radius:var(--r-l);padding:12px;text-align:center}.st b{display:block;font-size:28px;line-height:1.3;color:var(--goldt)}.st span{color:var(--mut);font-weight:600}
-.tgr{columns:2;column-gap:16px;margin-top:16px}.tgr .card{break-inside:avoid;margin:0 0 16px}.tgr h2{display:flex;align-items:center;gap:8px;font-size:19px;margin:0 0 10px}.tgr h2::before{display:none}.tgr h2 .ic{color:var(--goldt)}.tgr p{margin:0 0 8px;line-height:1.9}
-.tli,.tch{list-style:none;margin:0;padding:0}.tli li{padding:9px 0;border-bottom:1px dashed var(--line)}.tli li:last-child{border:0}.tli b{display:block}.tli span{color:var(--mut);font-size:15px}
-.tch{display:flex;flex-wrap:wrap;gap:8px}.tch li{border:1px solid var(--line);border-radius:var(--r-pill);padding:5px 14px;font-weight:600}
-.tdl{margin:0}.tdl div{display:flex;justify-content:space-between;gap:14px;padding:9px 0;border-bottom:1px dashed var(--line)}.tdl div:last-child{border:0}.tdl dt{color:var(--mut);flex:none}.tdl dd{margin:0;font-weight:700;text-align:left}
-.ph{text-align:center;margin:6px 0 18px}.ph h1{margin:0;font-size:clamp(22px,5vw,30px)}.ph p{margin:4px 0 0;color:var(--mut)}
-.sb{font-size:19px;margin:22px 0 10px}.tls{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px}
-.tc{display:flex;align-items:center;gap:14px;padding:14px;border:1px solid var(--line);border-radius:var(--r-l);background:var(--card);color:inherit;text-decoration:none}.tc:hover{border-color:var(--gold)}.tc:focus-visible{outline:3px solid var(--gold);outline-offset:2px}.tc .tph{width:68px;height:68px;border-width:2px;flex:none}.tc b{display:block;font-size:17px}.tc small{color:var(--mut);font-size:14px}
+.sts{display:flex;margin:16px 0;background:var(--card);border:1px solid var(--line);border-radius:var(--r-l);box-shadow:0 6px 20px rgba(11,42,91,.06)}
+.pst{flex:1 1 0;min-width:0;padding:16px 8px;text-align:center}.pst+.pst{border-inline-start:1px solid var(--line)}.pst b{display:block;font-size:28px;line-height:1.3;color:var(--goldt)}.pst span{display:block;color:var(--mut);font-weight:600;line-height:1.5}
+.pw .card{margin:0 0 16px;padding:24px}.pw .card h2{display:flex;align-items:center;gap:8px;font-size:19px;margin:0 0 12px}.pw .card h2::before{display:none}.pw .card h2 .ic{color:var(--goldt)}
+.tab2{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:32px}.tab2.one{grid-template-columns:1fr}
+.abt p{margin:0 0 8px;line-height:1.9;max-width:70ch}.abt p:last-child{margin:0}
+.tdl{margin:0}.tdl div{display:grid;grid-template-columns:112px 1fr;gap:16px;padding:12px 0;border-bottom:1px solid var(--line)}.tdl div:first-child{padding-top:4px}.tdl div:last-child{border:0;padding-bottom:0}.tdl dt{color:var(--mut)}.tdl dd{margin:0;font-weight:700}
+.trw{list-style:none;margin:0;padding:0;counter-reset:n}.trw li{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);gap:16px;align-items:baseline;padding:12px 0;border-bottom:1px solid var(--line)}.trw.one li{grid-template-columns:1fr}.trw li:last-child{border:0;padding-bottom:0}.trw span{color:var(--mut)}
+.trw.n li{counter-increment:n;position:relative;padding-inline-start:44px}.trw.n li::before{content:counter(n);position:absolute;inset-inline-start:0;top:11px;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-size:14px;font-weight:800;background:var(--soft);color:var(--goldt)}
+.tch{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:8px}.tch li{border:1px solid var(--line);border-radius:var(--r-pill);padding:4px 16px;font-weight:600}
+.tpr{display:flex;flex-wrap:wrap;gap:0 16px}.tpr .card{flex:1 1 340px;min-width:0}
+.ph{text-align:center;margin:8px 0 24px}.ph h1{margin:0;font-size:clamp(22px,5vw,30px)}.ph p{margin:4px 0 0;color:var(--mut)}
+.tfl{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin:0 0 24px}.tfl button{font:inherit;font-weight:700;min-height:44px;padding:4px 18px;border-radius:var(--r-pill);border:1.5px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}.tfl button[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:var(--bg)}.tfl button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.tls{display:flex;flex-wrap:wrap;justify-content:center;gap:16px}
+.tc{flex:0 1 300px;display:flex;flex-direction:column;align-items:center;text-align:center;padding:24px 16px 16px;border:1px solid var(--line);border-radius:var(--r-l);background:var(--card);color:inherit;text-decoration:none;box-shadow:0 6px 20px rgba(11,42,91,.06)}.tc[hidden]{display:none}.c4 .tc{flex-basis:231px}.tc:hover{border-color:var(--gold)}.tc:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.tc .tph{width:112px;height:112px;margin-bottom:12px}.tc b{font-size:18px}.tc small{color:var(--mut);font-size:15px;line-height:1.6}.tc .go{margin-top:auto;padding-top:12px;color:var(--goldt);font-weight:700}
 .note{background:var(--soft);color:var(--ink);border-radius:var(--r-m);padding:10px 14px;margin:0 0 14px;font-weight:700}
-@media (max-width:720px){.tgr{columns:1}.thd{grid-template-columns:1fr;justify-items:center;text-align:center;padding:22px 16px}.socs{justify-content:center}}
+@media (max-width:720px){.tab2{grid-template-columns:1fr;gap:16px}.trw li{grid-template-columns:1fr;gap:0}.pw .card{padding:16px}.pst span{font-size:14px}.tls .tc{flex-basis:100%}.thd{grid-template-columns:1fr;justify-items:center;text-align:center;padding:22px 16px}.socs{justify-content:center}}
 </style>
 </head>
 <body>
@@ -49,7 +56,14 @@ if (id) {
   if (L) {
     const subs = [...new Set(L.map(t => t.subject || "أخرى"))].sort((a, b) => a.localeCompare(b, "ar"));
     if (!L.length) box("لم تُنشر صفحات المعلمين بعد", "ستجد هنا معلمي الموقع وخبراتهم.", home);
-    else main.innerHTML = `<div class="ph"><h1>معلمونا</h1><p>تعرّف على خبراتهم وسيرهم المهنية</p></div>` + subs.map(s => `<h2 class="sb">${esc(s)}</h2><div class="tls">${L.filter(t => (t.subject || "أخرى") === s).sort((a, b) => String(a.name).localeCompare(String(b.name), "ar")).map(t => `<a class="tc" href="teacher.html?id=${encodeURIComponent(t.id)}"><span class="tph">${photoHTML(t, icon, 32)}</span><span><b>${esc(t.name)}</b><small>${esc(t.role || "معلم " + s)}</small></span></a>`).join("")}</div>`).join("");
+    else {
+      L.sort((a, b) => (a.subject || "أخرى").localeCompare(b.subject || "أخرى", "ar") || String(a.name).localeCompare(String(b.name), "ar"));
+      // التصفية بالمادة تظهر حين يكثر المعلمون
+      const fl = subs.length > 1 && L.length > 6 ? `<div class="tfl" role="group" aria-label="اختر المادة">${["", ...subs].map(s => `<button type="button" data-s="${esc(s)}" aria-pressed="${!s}">${esc(s || "الكل")}</button>`).join("")}</div>` : "";
+      main.innerHTML = `<div class="ph"><h1>معلمونا</h1><p>تعرّف على خبراتهم وسيرهم المهنية</p></div>${fl}<div class="tls${L.length % 3 === 1 && L.length > 1 ? " c4" : ""}">${L.map(t => `<a class="tc" data-s="${esc(t.subject || "أخرى")}" href="teacher.html?id=${encodeURIComponent(t.id)}"><span class="tph">${photoHTML(t, icon, 48)}</span><b>${esc(t.name)}</b><small>${esc(t.role || (t.subject ? "معلم " + t.subject : "معلم"))}</small><span class="go" aria-hidden="true">عرض الملف ←</span></a>`).join("")}</div>`;
+      const B = [...main.querySelectorAll(".tfl button")];
+      B.forEach(b => b.onclick = () => { B.forEach(x => x.setAttribute("aria-pressed", x === b)); main.querySelectorAll(".tc").forEach(c => c.hidden = !!b.dataset.s && c.dataset.s !== b.dataset.s); });
+    }
   }
 }
 </script>

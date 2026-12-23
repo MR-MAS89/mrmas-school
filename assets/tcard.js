@@ -61,18 +61,21 @@ export function readCard() {
 }
 
 const cw = (n, w) => n === 1 ? w[0] : n === 2 ? w[1] : n >= 3 && n <= 10 ? w[2] : w[3];
-const stat = (v, w) => { const n = parseInt(String(v).replace(/\D/g, ""), 10); return n ? `<div class="st"><b>${n}</b><span>${cw(n, w)}</span></div>` : ""; };
+const stat = (v, w) => { const n = parseInt(String(v).replace(/\D/g, ""), 10); return n ? `<div class="pst"><b>${n}</b><span>${cw(n, w)}</span></div>` : ""; };
 export const photoHTML = (p, icon, n = 48) => p.photo ? `<img src="${esc(p.photo)}" alt="صورة ${esc(p.name)}">` : `<span class="noph">${icon("teacher", "", n)}</span>`;
+// ترتيب ثابت لكل المعلمين: كل قسم بعرض الصفحة كاملًا، فتبقى الحواف منتظمة مهما اختلف المحتوى
 export function cardView(o, icon) {
   const p = publicCard(o), sec = (t, ic, h) => h ? `<section class="card"><h2>${icon(ic, "", 22)}${t}</h2>${h}</section>` : "";
-  const list = s => lines(s).map(l => { const [a, b] = two(l, "|"); return `<li><b>${esc(a)}</b>${b ? `<span>${esc(b)}</span>` : ""}</li>`; }).join("");
+  // صفوف: العنوان في عمود، والتفصيل بجانبه
+  const rows = (s, num) => { const L = lines(s).map(l => two(l, "|")); if (!L.length) return ""; const t = num ? "ol" : "ul", d = L.some(x => x[1]);
+    return `<${t} class="trw${num ? " n" : ""}${d ? "" : " one"}">${L.map(([a, b]) => `<li><b>${esc(a)}</b>${b ? `<span>${esc(b)}</span>` : ""}</li>`).join("")}</${t}>`; };
   const chips = s => { const a = lines(s); return a.length ? `<ul class="tch">${a.map(x => `<li>${esc(x)}</li>`).join("")}</ul>` : ""; };
-  const ul = s => { const h = list(s); return h ? `<ul class="tli">${h}</ul>` : ""; };
   const facts = [p.qual && ["المؤهل العلمي", p.qual], (o.grades || []).length && ["الصفوف", o.grades.map(gradeName).join("، ")], (o.schools || []).length && ["المدرسة", o.schools.join("، ")], ...lines(p.facts).map(l => two(l, ":"))].filter(x => x && x[0]);
+  const about = lines(p.about).map(x => `<p>${esc(x)}</p>`).join("");
   const st = stat(p.years, ["عام في التعليم", "عامان في التعليم", "أعوام في التعليم", "عامًا في التعليم"]) + stat(lines(p.path).length, ["مدرسة", "مدرستان", "مدارس", "مدرسة"]) + stat(lines(p.courses).length, ["دورة تدريبية", "دورتان تدريبيتان", "دورات تدريبية", "دورة تدريبية"]);
-  const soc = contactsHTML(p);
-  return `<header class="thd"><div class="tph">${photoHTML(p, icon, 64)}</div><div><h1>${esc(p.name)}</h1><p class="rl">${esc(p.role || (o.subject ? "معلم " + o.subject : ""))}</p>${p.intro ? `<p class="in">${esc(p.intro)}</p>` : ""}${soc}</div></header>
+  return `<header class="thd"><div class="tph">${photoHTML(p, icon, 64)}</div><div><h1>${esc(p.name)}</h1><p class="rl">${esc(p.role || (o.subject ? "معلم " + o.subject : ""))}</p>${p.intro ? `<p class="in">${esc(p.intro)}</p>` : ""}${contactsHTML(p)}</div></header>
    ${st ? `<div class="sts">${st}</div>` : ""}
-   <div class="tgr">${sec("نبذة", "user", (lines(p.about).map(x => `<p>${esc(x)}</p>`).join("")) + (facts.length ? `<dl class="tdl">${facts.map(([a, b]) => `<div><dt>${esc(a)}</dt><dd>${esc(b)}</dd></div>`).join("")}</dl>` : ""))}
-   ${sec("الإنجازات", "trophy", ul(p.awards) + ((o.audited || []).length ? `<p style="margin-top:10px"><b>دروس شارك في تدقيقها</b></p>${chips(o.audited.join("\n"))}` : ""))}${sec("المسيرة المهنية", "school", ul(p.path))}${sec("الشهادات", "ok", ul(p.certs))}${sec("الدورات التدريبية", "book", chips(p.courses))}${sec("المهارات", "star", ul(p.skills))}${sec("الهوايات", "heart", chips(p.hobbies))}</div>`;
+   ${sec("نبذة", "user", about || facts.length ? `<div class="tab2${about && facts.length ? "" : " one"}">${about ? `<div class="abt">${about}</div>` : ""}${facts.length ? `<dl class="tdl">${facts.map(([a, b]) => `<div><dt>${esc(a)}</dt><dd>${esc(b)}</dd></div>`).join("")}</dl>` : ""}</div>` : "")}
+   ${sec("الإنجازات", "trophy", rows(p.awards))}${sec("دروس شارك في تدقيقها", "ok", chips((o.audited || []).join("\n")))}${sec("المسيرة المهنية", "school", rows(p.path, true))}${sec("المهارات", "star", rows(p.skills))}${sec("الشهادات", "ok", rows(p.certs))}
+   <div class="tpr">${sec("الدورات التدريبية", "book", chips(p.courses))}${sec("الهوايات", "heart", chips(p.hobbies))}</div>`;
 }
