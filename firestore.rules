@@ -242,8 +242,9 @@ service cloud.firestore {
     // الدروس والخطة الفصلية: مقروءة للجميع، ويديرها المدير ومعلم المادة والصف
     match /lessons/{lid} {
       allow read: if true;
-      allow create: if canManageQuiz(request.resource.data);
-      allow update: if canManageQuiz(resource.data) && canManageQuiz(request.resource.data);
+      // معلم الدرس والمشاركون فيه (tMain وtWith) يحددهم مدير الموقع وحده
+      allow create: if isAdmin() || (canManageQuiz(request.resource.data) && !request.resource.data.keys().hasAny(['tMain', 'tWith']));
+      allow update: if isAdmin() || (canManageQuiz(resource.data) && canManageQuiz(request.resource.data) && !changed().hasAny(['tMain', 'tWith']));
       allow delete: if canManageQuiz(resource.data);
     }
 

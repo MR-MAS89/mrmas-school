@@ -64,7 +64,32 @@ const cw = (n, w) => n === 1 ? w[0] : n === 2 ? w[1] : n >= 3 && n <= 10 ? w[2] 
 const stat = (v, w) => { const n = parseInt(String(v).replace(/\D/g, ""), 10); return n ? `<div class="pst"><b>${n}</b><span>${cw(n, w)}</span></div>` : ""; };
 export const photoHTML = (p, icon, n = 48) => p.photo ? `<img src="${esc(p.photo)}" alt="صورة ${esc(p.name)}">` : `<span class="noph">${icon("teacher", "", n)}</span>`;
 // ترتيب ثابت لكل المعلمين: كل قسم بعرض الصفحة كاملًا، فتبقى الحواف منتظمة مهما اختلف المحتوى
-export function cardView(o, icon) {
+// دروس المعلم: tMain معلم الدرس، وtWith من شاركوا فيه. يحددهما مدير الموقع، والإعداد كله من MR.MAS
+const nL = n => n === 1 ? "درس واحد" : n === 2 ? "درسان" : n <= 10 ? n + " دروس" : n + " درسًا";
+export function lessonsOf(all, uid) {
+  const L = all.filter(l => l.visible !== false && (l.materials || []).length), own = L.filter(l => l.tMain === uid);
+  return { own, shared: L.filter(l => l.tMain !== uid && (l.tWith || []).includes(uid)) };
+}
+// صفحة دروس المعلم: teacher.html?id=…&p=lessons. صفوف مطوية، يُفتح أولها، ولا طيّ إن كان الصف واحدًا
+const gradeBlocks = (L, open) => {
+  const gs = [...new Set(L.map(l => Number(l.grade)))].sort((a, b) => a - b), subs = new Set(L.map(l => l.subject)).size > 1;
+  const row = l => `<li><a href="/?lesson=${encodeURIComponent(l.id)}"><b>${esc(l.title)}</b><span>${esc([subs && l.subject, l.category].filter(Boolean).join(" · "))}</span><i aria-hidden="true">←</i></a></li>`;
+  return gs.map((g, k) => { const G = L.filter(l => Number(l.grade) === g), body = `<ul class="tls2">${G.map(row).join("")}</ul>`, h = `<b>${esc(gradeName(g))}</b><small>${nL(G.length)}</small>`;
+    return gs.length === 1 ? `<div class="tgd"><div class="gh">${h}</div>${body}</div>` : `<details class="tgd"${open && !k ? " open" : ""}><summary class="gh">${h}</summary>${body}</details>`; }).join("");
+};
+const listed = ({ own, shared }, o) => { const T = new Set([...own, ...shared].map(l => l.title.trim())); return [...new Set(o.audited || [])].filter(t => !T.has(String(t).trim())); };
+export function lessonsPage(les, o, id, icon) {
+  const n = les.own.length + les.shared.length + listed(les, o).length, back = `teacher.html?id=${encodeURIComponent(id)}`;
+  return `<header class="thd sm"><div class="tph">${photoHTML(o, icon, 34)}</div><div><h1>دروس ${esc(o.name)}</h1><p class="rl">${n ? nL(n) + " في الموقع" : "لا دروس منشورة بعد"}</p></div><a class="bk" href="${back}">ملف المعلم</a></header>${lessonsView(les, o, icon)}`;
+}
+function lessonsView({ own, shared }, o, icon) {
+  const names = listed({ own, shared }, o);
+  const note = '<p class="tcr">إعداد الدروس وتصميمها: MR.MAS</p>';
+  return (own.length ? `<section class="card"><h2>${icon("book", "", 22)}دروس المعلم</h2>${gradeBlocks(own, true)}${note}</section>` : "")
+    + (shared.length || names.length ? `<section class="card"><h2>${icon("users", "", 22)}دروس بالمشاركة</h2>${gradeBlocks(shared, !own.length)}${names.length ? `<ul class="tch">${names.map(x => `<li>${esc(x)}</li>`).join("")}</ul>` : ""}${own.length ? "" : note}</section>` : "");
+}
+export function cardView(o, icon, les, id) {
+  les = les || { own: [], shared: [] };
   const p = publicCard(o), sec = (t, ic, h) => h ? `<section class="card"><h2>${icon(ic, "", 22)}${t}</h2>${h}</section>` : "";
   // صفوف: العنوان في عمود، والتفصيل بجانبه
   const rows = (s, num) => { const L = lines(s).map(l => two(l, "|")); if (!L.length) return ""; const t = num ? "ol" : "ul", d = L.some(x => x[1]);
@@ -72,10 +97,12 @@ export function cardView(o, icon) {
   const chips = s => { const a = lines(s); return a.length ? `<ul class="tch">${a.map(x => `<li>${esc(x)}</li>`).join("")}</ul>` : ""; };
   const facts = [p.qual && ["المؤهل العلمي", p.qual], (o.grades || []).length && ["الصفوف", o.grades.map(gradeName).join("، ")], (o.schools || []).length && ["المدرسة", o.schools.join("، ")], ...lines(p.facts).map(l => two(l, ":"))].filter(x => x && x[0]);
   const about = lines(p.about).map(x => `<p>${esc(x)}</p>`).join("");
+  const nLes = les.own.length + les.shared.length + listed(les, o).length;
   const st = stat(p.years, ["عام في التعليم", "عامان في التعليم", "أعوام في التعليم", "عامًا في التعليم"]) + stat(lines(p.path).length, ["مدرسة", "مدرستان", "مدارس", "مدرسة"]) + stat(lines(p.courses).length, ["دورة تدريبية", "دورتان تدريبيتان", "دورات تدريبية", "دورة تدريبية"]);
   return `<header class="thd"><div class="tph">${photoHTML(p, icon, 64)}</div><div><h1>${esc(p.name)}</h1><p class="rl">${esc(p.role || (o.subject ? "معلم " + o.subject : ""))}</p>${p.intro ? `<p class="in">${esc(p.intro)}</p>` : ""}${contactsHTML(p)}</div></header>
    ${st ? `<div class="sts">${st}</div>` : ""}
+   ${nLes ? `<a class="lgo" href="teacher.html?id=${encodeURIComponent(id)}&p=lessons">${icon("book", "", 32)}<span><b>دروس ${esc(p.name)} في الموقع</b><small>${[les.own.length && nL(les.own.length), (nLes - les.own.length) && `${nL(nLes - les.own.length)} بالمشاركة`].filter(Boolean).join(" · ")}</small></span><i aria-hidden="true">←</i></a>` : ""}
    ${sec("نبذة", "user", about || facts.length ? `<div class="tab2${about && facts.length ? "" : " one"}">${about ? `<div class="abt">${about}</div>` : ""}${facts.length ? `<dl class="tdl">${facts.map(([a, b]) => `<div><dt>${esc(a)}</dt><dd>${esc(b)}</dd></div>`).join("")}</dl>` : ""}</div>` : "")}
-   ${sec("الإنجازات", "trophy", rows(p.awards))}${sec("دروس شارك في تدقيقها", "ok", chips((o.audited || []).join("\n")))}${sec("المسيرة المهنية", "school", rows(p.path, true))}${sec("المهارات", "star", rows(p.skills))}${sec("الشهادات", "ok", rows(p.certs))}
+   ${sec("الإنجازات", "trophy", rows(p.awards))}${sec("المسيرة المهنية", "school", rows(p.path, true))}${sec("المهارات", "star", rows(p.skills))}${sec("الشهادات", "ok", rows(p.certs))}
    <div class="tpr">${sec("الدورات التدريبية", "book", chips(p.courses))}${sec("الهوايات", "heart", chips(p.hobbies))}</div>`;
 }
