@@ -1,14 +1,4 @@
 {
   "functions": [{ "source": "functions", "codebase": "default", "ignore": ["node_modules", ".git"] }],
-  "firestore": { "rules": "firestore.rules" },
-  "hosting": {
-    "public": "dist",
-    "predeploy": ["node tools/build-public.mjs"],
-    "cleanUrls": false,
-    "headers": [
-      { "source": "**/*.@(html|js|css|webmanifest|xml|txt)", "headers": [{ "key": "Cache-Control", "value": "no-cache" }] },
-      { "source": "**/", "headers": [{ "key": "Cache-Control", "value": "no-cache" }] },
-      { "source": "**/*.@(png|jpg|jpeg|webp|svg|ico|woff2)", "headers": [{ "key": "Cache-Control", "value": "public, max-age=604800" }] }
-    ]
-  }
+  "firestore": { "rules": "firestore.rules" }
 }

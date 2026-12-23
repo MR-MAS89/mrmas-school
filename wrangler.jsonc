@@ -1,0 +1,8 @@
+{
+  // استضافة ملفات الموقع على Cloudflare – MR.MAS
+  "name": "mrmas-school",
+  "main": "worker/index.js",
+  "compatibility_date": "2026-08-01",
+  "build": { "command": "node tools/build-public.mjs" },
+  "assets": { "directory": "dist", "binding": "ASSETS", "html_handling": "none", "not_found_handling": "none" }
+}
