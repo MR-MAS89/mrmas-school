@@ -114,6 +114,7 @@ body.sopen #main{margin-right:240px}
 .ice.on{border-color:var(--gold);box-shadow:0 0 0 2px var(--gold)}
 .ice:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 .rqh{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}.rqh h2{margin:0}
+.ltr{display:grid;grid-template-columns:1fr minmax(0,210px);gap:8px;align-items:center;padding:6px 0;border-top:1px solid var(--line)}.ltr label{margin:0}@media(max-width:560px){.ltr{grid-template-columns:1fr;gap:2px}}
 .jrq{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding:14px 0;border-top:1px solid var(--line)}.jrq>div:first-child{flex:1 1 280px;min-width:0}.jrq b,.jrq small{display:block}.jrq small{color:var(--mut)}.jrq p{margin:4px 0;white-space:pre-line;overflow-wrap:anywhere}
 </style>
 </head>
@@ -564,6 +565,22 @@ function lessonStatus(l, now = new Date()) {
   if (a && a <= now) return { t: "الآن", c: "pending" };
   return { t: a ? "قادم" : "بلا موعد", c: "" };
 }
+// من يمكن نسبة الدرس إليه: مدير الموقع بملفه، ثم المعلمون (حساب المعلم المكرر للمدير لا يظهر)
+async function lessonPeople() { await loadTeachers(); const self = { id: user.uid, name: me.name || "", subject: me.subject || (isOwner ? "اللغة العربية" : "") };
+  return [self, ...teachers.filter(t => t.id !== user.uid && !sameTeacher(t.name, self.name))]; }
+const pplOpts = (P, v) => '<option value="">بلا تحديد</option>' + P.map(t => `<option value="${t.id}" ${t.id === v ? "selected" : ""}>${esc(shortName(t.name))}${t.subject ? " – " + esc(t.subject) : ""}</option>`).join("");
+// تحديد معلم كل درس دفعة واحدة، مع اقتراح حسب المادة والصف للدروس غير المحددة
+async function lessonTeachers(v) {
+  const [P, all] = await Promise.all([lessonPeople(), getLessons()]);
+  const guess = l => { const C = P.filter(t => t.subject === l.subject && (!t.grades || !t.grades.length || t.grades.includes(Number(l.grade)))); return (C.find(t => t.id === user.uid) || (C.length === 1 ? C[0] : {})).id || ""; };
+  let g = "";
+  openModal("معلمو الدروس", `<p class="hint" style="margin-top:0">يظهر الدرس في ملف المعلم الذي تختاره. ما عليه «مقترح» لم يُحفظ بعد، فراجعه ثم اضغط «حفظ». المشاركون تضيفهم من «تعديل» الدرس.</p>
+   ${all.map(l => { const k = l.subject + "|" + l.grade, h = k === g ? "" : `<h3 style="margin:16px 0 4px;font-size:16px">${esc(l.subject)} – ${esc(gradeName(l.grade))}</h3>`; g = k; const s = l.tMain === undefined ? guess(l) : l.tMain;
+     return `${h}<div class="ltr"><label for="lt_${l.id}">${esc(l.title)}${l.tMain === undefined && s ? ' <span class="pill pending">مقترح</span>' : ""}</label><select id="lt_${l.id}" data-lt="${l.id}">${pplOpts(P, s)}</select></div>`; }).join("") || '<p class="hint">لا دروس بعد.</p>'}`, async () => {
+    const ch = [...document.querySelectorAll("#mb [data-lt]")].map(e => [all.find(l => l.id === e.dataset.lt), e.value]).filter(([l, x]) => l.tMain !== x && (x || l.tMain));
+    await Promise.all(ch.map(([l, x]) => updateDoc(doc(db, "lessons", l.id), { tMain: x, tWith: (l.tWith || []).filter(y => y !== x) }))); vLessons(v);
+  });
+}
 async function vLessons(v) {
   v.innerHTML = `<p class="loading">جارٍ التحميل…</p>`;
   if (!LF.g) LF.g = String(isAdmin ? 10 : (myGrades()[0] || "")); if (!LF.sub || !subjFor(LF.g).includes(LF.sub)) LF.sub = subjFor(LF.g)[0] || "";
@@ -584,7 +601,7 @@ async function vLessons(v) {
     <b>${view.length} دروس</b>
     <span style="display:flex;gap:8px;flex-wrap:wrap">
      ${isAdmin && !all.length ? `<button class="btn sm ok" id="seed">⬇ استيراد خطة العاشر – الفصل الأول (${SEED.length} درسًا)</button>` : ""}
-     <button class="btn sm ghost" id="prog">📊 تقدم الطلاب</button><button class="btn gold sm" id="addL">+ إضافة درس</button></span></div>
+     ${isAdmin && all.length ? '<button class="btn sm ghost" id="ltAll">معلمو الدروس</button>' : ""}<button class="btn sm ghost" id="prog">📊 تقدم الطلاب</button><button class="btn gold sm" id="addL">+ إضافة درس</button></span></div>
    <div class="tblw"><table class="tbl cards"><thead><tr><th>#</th><th>الدرس</th><th>المواد</th><th>الفترة المخططة</th><th>الحالة</th><th>يظهر للطلاب</th><th>إجراءات</th></tr></thead><tbody>
    ${view.length ? view.map((l, i) => { const st = lessonStatus(l); return `<tr>
      <td><div class="acts" style="align-items:center"><b>${i + 1}</b><span style="display:flex;flex-direction:column"><button class="mv" data-up="${l.id}" ${i ? "" : "disabled"} aria-label="أعلى">▲</button><button class="mv" data-dn="${l.id}" ${i < view.length - 1 ? "" : "disabled"} aria-label="أسفل">▼</button></span></div></td>
@@ -601,6 +618,7 @@ async function vLessons(v) {
   v.querySelectorAll("[data-l]").forEach(el => el.onchange = () => { LF[el.dataset.l] = el.value; vLessons(v); });
   $("#addL").onclick = () => lessonForm(null, v);
   $("#prog").onclick = () => vProgress(v);
+  if ($("#ltAll")) $("#ltAll").onclick = () => lessonTeachers(v).catch(er => alert(errAr(er)));
   if ($("#seed")) $("#seed").onclick = async () => {
     if (!confirm(`استيراد خطة اللغة العربية للصف العاشر – الفصل الأول (${SEED.length} درسًا) بمواعيدها، مع ربط المواد الموجودة حاليًا بدروسها؟`)) return;
     try { for (let i = 0; i < SEED.length; i++) { const { from, to, ...x } = SEED[i]; await addDoc(collection(db, "lessons"), { ...x, isNew: !!x.isNew, subject: "اللغة العربية", grade: 10, term: 1, order: i + 1, visible: true, plannedFrom: new Date(from + "T00:00"), plannedTo: new Date(to + "T23:59"), taughtAt: null, createdBy: user.uid, createdAt: serverTimestamp() }); }
@@ -632,6 +650,7 @@ async function vLessons(v) {
 }
 
 async function lessonForm(l, v) {
+  const P = isAdmin ? await lessonPeople().catch(() => []) : [];
   const qz = (await getDocs(collection(db, "quizzes"))).docs.map(d => ({ id: d.id, ...d.data() })).filter(q => q.type !== "manual" && q.grade == LF.g && q.subject === LF.sub);
   const bks = (await getDocs(collection(db, "books")).catch(() => ({ docs: [] }))).docs.map(x => ({ id: x.id, ...x.data() })).filter(b => b.grade == LF.g && bookSubject(b) === LF.sub).sort(bookCmp);
   const d = { title: "", category: "", term: LF.term || 1, isNew: false, visible: true, plannedFrom: null, plannedTo: null, materials: [], ...(l || {}) };
@@ -647,6 +666,7 @@ async function lessonForm(l, v) {
    <div class="tg"><div><b>يظهر للطلاب في المواد التعليمية</b></div><label class="sw"><input type="checkbox" id="l_v" ${d.visible !== false ? "checked" : ""}><span></span></label></div>
    <div class="tg"><div><b>علامة «جديد»</b></div><label class="sw"><input type="checkbox" id="l_n" ${d.isNew ? "checked" : ""}><span></span></label></div>
    ${secPickHTML("l_sec", d.sections)}
+   ${P.length ? `<label for="l_tm">معلم الدرس</label><select id="l_tm">${pplOpts(P, d.tMain)}</select><p class="hint">يظهر الدرس في ملفه أولًا.</p><label>معلمون شاركوا فيه (اختياري)</label><div class="gchk" id="l_tw" style="grid-template-columns:repeat(auto-fill,minmax(150px,1fr))">${P.map(t => `<label><input type="checkbox" value="${t.id}" ${(d.tWith || []).includes(t.id) ? "checked" : ""}>${esc(shortName(t.name))}</label>`).join("")}</div>` : ""}
    ${bks.length ? `<div class="row"><div><label>موضع الدرس في الرزمة (اختياري)</label><select id="l_bk"><option value="">—</option>${bks.map(b => `<option value="${esc(b.id)}" ${b.id === d.bookId ? "selected" : ""}>${esc(bookTitle(b))}${b.track ? " – " + esc(b.track) : ""}${packName(b) ? " – " + packName(b) : ""}</option>`).join("")}</select></div>
     <div><label>رقم الصفحة</label><input id="l_bp" type="number" min="1" dir="ltr" value="${esc(d.bookPage || "")}" placeholder="34"></div></div>
     <p class="hint">يظهر للطالب داخل الدرس: «في الرزمة…، ص 34» مع رابط الرزمة.</p>` : ""}
@@ -667,6 +687,7 @@ async function lessonForm(l, v) {
     const data = { title, unit: $("#l_u").value.trim(), category: $("#l_c").value.trim(), term: Number($("#l_term").value), visible: $("#l_v").checked, isNew: $("#l_n").checked,
       plannedFrom: f ? new Date(f + "T00:00") : null, plannedTo: t ? new Date(t + "T23:59") : null, materials, subject: LF.sub, grade: Number(LF.g), sections: readSecPick("l_sec"),
       bookId: $("#l_bk") ? $("#l_bk").value : (d.bookId || ""), bookPage: $("#l_bp") ? (Number($("#l_bp").value) || 0) : (d.bookPage || 0) };
+    if ($("#l_tm")) { data.tMain = $("#l_tm").value; data.tWith = [...document.querySelectorAll("#l_tw input:checked")].map(x => x.value).filter(x => x !== data.tMain); }
     let lid = l ? l.id : null;
     if (l) await updateDoc(doc(db, "lessons", l.id), data);
     else lid = (await addDoc(collection(db, "lessons"), { ...data, order: lessons.length + 1, taughtAt: null, createdBy: user.uid, createdAt: serverTimestamp() })).id;
