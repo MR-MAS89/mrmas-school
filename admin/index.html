@@ -1816,7 +1816,7 @@ async function fillSchools(btn, msg) {
 function vSettings(v) {
   const F = { ...(site.fab || {}) };
   const dtl = ms => { const d = new Date(ms), p = n => String(n).padStart(2, "0"); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`; };
-  const S = { ...site, commChat: site.commChat !== false, commReact: site.commReact !== false, commVoice: site.commVoice !== false, mixGender: site.mixGender !== false, ppPrincipal: site.ppPrincipal !== false, ppSupervisor: site.ppSupervisor !== false, ppStudents: site.ppStudents !== false, fabOn: !!(site.fab && site.fab.on), schools: [...(site.schools || [])], subjects: [...(site.subjects || [])], scale: (site.scale && site.scale.length ? site.scale : DEFAULT_SCALE).map(x => ({ ...x })) };
+  const S = { ...site, teachHome: site.teachHome !== false, commChat: site.commChat !== false, commReact: site.commReact !== false, commVoice: site.commVoice !== false, mixGender: site.mixGender !== false, ppPrincipal: site.ppPrincipal !== false, ppSupervisor: site.ppSupervisor !== false, ppStudents: site.ppStudents !== false, fabOn: !!(site.fab && site.fab.on), schools: [...(site.schools || [])], subjects: [...(site.subjects || [])], scale: (site.scale && site.scale.length ? site.scale : DEFAULT_SCALE).map(x => ({ ...x })) };
   const tg = (k, t, d, dis) => `<div class="tg"><div><b>${t}</b><small>${d}</small></div><label class="sw"><input type="checkbox" data-k="${k}" ${S[k] ? "checked" : ""} ${dis ? "disabled" : ""}><span></span></label></div>`;
   const chipsHTML = k => S[k].map((x, i) => `<span class="chip">${esc(x)}<button type="button" data-rm="${k}" data-i="${i}" aria-label="حذف">×</button></span>`).join("") || '<span class="hint">القائمة فارغة.</span>';
   Object.keys(PG_KINDS).forEach(k => S["pg_" + k] = !!(site.pages || {})[k]);
@@ -1877,6 +1877,7 @@ function vSettings(v) {
     <p class="hint" style="margin-top:-6px">الفاتح هو الأساس. يسري اختيارك على هذا الجهاز فورًا، وتجده أيضًا في القائمة الجانبية لكل مستخدم للوحة.</p>${themeSeg()}
    </div>
    <div class="card"><h2>إظهار الصفحات في الموقع</h2>
+    ${tg("teachHome", "بطاقة «معلمونا» في الصفحة الرئيسية", "عند الإيقاف تختفي البطاقة، وتبقى صفحة المعلمين متاحة لمن لديه رابطها.")}
     ${Object.entries(PG_KINDS).map(([k, t]) => tg("pg_" + k, t, "")).join("")}
     <p class="hint">الرابط العام: <a href="../pages.html" target="_blank" rel="noopener">mrmas.school/pages.html</a> · يمكن لكل مدير مدرسة إخفاء صفحة لمدرسته فقط.</p>
    </div>
@@ -2006,7 +2007,7 @@ function vSettings(v) {
       const fab = readFab(); if (fab.on && (!fab.text || !fab.url)) throw new Error("اكتب عبارة الزر العائم ورابطه، أو أوقفه.");
       if (fab.from && fab.to && fab.to <= fab.from) throw new Error("موعد اختفاء الزر يجب أن يكون بعد موعد ظهوره.");
       if (!fab.pages.length) fab.pages = ["all"]; fab.v = Date.now();
-      return { fab, pages: { ...(site.pages || {}), ...Object.fromEntries(Object.keys(PG_KINDS).map(k => [k, !!S["pg_" + k]])) } };
+      return { fab, teachHome: !!S.teachHome, pages: { ...(site.pages || {}), ...Object.fromEntries(Object.keys(PG_KINDS).map(k => [k, !!S["pg_" + k]])) } };
     } };
   // معلمو التجربة: الصلاحية محفوظة في حساب كل معلم
   let accs = [];
