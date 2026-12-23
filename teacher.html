@@ -12,7 +12,10 @@
 .pw{max-width:1000px;margin:0 auto;padding:18px 14px 48px}
 .thd{display:grid;grid-template-columns:auto 1fr;gap:22px;align-items:center;padding:26px;border-radius:var(--r-l);color:#fff;background:linear-gradient(135deg,#07091a,#0b2a5b);border:1px solid rgba(240,185,46,.35)}
 .thd h1{margin:0;font-size:clamp(24px,5vw,34px);line-height:1.4;color:#fff}.thd .rl{margin:2px 0 0;color:#f0b92e;font-weight:700}.thd .in{margin:8px 0 0;color:#dbe3f6;line-height:1.9;max-width:60ch}
-.tph{width:150px;height:150px;border-radius:50%;overflow:hidden;border:3px solid #f0b92e;background:#13203d;display:grid;place-items:center}.tph img{width:100%;height:100%;object-fit:cover;display:block}.noph{color:#f0b92e;display:grid}
+.tph{--g:.42;width:150px;height:150px;border-radius:50%;background:#07091a;display:grid;place-items:center;position:relative;isolation:isolate}
+/* توهج هادئ يكمل ضوء الصورة: أرجواني من الأعلى وأزرق من الأسفل، ويقوى عند المرور على البطاقة */
+.tph::before{content:"";position:absolute;inset:-9%;border-radius:50%;z-index:-1;background:conic-gradient(from 20deg,#ff3fd8,#2ee6ff 35%,#2ee6ff 60%,#ff3fd8);filter:blur(13px);opacity:var(--g);transition:opacity .25s ease}
+.tph>*{border-radius:50%}.tph .noph{width:100%;height:100%;place-items:center;border:3px solid transparent;background:linear-gradient(#07091a,#07091a) padding-box,conic-gradient(from 20deg,#ff3fd8,#2ee6ff 35%,#2ee6ff 60%,#ff3fd8) border-box}.tph img{width:100%;height:100%;object-fit:cover;display:block}.noph{color:#f0b92e;display:grid}
 .socs{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}.socs a{display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border-radius:var(--r-pill);border:1px solid rgba(255,255,255,.45);color:#fff;font-weight:700;text-decoration:none}.socs a:hover{background:rgba(255,255,255,.12)}.socs a:focus-visible{outline:3px solid #f0b92e;outline-offset:2px}
 .sts{display:flex;margin:16px 0;background:var(--card);border:1px solid var(--line);border-radius:var(--r-l);box-shadow:0 6px 20px rgba(11,42,91,.06)}
 .pst{flex:1 1 0;min-width:0;padding:16px 8px;text-align:center}.pst+.pst{border-inline-start:1px solid var(--line)}.pst b{display:block;font-size:28px;line-height:1.3;color:var(--goldt)}.pst span{display:block;color:var(--mut);font-weight:600;line-height:1.5}
@@ -27,9 +30,8 @@
 .ph{text-align:center;margin:8px 0 24px}.ph h1{margin:0;font-size:clamp(22px,5vw,30px)}.ph p{margin:4px 0 0;color:var(--mut)}
 .tfl{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin:0 0 24px}.tfl button{font:inherit;font-weight:700;min-height:44px;padding:4px 18px;border-radius:var(--r-pill);border:1.5px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}.tfl button[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:var(--bg)}.tfl button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 .tls{display:flex;flex-wrap:wrap;justify-content:center;gap:16px}
-.tc{flex:0 1 300px;display:flex;flex-direction:column;align-items:center;text-align:center;padding:24px 16px 16px;border:1px solid var(--line);border-radius:var(--r-l);background:var(--card);color:inherit;text-decoration:none;box-shadow:0 6px 20px rgba(11,42,91,.06)}.tc[hidden]{display:none}.c4 .tc{flex-basis:231px}.tc:hover{border-color:var(--gold)}.tc:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
-.tc .tph{width:112px;height:112px;margin-bottom:12px}.tc b{font-size:18px}.tc small{color:var(--mut);font-size:15px;line-height:1.6}.tc .go{margin-top:auto;padding-top:12px;color:var(--goldt);font-weight:700}
-.jcta{display:flex;align-items:center;justify-content:center;gap:12px 24px;flex-wrap:wrap;margin:32px 0 0;padding:24px;border:1.5px dashed var(--gold);border-radius:var(--r-l);text-align:center}.jcta b{font-size:18px}
+.tc{overflow:hidden;flex:0 1 300px;display:flex;flex-direction:column;align-items:center;text-align:center;padding:24px 16px 16px;border:1px solid var(--line);border-radius:var(--r-l);background:var(--card);color:inherit;text-decoration:none;box-shadow:0 6px 20px rgba(11,42,91,.06)}.tc[hidden]{display:none}.c4 .tc{flex-basis:231px}.tc:hover{border-color:var(--gold)}.tc:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.tc .tph{width:112px;height:112px;margin-bottom:16px}.tc:hover .tph,.tc:focus-visible .tph{--g:.8}.tc b{font-size:18px}.tc small{text-wrap:balance;color:var(--mut);font-size:15px;line-height:1.6}.tc .go{margin-top:auto;padding-top:12px;color:var(--goldt);font-weight:700}
 .note{background:var(--soft);color:var(--ink);border-radius:var(--r-m);padding:10px 14px;margin:0 0 14px;font-weight:700}
 @media (max-width:720px){.tab2{grid-template-columns:1fr;gap:16px}.trw li{grid-template-columns:1fr;gap:0}.pw .card{padding:16px}.pst span{font-size:14px}.tls .tc{flex-basis:100%}.thd{grid-template-columns:1fr;justify-items:center;text-align:center;padding:22px 16px}.socs{justify-content:center}}
 </style>
@@ -56,16 +58,17 @@ if (id) {
   try { L = (await getDocs(query(collection(db, "teacherCards"), where("visible", "==", true)))).docs.map(d => ({ id: d.id, ...d.data() })); } catch (e) { retry(); }
   if (L) {
     const subs = [...new Set(L.map(t => t.subject || "أخرى"))].sort((a, b) => a.localeCompare(b, "ar"));
-    if (!L.length) box("لم تُنشر صفحات المعلمين بعد", "ستجد هنا معلمي الموقع وخبراتهم.", home);
+    // بطاقة «مكانك هنا» بين المعلمين: يخفيها مفتاح استقبال طلبات الانضمام في الإعدادات
+    const join = (await getSite()).joinOn === false ? "" : `<a class="tc" href="join.html"><span class="tph"><span class="noph"><svg viewBox="0 0 24 24" width="48" height="48" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.6"/><path d="M2.5 20v-1a5 5 0 0 1 5-5h3a5 5 0 0 1 5 5v1M19 8v6M16 11h6"/></svg></span></span><b>مكانك هنا</b><small>شارك خبرتك مع طلابنا</small><span class="go">انضم إلينا ←</span></a>`, n = L.length + !!join;
+    if (!n) box("لم تُنشر صفحات المعلمين بعد", "ستجد هنا معلمي الموقع وخبراتهم.", home);
     else {
       L.sort((a, b) => (a.subject || "أخرى").localeCompare(b.subject || "أخرى", "ar") || String(a.name).localeCompare(String(b.name), "ar"));
       // التصفية بالمادة تظهر حين يكثر المعلمون
       const fl = subs.length > 1 && L.length > 6 ? `<div class="tfl" role="group" aria-label="اختر المادة">${["", ...subs].map(s => `<button type="button" data-s="${esc(s)}" aria-pressed="${!s}">${esc(s || "الكل")}</button>`).join("")}</div>` : "";
-      main.innerHTML = `<div class="ph"><h1>معلمونا</h1><p>تعرّف على خبراتهم وسيرهم المهنية</p></div>${fl}<div class="tls${L.length % 3 === 1 && L.length > 1 ? " c4" : ""}">${L.map(t => `<a class="tc" data-s="${esc(t.subject || "أخرى")}" href="teacher.html?id=${encodeURIComponent(t.id)}"><span class="tph">${photoHTML(t, icon, 48)}</span><b>${esc(t.name)}</b><small>${esc(t.role || (t.subject ? "معلم " + t.subject : "معلم"))}</small><span class="go" aria-hidden="true">عرض الملف ←</span></a>`).join("")}</div>`;
+      main.innerHTML = `<div class="ph"><h1>معلمونا</h1><p>تعرّف على خبراتهم وسيرهم المهنية</p></div>${fl}<div class="tls${n % 3 === 1 && n > 1 ? " c4" : ""}">${L.map(t => `<a class="tc" data-s="${esc(t.subject || "أخرى")}" href="teacher.html?id=${encodeURIComponent(t.id)}"><span class="tph">${photoHTML(t, icon, 48)}</span><b>${esc(t.name)}</b><small>${esc(t.role || (t.subject ? "معلم " + t.subject : "معلم"))}</small><span class="go" aria-hidden="true">عرض الملف ←</span></a>`).join("")}${join}</div>`;
       const B = [...main.querySelectorAll(".tfl button")];
-      B.forEach(b => b.onclick = () => { B.forEach(x => x.setAttribute("aria-pressed", x === b)); main.querySelectorAll(".tc").forEach(c => c.hidden = !!b.dataset.s && c.dataset.s !== b.dataset.s); });
+      B.forEach(b => b.onclick = () => { B.forEach(x => x.setAttribute("aria-pressed", x === b)); main.querySelectorAll(".tc[data-s]").forEach(c => c.hidden = !!b.dataset.s && c.dataset.s !== b.dataset.s); });
     }
-    if ((await getSite()).joinOn !== false) main.insertAdjacentHTML("beforeend", '<div class="jcta"><b>هل أنت معلم وترغب في المشاركة؟</b><a class="btn gold" href="join.html">انضم إلينا</a></div>');
   }
 }
 </script>
