@@ -104,6 +104,7 @@ body.sopen #main{margin-right:240px}
 .lvl .ac{display:flex;gap:6px;flex-wrap:wrap}
 @media (max-width:600px){.lvl{flex-wrap:wrap}.lvl .ac{width:100%}}
 .ytp{display:block;width:100%;max-width:280px;border-radius:10px;margin:8px 0 0;aspect-ratio:16/9;object-fit:cover}
+.ck{display:flex;align-items:flex-start;gap:10px;min-height:44px;padding:8px 0;cursor:pointer}.ck input{width:20px;height:20px;flex:none;margin:3px 0 0}
 .pfg{border:1px solid var(--line);border-radius:var(--r-m);padding:8px 14px 14px;margin:0 0 14px;min-width:0}.pfg legend{font-weight:800;padding:0 6px;display:inline-flex;align-items:center;gap:6px}.pfg legend .ic{color:var(--goldt)}
 .icp{display:flex;gap:10px;align-items:flex-start;flex-wrap:wrap}
 .icv{flex:0 0 52px;height:52px;border-radius:14px;background:#fff3cf;display:grid;place-items:center;font-size:30px;line-height:1;overflow:hidden}
@@ -140,6 +141,7 @@ import { BOOK_KINDS, bookSubject, bookCmp, driveId, bookLinks, fmtSize, isNewBoo
 import { BOOK_SEED } from "../assets/books-seed.js";
 import { SEED as PSEED, pick as pPick, editorHTML as pEditor, bindEditor as pBind, readEditor as pRead, slugOf } from "../assets/tprofile.js";
 import { CONTACTS, cardEditor, readCard, pickCard, publicCard, shortName, sameTeacher } from "../assets/tcard.js";
+import { teacherRequests, adminRequests, requestsCount, declOf, limitOf } from "../assets/requests.js";
 import { MODES, quizState, finalScore, weighted, wMax, countLabel, gradeLabel, DEFAULT_SCALE, toDate, fmtDate, r2, minAr } from "../assets/fb.js";
 
 const $ = s => document.querySelector(s), main = $("#main");
@@ -197,8 +199,8 @@ const isOwner = site.ownerUid === user.uid;
 if (!isAdmin && !isTeacher && !isPrincipal && !isSupervisor) { main.innerHTML = `<div class="card center"><h2>لا تملك صلاحية الدخول إلى لوحة التحكم</h2><a class="btn" href="../account.html">إلى حسابي</a></div>`; await new Promise(() => {}); }
 
 /* ========== الهيكل ========== */
-const TABS = isSupervisor ? [SPERM.results && ["pr", "النتائج والتقارير"], SPERM.progress && ["sp", "تقدم المنهاج"], SPERM.content && ["sk", "الدروس والاختبارات"], SPERM.notes && ["no", "ملاحظاتي للمعلمين"], SPERM.compare && ["sm", "المقارنة بين المدارس"], SPERM.live && ["sl", "المسابقات المباشرة"]].filter(Boolean) : isPrincipal ? [["st", "الطلاب"], ["te", "المعلمون"], ["pr", "النتائج والتقارير"], ["sc", "بيانات المدرسة"], ["pg", "صفحات المدرسة"], ["no", "ملاحظات المشرفين"], ["sx", "الإحصاءات"]] : isAdmin ? [["st", "الطلاب"], ["ls", "الدروس والخطة"], ["qz", "الاختبارات"], ["lv", "المسابقات المباشرة"], ["rp", "التقارير"], ["nt", "التنبيهات المرسلة"], ["bk", "الرزم والكتب"], ["te", "المعلمون"], ["pg", "صفحات المدارس"], ["no", "ملاحظات المشرفين"], ["se", "الإعدادات"], ["sx", "الإحصاءات"]] : [["st", "الطلاب"], ["ls", "الدروس والخطة"], ["qz", "الاختبارات"], ["lv", "المسابقات المباشرة"], ["rp", "التقارير"], ["nt", "التنبيهات المرسلة"], ["pg", "اقتراحات لصفحات المدرسة"], ["no", "ملاحظات المشرف"], ["sx", "الإحصاءات"], ["pf", "ملفي الشخصي"]];
-const ICO = { pg: "school", no: "note", sm: "scale", sl: "trophy", sp: "trend", sk: "book", pr: "chart", sc: "school", st: "users", ls: "book", qz: "quiz", lv: "trophy", rp: "file", nt: "bell", bk: "book", sx: "chart", te: "teacher", se: "set", pf: "teacher" }, MAIN_K = ["st", "ls", "qz", "lv", "rp", "nt", "bk", "sx", "pr", "sc", "sp", "sk", "no", "sm", "sl", "pg"];
+const TABS = isSupervisor ? [SPERM.results && ["pr", "النتائج والتقارير"], SPERM.progress && ["sp", "تقدم المنهاج"], SPERM.content && ["sk", "الدروس والاختبارات"], SPERM.notes && ["no", "ملاحظاتي للمعلمين"], SPERM.compare && ["sm", "المقارنة بين المدارس"], SPERM.live && ["sl", "المسابقات المباشرة"]].filter(Boolean) : isPrincipal ? [["st", "الطلاب"], ["te", "المعلمون"], ["pr", "النتائج والتقارير"], ["sc", "بيانات المدرسة"], ["pg", "صفحات المدرسة"], ["no", "ملاحظات المشرفين"], ["sx", "الإحصاءات"]] : isAdmin ? [["st", "الطلاب"], ["ls", "الدروس والخطة"], ["qz", "الاختبارات"], ["lv", "المسابقات المباشرة"], ["rp", "التقارير"], ["nt", "التنبيهات المرسلة"], ["bk", "الرزم والكتب"], ["te", "المعلمون"], ["rq", "طلبات الدروس"], ["pg", "صفحات المدارس"], ["no", "ملاحظات المشرفين"], ["se", "الإعدادات"], ["sx", "الإحصاءات"]] : [["st", "الطلاب"], ["ls", "الدروس والخطة"], me.reqOn && ["rq", "طلب تجهيز درس"], ["qz", "الاختبارات"], ["lv", "المسابقات المباشرة"], ["rp", "التقارير"], ["nt", "التنبيهات المرسلة"], ["pg", "اقتراحات لصفحات المدرسة"], ["no", "ملاحظات المشرف"], ["sx", "الإحصاءات"], ["pf", "ملفي الشخصي"]].filter(Boolean);
+const ICO = { pg: "school", no: "note", sm: "scale", sl: "trophy", sp: "trend", sk: "book", pr: "chart", sc: "school", st: "users", ls: "book", qz: "quiz", lv: "trophy", rp: "file", nt: "bell", bk: "book", sx: "chart", te: "teacher", se: "set", pf: "teacher", rq: "pen" }, MAIN_K = ["st", "ls", "qz", "lv", "rp", "nt", "bk", "sx", "pr", "sc", "sp", "sk", "no", "sm", "sl", "pg", "rq"];
 // مظهر اللوحة: الفاتح هو الأساس، ويُحفظ اختيار كل مستخدم على جهازه
 const themeNow = () => { try { return localStorage.getItem("mrmasAdmTheme") || "light"; } catch (e) { return "light"; } };
 const themeSeg = () => `<div class="thm" role="group" aria-label="مظهر اللوحة">${[["light", "sun", "فاتح"], ["dark", "moon", "داكن"], ["auto", "auto", "الجهاز"]].map(([k, i, t]) => `<button type="button" data-thm="${k}" aria-pressed="${themeNow() === k}">${icon(i, "", 16)}${t}</button>`).join("")}</div>`;
@@ -241,6 +243,7 @@ const fmtN = n => Number(n || 0).toLocaleString("en-US");
 async function loadVisits() { const r = await getDocs(collection(db, "visits")); const m = {}; r.docs.forEach(d => { m[d.id] = d.data().count || 0; }); return m; }
 loadVisits().then(m => { $("#visN").textContent = fmtN(m[dayKey()]); }).catch(() => { $("#visN").textContent = "—"; });
 bookBadge();
+setTimeout(() => reqCtx.badge(), 0);
 $("#visQ").onclick = () => { if (!mayLeave()) return; tab = "sx"; LSet("mrmasAdmTab", tab); mark(); if (!wide()) setSide(false); scrollTo(0, 0); show(); };
 function visitsCard(m) {
   const now = new Date(), day = n => { const d = new Date(now); d.setDate(d.getDate() - n); return dayKey(d); };
@@ -285,7 +288,7 @@ async function loadTeachers() {
 
 function show() {
   const v = $("#v");
-  try { ({ st: vStudents, ls: vLessons, qz: vQuizzes, lv: vLive, rp: vReports, nt: vNotices, bk: vBooks, te: vTeachers, se: vSettings, pf: vMyProfile, sx: vStats, pr: vPResults, sc: vPSchool, sp: vSProgress, sk: vSContent, no: vNotes, pg: vPages, sm: vSCompare, sl: vSLive, none: x => x.innerHTML = '<div class="card center"><h2>لم تُحدَّد لك صلاحيات بعد</h2><p class="hint">تواصل مع مالك الموقع.</p></div>' })[tab](v); }
+  try { ({ st: vStudents, ls: vLessons, qz: vQuizzes, lv: vLive, rp: vReports, nt: vNotices, bk: vBooks, te: vTeachers, se: vSettings, rq: vRequests, pf: vMyProfile, sx: vStats, pr: vPResults, sc: vPSchool, sp: vSProgress, sk: vSContent, no: vNotes, pg: vPages, sm: vSCompare, sl: vSLive, none: x => x.innerHTML = '<div class="card center"><h2>لم تُحدَّد لك صلاحيات بعد</h2><p class="hint">تواصل مع مالك الموقع.</p></div>' })[tab](v); }
   catch (er) { v.innerHTML = `<p class="msg err">${esc(errAr(er))}</p>`; }
 }
 
@@ -1253,21 +1256,27 @@ async function vProfiles(v) {
     await deleteDoc(doc(db, "profiles", b.dataset.pd)); box.remove(); vProfiles(v); });
 }
 
+/* ========== طلبات تجهيز الدروس ========== */
+const reqCtx = { me, uid: user.uid, isAdmin, openModal, get site() { return site; }, teachers: () => teachers,
+  badge: async () => { const el = $("#b_rq"); if (!el) return; try { const n = await requestsCount(reqCtx); el.innerHTML = n ? ` <span class="pill pending">${n}</span>` : ""; } catch (e) { console.warn("requests", e); } } };
+async function vRequests(v) { if (isAdmin && !teachers.length) await loadTeachers(); return isAdmin ? adminRequests(v, reqCtx) : teacherRequests(v, reqCtx); }
+
 /* ========== الملفات الشخصية للمعلمين (ملف لكل معلم) ========== */
 const cardUrl = id => "https://mrmas.school/teacher.html?id=" + id;
 const homeProfile = async sub => { let p = null; if (!sub) return null; const d = await getDoc(doc(db, "profiles", sub)); if (d.exists()) p = d.data(); return p || PSEED[sub] || null; };
-async function vCards(v) {
-  const box = document.createElement("div"); box.className = "card"; box.style.marginTop = "16px"; v.appendChild(box);
+async function vCards(v, old) {
+  const box = document.createElement("div"); box.className = "card"; box.style.marginTop = "16px"; if (old && old.isConnected) old.replaceWith(box); else v.appendChild(box);
   box.innerHTML = '<h2>الملفات الشخصية للمعلمين</h2><p class="hint">جارٍ التحميل…</p>';
-  const cards = {}, drafts = {};
+  const cards = {}, drafts = {}, audited = {};
   try {
-    const [c, d] = await Promise.all([getDocs(collection(db, "teacherCards")), getDocs(collection(db, "profileDrafts"))]);
+    const [c, d, q] = await Promise.all([getDocs(collection(db, "teacherCards")), getDocs(collection(db, "profileDrafts")), getDocs(query(collection(db, "lessonReqs"), where("status", "==", "done"))).catch(() => ({ docs: [] }))]);
+    q.docs.forEach(x => { const y = x.data(); (audited[y.uid] = audited[y.uid] || []).push(y.lesson); });
     c.docs.forEach(x => cards[x.id] = x.data()); d.docs.forEach(x => drafts[x.id] = x.data());
   } catch (er) { box.innerHTML = `<h2>الملفات الشخصية للمعلمين</h2><p class="msg err">${esc(errAr(er))}</p><p class="hint">إن كنت قد حدّثت الموقع للتو، فانشر قواعد الحماية الجديدة في Firebase ثم أعد فتح الصفحة.</p>`; return; }
   const list = teachers.map(t => ({ ...t }));
   if (!list.some(t => t.id === user.uid)) list.unshift({ id: user.uid, name: me.name || "", subject: me.subject || (isOwner ? "اللغة العربية" : ""), grades: me.grades || [], schools: me.schools || [], status: "active", self: true });
   // بيانات العمل (المادة والصفوف والمدارس) تتبع حساب المعلم، والموقوف لا تظهر صفحته
-  const J = JSON.stringify, work = t => ({ subject: t.subject || "", grades: t.grades || [], schools: t.schools || [] });
+  const J = JSON.stringify, work = t => ({ subject: t.subject || "", grades: t.grades || [], schools: t.schools || [], audited: [...new Set(audited[t.id] || [])].sort() });
   await Promise.all(list.map(async t => { const c = cards[t.id]; if (!c) return; const w = work(t), up = {};
     Object.keys(w).forEach(k => { if (J(w[k]) !== J(c[k] || (k === "subject" ? "" : []))) up[k] = w[k]; });
     if (c.visible && t.status !== "active") up.visible = false;
@@ -1291,13 +1300,13 @@ async function vCards(v) {
       const mine = !!home && sameTeacher(home.name, t.name), dr = drafts[t.id], base = dr || cards[t.id] || (mine ? home : { name: shortName(t.name) });
       if (review) modalDel = async () => { if (!confirm("رفض تعديل المعلم؟ يعود ملفه إلى آخر نسخة معتمدة.")) return false;
         const c = cards[t.id]; if (c) await setDoc(doc(db, "profileDrafts", t.id), { ...publicCard(c), ...Object.fromEntries(CONTACTS.map(k => [k, publicCard(c)[k] || pickCard(dr)[k]])), uid: t.id, subject: t.subject, teacherName: t.name || "", status: "approved", at: serverTimestamp() }); else await deleteDoc(doc(db, "profileDrafts", t.id));
-        box.remove(); vCards(v); };
+        vCards(v, box); };
       openModal(`${review ? "مراجعة ملف" : "ملف"} ${shortName(t.name)}`, cardEditor(base, icon) + (t.subject ? `<label class="ck"><input type="checkbox" id="pf_home" ${mine ? "checked" : ""}> نشره أيضًا كملف معلم «${esc(t.subject)}» في الصفحة الرئيسية${!mine && home ? ` (يحل محل ملف ${esc(shortName(home.name))})` : ""}</label>` : "") + `<p class="hint">${review ? "راجع التعديل ثم اضغط «حفظ» لاعتماده." : "يُعتمد الملف عند الحفظ."} ${cards[t.id] ? "" : "يبقى مخفيًا عن الزوار حتى تفعّل ظهوره."}</p>`, async () => {
         const d = readCard(), pc = publicCard(d), c = cards[t.id], toHome = $("#pf_home") && $("#pf_home").checked, ln = x => String(x || "").split(/\n+/).filter(y => y.trim()).length;
         await setDoc(doc(db, "teacherCards", t.id), { ...pc, ...work(t), visible: !!(c && c.visible), by: user.uid, updatedAt: serverTimestamp() });
         await setDoc(doc(db, "profileDrafts", t.id), { ...d, uid: t.id, subject: t.subject || "", teacherName: t.name || "", status: "approved", at: serverTimestamp() });
         if (toHome) await setDoc(doc(db, "profiles", t.subject), { ...pPick({ ...(home || {}), ...pc, schools: String(ln(pc.path) || ""), ncourses: String(ln(pc.courses) || "") }), subject: t.subject, by: user.uid, updatedAt: serverTimestamp() });
-        box.remove(); vCards(v);
+        vCards(v, box);
       });
       pBind(compressImage);
     };
@@ -1768,7 +1777,7 @@ function editSchool(name, d, done) {
 }
 
 /* ========== النسخ الاحتياطي وإكمال المدرسة ========== */
-const BK_COLS = ["settings", "schools", "posts", "notes", "summaries", "users", "students", "studentIds", "quizzes", "attempts", "lessons", "progress", "reports", "notices", "media", "visits", "live", "profiles", "teacherCards", "profileDrafts"];
+const BK_COLS = ["settings", "schools", "posts", "notes", "summaries", "users", "students", "studentIds", "quizzes", "attempts", "lessons", "progress", "reports", "notices", "media", "visits", "live", "profiles", "teacherCards", "profileDrafts", "lessonReqs", "teachRes", "teachPrefs", "declAccepts"];
 async function backupAll(btn, msg) {
   btn.disabled = true; msg.className = "msg"; msg.textContent = "جارٍ تجهيز النسخة…";
   const out = { app: "mrmas-school", at: new Date().toISOString(), by: user.uid, collections: {} }, fails = [];
@@ -1812,7 +1821,7 @@ function vSettings(v) {
   const chipsHTML = k => S[k].map((x, i) => `<span class="chip">${esc(x)}<button type="button" data-rm="${k}" data-i="${i}" aria-label="حذف">×</button></span>`).join("") || '<span class="hint">القائمة فارغة.</span>';
   Object.keys(PG_KINDS).forEach(k => S["pg_" + k] = !!(site.pages || {})[k]);
   // المجموعات: الاسم، الأيقونة، وصف ما فيها
-  const SG = { org: ["المدارس والمواد", "school", "المدارس، الشعب، المواد، التقديرات"], acc: ["الدخول والحسابات", "key", "الزوار، قبول الحسابات، كلمة السر"], live: ["المسابقات والتحديات", "trophy", "الدردشة، التفاعل، الصوت، الاختلاط"], pp: ["النتائج والمقارنة", "scale", "من يرى المقارنة، الملخصات"], look: ["المظهر والواجهة", "eye", "الستايل، الصفحات، الزر العائم"], mnt: ["النسخ الاحتياطي والصيانة", "shield", "تنزيل نسخة، إكمال السجلات"] };
+  const SG = { org: ["المدارس والمواد", "school", "المدارس، الشعب، المواد، التقديرات"], acc: ["الدخول والحسابات", "key", "الزوار، قبول الحسابات، كلمة السر"], live: ["المسابقات والتحديات", "trophy", "الدردشة، التفاعل، الصوت، الاختلاط"], pp: ["النتائج والمقارنة", "scale", "من يرى المقارنة، الملخصات"], look: ["المظهر والواجهة", "eye", "الستايل، الصفحات، الزر العائم"], req: ["المعلمون وطلبات الدروس", "teacher", "معلمو التجربة، الحد الشهري، الإقرار"], mnt: ["النسخ الاحتياطي والصيانة", "shield", "تنزيل نسخة، إكمال السجلات"] };
   v.innerHTML = `<div class="stg"><div class="sgn"><label for="sgq">بحث في الإعدادات</label><input id="sgq" type="search" placeholder="مثال: الشعب، الصوت" autocomplete="off"><div class="sgl" id="sgl"></div></div>
    <div class="sgb"><button type="button" class="btn sm ghost sgback" id="sgback">→ كل الإعدادات</button>
    <section data-grp="org" hidden><h2 class="sgt" tabindex="-1">${SG.org[0]}</h2>
@@ -1889,6 +1898,12 @@ function vSettings(v) {
     <div class="fbC"><label><input type="checkbox" id="fbNew" ${F.newTab ? "checked" : ""}> يفتح في نافذة جديدة</label><label><input type="checkbox" id="fbPulse" ${F.pulse ? "checked" : ""}> نبض لجذب الانتباه</label><label><input type="checkbox" id="fbClose" ${F.closable !== false ? "checked" : ""}> يستطيع الزائر إخفاءه</label></div>
    </div>
    <button class="btn gold full gsv" type="button" data-gsv="look">حفظ ${SG.look[0]}</button><p class="msg" data-gmsg="look" aria-live="polite"></p>
+   </section>
+   <section data-grp="req" hidden><h2 class="sgt" tabindex="-1">${SG.req[0]}</h2>
+   <div class="card"><h2>معلمو التجربة</h2><p class="hint" style="margin-top:-6px">تظهر صفحة «طلب تجهيز درس» لمن تختارهم فقط.</p><div class="gchk" id="rqT" style="grid-template-columns:repeat(auto-fill,minmax(230px,1fr))"><p class="hint">جارٍ التحميل…</p></div></div>
+   <div class="card"><h2>الحد الشهري للطلبات</h2><label for="rqLim">عدد الطلبات لكل معلم في الشهر</label><input id="rqLim" type="number" min="0" max="30" value="${limitOf(site)}" style="max-width:120px"><p class="hint">اكتب 0 لإيقاف استقبال الطلبات مؤقتًا.</p></div>
+   <div class="card"><h2>إقرار المعلم</h2><label for="rqDecl">بنود الإقرار (كل بند في سطر)</label><textarea id="rqDecl" rows="12" maxlength="6000">${esc(declOf(site).text)}</textarea><p class="hint">يوافق عليه المعلم قبل أول طلب، ويُحفظ اسمه والتاريخ ونص الإقرار. إذا عدّلت النص تُطلب الموافقة من جميع المعلمين من جديد.</p></div>
+   <button class="btn gold full gsv" type="button" data-gsv="req">حفظ ${SG.req[0]}</button><p class="msg" data-gmsg="req" aria-live="polite"></p>
    </section>
    <section data-grp="mnt" hidden><h2 class="sgt" tabindex="-1">${SG.mnt[0]}</h2>
    <div class="card"><h2>النسخ الاحتياطي للبيانات</h2>
@@ -1980,6 +1995,12 @@ function vSettings(v) {
     },
     acc: () => ({ guestAccess: !!S.guestAccess, autoApprove: !!S.autoApprove, smsVerify: false, pwService: ($("#pwSvc").value || "").trim() }),
     live: () => ({ commChat: !!S.commChat, commReact: !!S.commReact, commVoice: !!S.commVoice, mixGender: site.ownerUid === user.uid ? !!S.mixGender : site.mixGender !== false, turn: { app: $("#turnApp").value.trim().replace(/^https?:\/\//, "").replace(/\.metered\.live.*$/, ""), key: $("#turnKey").value.trim() } }),
+    req() {
+      const n = Number($("#rqLim").value), text = $("#rqDecl").value.trim(), old = declOf(site);
+      if (!Number.isInteger(n) || n < 0 || n > 30 || $("#rqLim").value === "") throw new Error("الحد الشهري رقم بين 0 و 30.");
+      if (text.length < 20) throw new Error("اكتب بنود الإقرار.");
+      return { reqLimit: n, decl: { v: site.decl && text === old.text ? old.v : site.decl ? old.v + 1 : text === old.text ? 1 : 2, text } };
+    },
     pp: () => ({ ppPrincipal: !!S.ppPrincipal, ppSupervisor: !!S.ppSupervisor, ppStudents: !!S.ppStudents }),
     look() {
       const fab = readFab(); if (fab.on && (!fab.text || !fab.url)) throw new Error("اكتب عبارة الزر العائم ورابطه، أو أوقفه.");
@@ -1987,6 +2008,11 @@ function vSettings(v) {
       if (!fab.pages.length) fab.pages = ["all"]; fab.v = Date.now();
       return { fab, pages: { ...(site.pages || {}), ...Object.fromEntries(Object.keys(PG_KINDS).map(k => [k, !!S["pg_" + k]])) } };
     } };
+  // معلمو التجربة: الصلاحية محفوظة في حساب كل معلم
+  let accs = [];
+  const drawReqT = () => { $("#rqT").innerHTML = teachers.length ? teachers.map(t => `<label><input type="checkbox" value="${t.id}" ${t.reqOn ? "checked" : ""}>${esc(shortName(t.name))} <small class="hint">${esc(t.subject || "")}${t.status === "active" ? "" : " (موقوف)"}${accs.some(x => x.uid === t.id && x.v === declOf(site).v) ? " · وافق على الإقرار" : ""}</small></label>`).join("") : '<p class="hint">لا يوجد معلمون بعد. أضفهم من «المعلمون».</p>'; };
+  Promise.all([loadTeachers(), getDocs(collection(db, "declAccepts")).then(r => { accs = r.docs.map(d => d.data()); }).catch(() => {})]).then(() => { if ($("#rqT")) drawReqT(); }).catch(e => { if ($("#rqT")) $("#rqT").innerHTML = `<p class="msg err">${esc(errAr(e))}</p>`; });
+  const saveReqT = () => Promise.all([...$("#rqT").querySelectorAll("input")].map(c => { const t = teachers.find(x => x.id === c.value); return !t || !!t.reqOn === c.checked ? 0 : updateDoc(doc(db, "users", t.id), { reqOn: c.checked }).then(() => { t.reqOn = c.checked; }); }));
   const dirty = new Set(), root = v.querySelector(".stg"), secOf = g => v.querySelector(`[data-grp="${g}"]`);
   unsaved = () => dirty.size > 0 && root.isConnected;
   const setDirty = (g, on) => { const b = v.querySelector(`[data-gsv="${g}"]`); if (!b || dirty.has(g) === on) return; on ? dirty.add(g) : dirty.delete(g); b.classList.toggle("dirty", on); b.textContent = on ? "حفظ التغييرات" : `حفظ ${SG[g][0]}`; if (on) setMsg(v.querySelector(`[data-gmsg="${g}"]`), ""); drawList(); };
@@ -2012,7 +2038,7 @@ function vSettings(v) {
   v.querySelectorAll("[data-gsv]").forEach(b => b.onclick = async () => { const g = b.dataset.gsv, m = v.querySelector(`[data-gmsg="${g}"]`); let data;
     try { data = collect[g](); } catch (er) { return setMsg(m, er.message); }
     b.disabled = true;
-    try { await updateDoc(doc(db, "settings", "site"), { ...data, updatedAt: serverTimestamp() }); setDirty(g, false); setMsg(m, "تم الحفظ ✓", true); site = await getSite(true); }
+    try { await updateDoc(doc(db, "settings", "site"), { ...data, updatedAt: serverTimestamp() }); if (g === "req") await saveReqT(); setDirty(g, false); setMsg(m, "تم الحفظ ✓", true); site = await getSite(true); }
     catch (er) { setMsg(m, errAr(er)); }
     b.disabled = false; });
   openG(SG[LS("mrmasAdmSet")] ? LS("mrmasAdmSet") : "org"); if (!matchMedia("(min-width:1000px)").matches) root.classList.remove("open");

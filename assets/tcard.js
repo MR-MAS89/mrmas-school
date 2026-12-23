@@ -74,5 +74,5 @@ export function cardView(o, icon) {
   return `<header class="thd"><div class="tph">${photoHTML(p, icon, 64)}</div><div><h1>${esc(p.name)}</h1><p class="rl">${esc(p.role || (o.subject ? "معلم " + o.subject : ""))}</p>${p.intro ? `<p class="in">${esc(p.intro)}</p>` : ""}${soc}</div></header>
    ${st ? `<div class="sts">${st}</div>` : ""}
    <div class="tgr">${sec("نبذة", "user", (lines(p.about).map(x => `<p>${esc(x)}</p>`).join("")) + (facts.length ? `<dl class="tdl">${facts.map(([a, b]) => `<div><dt>${esc(a)}</dt><dd>${esc(b)}</dd></div>`).join("")}</dl>` : ""))}
-   ${sec("الإنجازات", "trophy", ul(p.awards))}${sec("المسيرة المهنية", "school", ul(p.path))}${sec("الشهادات", "ok", ul(p.certs))}${sec("الدورات التدريبية", "book", chips(p.courses))}${sec("المهارات", "star", ul(p.skills))}${sec("الهوايات", "heart", chips(p.hobbies))}</div>`;
+   ${sec("الإنجازات", "trophy", ul(p.awards) + ((o.audited || []).length ? `<p style="margin-top:10px"><b>دروس شارك في تدقيقها</b></p>${chips(o.audited.join("\n"))}` : ""))}${sec("المسيرة المهنية", "school", ul(p.path))}${sec("الشهادات", "ok", ul(p.certs))}${sec("الدورات التدريبية", "book", chips(p.courses))}${sec("المهارات", "star", ul(p.skills))}${sec("الهوايات", "heart", chips(p.hobbies))}</div>`;
 }

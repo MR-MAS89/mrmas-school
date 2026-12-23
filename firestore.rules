@@ -77,9 +77,10 @@ service cloud.firestore {
         || (signedIn() && request.auth.uid == uid
             && request.resource.data.role == 'family' && request.resource.data.status == 'active'
             && request.resource.data.keys().hasOnly(['phone', 'role', 'status', 'createdAt']))
-        || (pOwnsTeacher(request.resource.data) && request.resource.data.status in ['active', 'blocked']);
+        || (pOwnsTeacher(request.resource.data) && request.resource.data.status in ['active', 'blocked'] && !('reqOn' in request.resource.data));
       allow update: if isAdmin()
-        || (pOwnsTeacher(resource.data) && pOwnsTeacher(request.resource.data) && request.resource.data.phone == resource.data.phone)
+        || (pOwnsTeacher(resource.data) && pOwnsTeacher(request.resource.data) && request.resource.data.phone == resource.data.phone
+            && !changed().hasAny(['reqOn']))
         || (signedIn() && request.auth.uid == uid && changed().hasOnly(['name']));
       allow delete: if isAdmin();
     }
@@ -617,6 +618,71 @@ service cloud.firestore {
         && request.resource.data.title is string && request.resource.data.title.size() <= 200
         && request.resource.data.note is string && request.resource.data.note.size() <= 300
         && request.resource.data.at == request.time;
+    }
+
+    // طلبات تجهيز الدروس: لمن فعّل لهم مدير الموقع الخدمة (reqOn)، بعد الموافقة على الإقرار.
+    // رقم المستند = المعلم_الشهر_الرقم، فلا يتجاوز المعلم الحد الشهري
+    function declV() { return site().get('decl', {'v': 1}).v; }
+    function reqMonth() { return string(request.time.year()) + '-' + string(request.time.month()); }
+    function okReq(d) {
+      return d.subject == me().subject && d.grade in me().grades
+        && (d.school == '' || me().get('schools', []).size() == 0 || d.school in me().schools)
+        && d.lesson is string && d.lesson.size() >= 2 && d.lesson.size() <= 150
+        && d.notes is string && d.notes.size() <= 1500 && d.needBy is string && d.needBy.size() == 10
+        && d.level is string && d.level.size() <= 40 && d.aids is list && d.aids.size() <= 12;
+    }
+    function addsLog() {
+      let o = resource.data.log; let n = request.resource.data.log;
+      return n.size() == o.size() + 1 && n.size() <= 60 && (o.size() == 0 || n[0:o.size()] == o)
+        && n[o.size()].by == 't' && n[o.size()].text is string && n[o.size()].text.size() <= 1000;
+    }
+    match /lessonReqs/{id} {
+      allow read: if isAdmin() || (signedIn() && resource.data.uid == request.auth.uid);
+      allow create: if isTeacher() && me().get('reqOn', false) == true
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.keys().hasOnly(['uid', 'teacherName', 'subject', 'grade', 'school', 'lesson', 'needBy', 'level', 'aids', 'notes', 'month', 'n', 'status', 'log', 'at', 'updatedAt', 'aUn'])
+        && request.resource.data.month == reqMonth() && request.resource.data.n is int
+        && request.resource.data.n >= 1 && request.resource.data.n <= site().get('reqLimit', 4)
+        && id == request.auth.uid + '_' + request.resource.data.month + '_' + string(request.resource.data.n)
+        && request.resource.data.teacherName == me().name && request.resource.data.status == 'new' && request.resource.data.log.size() == 0
+        && request.resource.data.at == request.time && okReq(request.resource.data)
+        && exists(/databases/$(database)/documents/declAccepts/$(request.auth.uid + '_' + string(declV())));
+      allow update: if isAdmin() || (isTeacher() && resource.data.uid == request.auth.uid && (
+          (resource.data.status == 'new' && changed().hasOnly(['grade', 'school', 'lesson', 'needBy', 'level', 'aids', 'notes', 'updatedAt', 'aUn']) && okReq(request.resource.data))
+          || (resource.data.status in ['new', 'work', 'changes'] && changed().hasOnly(['log', 'updatedAt', 'aUn']) && addsLog())
+          || (resource.data.status == 'review' && request.resource.data.status == 'changes' && changed().hasOnly(['status', 'log', 'updatedAt', 'aUn']) && addsLog())
+          || (resource.data.status == 'review' && request.resource.data.status == 'done' && changed().hasOnly(['status', 'approve', 'approvedAt', 'updatedAt', 'aUn'])
+              && request.resource.data.approve == {'info': true, 'view': true} && request.resource.data.approvedAt == request.time)
+          || (changed().hasOnly(['tUn']) && request.resource.data.tUn == false)));
+      allow delete: if isAdmin() || (isTeacher() && resource.data.uid == request.auth.uid && resource.data.status == 'new');
+    }
+    // موافقات المعلمين على الإقرار: تُنشأ مرة واحدة ولا تُعدَّل ولا تُحذف
+    match /declAccepts/{id} {
+      allow read: if isAdmin() || (signedIn() && resource.data.uid == request.auth.uid);
+      allow create: if isTeacher() && request.resource.data.keys().hasOnly(['uid', 'name', 'v', 'text', 'at'])
+        && request.resource.data.uid == request.auth.uid && request.resource.data.name == me().name
+        && request.resource.data.v == declV() && id == request.auth.uid + '_' + string(declV())
+        && (!('decl' in site()) || request.resource.data.text == site().decl.text)
+        && request.resource.data.text is string && request.resource.data.text.size() <= 6000 && request.resource.data.at == request.time;
+      allow update, delete: if false;
+    }
+    // خطط ومراجع المعلمين: ما تنشره الإدارة يظهر لمعلم المادة والصف والمدرسة، وخطة المعلم الخاصة يراها هو ومدير الموقع
+    function myRes(d) {
+      return isTeacher() && d.ownerUid == request.auth.uid && d.kind == 'plan' && d.subject == me().subject && d.grade in me().grades
+        && d.title is string && d.title.size() >= 3 && d.title.size() <= 120 && d.url is string && d.url.size() <= 500 && d.items is string && d.items.size() <= 8000
+        && d.keys().hasOnly(['kind', 'title', 'subject', 'grade', 'term', 'school', 'url', 'items', 'visible', 'ownerUid', 'updatedAt']);
+    }
+    match /teachRes/{id} {
+      allow read: if isAdmin() || (signedIn() && resource.data.ownerUid == request.auth.uid)
+        || (isTeacher() && resource.data.ownerUid == '' && resource.data.visible == true && resource.data.subject == me().subject && resource.data.grade in me().grades
+            && (me().get('schools', []).size() == 0 || resource.data.school == '' || resource.data.school in me().schools));
+      allow create: if isAdmin() || myRes(request.resource.data);
+      allow update: if isAdmin() || (resource.data.ownerUid == request.auth.uid && myRes(request.resource.data));
+      allow delete: if isAdmin() || (isTeacher() && resource.data.ownerUid == request.auth.uid);
+    }
+    match /teachPrefs/{uid} {
+      allow read: if isAdmin() || (signedIn() && request.auth.uid == uid);
+      allow write: if isTeacher() && request.auth.uid == uid && request.resource.data.keys().hasOnly(['hidden']) && request.resource.data.hidden is list && request.resource.data.hidden.size() <= 200;
     }
 
     match /{document=**} {
