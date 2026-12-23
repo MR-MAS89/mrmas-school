@@ -113,6 +113,8 @@ body.sopen #main{margin-right:240px}
 .ice{font:inherit;font-size:20px;width:40px;height:40px;border-radius:10px;border:1.5px solid var(--line);background:var(--card);cursor:pointer;line-height:1}
 .ice.on{border-color:var(--gold);box-shadow:0 0 0 2px var(--gold)}
 .ice:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.rqh{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}.rqh h2{margin:0}
+.jrq{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding:14px 0;border-top:1px solid var(--line)}.jrq>div:first-child{flex:1 1 280px;min-width:0}.jrq b,.jrq small{display:block}.jrq small{color:var(--mut)}.jrq p{margin:4px 0;white-space:pre-line;overflow-wrap:anywhere}
 </style>
 </head>
 <body>
@@ -141,6 +143,7 @@ import { BOOK_KINDS, bookSubject, bookCmp, driveId, bookLinks, fmtSize, isNewBoo
 import { BOOK_SEED } from "../assets/books-seed.js";
 import { SEED as PSEED, pick as pPick, editorHTML as pEditor, bindEditor as pBind, readEditor as pRead, slugOf } from "../assets/tprofile.js";
 import { CONTACTS, cardEditor, readCard, pickCard, publicCard, shortName, sameTeacher } from "../assets/tcard.js";
+import { joinAdmin, joinCount, joinDone, waLink } from "../assets/join.js";
 import { teacherRequests, adminRequests, requestsCount, declOf, limitOf } from "../assets/requests.js";
 import { MODES, quizState, finalScore, weighted, wMax, countLabel, gradeLabel, DEFAULT_SCALE, toDate, fmtDate, r2, minAr } from "../assets/fb.js";
 
@@ -244,6 +247,8 @@ async function loadVisits() { const r = await getDocs(collection(db, "visits"));
 loadVisits().then(m => { $("#visN").textContent = fmtN(m[dayKey()]); }).catch(() => { $("#visN").textContent = "—"; });
 bookBadge();
 setTimeout(() => reqCtx.badge(), 0);
+async function joinBadge() { const el = $("#b_te"); if (!el || !isAdmin) return; try { const n = await joinCount(); el.innerHTML = n ? ` <span class="pill pending">${n}</span>` : ""; } catch (e) { console.warn("join", e); } }
+joinBadge();
 $("#visQ").onclick = () => { if (!mayLeave()) return; tab = "sx"; LSet("mrmasAdmTab", tab); mark(); if (!wide()) setSide(false); scrollTo(0, 0); show(); };
 function visitsCard(m) {
   const now = new Date(), day = n => { const d = new Date(now); d.setDate(d.getDate() - n); return dayKey(d); };
@@ -1180,30 +1185,37 @@ async function vTeachers(v) {
   // مدير المدرسة يرى معلمي مدرسته (ومن يدرّس في كل المدارس)، ويعدّل من تقتصر مدارسهم على مدرسته
   if (isPrincipal) teachers = teachers.filter(t => !(t.schools || []).length || t.schools.some(x => PS.includes(x)));
   const canEditT = t => isAdmin || (isPrincipal && (t.schools || []).length > 0 && t.schools.every(x => PS.includes(x)));
-  v.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px"><b>${teachers.length} معلمين</b><button class="btn gold sm" id="addT">+ إضافة معلم</button></div>
+  v.innerHTML = `<div id="joinOk" class="card" style="border-color:var(--ok)" hidden></div>${isAdmin ? '<div id="joinBox"></div>' : ""}<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px"><b>${teachers.length} معلمين</b><button class="btn gold sm" id="addT">+ إضافة معلم</button></div>
    <div class="tblw"><table class="tbl cards"><thead><tr><th>الاسم</th><th>المادة</th><th>الصفوف</th><th>الجوال</th><th>الحالة</th><th>إجراءات</th></tr></thead><tbody>
    ${teachers.length ? teachers.map(t => `<tr><td><b>${esc(t.name)}</b></td><td>${esc(t.subject)}</td><td>${(t.grades || []).map(g => GRADES[g - 1]).join("، ")}<br><small class="hint">${(t.schools || []).length ? t.schools.map(esc).join("، ") : "كل المدارس"}</small></td><td class="ph">${esc(t.phone)}</td>
     <td><span class="pill ${t.status}">${t.status === "active" ? "فعّال" : "موقوف"}</span></td>
     <td>${canEditT(t) ? `<div class="acts"><button class="btn sm ghost" data-te="${t.id}">تعديل</button><button class="btn sm ${t.status === "active" ? "ghost" : "ok"}" data-ts="${t.id}">${t.status === "active" ? "إيقاف" : "تفعيل"}</button></div>` : '<span class="hint">يديره مدير الموقع</span>'}</td></tr>`).join("")
     : `<tr><td colspan="6" class="empty">لم تُضف معلمين بعد.</td></tr>`}</tbody></table></div>
    <p class="hint">يرى كل معلم طلاب الصفوف المحددة له فقط، وفي المدارس المحددة له إن حُدّدت، ويستطيع قبولهم أو إيقافهم. رقم الهوية لا يظهر للمعلمين.</p>`;
-  $("#addT").onclick = () => openModal("إضافة معلم", `
-    <label>اسم المعلم</label><input id="t_name">
-    <label>رقم جواله</label><input id="t_ph" type="tel" placeholder="05XXXXXXXX">
-    <label>كلمة مرور مبدئية (6 على الأقل)</label><input id="t_pw" type="text" autocomplete="off">
+  // r: طلب انضمام تُملأ منه البيانات، أو لا شيء عند الإضافة اليدوية
+  const addTeacher = r => { const pre = r || {}, sc = (site.schools || []).includes(pre.school) ? [pre.school] : [];
+   openModal(r ? "قبول طلب الانضمام" : "إضافة معلم", `
+    <label>اسم المعلم</label><input id="t_name" value="${esc(pre.name || "")}">
+    <label>رقم جواله</label><input id="t_ph" type="tel" placeholder="05XXXXXXXX" value="${esc(pre.phone || "")}">
+    <label>كلمة مرور مبدئية (6 على الأقل)</label><input id="t_pw" type="text" autocomplete="off" value="${r ? String(crypto.getRandomValues(new Uint32Array(1))[0] % 90000000 + 10000000) : ""}">
     <p class="hint">أعطها للمعلم، ويستطيع تغييرها من صفحة حسابه.</p>
-    <label>المادة</label><select id="t_sub">${subjOpts()}</select>
-    <label>الصفوف التي يدرّسها</label>${gradeChecks([])}<label>المدارس التي يدرّس فيها</label>${isPrincipal ? schoolChecks(PS.length === 1 ? PS : [], PS, true) : schoolChecks([])}`, async () => {
+    <label>المادة</label><select id="t_sub">${r && !(site.subjects || []).includes(r.subject) ? '<option value="">اختر المادة</option>' : ""}${subjOpts(pre.subject)}</select>${r && !(site.subjects || []).includes(r.subject) ? `<p class="hint">كتب المعلم مادة «${esc(r.subject)}»، وهي غير مضافة إلى الموقع. أضفها من الإعدادات أولًا أو اختر غيرها.</p>` : ""}
+    <label>الصفوف التي يدرّسها</label>${gradeChecks(pre.grades || [])}<label>المدارس التي يدرّس فيها</label>${isPrincipal ? schoolChecks(PS.length === 1 ? PS : [], PS, true) : schoolChecks(sc)}${r && !sc.length ? `<p class="hint">${r.school ? `كتب المعلم مدرسة «${esc(r.school)}»، وهي غير مضافة إلى الموقع.` : "لم يكتب المعلم مدرسته."} اختر مدارسه بنفسك: «كل المدارس» يتيح له بيانات طلاب صفوفه في جميعها.</p>` : ""}`, async () => {
       const name = $("#t_name").value.trim(), ph = normPhone($("#t_ph").value), pw = $("#t_pw").value, grades = readGrades(), subject = $("#t_sub").value;
       if (!name) throw new Error("اكتب اسم المعلم."); if (!ph) throw new Error("رقم الجوال غير صحيح.");
-      if (pw.length < 6) throw new Error("كلمة المرور قصيرة."); if (!subject) throw new Error("أضف المواد أولًا من الإعدادات."); if (!grades.length) throw new Error("اختر صفًا واحدًا على الأقل.");
+      if (pw.length < 6) throw new Error("كلمة المرور قصيرة."); if (!subject) throw new Error(r ? "اختر المادة." : "أضف المواد أولًا من الإعدادات."); if (r && !document.querySelector("#mb .schk input:checked")) throw new Error("اختر مدارس المعلم."); if (!grades.length) throw new Error("اختر صفًا واحدًا على الأقل.");
       if (isPrincipal && !readSchools().length) throw new Error("اختر مدرسة واحدة على الأقل.");
       { const bad = grades.filter(g => !offered(subject, g)); if (bad.length) throw new Error(`مادة «${subject}» غير متاحة في: ${bad.map(gradeName).join("، ")}. عدّل الصفوف أو المواد من الإعدادات.`); }
       const sec = initializeApp(firebaseConfig, "sec" + Date.now()), sa = getAuth(sec);
       const c = await createUserWithEmailAndPassword(sa, phoneEmail(ph), pw); await signOut(sa);
       await setDoc(doc(db, "users", c.user.uid), { name, phone: ph, subject, grades, schools: readSchools(), role: "teacher", status: "active", createdAt: serverTimestamp() });
-      vTeachers(v);
+      if (r) { await joinDone(r.id).catch(() => {}); joinBadge(); }
+      await vTeachers(v);
+      if (r) { const el = $("#joinOk"); el.hidden = false; el.innerHTML = `<b>أُنشئ حساب ${esc(name)} ✓</b><p class="hint">أرسل إليه بيانات الدخول الآن، فكلمة المرور لا تظهر مرة أخرى: <bdi dir="ltr"><b>${esc(pw)}</b></bdi></p><a class="btn sm ok" target="_blank" rel="noopener" href="${waLink(ph, `أهلًا بك في موقع MR.MAS، تم قبول طلب انضمامك.\nرابط الدخول: https://mrmas.school/login.html\nرقم الجوال: ${ph}\nكلمة المرور: ${pw}\nغيّر كلمة المرور من صفحة حسابك بعد الدخول.`)}">إرسال بيانات الدخول عبر واتساب</a>`; el.scrollIntoView({ block: "center" }); }
     });
+   if (r && !sc.length) { const a = document.querySelector("#mb .schk [data-all]"); if (a) a.checked = false; } };
+  $("#addT").onclick = () => addTeacher();
+  if (isAdmin) joinAdmin($("#joinBox"), { accept: addTeacher, changed: joinBadge });
   v.querySelectorAll("[data-te]").forEach(b => b.onclick = () => {
     const t = teachers.find(x => x.id === b.dataset.te);
     openModal("تعديل المعلم", `<label>الاسم</label><input id="t_name" value="${esc(t.name)}"><label>المادة</label><select id="t_sub">${subjOpts(t.subject)}</select><label>الصفوف</label>${gradeChecks(t.grades)}<label>المدارس</label>${isPrincipal ? schoolChecks(t.schools, PS, true) : schoolChecks(t.schools)}`, async () => {
@@ -1777,7 +1789,7 @@ function editSchool(name, d, done) {
 }
 
 /* ========== النسخ الاحتياطي وإكمال المدرسة ========== */
-const BK_COLS = ["settings", "schools", "posts", "notes", "summaries", "users", "students", "studentIds", "quizzes", "attempts", "lessons", "progress", "reports", "notices", "media", "visits", "live", "profiles", "teacherCards", "profileDrafts", "lessonReqs", "teachRes", "teachPrefs", "declAccepts"];
+const BK_COLS = ["settings", "schools", "posts", "notes", "summaries", "users", "students", "studentIds", "quizzes", "attempts", "lessons", "progress", "reports", "notices", "media", "visits", "live", "profiles", "teacherCards", "profileDrafts", "lessonReqs", "teachRes", "teachPrefs", "declAccepts", "joinReqs"];
 async function backupAll(btn, msg) {
   btn.disabled = true; msg.className = "msg"; msg.textContent = "جارٍ تجهيز النسخة…";
   const out = { app: "mrmas-school", at: new Date().toISOString(), by: user.uid, collections: {} }, fails = [];
@@ -1816,12 +1828,12 @@ async function fillSchools(btn, msg) {
 function vSettings(v) {
   const F = { ...(site.fab || {}) };
   const dtl = ms => { const d = new Date(ms), p = n => String(n).padStart(2, "0"); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`; };
-  const S = { ...site, teachHome: site.teachHome !== false, commChat: site.commChat !== false, commReact: site.commReact !== false, commVoice: site.commVoice !== false, mixGender: site.mixGender !== false, ppPrincipal: site.ppPrincipal !== false, ppSupervisor: site.ppSupervisor !== false, ppStudents: site.ppStudents !== false, fabOn: !!(site.fab && site.fab.on), schools: [...(site.schools || [])], subjects: [...(site.subjects || [])], scale: (site.scale && site.scale.length ? site.scale : DEFAULT_SCALE).map(x => ({ ...x })) };
+  const S = { ...site, joinOn: site.joinOn !== false, teachHome: site.teachHome !== false, commChat: site.commChat !== false, commReact: site.commReact !== false, commVoice: site.commVoice !== false, mixGender: site.mixGender !== false, ppPrincipal: site.ppPrincipal !== false, ppSupervisor: site.ppSupervisor !== false, ppStudents: site.ppStudents !== false, fabOn: !!(site.fab && site.fab.on), schools: [...(site.schools || [])], subjects: [...(site.subjects || [])], scale: (site.scale && site.scale.length ? site.scale : DEFAULT_SCALE).map(x => ({ ...x })) };
   const tg = (k, t, d, dis) => `<div class="tg"><div><b>${t}</b><small>${d}</small></div><label class="sw"><input type="checkbox" data-k="${k}" ${S[k] ? "checked" : ""} ${dis ? "disabled" : ""}><span></span></label></div>`;
   const chipsHTML = k => S[k].map((x, i) => `<span class="chip">${esc(x)}<button type="button" data-rm="${k}" data-i="${i}" aria-label="حذف">×</button></span>`).join("") || '<span class="hint">القائمة فارغة.</span>';
   Object.keys(PG_KINDS).forEach(k => S["pg_" + k] = !!(site.pages || {})[k]);
   // المجموعات: الاسم، الأيقونة، وصف ما فيها
-  const SG = { org: ["المدارس والمواد", "school", "المدارس، الشعب، المواد، التقديرات"], acc: ["الدخول والحسابات", "key", "الزوار، قبول الحسابات، كلمة السر"], live: ["المسابقات والتحديات", "trophy", "الدردشة، التفاعل، الصوت، الاختلاط"], pp: ["النتائج والمقارنة", "scale", "من يرى المقارنة، الملخصات"], look: ["المظهر والواجهة", "eye", "الستايل، الصفحات، الزر العائم"], req: ["المعلمون وطلبات الدروس", "teacher", "معلمو التجربة، الحد الشهري، الإقرار"], mnt: ["النسخ الاحتياطي والصيانة", "shield", "تنزيل نسخة، إكمال السجلات"] };
+  const SG = { org: ["المدارس والمواد", "school", "المدارس، الشعب، المواد، التقديرات"], acc: ["الدخول والحسابات", "key", "الزوار، قبول الحسابات، كلمة السر"], live: ["المسابقات والتحديات", "trophy", "الدردشة، التفاعل، الصوت، الاختلاط"], pp: ["النتائج والمقارنة", "scale", "من يرى المقارنة، الملخصات"], look: ["المظهر والواجهة", "eye", "الستايل، الصفحات، الزر العائم"], req: ["المعلمون وطلبات الدروس", "teacher", "طلبات الانضمام، معلمو التجربة، الحد الشهري، الإقرار"], mnt: ["النسخ الاحتياطي والصيانة", "shield", "تنزيل نسخة، إكمال السجلات"] };
   v.innerHTML = `<div class="stg"><div class="sgn"><label for="sgq">بحث في الإعدادات</label><input id="sgq" type="search" placeholder="مثال: الشعب، الصوت" autocomplete="off"><div class="sgl" id="sgl"></div></div>
    <div class="sgb"><button type="button" class="btn sm ghost sgback" id="sgback">→ كل الإعدادات</button>
    <section data-grp="org" hidden><h2 class="sgt" tabindex="-1">${SG.org[0]}</h2>
@@ -1901,6 +1913,7 @@ function vSettings(v) {
    <button class="btn gold full gsv" type="button" data-gsv="look">حفظ ${SG.look[0]}</button><p class="msg" data-gmsg="look" aria-live="polite"></p>
    </section>
    <section data-grp="req" hidden><h2 class="sgt" tabindex="-1">${SG.req[0]}</h2>
+   <div class="card"><h2>انضمام المعلمين</h2>${tg("joinOn", "استقبال طلبات الانضمام", "يظهر زر «انضم إلينا» في صفحة المعلمين. عند الإيقاف يختفي الزر ويتوقف استقبال الطلبات.")}</div>
    <div class="card"><h2>معلمو التجربة</h2><p class="hint" style="margin-top:-6px">تظهر صفحة «طلب تجهيز درس» لمن تختارهم فقط.</p><div class="gchk" id="rqT" style="grid-template-columns:repeat(auto-fill,minmax(230px,1fr))"><p class="hint">جارٍ التحميل…</p></div></div>
    <div class="card"><h2>الحد الشهري للطلبات</h2><label for="rqLim">عدد الطلبات لكل معلم في الشهر</label><input id="rqLim" type="number" min="0" max="30" value="${limitOf(site)}" style="max-width:120px"><p class="hint">اكتب 0 لإيقاف استقبال الطلبات مؤقتًا.</p></div>
    <div class="card"><h2>إقرار المعلم</h2><label for="rqDecl">بنود الإقرار (كل بند في سطر)</label><textarea id="rqDecl" rows="12" maxlength="6000">${esc(declOf(site).text)}</textarea><p class="hint">يوافق عليه المعلم قبل أول طلب، ويُحفظ اسمه والتاريخ ونص الإقرار. إذا عدّلت النص تُطلب الموافقة من جميع المعلمين من جديد.</p></div>
@@ -2000,7 +2013,7 @@ function vSettings(v) {
       const n = Number($("#rqLim").value), text = $("#rqDecl").value.trim(), old = declOf(site);
       if (!Number.isInteger(n) || n < 0 || n > 30 || $("#rqLim").value === "") throw new Error("الحد الشهري رقم بين 0 و 30.");
       if (text.length < 20) throw new Error("اكتب بنود الإقرار.");
-      return { reqLimit: n, decl: { v: site.decl && text === old.text ? old.v : site.decl ? old.v + 1 : text === old.text ? 1 : 2, text } };
+      return { joinOn: !!S.joinOn, reqLimit: n, decl: { v: site.decl && text === old.text ? old.v : site.decl ? old.v + 1 : text === old.text ? 1 : 2, text } };
     },
     pp: () => ({ ppPrincipal: !!S.ppPrincipal, ppSupervisor: !!S.ppSupervisor, ppStudents: !!S.ppStudents }),
     look() {

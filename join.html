@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://www.gstatic.com https://apis.google.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; media-src 'self' data: blob: https:; connect-src 'self' https://*.googleapis.com https://*.firebaseio.com wss://*.firebaseio.com https://*.cloudfunctions.net https://*.run.app https://*.metered.live https://script.google.com https://script.googleusercontent.com https://www.gstatic.com https://fonts.googleapis.com https://fonts.gstatic.com; frame-src 'self' https://*.firebaseapp.com https://drive.google.com https://docs.google.com https://www.google.com; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests"><meta name="referrer" content="strict-origin-when-cross-origin"><link rel="canonical" href="https://mrmas.school/join.html"><script>try{var t=localStorage.getItem("masTheme");if(t)document.documentElement.dataset.theme=t}catch(e){}</script><link rel="manifest" href="/manifest.webmanifest"><link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>انضم إلينا معلمًا | MR.MAS</title><meta name="description" content="قدّم طلب انضمام إلى معلمي موقع MR.MAS: شارك خبرتك في إعداد الدروس ومراجعتها."><meta property="og:type" content="website"><meta property="og:site_name" content="MR.MAS"><meta property="og:url" content="https://mrmas.school/join.html"><meta property="og:title" content="انضم إلينا معلمًا | MR.MAS"><meta property="og:description" content="قدّم طلب انضمام إلى معلمي موقع MR.MAS: شارك خبرتك في إعداد الدروس ومراجعتها."><meta property="og:image" content="https://mrmas.school/og/join.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:locale" content="ar_AR"><meta name="twitter:card" content="summary_large_image">
+<link rel="icon" type="image/png" href="/favicon.png">
+<meta name="theme-color" content="#07091a">
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/assets/tokens.css"><link rel="stylesheet" href="assets/app.css">
+<style>
+body{font-size:17px;line-height:1.9}.card h1{margin:0;font-size:clamp(22px,5vw,28px);line-height:1.5}.jn{list-style:none;margin:12px 0 0;padding:0}.jn li{display:flex;gap:10px;align-items:flex-start;padding:6px 0}.jn .ic{flex:none;margin-top:5px;color:var(--goldt)}
+fieldset{border:0;margin:0;padding:0}legend{font-weight:700;font-size:15px;margin:10px 0 4px;padding:0}.gchk label{min-height:44px}
+.agr{display:flex;gap:10px;align-items:flex-start;margin:16px 0 0;padding:12px 14px;border-radius:var(--r-m);background:var(--soft);cursor:pointer}.agr input{width:20px;height:20px;flex:none;margin-top:5px}
+</style>
+</head>
+<body>
+<header class="bar"><div class="in"><a href="./"><img src="logo.png" alt="MR.MAS – الصفحة الرئيسية"></a><nav><a href="teacher.html">→ معلمونا</a></nav></div></header>
+<main class="wrap narrow" id="main"><p class="loading">جارٍ التحميل…</p></main>
+<script type="module">
+import { db, esc, doc, setDoc, getSite, serverTimestamp, GRADES, normPhone } from "./assets/fb.js";
+import { icon } from "./assets/icons.js";
+import { setMsg } from "./assets/ui.js";
+const main = document.querySelector("#main"), $ = s => document.querySelector(s);
+const box = (t, p) => { main.innerHTML = `<div class="card center"><h1 tabindex="-1">${t}</h1><p>${p}</p><a class="btn" href="teacher.html">صفحة المعلمين</a></div>`; main.querySelector("h1").focus(); };
+const site = await getSite();
+if (site.joinOn === false) box("استقبال الطلبات متوقف الآن", "عُد إلى هذه الصفحة لاحقًا، أو تواصل معنا من روابط الصفحة الرئيسية.");
+else {
+  main.innerHTML = `<div class="card"><h1>انضم إلينا معلمًا</h1><p class="sub">شارك خبرتك في إعداد دروس تفاعلية ومراجعتها، ليستفيد منها طلابك وطلاب المدارس الأخرى.</p>
+    <ul class="jn">${[["file", "ترسل الطلب، فتراجعه إدارة الموقع."], ["chat", "نتواصل معك على رقم جوالك للتأكد من بياناتك."], ["ok", "عند القبول ننشئ حسابك ونرسل إليك بيانات الدخول."]].map(([i, t]) => `<li>${icon(i, "", 22)}<span>${t}</span></li>`).join("")}</ul></div>
+  <form class="card" id="f" novalidate><h2>بيانات الطلب</h2>
+    <label for="n">الاسم الثلاثي</label><input id="n" autocomplete="name" maxlength="80">
+    <label for="p">رقم الجوال</label><input id="p" type="tel" inputmode="tel" autocomplete="tel" placeholder="05XXXXXXXX" aria-describedby="ph"><p class="hint" id="ph">يفضّل أن يكون عليه واتساب لنتواصل معك.</p>
+    <label for="s">المادة</label><select id="s"><option value="">اختر المادة</option>${(site.subjects || []).map(x => `<option>${esc(x)}</option>`).join("")}<option value="*">مادة أخرى</option></select>
+    <div id="so" hidden><label for="s2">اسم المادة</label><input id="s2" maxlength="60"></div>
+    <fieldset><legend>الصفوف التي تدرّسها</legend><div class="gchk" id="g">${GRADES.map((x, i) => `<label><input type="checkbox" value="${i + 1}">${x}</label>`).join("")}</div></fieldset>
+    <label for="c">المدرسة الحالية (اختياري)</label><input id="c" maxlength="120" list="cl"><datalist id="cl">${(site.schools || []).map(x => `<option>${esc(x)}</option>`).join("")}</datalist>
+    <label for="y">عدد سنوات الخبرة</label><input id="y" type="number" inputmode="numeric" min="0" max="60">
+    <label for="w">لماذا ترغب في الانضمام؟ (اختياري)</label><textarea id="w" rows="4" maxlength="1000"></textarea>
+    <label class="agr"><input type="checkbox" id="a"><span>أعلم أن مشاركتي تطوعية ودون مقابل مادي، وأن حسابي لا يُنشأ إلا بعد موافقة إدارة الموقع.</span></label>
+    <p class="hint">لا يطّلع على بيانات طلبك إلا إدارة الموقع.</p>
+    <button class="btn full gold" type="submit">إرسال الطلب</button><p class="msg" id="m" role="alert"></p></form>`;
+  $("#s").onchange = () => { $("#so").hidden = $("#s").value !== "*"; };
+  $("#f").onsubmit = async e => {
+    e.preventDefault(); const b = e.submitter || $("#f .btn"), m = $("#m"); setMsg(m, "");
+    const name = $("#n").value.trim().replace(/\s+/g, " "), phone = normPhone($("#p").value), other = $("#s").value === "*", subject = (other ? $("#s2").value : $("#s").value).trim();
+    const grades = [...document.querySelectorAll("#g input:checked")].map(x => Number(x.value)), y = $("#y").value.trim(), years = Number(y);
+    const bad = (id, t) => { setMsg(m, t); const el = $(id); el.setAttribute("aria-invalid", "true"); el.addEventListener("input", () => { el.removeAttribute("aria-invalid"); setMsg(m, ""); }, { once: true }); el.focus(); };
+    if (name.split(" ").length < 2 || name.length < 5) return bad("#n", "اكتب اسمك الثلاثي.");
+    if (!phone) return bad("#p", "اكتب رقم جوال من 10 أرقام يبدأ بـ 05.");
+    if (subject.length < 2) return bad(other ? "#s2" : "#s", other ? "اكتب اسم المادة." : "اختر المادة.");
+    if (!grades.length) return bad("#g input", "اختر صفًا واحدًا على الأقل.");
+    if (y === "" || !Number.isInteger(years) || years < 0 || years > 60) return bad("#y", "اكتب عدد سنوات الخبرة رقمًا من 0 إلى 60.");
+    if (!$("#a").checked) return bad("#a", "وافق على طبيعة المشاركة لإرسال الطلب.");
+    if (!navigator.onLine) return setMsg(m, "لا يوجد اتصال بالإنترنت. بياناتك باقية هنا، فأعد الإرسال عند عودة الاتصال.");
+    b.disabled = true; b.textContent = "جارٍ الإرسال…";
+    try {
+      // رقم المستند هو رقم الجوال: طلب واحد لكل رقم
+      await setDoc(doc(db, "joinReqs", phone), { name, phone, subject, grades, school: $("#c").value.trim(), years, why: $("#w").value.trim(), status: "new", at: serverTimestamp() });
+      box("وصل طلبك ✓", `شكرًا لك يا ${esc(name.split(" ")[0])}. سنراجع طلبك ونتواصل معك على الرقم <bdi dir="ltr">${phone}</bdi>.`); scrollTo(0, 0);
+    } catch (er) {
+      setMsg(m, er.code === "permission-denied" ? "لم يُقبل الإرسال. إن سبق أن أرسلت طلبًا بهذا الرقم فهو مسجّل لدينا، ولا حاجة إلى إرساله من جديد." : "تعذّر الإرسال. تأكد من اتصالك بالإنترنت، ثم حاول مرة أخرى.");
+      b.disabled = false; b.textContent = "إرسال الطلب";
+    }
+  };
+}
+</script>
+</body>
+</html>

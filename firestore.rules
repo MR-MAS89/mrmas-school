@@ -620,6 +620,23 @@ service cloud.firestore {
         && request.resource.data.at == request.time;
     }
 
+    // طلبات انضمام المعلمين: يرسلها أي زائر ما دام الاستقبال مفعّلًا، ولا يقرؤها أو يعدّلها إلا مدير الموقع.
+    // رقم المستند = رقم الجوال، فلا يُقبل إلا طلب واحد لكل رقم
+    match /joinReqs/{ph} {
+      allow read, update, delete: if isAdmin();
+      allow create: if siteExists() && site().get('joinOn', true) == true
+        && ph.matches('05[0-9]{8}') && request.resource.data.phone == ph
+        && request.resource.data.keys().hasOnly(['name', 'phone', 'subject', 'grades', 'school', 'years', 'why', 'status', 'at'])
+        && request.resource.data.name is string && request.resource.data.name.size() >= 5 && request.resource.data.name.size() <= 80
+        && request.resource.data.subject is string && request.resource.data.subject.size() >= 2 && request.resource.data.subject.size() <= 60
+        && request.resource.data.grades is list && request.resource.data.grades.size() >= 1 && request.resource.data.grades.hasOnly([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12])
+        && request.resource.data.grades.size() <= 12
+        && request.resource.data.school is string && request.resource.data.school.size() <= 120
+        && request.resource.data.years is int && request.resource.data.years >= 0 && request.resource.data.years <= 60
+        && request.resource.data.why is string && request.resource.data.why.size() <= 1000
+        && request.resource.data.status == 'new' && request.resource.data.at == request.time;
+    }
+
     // طلبات تجهيز الدروس: لمن فعّل لهم مدير الموقع الخدمة (reqOn)، بعد الموافقة على الإقرار.
     // رقم المستند = المعلم_الشهر_الرقم، فلا يتجاوز المعلم الحد الشهري
     function declV() { return site().get('decl', {'v': 1}).v; }
