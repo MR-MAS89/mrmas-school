@@ -104,6 +104,7 @@ body.sopen #main{margin-right:240px}
 .lvl .ac{display:flex;gap:6px;flex-wrap:wrap}
 @media (max-width:600px){.lvl{flex-wrap:wrap}.lvl .ac{width:100%}}
 .ytp{display:block;width:100%;max-width:280px;border-radius:10px;margin:8px 0 0;aspect-ratio:16/9;object-fit:cover}
+.pfg{border:1px solid var(--line);border-radius:var(--r-m);padding:8px 14px 14px;margin:0 0 14px;min-width:0}.pfg legend{font-weight:800;padding:0 6px;display:inline-flex;align-items:center;gap:6px}.pfg legend .ic{color:var(--goldt)}
 .icp{display:flex;gap:10px;align-items:flex-start;flex-wrap:wrap}
 .icv{flex:0 0 52px;height:52px;border-radius:14px;background:#fff3cf;display:grid;place-items:center;font-size:30px;line-height:1;overflow:hidden}
 .icv img{width:100%;height:100%;object-fit:contain;padding:6px}
@@ -138,6 +139,7 @@ import { getLessons, KINDS, ytId, planStatus, progressOf, fmtDay, addDoc, compre
 import { BOOK_KINDS, bookSubject, bookCmp, driveId, bookLinks, fmtSize, isNewBook, termName, packName, bookTitle } from "../assets/books.js";
 import { BOOK_SEED } from "../assets/books-seed.js";
 import { SEED as PSEED, pick as pPick, editorHTML as pEditor, bindEditor as pBind, readEditor as pRead, slugOf } from "../assets/tprofile.js";
+import { CONTACTS, cardEditor, readCard, pickCard, publicCard, shortName, sameTeacher } from "../assets/tcard.js";
 import { MODES, quizState, finalScore, weighted, wMax, countLabel, gradeLabel, DEFAULT_SCALE, toDate, fmtDate, r2, minAr } from "../assets/fb.js";
 
 const $ = s => document.querySelector(s), main = $("#main");
@@ -195,7 +197,7 @@ const isOwner = site.ownerUid === user.uid;
 if (!isAdmin && !isTeacher && !isPrincipal && !isSupervisor) { main.innerHTML = `<div class="card center"><h2>لا تملك صلاحية الدخول إلى لوحة التحكم</h2><a class="btn" href="../account.html">إلى حسابي</a></div>`; await new Promise(() => {}); }
 
 /* ========== الهيكل ========== */
-const TABS = isSupervisor ? [SPERM.results && ["pr", "النتائج والتقارير"], SPERM.progress && ["sp", "تقدم المنهاج"], SPERM.content && ["sk", "الدروس والاختبارات"], SPERM.notes && ["no", "ملاحظاتي للمعلمين"], SPERM.compare && ["sm", "المقارنة بين المدارس"], SPERM.live && ["sl", "المسابقات المباشرة"]].filter(Boolean) : isPrincipal ? [["st", "الطلاب"], ["te", "المعلمون"], ["pr", "النتائج والتقارير"], ["sc", "بيانات المدرسة"], ["pg", "صفحات المدرسة"], ["no", "ملاحظات المشرفين"], ["sx", "الإحصاءات"]] : isAdmin ? [["st", "الطلاب"], ["ls", "الدروس والخطة"], ["qz", "الاختبارات"], ["lv", "المسابقات المباشرة"], ["rp", "التقارير"], ["nt", "التنبيهات المرسلة"], ["bk", "الرزم والكتب"], ["te", "المعلمون"], ["pg", "صفحات المدارس"], ["no", "ملاحظات المشرفين"], ["se", "الإعدادات"], ["sx", "الإحصاءات"]] : [["st", "الطلاب"], ["ls", "الدروس والخطة"], ["qz", "الاختبارات"], ["lv", "المسابقات المباشرة"], ["rp", "التقارير"], ["nt", "التنبيهات المرسلة"], ["pg", "اقتراحات لصفحات المدرسة"], ["no", "ملاحظات المشرف"], ["sx", "الإحصاءات"], ["pf", "ملفي التعريفي"]];
+const TABS = isSupervisor ? [SPERM.results && ["pr", "النتائج والتقارير"], SPERM.progress && ["sp", "تقدم المنهاج"], SPERM.content && ["sk", "الدروس والاختبارات"], SPERM.notes && ["no", "ملاحظاتي للمعلمين"], SPERM.compare && ["sm", "المقارنة بين المدارس"], SPERM.live && ["sl", "المسابقات المباشرة"]].filter(Boolean) : isPrincipal ? [["st", "الطلاب"], ["te", "المعلمون"], ["pr", "النتائج والتقارير"], ["sc", "بيانات المدرسة"], ["pg", "صفحات المدرسة"], ["no", "ملاحظات المشرفين"], ["sx", "الإحصاءات"]] : isAdmin ? [["st", "الطلاب"], ["ls", "الدروس والخطة"], ["qz", "الاختبارات"], ["lv", "المسابقات المباشرة"], ["rp", "التقارير"], ["nt", "التنبيهات المرسلة"], ["bk", "الرزم والكتب"], ["te", "المعلمون"], ["pg", "صفحات المدارس"], ["no", "ملاحظات المشرفين"], ["se", "الإعدادات"], ["sx", "الإحصاءات"]] : [["st", "الطلاب"], ["ls", "الدروس والخطة"], ["qz", "الاختبارات"], ["lv", "المسابقات المباشرة"], ["rp", "التقارير"], ["nt", "التنبيهات المرسلة"], ["pg", "اقتراحات لصفحات المدرسة"], ["no", "ملاحظات المشرف"], ["sx", "الإحصاءات"], ["pf", "ملفي الشخصي"]];
 const ICO = { pg: "school", no: "note", sm: "scale", sl: "trophy", sp: "trend", sk: "book", pr: "chart", sc: "school", st: "users", ls: "book", qz: "quiz", lv: "trophy", rp: "file", nt: "bell", bk: "book", sx: "chart", te: "teacher", se: "set", pf: "teacher" }, MAIN_K = ["st", "ls", "qz", "lv", "rp", "nt", "bk", "sx", "pr", "sc", "sp", "sk", "no", "sm", "sl", "pg"];
 // مظهر اللوحة: الفاتح هو الأساس، ويُحفظ اختيار كل مستخدم على جهازه
 const themeNow = () => { try { return localStorage.getItem("mrmasAdmTheme") || "light"; } catch (e) { return "light"; } };
@@ -1212,7 +1214,7 @@ async function vTeachers(v) {
     const t = teachers.find(x => x.id === b.dataset.ts);
     await updateDoc(doc(db, "users", t.id), { status: t.status === "active" ? "blocked" : "active" }); vTeachers(v);
   });
-  if (isAdmin) vProfiles(v);
+  if (isAdmin) { vCards(v); vProfiles(v); }
   if (isAdmin) vPrincipals(v);
   if (isOwner) vSupervisors(v);
 }
@@ -1226,55 +1228,107 @@ const bindCopy = root => root.querySelectorAll("[data-cp]").forEach(b => b.oncli
   setTimeout(() => b.textContent = "نسخ", 2000); });
 async function vProfiles(v) {
   const box = document.createElement("div"); box.className = "card"; box.style.marginTop = "16px"; v.appendChild(box);
-  box.innerHTML = '<h2>ملفات المعلمين في الصفحة الرئيسية</h2><p class="hint">جارٍ التحميل…</p>';
+  box.innerHTML = '<h2>معلم كل مادة في الصفحة الرئيسية</h2><p class="hint">جارٍ التحميل…</p>';
   const subs = site.subjects || [];
-  const pub = {}, drafts = {};
+  const pub = {};
   await Promise.all(subs.map(async sub => { try { const d = await getDoc(doc(db, "profiles", sub)); if (d.exists()) pub[sub] = d.data(); } catch (e) {} }));
-  try { (await getDocs(collection(db, "profileDrafts"))).docs.forEach(d => { const x = d.data(); if (x.status === "pending") drafts[x.subject] = { id: d.id, ...x }; }); } catch (e) {}
-  box.innerHTML = `<h2>ملفات المعلمين في الصفحة الرئيسية</h2>
+  box.innerHTML = `<h2>معلم كل مادة في الصفحة الرئيسية</h2>
    <p class="hint" style="margin-top:0">عندما يختار الطالب مادة تظهر صورة معلمها وبياناته مكان ملفك. المادة التي ليس لها ملف تُظهر ملفك أنت.</p>
-   <div class="tblw"><table class="tbl cards"><thead><tr><th>المادة</th><th>الملف</th><th>رابط صفحته</th><th>تعديل المعلم</th><th>إجراءات</th></tr></thead><tbody>
-   ${subs.map(sub => { const p = pub[sub], dr = drafts[sub], sd = !p && PSEED[sub];
+   <div class="tblw"><table class="tbl cards"><thead><tr><th>المادة</th><th>الملف</th><th>رابط صفحته</th><th>إجراءات</th></tr></thead><tbody>
+   ${subs.map(sub => { const p = pub[sub], sd = !p && PSEED[sub];
      return `<tr><td><b>${esc(sub)}</b></td><td>${p ? `<span class="pill active">منشور</span> ${esc(p.name)}` : sd ? `<span class="pill pending">مبدئي</span> ${esc(sd.name)}` : '<span class="hint">ملفك أنت</span>'}</td>
       <td>${tLink(sub)}</td>
-      <td>${dr ? `<span class="pill pending">بانتظار موافقتك</span><br><small class="hint">${esc(dr.teacherName || "")}</small>` : '<span class="hint">—</span>'}</td>
-      <td><div class="acts"><button class="btn sm ghost" data-pe="${esc(sub)}">${p ? "تعديل" : "إنشاء"}</button>${dr ? `<button class="btn sm ok" data-pa="${esc(sub)}">مراجعة واعتماد</button>` : ""}${p ? `<button class="btn sm ghost" data-pd="${esc(sub)}">حذف</button>` : ""}</div></td></tr>`; }).join("") || '<tr><td colspan="4" class="empty">أضف المواد من الإعدادات أولًا.</td></tr>'}</tbody></table></div>`;
-  const edit = (sub, base, draft) => {
-    openModal(`ملف معلم ${sub}${draft ? " (تعديل المعلم)" : ""}`, pEditor(base) + (draft ? '<p class="hint">راجع التعديل ثم اضغط «حفظ» لاعتماده ونشره.</p>' : ""), async () => {
+      <td><div class="acts"><button class="btn sm ghost" data-pe="${esc(sub)}">${p ? "تعديل" : "إنشاء"}</button>${p ? `<button class="btn sm ghost" data-pd="${esc(sub)}">حذف</button>` : ""}</div></td></tr>`; }).join("") || '<tr><td colspan="4" class="empty">أضف المواد من الإعدادات أولًا.</td></tr>'}</tbody></table></div>`;
+  const edit = (sub, base) => {
+    openModal(`ملف معلم ${sub} في الصفحة الرئيسية`, pEditor(base), async () => {
       const d = pRead(); await setDoc(doc(db, "profiles", sub), { ...d, subject: sub, by: user.uid, updatedAt: serverTimestamp() });
-      if (draft) await deleteDoc(doc(db, "profileDrafts", draft.id));
       box.remove(); vProfiles(v);
     });
     pBind(compressImage);
   };
   bindCopy(box);
   box.querySelectorAll("[data-pe]").forEach(b => b.onclick = () => edit(b.dataset.pe, pub[b.dataset.pe] || PSEED[b.dataset.pe] || {}));
-  box.querySelectorAll("[data-pa]").forEach(b => b.onclick = () => { const dr = drafts[b.dataset.pa];
-    modalDel = async () => { if (!confirm("رفض تعديل المعلم وحذفه؟")) return false; await deleteDoc(doc(db, "profileDrafts", dr.id)); box.remove(); vProfiles(v); };
-    edit(b.dataset.pa, pPick(dr), dr); });
   box.querySelectorAll("[data-pd]").forEach(b => b.onclick = async () => {
     if (!confirm(`حذف ملف معلم «${b.dataset.pd}» من الصفحة الرئيسية؟`)) return;
     await deleteDoc(doc(db, "profiles", b.dataset.pd)); box.remove(); vProfiles(v); });
 }
 
-/* ========== ملفي التعريفي (المعلم يعدّل ملفه وينتظر الموافقة) ========== */
+/* ========== الملفات الشخصية للمعلمين (ملف لكل معلم) ========== */
+const cardUrl = id => "https://mrmas.school/teacher.html?id=" + id;
+const homeProfile = async sub => { let p = null; if (!sub) return null; const d = await getDoc(doc(db, "profiles", sub)); if (d.exists()) p = d.data(); return p || PSEED[sub] || null; };
+async function vCards(v) {
+  const box = document.createElement("div"); box.className = "card"; box.style.marginTop = "16px"; v.appendChild(box);
+  box.innerHTML = '<h2>الملفات الشخصية للمعلمين</h2><p class="hint">جارٍ التحميل…</p>';
+  const cards = {}, drafts = {};
+  try {
+    const [c, d] = await Promise.all([getDocs(collection(db, "teacherCards")), getDocs(collection(db, "profileDrafts"))]);
+    c.docs.forEach(x => cards[x.id] = x.data()); d.docs.forEach(x => drafts[x.id] = x.data());
+  } catch (er) { box.innerHTML = `<h2>الملفات الشخصية للمعلمين</h2><p class="msg err">${esc(errAr(er))}</p><p class="hint">إن كنت قد حدّثت الموقع للتو، فانشر قواعد الحماية الجديدة في Firebase ثم أعد فتح الصفحة.</p>`; return; }
+  const list = teachers.map(t => ({ ...t }));
+  if (!list.some(t => t.id === user.uid)) list.unshift({ id: user.uid, name: me.name || "", subject: me.subject || (isOwner ? "اللغة العربية" : ""), grades: me.grades || [], schools: me.schools || [], status: "active", self: true });
+  // بيانات العمل (المادة والصفوف والمدارس) تتبع حساب المعلم، والموقوف لا تظهر صفحته
+  const J = JSON.stringify, work = t => ({ subject: t.subject || "", grades: t.grades || [], schools: t.schools || [] });
+  await Promise.all(list.map(async t => { const c = cards[t.id]; if (!c) return; const w = work(t), up = {};
+    Object.keys(w).forEach(k => { if (J(w[k]) !== J(c[k] || (k === "subject" ? "" : []))) up[k] = w[k]; });
+    if (c.visible && t.status !== "active") up.visible = false;
+    if (Object.keys(up).length) try { await updateDoc(doc(db, "teacherCards", t.id), up); Object.assign(c, up); } catch (e) { console.warn("card", e); } }));
+  const wait = list.filter(t => drafts[t.id] && drafts[t.id].status === "pending").length;
+  const draw = () => {
+    box.innerHTML = `<h2>الملفات الشخصية للمعلمين${wait ? ` <span class="pill pending">${wait} بانتظار موافقتك</span>` : ""}</h2>
+     <p class="hint" style="margin-top:0">يعدّل المعلم ملفه من لوحته ثم تعتمده أنت. لا تظهر صفحته للزوار إلا إذا فعّلت «ظاهر للزوار». <a href="../teacher.html" target="_blank" rel="noopener">صفحة كل المعلمين</a></p>
+     <div class="tblw"><table class="tbl cards"><thead><tr><th>الاسم</th><th>المادة</th><th>الملف</th><th>ظاهر للزوار</th><th>إجراءات</th></tr></thead><tbody>${list.map(t => { const c = cards[t.id], p = drafts[t.id] && drafts[t.id].status === "pending";
+       return `<tr><td><b>${esc(shortName(t.name))}</b>${t.self ? ' <small class="hint">(أنت)</small>' : ""}</td><td>${esc(t.subject || "—")}</td>
+        <td>${p ? '<span class="pill pending">بانتظار موافقتك</span>' : c ? '<span class="pill active">معتمد</span>' : '<span class="hint">لم يُنشأ بعد</span>'}</td>
+        <td>${c ? (t.status === "active" ? `<label class="sw"><input type="checkbox" data-cv="${t.id}" aria-label="إظهار صفحة ${esc(shortName(t.name))} للزوار" ${c.visible ? "checked" : ""}><span></span></label>` : '<span class="hint">الحساب موقوف</span>') : '<span class="hint">—</span>'}</td>
+        <td><div class="acts">${p ? `<button class="btn sm ok" type="button" data-cr="${t.id}">مراجعة التعديل</button>` : `<button class="btn sm ghost" type="button" data-ce="${t.id}">${c ? "تعديل" : "إنشاء"}</button>`}${c ? `<a class="btn sm ghost" href="../teacher.html?id=${t.id}" target="_blank" rel="noopener">عرض</a><button class="btn sm ghost" type="button" data-cp="${cardUrl(t.id)}">نسخ</button>` : ""}</div></td></tr>`; }).join("")}</tbody></table></div><p class="msg" id="cdm" aria-live="polite"></p>`;
+    bindCopy(box);
+    box.querySelectorAll("[data-cv]").forEach(c => c.onchange = async () => { const id = c.dataset.cv; c.disabled = true;
+      try { await updateDoc(doc(db, "teacherCards", id), { visible: c.checked }); cards[id].visible = c.checked; setMsg($("#cdm"), c.checked ? "أصبحت الصفحة ظاهرة للزوار ✓" : "أُخفيت الصفحة عن الزوار ✓", true); }
+      catch (er) { c.checked = !c.checked; setMsg($("#cdm"), errAr(er)); }
+      c.disabled = false; });
+    const edit = async (t, review) => {
+      let home = null; try { home = await homeProfile(t.subject); } catch (e) {}
+      const mine = !!home && sameTeacher(home.name, t.name), dr = drafts[t.id], base = dr || cards[t.id] || (mine ? home : { name: shortName(t.name) });
+      if (review) modalDel = async () => { if (!confirm("رفض تعديل المعلم؟ يعود ملفه إلى آخر نسخة معتمدة.")) return false;
+        const c = cards[t.id]; if (c) await setDoc(doc(db, "profileDrafts", t.id), { ...publicCard(c), ...Object.fromEntries(CONTACTS.map(k => [k, publicCard(c)[k] || pickCard(dr)[k]])), uid: t.id, subject: t.subject, teacherName: t.name || "", status: "approved", at: serverTimestamp() }); else await deleteDoc(doc(db, "profileDrafts", t.id));
+        box.remove(); vCards(v); };
+      openModal(`${review ? "مراجعة ملف" : "ملف"} ${shortName(t.name)}`, cardEditor(base, icon) + (t.subject ? `<label class="ck"><input type="checkbox" id="pf_home" ${mine ? "checked" : ""}> نشره أيضًا كملف معلم «${esc(t.subject)}» في الصفحة الرئيسية${!mine && home ? ` (يحل محل ملف ${esc(shortName(home.name))})` : ""}</label>` : "") + `<p class="hint">${review ? "راجع التعديل ثم اضغط «حفظ» لاعتماده." : "يُعتمد الملف عند الحفظ."} ${cards[t.id] ? "" : "يبقى مخفيًا عن الزوار حتى تفعّل ظهوره."}</p>`, async () => {
+        const d = readCard(), pc = publicCard(d), c = cards[t.id], toHome = $("#pf_home") && $("#pf_home").checked, ln = x => String(x || "").split(/\n+/).filter(y => y.trim()).length;
+        await setDoc(doc(db, "teacherCards", t.id), { ...pc, ...work(t), visible: !!(c && c.visible), by: user.uid, updatedAt: serverTimestamp() });
+        await setDoc(doc(db, "profileDrafts", t.id), { ...d, uid: t.id, subject: t.subject || "", teacherName: t.name || "", status: "approved", at: serverTimestamp() });
+        if (toHome) await setDoc(doc(db, "profiles", t.subject), { ...pPick({ ...(home || {}), ...pc, schools: String(ln(pc.path) || ""), ncourses: String(ln(pc.courses) || "") }), subject: t.subject, by: user.uid, updatedAt: serverTimestamp() });
+        box.remove(); vCards(v);
+      });
+      pBind(compressImage);
+    };
+    box.querySelectorAll("[data-ce],[data-cr]").forEach(b => b.onclick = () => edit(list.find(t => t.id === (b.dataset.ce || b.dataset.cr)), !!b.dataset.cr));
+  };
+  draw();
+}
+
+/* ========== ملفي الشخصي (المعلم يعدّل ملفه وينتظر الموافقة) ========== */
 async function vMyProfile(v) {
   const sub = me.subject || "";
   v.innerHTML = '<p class="loading">جارٍ التحميل…</p>';
-  let pub = null, dr = null;
-  try { const d = await getDoc(doc(db, "profiles", sub)); if (d.exists()) pub = d.data(); } catch (e) {}
-  try { const d = await getDoc(doc(db, "profileDrafts", user.uid)); if (d.exists()) dr = d.data(); } catch (e) {}
-  const base = dr || pub || PSEED[sub] || { name: me.name || "" };
-  v.innerHTML = `<div class="card"><h2>ملفي التعريفي في الصفحة الرئيسية</h2>
-   <p class="hint" style="margin-top:0">يظهر ملفك لطلاب مادة «${esc(sub)}» عندما يختارونها. بعد الحفظ يراجع مدير الموقع التعديل ثم ينشره.</p>
-   ${slugOf(sub) ? `<p style="margin:0 0 12px"><b>رابط صفحتك لطلابك:</b> ${tLink(sub)}</p>` : ""}
-   <p>${dr && dr.status === "pending" ? '<span class="pill pending">تعديلك بانتظار الموافقة</span>' : pub ? '<span class="pill active">ملفك منشور</span>' : '<span class="pill pending">لم يُنشر ملف بعد</span>'}</p>
-   <form id="pff">${pEditor(base)}<p class="msg" id="pfm"></p><button class="btn gold" type="submit">حفظ وإرسال للموافقة</button></form></div>`;
+  let card = null, dr = null, home = null;
+  try {
+    const d = await getDoc(doc(db, "profileDrafts", user.uid)); if (d.exists()) dr = d.data();
+    try { const c = await getDoc(doc(db, "teacherCards", user.uid)); if (c.exists()) card = c.data(); } catch (e) { if (e.code !== "permission-denied") throw e; }
+    if (!dr && !card) home = await homeProfile(sub);
+  } catch (er) { v.innerHTML = `<p class="msg err">${esc(errAr(er))}</p>`; return; }
+  const base = dr || card || (home && sameTeacher(home.name, me.name) ? home : { name: shortName(me.name) }), wait = dr && dr.status === "pending";
+  v.innerHTML = `<div class="card"><h2>ملفي الشخصي</h2>
+   <p class="hint" style="margin-top:0">عدّل سيرتك وبياناتك متى شئت. يراجع مدير الموقع التعديل ثم يعتمده، وهو من يقرر ظهور صفحتك للزوار.</p>
+   <p>${wait ? '<span class="pill pending">تعديلك بانتظار الموافقة</span>' : card ? '<span class="pill active">ملفك معتمد</span>' : '<span class="pill pending">لم يُعتمد ملف بعد</span>'}
+    ${card ? (card.visible ? '<span class="pill active">ظاهر للزوار</span>' : '<span class="pill pending">مخفي عن الزوار</span>') : ""}</p>
+   ${card ? `<p><a class="btn sm ghost" href="../teacher.html?id=${user.uid}" target="_blank" rel="noopener">عرض صفحتي</a>${card.visible ? ` <button class="btn sm ghost" type="button" data-cp="${cardUrl(user.uid)}">نسخ</button>` : ""}</p>` : ""}
+   <p class="hint"><b>المادة:</b> ${esc(sub || "—")} · <b>الصفوف:</b> ${esc((me.grades || []).map(gradeName).join("، ") || "—")} · <b>المدارس:</b> ${esc((me.schools || []).join("، ") || "كل المدارس")}. لتغييرها تواصل مع مدير الموقع.</p>
+   <form id="pff" novalidate>${cardEditor(base, icon)}<p class="msg" id="pfm" aria-live="polite"></p><button class="btn gold" type="submit">إرسال للموافقة</button></form></div>`;
   bindCopy(v);
   pBind(compressImage);
   $("#pff").onsubmit = async e => { e.preventDefault(); const b = e.submitter; b.disabled = true;
-    try { const d = pRead(); await setDoc(doc(db, "profileDrafts", user.uid), { ...d, uid: user.uid, subject: sub, teacherName: me.name || "", status: "pending", at: serverTimestamp() });
-      setMsg($("#pfm"), "تم الإرسال ✔ سيظهر بعد موافقة مدير الموقع.", "ok"); }
+    try { const d = readCard(); await setDoc(doc(db, "profileDrafts", user.uid), { ...d, uid: user.uid, subject: sub, teacherName: me.name || "", status: "pending", at: serverTimestamp() });
+      setMsg($("#pfm"), "أُرسل تعديلك ✓ سيُعتمد بعد مراجعة مدير الموقع.", true); }
     catch (er) { setMsg($("#pfm"), er.code ? errAr(er) : er.message); }
     b.disabled = false; };
 }
@@ -1714,7 +1768,7 @@ function editSchool(name, d, done) {
 }
 
 /* ========== النسخ الاحتياطي وإكمال المدرسة ========== */
-const BK_COLS = ["settings", "schools", "posts", "notes", "summaries", "users", "students", "studentIds", "quizzes", "attempts", "lessons", "progress", "reports", "notices", "media", "visits", "live"];
+const BK_COLS = ["settings", "schools", "posts", "notes", "summaries", "users", "students", "studentIds", "quizzes", "attempts", "lessons", "progress", "reports", "notices", "media", "visits", "live", "profiles", "teacherCards", "profileDrafts"];
 async function backupAll(btn, msg) {
   btn.disabled = true; msg.className = "msg"; msg.textContent = "جارٍ تجهيز النسخة…";
   const out = { app: "mrmas-school", at: new Date().toISOString(), by: user.uid, collections: {} }, fails = [];

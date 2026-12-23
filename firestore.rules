@@ -56,7 +56,15 @@ service cloud.firestore {
       allow create, update: if isTeacher() && request.auth.uid == uid
         && request.resource.data.uid == uid && request.resource.data.subject == me().subject
         && request.resource.data.status == 'pending' && request.resource.data.get('photo', '').size() < 400000;
+      // مدير الموقع يحفظ النسخة المعتمدة هنا بكل حقولها (الحقول التي أخفاها المعلم لا تُنشر)
+      allow create, update: if isAdmin() && request.resource.data.uid == uid && request.resource.data.get('photo', '').size() < 400000;
       allow delete: if isAdmin() || (signedIn() && request.auth.uid == uid);
+    }
+    // الملف الشخصي المعتمد لكل معلم: يقرؤه الزوار إن كان ظاهرًا، ويراه صاحبه ومدير الموقع دائمًا
+    match /teacherCards/{uid} {
+      allow read: if resource.data.visible == true || isAdmin() || (signedIn() && request.auth.uid == uid);
+      allow create, update: if isAdmin() && request.resource.data.visible is bool && request.resource.data.get('photo', '').size() < 400000;
+      allow delete: if isAdmin();
     }
 
     // الحسابات (رقم الجوال)

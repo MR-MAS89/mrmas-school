@@ -1,0 +1,78 @@
+// الملف الشخصي للمعلم (ملف لكل معلم) – MR.MAS
+// teacherCards/{uid}: النسخة المعتمدة. يقرؤها الزوار إن كانت visible فقط، ويكتبها مدير الموقع وحده
+// profileDrafts/{uid}: نسخة المعلم الخاصة بكل حقولها، وفيها وسائل التواصل التي اختار إخفاءها
+import { esc, gradeName } from "./fb.js";
+import { contactsHTML } from "./tprofile.js";
+
+// [المفتاح، التسمية، النوع، تلميح]
+export const GROUPS = [
+  ["الأساسيات", "user", [
+    ["name", "الاسم الظاهر", "text", "الاسم الأول واسم العائلة فقط، مثل: محمد قرموط"],
+    ["role", "سطر التعريف", "text", "مثل: معلم الرياضيات للمرحلة الثانوية"],
+    ["intro", "نبذة قصيرة", "area", "سطران أو ثلاثة تحت الاسم"],
+    ["qual", "المؤهل العلمي", "text", "مثل: بكالوريوس تربية – رياضيات، جامعة الأزهر"],
+    ["years", "عدد سنوات الخبرة", "text", "رقم فقط، مثل: 10"]]],
+  ["السيرة المهنية", "book", [
+    ["about", "عني", "area", "كل فقرة في سطر"],
+    ["path", "المدارس التي درّست فيها", "area", "كل مدرسة في سطر: المدرسة | المديرية"],
+    ["courses", "الدورات التدريبية", "area", "كل دورة في سطر"],
+    ["certs", "الشهادات", "area", "كل شهادة في سطر: الشهادة | الجهة المانحة"],
+    ["skills", "المهارات", "area", "كل مهارة في سطر: المهارة | وصف قصير"],
+    ["facts", "معلومات إضافية", "area", "كل سطر: العنوان: القيمة"],
+    ["hobbies", "الهوايات", "area", "كل هواية في سطر"]]],
+  ["التواصل", "chat", [
+    ["whatsapp", "رقم واتساب", "text", "بالأرقام مع رمز الدولة، مثل: 970599123456"],
+    ["facebook", "صفحة فيسبوك", "text", "مثل: https://www.facebook.com/name"],
+    ["tiktok", "حساب تيك توك", "text", "مثل: @name"]]],
+  ["الإنجازات", "trophy", [
+    ["awards", "إنجازاتي", "area", "كل إنجاز في سطر: الإنجاز | التفاصيل أو السنة"]]]
+];
+export const CONTACTS = ["whatsapp", "facebook", "tiktok"];
+const ALL = GROUPS.flatMap(g => g[2].map(f => f[0]));
+const lines = s => String(s || "").split(/\n+/).map(x => x.trim()).filter(Boolean);
+const two = (s, sep) => { const i = s.indexOf(sep); return i < 0 ? [s, ""] : [s.slice(0, i).trim(), s.slice(i + 1).trim()]; };
+export const shortName = n => { const a = String(n || "").replace(/^(أ\.|الأستاذ|الأستاذة|المعلم|المعلمة)\s*/, "").trim().split(/\s+/).filter(Boolean); return a.length > 2 ? a[0] + " " + a[a.length - 1] : a.join(" "); };
+export const sameTeacher = (a, b) => !!a && !!b && shortName(a) === shortName(b);
+
+export function pickCard(o) {
+  o = o || {}; const r = { photo: String(o.photo || "").trim() };
+  ALL.forEach(k => r[k] = String(o[k] || "").trim());
+  // ملف قديم بلا اختيار: ما كان منشورًا يبقى ظاهرًا
+  r.show = Array.isArray(o.show) ? CONTACTS.filter(k => o.show.includes(k)) : CONTACTS.filter(k => r[k]);
+  return r;
+}
+// ما يُنشر: وسائل التواصل المخفية تُحذف قيمتها ولا تصل إلى جهاز الزائر
+export function publicCard(o) { const r = pickCard(o); CONTACTS.forEach(k => { if (!r.show.includes(k)) r[k] = ""; }); r.show = r.show.filter(k => r[k]); return r; }
+
+export function cardEditor(o, icon) {
+  const p = pickCard(o);
+  const field = ([k, l, t, h]) => `<label for="pf_${k}">${l}</label>${t === "area" ? `<textarea id="pf_${k}" rows="3" maxlength="5000" aria-describedby="ph_${k}">${esc(p[k])}</textarea>` : `<input id="pf_${k}" maxlength="200" value="${esc(p[k])}" ${CONTACTS.includes(k) ? 'dir="ltr"' : ""} aria-describedby="ph_${k}">`}<p class="hint" id="ph_${k}" style="margin:2px 0 6px">${h}</p>${CONTACTS.includes(k) ? `<label class="ck" style="margin-bottom:10px"><input type="checkbox" id="ps_${k}" ${p.show.includes(k) ? "checked" : ""}> إظهاره للزوار</label>` : ""}`;
+  return `<p class="hint" style="margin-top:0">الحقول الفارغة لا تظهر في الصفحة.</p>${GROUPS.map(([t, ic, fs], i) => `<fieldset class="pfg"><legend>${icon(ic, "", 18)} ${t}</legend>
+    ${i === 0 ? `<label for="pf_file">الصورة الشخصية</label><div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap"><img id="pf_img" src="${esc(p.photo)}" alt="" ${p.photo ? "" : "hidden"} style="width:88px;height:88px;object-fit:cover;border-radius:50%;border:2px solid var(--gold)"><input id="pf_file" type="file" accept="image/*" style="flex:1;min-width:0"><input id="pf_photo" type="hidden" value="${esc(p.photo)}"></div>` : ""}
+    ${fs.map(field).join("")}</fieldset>`).join("")}`;
+}
+export function readCard() {
+  const v = id => document.getElementById(id), r = { photo: v("pf_photo").value.trim() };
+  ALL.forEach(k => r[k] = v("pf_" + k).value.trim());
+  r.show = CONTACTS.filter(k => v("ps_" + k).checked);
+  if (!r.name) throw new Error("اكتب الاسم الظاهر.");
+  if (r.whatsapp && !/^\d{10,15}$/.test(r.whatsapp.replace(/[\s+\-]/g, ""))) throw new Error("رقم واتساب يُكتب بالأرقام مع رمز الدولة، مثل: 970599123456");
+  return r;
+}
+
+const cw = (n, w) => n === 1 ? w[0] : n === 2 ? w[1] : n >= 3 && n <= 10 ? w[2] : w[3];
+const stat = (v, w) => { const n = parseInt(String(v).replace(/\D/g, ""), 10); return n ? `<div class="st"><b>${n}</b><span>${cw(n, w)}</span></div>` : ""; };
+export const photoHTML = (p, icon, n = 48) => p.photo ? `<img src="${esc(p.photo)}" alt="صورة ${esc(p.name)}">` : `<span class="noph">${icon("teacher", "", n)}</span>`;
+export function cardView(o, icon) {
+  const p = publicCard(o), sec = (t, ic, h) => h ? `<section class="card"><h2>${icon(ic, "", 22)}${t}</h2>${h}</section>` : "";
+  const list = s => lines(s).map(l => { const [a, b] = two(l, "|"); return `<li><b>${esc(a)}</b>${b ? `<span>${esc(b)}</span>` : ""}</li>`; }).join("");
+  const chips = s => { const a = lines(s); return a.length ? `<ul class="tch">${a.map(x => `<li>${esc(x)}</li>`).join("")}</ul>` : ""; };
+  const ul = s => { const h = list(s); return h ? `<ul class="tli">${h}</ul>` : ""; };
+  const facts = [p.qual && ["المؤهل العلمي", p.qual], (o.grades || []).length && ["الصفوف", o.grades.map(gradeName).join("، ")], (o.schools || []).length && ["المدرسة", o.schools.join("، ")], ...lines(p.facts).map(l => two(l, ":"))].filter(x => x && x[0]);
+  const st = stat(p.years, ["عام في التعليم", "عامان في التعليم", "أعوام في التعليم", "عامًا في التعليم"]) + stat(lines(p.path).length, ["مدرسة", "مدرستان", "مدارس", "مدرسة"]) + stat(lines(p.courses).length, ["دورة تدريبية", "دورتان تدريبيتان", "دورات تدريبية", "دورة تدريبية"]);
+  const soc = contactsHTML(p);
+  return `<header class="thd"><div class="tph">${photoHTML(p, icon, 64)}</div><div><h1>${esc(p.name)}</h1><p class="rl">${esc(p.role || (o.subject ? "معلم " + o.subject : ""))}</p>${p.intro ? `<p class="in">${esc(p.intro)}</p>` : ""}${soc}</div></header>
+   ${st ? `<div class="sts">${st}</div>` : ""}
+   <div class="tgr">${sec("نبذة", "user", (lines(p.about).map(x => `<p>${esc(x)}</p>`).join("")) + (facts.length ? `<dl class="tdl">${facts.map(([a, b]) => `<div><dt>${esc(a)}</dt><dd>${esc(b)}</dd></div>`).join("")}</dl>` : ""))}
+   ${sec("الإنجازات", "trophy", ul(p.awards))}${sec("المسيرة المهنية", "school", ul(p.path))}${sec("الشهادات", "ok", ul(p.certs))}${sec("الدورات التدريبية", "book", chips(p.courses))}${sec("المهارات", "star", ul(p.skills))}${sec("الهوايات", "heart", chips(p.hobbies))}</div>`;
+}
