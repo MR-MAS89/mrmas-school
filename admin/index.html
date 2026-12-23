@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
-<meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://www.gstatic.com https://apis.google.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; media-src 'self' data: blob: https:; connect-src 'self' https://*.googleapis.com https://*.firebaseio.com wss://*.firebaseio.com https://*.cloudfunctions.net https://*.run.app https://*.metered.live https://script.google.com https://script.googleusercontent.com https://www.gstatic.com https://fonts.googleapis.com https://fonts.gstatic.com; frame-src 'self' https://*.firebaseapp.com https://drive.google.com https://docs.google.com https://www.google.com; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests"><meta name="referrer" content="strict-origin-when-cross-origin"><script>try{var t=localStorage.getItem("masTheme");if(t)document.documentElement.dataset.theme=t}catch(e){}</script><link rel="manifest" href="/manifest.webmanifest"><link rel="apple-touch-icon" href="/icons/apple-touch-icon.png"><meta name="apple-mobile-web-app-title" content="MAS School"><meta name="apple-mobile-web-app-capable" content="yes"><script src="/assets/pwa.js" defer></script>
+<meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://www.gstatic.com https://apis.google.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; media-src 'self' data: blob: https:; connect-src 'self' https://*.googleapis.com https://*.firebaseio.com wss://*.firebaseio.com https://*.cloudfunctions.net https://*.run.app https://*.metered.live https://script.google.com https://script.googleusercontent.com https://www.gstatic.com https://fonts.googleapis.com https://fonts.gstatic.com; frame-src 'self' https://*.firebaseapp.com https://drive.google.com https://docs.google.com https://www.google.com; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests"><meta name="referrer" content="strict-origin-when-cross-origin"><script>var t="light";try{t=localStorage.getItem("mrmasAdmTheme")||"light"}catch(e){}if(t!=="auto")document.documentElement.dataset.theme=t</script><link rel="manifest" href="/manifest.webmanifest"><link rel="apple-touch-icon" href="/icons/apple-touch-icon.png"><meta name="apple-mobile-web-app-title" content="MAS School"><meta name="apple-mobile-web-app-capable" content="yes"><script src="/assets/pwa.js" defer></script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>لوحة التحكم | MR.MAS</title><meta name="description" content="لوحة التحكم – موقع MR.MAS التعليمي."><meta property="og:type" content="website"><meta property="og:site_name" content="MR.MAS"><meta property="og:url" content="https://mrmas.school/admin/"><meta property="og:title" content="لوحة التحكم | MR.MAS"><meta property="og:description" content="لوحة التحكم – موقع MR.MAS التعليمي."><meta property="og:image" content="https://mrmas.school/og.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:locale" content="ar_AR"><meta name="twitter:card" content="summary_large_image">
 <link rel="icon" type="image/png" href="/favicon.png">
@@ -49,7 +49,22 @@ body.sopen #main{margin-right:240px}
 /* رابط فتح صفحة الاختبار */
 .qlink{font-size:13px;font-weight:700;color:var(--goldt);text-decoration:none;margin-inline-start:6px}
 /* زر حفظ الإعدادات يثبت أسفل الشاشة عند وجود تغييرات */
-#save.dirty{position:sticky;bottom:12px;z-index:20;box-shadow:0 8px 24px rgba(0,0,0,.25)}
+.gsv.dirty{position:sticky;bottom:12px;z-index:20;box-shadow:0 8px 24px rgba(0,0,0,.25)}
+/* مظهر اللوحة: فاتح (الأساس) أو داكن أو حسب الجهاز */
+.thm{display:flex;gap:4px;padding:4px;margin:4px;border:1px solid var(--line);border-radius:var(--r-m)}
+.thm button,.side .thm button{flex:1;width:auto;display:flex;align-items:center;justify-content:center;gap:5px;min-height:44px;padding:4px 6px;border:0;border-radius:var(--r-s);background:none;color:var(--ink);font:inherit;font-size:13px;font-weight:700;cursor:pointer}
+.thm button:hover{background:var(--tint)}.thm button[aria-pressed=true],.side .thm button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+/* الإعدادات: قائمة مجموعات، وتظهر مجموعة واحدة في كل مرة */
+.sgn{background:var(--card);border:1px solid var(--line);border-radius:var(--r-l);padding:12px;margin-bottom:16px}
+.sgn label{margin:0 4px 4px}.sgl{margin-top:10px}
+.sgl button{display:flex;align-items:center;gap:12px;width:100%;min-height:56px;padding:8px 12px;border:0;border-radius:var(--r-m);background:none;color:var(--ink);font:inherit;text-align:right;cursor:pointer}
+.sgl button:hover{background:var(--tint)}.sgl button[aria-current=true]{background:var(--tint);box-shadow:inset -4px 0 0 var(--gold)}
+.sgl .ic{flex:none;color:var(--goldt)}.sgl span{flex:1;min-width:0}.sgl b{display:block;font-size:15px}.sgl small{display:block;color:var(--mut);font-size:13px;line-height:1.5}
+.sgl em{flex:none;font-style:normal;font-size:12px;font-weight:700;color:var(--goldt);background:var(--soft);border-radius:var(--r-pill);padding:2px 8px}
+.sgt{font-size:20px;margin:0 0 12px;outline:0}.sgb .hit{outline:3px solid var(--gold);outline-offset:4px;border-radius:var(--r-s)}
+.sgback{margin-bottom:12px}.sgb{min-width:0}.sgb .addrow{flex-wrap:wrap}.sgb input,.sgb select{min-width:0;max-width:100%}
+@media (min-width:1000px){.stg{display:grid;grid-template-columns:290px minmax(0,1fr);gap:16px;align-items:start}.sgn{position:sticky;top:76px;max-height:calc(100vh - 92px);overflow:auto}.sgback{display:none}}
+@media (max-width:999px){.stg.open .sgn{display:none}.stg:not(.open) .sgb{display:none}}
 /* الجداول بطاقات على الجوال */
 @media (max-width:640px){
  .tblw:has(.tbl.cards){overflow:visible;border:0;background:transparent}
@@ -182,13 +197,24 @@ if (!isAdmin && !isTeacher && !isPrincipal && !isSupervisor) { main.innerHTML = 
 /* ========== الهيكل ========== */
 const TABS = isSupervisor ? [SPERM.results && ["pr", "النتائج والتقارير"], SPERM.progress && ["sp", "تقدم المنهاج"], SPERM.content && ["sk", "الدروس والاختبارات"], SPERM.notes && ["no", "ملاحظاتي للمعلمين"], SPERM.compare && ["sm", "المقارنة بين المدارس"], SPERM.live && ["sl", "المسابقات المباشرة"]].filter(Boolean) : isPrincipal ? [["st", "الطلاب"], ["te", "المعلمون"], ["pr", "النتائج والتقارير"], ["sc", "بيانات المدرسة"], ["pg", "صفحات المدرسة"], ["no", "ملاحظات المشرفين"], ["sx", "الإحصاءات"]] : isAdmin ? [["st", "الطلاب"], ["ls", "الدروس والخطة"], ["qz", "الاختبارات"], ["lv", "المسابقات المباشرة"], ["rp", "التقارير"], ["nt", "التنبيهات المرسلة"], ["bk", "الرزم والكتب"], ["te", "المعلمون"], ["pg", "صفحات المدارس"], ["no", "ملاحظات المشرفين"], ["se", "الإعدادات"], ["sx", "الإحصاءات"]] : [["st", "الطلاب"], ["ls", "الدروس والخطة"], ["qz", "الاختبارات"], ["lv", "المسابقات المباشرة"], ["rp", "التقارير"], ["nt", "التنبيهات المرسلة"], ["pg", "اقتراحات لصفحات المدرسة"], ["no", "ملاحظات المشرف"], ["sx", "الإحصاءات"], ["pf", "ملفي التعريفي"]];
 const ICO = { pg: "school", no: "note", sm: "scale", sl: "trophy", sp: "trend", sk: "book", pr: "chart", sc: "school", st: "users", ls: "book", qz: "quiz", lv: "trophy", rp: "file", nt: "bell", bk: "book", sx: "chart", te: "teacher", se: "set", pf: "teacher" }, MAIN_K = ["st", "ls", "qz", "lv", "rp", "nt", "bk", "sx", "pr", "sc", "sp", "sk", "no", "sm", "sl", "pg"];
+// مظهر اللوحة: الفاتح هو الأساس، ويُحفظ اختيار كل مستخدم على جهازه
+const themeNow = () => { try { return localStorage.getItem("mrmasAdmTheme") || "light"; } catch (e) { return "light"; } };
+const themeSeg = () => `<div class="thm" role="group" aria-label="مظهر اللوحة">${[["light", "sun", "فاتح"], ["dark", "moon", "داكن"], ["auto", "auto", "الجهاز"]].map(([k, i, t]) => `<button type="button" data-thm="${k}" aria-pressed="${themeNow() === k}">${icon(i, "", 16)}${t}</button>`).join("")}</div>`;
+document.addEventListener("click", e => { const b = e.target.closest("[data-thm]"); if (!b) return; const k = b.dataset.thm;
+  try { localStorage.setItem("mrmasAdmTheme", k); } catch (er) {}
+  if (k === "auto") delete document.documentElement.dataset.theme; else document.documentElement.dataset.theme = k;
+  document.querySelectorAll("[data-thm]").forEach(x => x.setAttribute("aria-pressed", x.dataset.thm === k)); });
+// تنبيه قبل مغادرة الإعدادات وفيها تغييرات غير محفوظة
+let unsaved = () => false;
+const mayLeave = () => { if (unsaved() && !confirm("لديك تغييرات لم تُحفظ في الإعدادات. هل تغادر دون حفظها؟")) return false; unsaved = () => false; return true; };
+addEventListener("beforeunload", e => { if (unsaved()) e.preventDefault(); });
 const side = $("#side"), dim = $("#sdim"), mnu = $("#mnu"), wide = () => matchMedia("(min-width:901px)").matches;
 const navBtn = ([k, t]) => `<button type="button" data-k="${k}"><i>${icon(ICO[k] || "list")}</i>${t}<span id="b_${k}"></span></button>`;
 side.innerHTML = `<div class="hi">مرحبًا ${esc(me.name || "")}<br>${isSupervisor ? `مشرف ${esc(me.subject || "")} – ${(me.schools || []).length ? me.schools.map(esc).join("، ") : "كل المدارس"}` : isPrincipal ? `مدير مدرسة: ${PS.map(esc).join("، ")}` : isAdmin ? "مدير الموقع" : `معلم ${esc(me.subject || "")} – ${(me.grades || []).map(gradeName).join("، ")}`}</div>
  <button type="button" class="vis" id="visQ" title="عرض إحصاءات الزوار"><span>👁 زوار اليوم</span><b id="visN">…</b></button>
  ${TABS.filter(x => MAIN_K.includes(x[0])).map(navBtn).join("")}
  ${TABS.some(x => !MAIN_K.includes(x[0])) ? "<hr>" + TABS.filter(x => !MAIN_K.includes(x[0])).map(navBtn).join("") : ""}
- <hr><a href="../"><i>🏠</i>الموقع</a><button type="button" id="out"><i>↩</i>خروج</button>`;
+ <hr>${themeSeg()}<a href="../"><i>🏠</i>الموقع</a><button type="button" id="out"><i>↩</i>خروج</button>`;
 main.innerHTML = `<section id="v"></section>`;
 $("#out").onclick = async () => { await signOut(auth); location.href = "../"; };
 // فتح القائمة وطيّها: على الحاسوب تبقى ظاهرة ويُحفظ اختيارك، وعلى الجوال تنزلق فوق الصفحة
@@ -206,14 +232,14 @@ matchMedia("(min-width:901px)").addEventListener("change", () => setSide(wide() 
 setSide(wide() && LS("mrmasAdmSide") !== "0");
 let tab = TABS.some(x => x[0] === LS("mrmasAdmTab")) ? LS("mrmasAdmTab") : (TABS[0] ? TABS[0][0] : "none");
 const mark = () => { side.querySelectorAll("button[data-k]").forEach(x => x.classList.toggle("on", x.dataset.k === tab)); $("#cur").textContent = (TABS.find(x => x[0] === tab) || [, ""])[1]; $("#curs").textContent = "لوحة التحكم"; };
-side.querySelectorAll("button[data-k]").forEach(b => b.onclick = () => { tab = b.dataset.k; LSet("mrmasAdmTab", tab); mark(); if (!wide()) setSide(false); scrollTo(0, 0); show(); });
+side.querySelectorAll("button[data-k]").forEach(b => b.onclick = () => { if (!mayLeave()) return; tab = b.dataset.k; LSet("mrmasAdmTab", tab); mark(); if (!wide()) setSide(false); scrollTo(0, 0); show(); });
 mark();
 // عداد الزوار
 const fmtN = n => Number(n || 0).toLocaleString("en-US");
 async function loadVisits() { const r = await getDocs(collection(db, "visits")); const m = {}; r.docs.forEach(d => { m[d.id] = d.data().count || 0; }); return m; }
 loadVisits().then(m => { $("#visN").textContent = fmtN(m[dayKey()]); }).catch(() => { $("#visN").textContent = "—"; });
 bookBadge();
-$("#visQ").onclick = () => { tab = "sx"; LSet("mrmasAdmTab", tab); mark(); if (!wide()) setSide(false); scrollTo(0, 0); show(); };
+$("#visQ").onclick = () => { if (!mayLeave()) return; tab = "sx"; LSet("mrmasAdmTab", tab); mark(); if (!wide()) setSide(false); scrollTo(0, 0); show(); };
 function visitsCard(m) {
   const now = new Date(), day = n => { const d = new Date(now); d.setDate(d.getDate() - n); return dayKey(d); };
   const sum = ks => ks.reduce((a, k) => a + (m[k] || 0), 0), range = n => Array.from({ length: n }, (_, i) => day(i));
@@ -1502,9 +1528,7 @@ async function vPages(v) {
   list.sort((a, b) => (a.status === "pending" ? -1 : 0) - (b.status === "pending" ? -1 : 0) || String(b.date || "").localeCompare(String(a.date || "")));
   const P = site.pages || {}, F = { k: "", st: "" };
   const offOf = n => (sdocs.find(x => x.name === n) || {}).pagesOff || [];
-  v.innerHTML = `${isAdmin ? `<div class="card"><h2>إظهار الصفحات في الموقع</h2>
-      ${Object.entries(PG_KINDS).map(([k, t]) => `<div class="tg"><div><b>${t}</b><small>${P[k] ? "ظاهرة للزوار" : "مخفية عن الزوار"}</small></div><label class="sw"><input type="checkbox" data-pk="${k}" ${P[k] ? "checked" : ""}><span></span></label></div>`).join("")}
-      <p class="hint">الرابط العام: <a href="../pages.html" target="_blank" rel="noopener">mrmas.school/pages.html</a> · يمكن لكل مدير مدرسة إخفاء صفحة لمدرسته فقط.</p></div>` : ""}
+  v.innerHTML = `${isAdmin ? `<p class="hint" style="margin:0 0 12px">الظاهر للزوار الآن: ${Object.entries(PG_KINDS).filter(([k]) => P[k]).map(([, t]) => t).join("، ") || "لا شيء"}. <button type="button" class="btn sm ghost" id="pgSet">تغيير الصفحات الظاهرة</button></p>` : ""}
     ${isPrincipal ? `<div class="card"><h2>صفحات مدرستي</h2>${PS.map((n, i) => `<p style="margin:10px 0 4px"><b>${esc(n)}</b></p>${Object.entries(PG_KINDS).map(([k, t]) => `<div class="tg"><div><b>${t}</b><small>${!P[k] ? "مخفية من مدير الموقع" : offOf(n).includes(k) ? "مخفية لمدرستك" : "ظاهرة"}</small></div><label class="sw"><input type="checkbox" data-po="${i}" data-k="${k}" ${!offOf(n).includes(k) ? "checked" : ""} ${P[k] ? "" : "disabled"}><span></span></label></div>`).join("")}`).join("")}</div>` : ""}
     <div class="card"><div class="addrow" style="flex-wrap:wrap;align-items:flex-end">
       <div><label for="pgK">الصفحة</label><select id="pgK"><option value="">الكل</option>${Object.entries(PG_KINDS).map(([k, t]) => `<option value="${k}">${t}</option>`).join("")}</select></div>
@@ -1548,8 +1572,7 @@ async function vPages(v) {
   };
   $("#pgK").onchange = e => { F.k = e.target.value; draw(); }; $("#pgS").onchange = e => { F.st = e.target.value; draw(); };
   $("#pgAdd").onclick = () => editPost(null);
-  v.querySelectorAll("[data-pk]").forEach(c => c.onchange = async () => { const pages = { ...(site.pages || {}), [c.dataset.pk]: c.checked };
-    try { await updateDoc(doc(db, "settings", "site"), { pages }); site.pages = pages; vPages(v); } catch (er) { alert(errAr(er)); c.checked = !c.checked; } });
+  if ($("#pgSet")) $("#pgSet").onclick = () => { LSet("mrmasAdmSet", "look"); side.querySelector('[data-k="se"]').click(); const r = v.querySelector(".stg"); if (r) r.classList.add("open"); };
   v.querySelectorAll("[data-po]").forEach(c => c.onchange = async () => { const n = PS[+c.dataset.po], d = sdocs.find(x => x.name === n), cur = (d && d.pagesOff) || [];
     const pagesOff = c.checked ? cur.filter(x => x !== c.dataset.k) : [...new Set([...cur, c.dataset.k])];
     try { if (d) await updateDoc(doc(db, "schools", d.id), { name: n, pagesOff }); else await addDoc(collection(db, "schools"), { name: n, pagesOff, createdAt: serverTimestamp() }); vPages(v); }
@@ -1733,35 +1756,67 @@ function vSettings(v) {
   const S = { ...site, commChat: site.commChat !== false, commReact: site.commReact !== false, commVoice: site.commVoice !== false, mixGender: site.mixGender !== false, ppPrincipal: site.ppPrincipal !== false, ppSupervisor: site.ppSupervisor !== false, ppStudents: site.ppStudents !== false, fabOn: !!(site.fab && site.fab.on), schools: [...(site.schools || [])], subjects: [...(site.subjects || [])], scale: (site.scale && site.scale.length ? site.scale : DEFAULT_SCALE).map(x => ({ ...x })) };
   const tg = (k, t, d, dis) => `<div class="tg"><div><b>${t}</b><small>${d}</small></div><label class="sw"><input type="checkbox" data-k="${k}" ${S[k] ? "checked" : ""} ${dis ? "disabled" : ""}><span></span></label></div>`;
   const chipsHTML = k => S[k].map((x, i) => `<span class="chip">${esc(x)}<button type="button" data-rm="${k}" data-i="${i}" aria-label="حذف">×</button></span>`).join("") || '<span class="hint">القائمة فارغة.</span>';
-  v.innerHTML = `
-   <div class="card"><h2>النسخ الاحتياطي للبيانات</h2>
-    <p class="hint">ينزّل ملفًا واحدًا فيه كل بيانات الموقع (الحسابات والطلاب والاختبارات والنتائج والدروس والتقارير). خذ نسخة قبل أي تعديل كبير، واحفظ الملف في مكان آمن لأنه يحوي بيانات الطلاب.</p>
-    <div class="addrow"><button type="button" class="btn gold sm" id="bkDl">⬇ تنزيل نسخة احتياطية الآن</button></div>
-    <p class="msg" id="bkMsg" aria-live="polite"></p>
-    <hr style="border:0;border-top:1px dashed var(--bd);margin:14px 0">
-    <p class="hint">إكمال اسم المدرسة في سجلات التقدم ونتائج الاختبارات القديمة، ومادة الاختبار في النتائج القديمة، لما لا يحويها فقط. لا يغيّر أي قيمة موجودة، ويلزم ليرى المعلم المحدَّدة مدارسه سجلات طلابه القديمة. شغّله بعد نشر قواعد الحماية الجديدة.</p>
-    <hr style="border:0;border-top:1px dashed var(--bd);margin:14px 0">
-    <p class="hint">ملخصات المقارنة بين المدارس (متوسطات بلا أسماء طلاب) يراها المشرفون المسموح لهم. تتحدث تلقائيًا مرة في اليوم عند فتحك اللوحة.</p>
-    <div class="addrow"><button type="button" class="btn sm ghost" id="smUp">تحديث ملخصات المقارنة الآن</button></div><p class="msg" id="smMsg" aria-live="polite"></p>
-    <div class="addrow"><button type="button" class="btn sm ghost" id="bkFill">إكمال المدرسة والمادة في السجلات القديمة</button></div>
-    <p class="msg" id="bkFillMsg" aria-live="polite"></p>
-   </div>
+  Object.keys(PG_KINDS).forEach(k => S["pg_" + k] = !!(site.pages || {})[k]);
+  // المجموعات: الاسم، الأيقونة، وصف ما فيها
+  const SG = { org: ["المدارس والمواد", "school", "المدارس، الشعب، المواد، التقديرات"], acc: ["الدخول والحسابات", "key", "الزوار، قبول الحسابات، كلمة السر"], live: ["المسابقات والتحديات", "trophy", "الدردشة، التفاعل، الصوت، الاختلاط"], pp: ["النتائج والمقارنة", "scale", "من يرى المقارنة، الملخصات"], look: ["المظهر والواجهة", "eye", "الستايل، الصفحات، الزر العائم"], mnt: ["النسخ الاحتياطي والصيانة", "shield", "تنزيل نسخة، إكمال السجلات"] };
+  v.innerHTML = `<div class="stg"><div class="sgn"><label for="sgq">بحث في الإعدادات</label><input id="sgq" type="search" placeholder="مثال: الشعب، الصوت" autocomplete="off"><div class="sgl" id="sgl"></div></div>
+   <div class="sgb"><button type="button" class="btn sm ghost sgback" id="sgback">→ كل الإعدادات</button>
+   <section data-grp="org" hidden><h2 class="sgt" tabindex="-1">${SG.org[0]}</h2>
+   <div class="card"><h2>المدارس</h2><div class="chips" id="c_schools">${chipsHTML("schools")}</div><div class="addrow"><input id="n_schools" placeholder="اسم مدرسة جديدة"><button class="btn sm" type="button" data-add="schools">إضافة</button></div><div id="schData" style="margin-top:12px"><p class="hint">جارٍ تحميل بيانات المدارس…</p></div><p class="hint">تظهر للطالب عند التسجيل، ومعها خيار «مدرسة أخرى».</p></div>
+   <div class="card"><h2>الشعب</h2><label for="secN">عدد الشعب في كل صف</label><input id="secN" type="number" min="1" max="30" value="${S.sections}" style="max-width:120px"><p class="hint">تظهر للطالب قائمة من 1 إلى هذا الرقم.</p></div>
+   <div class="card"><h2>المواد الدراسية</h2><div class="chips" id="c_subjects">${chipsHTML("subjects")}</div><div class="addrow"><input id="n_subjects" placeholder="اسم مادة جديدة"><button class="btn sm" type="button" data-add="subjects">إضافة</button></div>
+    <div id="sgM" style="margin-top:12px"></div><p class="hint">حدد لكل مادة الصفوف التي تُدرَّس فيها. المادة التي لا تحدد لها صفوفًا تظهر في كل الصفوف. احفظ بعد التعديل.</p></div>
+   <div class="card"><h2>سُلّم التقديرات</h2><p class="hint" style="margin-top:-6px">النسبة المئوية الدنيا لكل تقدير. يظهر التقدير في نتائج الطلاب.</p>
+    <div id="scl"></div><button class="btn sm ghost" type="button" id="sclAdd" style="margin-top:8px">+ إضافة تقدير</button></div>
+   <button class="btn gold full gsv" type="button" data-gsv="org">حفظ ${SG.org[0]}</button><p class="msg" data-gmsg="org" aria-live="polite"></p>
+   </section>
+   <section data-grp="acc" hidden><h2 class="sgt" tabindex="-1">${SG.acc[0]}</h2>
    <div class="card"><h2>الدخول والتسجيل</h2>
-    <h3 style="margin:14px 0 4px;font-size:15px">التواصل في المسابقات المباشرة (حد عام لكل المسابقات)</h3>
-    ${tg("commChat", "كتابة الطلاب في دردشة المسابقات", "عند الإيقاف يكتب المعلم والمشرفون فقط، ويقرأ الطلاب والجمهور.")}
-    ${tg("commReact", "أزرار التفاعل في المسابقات", "👏 🔥 😂 وغيرها.")}
-    ${tg("commVoice", "الصوت المباشر في المسابقات", "عند الإيقاف لا يُفعَّل الصوت في أي مسابقة مهما اختار منشئها.")}
-    <h3 style="margin:14px 0 4px;font-size:15px">الاختلاط في المسابقات والتحديات</h3>
-    ${tg("mixGender", "مشاركة الطلاب والطالبات معًا", site.ownerUid === user.uid ? "عند الإيقاف تُفصل كل المسابقات وتحديات الطلاب حسب الجنس تلقائيًا (للطلاب فقط أو للطالبات فقط)." : "يضبطه مالك الموقع فقط.", site.ownerUid !== user.uid)}
-    <h3 style="margin:14px 0 4px;font-size:15px">مقارنة القبلي والبعدي</h3>
-    ${tg("ppPrincipal", "مدير المدرسة يرى مقارنة القبلي والبعدي", "لطلاب مدرسته.")}
-    ${tg("ppSupervisor", "المشرف التربوي يرى مقارنة القبلي والبعدي", "ضمن مفتاح النتائج، ومع إخفاء الأسماء إن فُعّل له.")}
-    ${tg("ppStudents", "الطالب وولي أمره يريان مقارنة القبلي والبعدي", "بعد أن يضغط المعلم «إرسال المقارنة للطلاب».")}
     ${tg("guestAccess", "السماح للزوار بتصفح المواد التعليمية", "عند الإيقاف لا تظهر المواد إلا بعد تسجيل الدخول.")}
     ${tg("autoApprove", "قبول الحسابات الجديدة تلقائيًا", "عند الإيقاف يبقى الطالب «بانتظار الموافقة» حتى تقبله أنت أو معلم صفه.")}
     ${tg("smsVerify", "التحقق من رقم الجوال برسالة SMS", "غير متاح حاليًا: يحتاج اشتراكًا مدفوعًا في Firebase. يُتحقق الآن من صحة صيغة الرقم فقط.", true)}
    </div>
    <div class="card"><h2>خدمة تغيير كلمة السر</h2><label for="pwSvc">رابط الخدمة (Google Apps Script)</label><input id="pwSvc" dir="ltr" placeholder="https://script.google.com/macros/s/…/exec" value="${esc(S.pwService || "")}"><p class="hint">تُمكّنك ومعلمي الصفوف من تغيير كلمة سر حساب المشترك من نافذة «تعديل» الطالب. خطوات إعدادها في أول ملف <span dir="ltr">tools/password-service.gs</span> في المستودع.</p></div>
+   <button class="btn gold full gsv" type="button" data-gsv="acc">حفظ ${SG.acc[0]}</button><p class="msg" data-gmsg="acc" aria-live="polite"></p>
+   </section>
+   <section data-grp="live" hidden><h2 class="sgt" tabindex="-1">${SG.live[0]}</h2>
+   <div class="card"><h2>التواصل في المسابقات المباشرة</h2>
+    <p class="hint" style="margin-top:-6px">حد عام يسري على كل المسابقات.</p>
+    ${tg("commChat", "كتابة الطلاب في دردشة المسابقات", "عند الإيقاف يكتب المعلم والمشرفون فقط، ويقرأ الطلاب والجمهور.")}
+    ${tg("commReact", "أزرار التفاعل في المسابقات", "👏 🔥 😂 وغيرها.")}
+    ${tg("commVoice", "الصوت المباشر في المسابقات", "عند الإيقاف لا يُفعَّل الصوت في أي مسابقة مهما اختار منشئها.")}
+   </div>
+   <div class="card"><h2>الاختلاط في المسابقات والتحديات</h2>
+    ${tg("mixGender", "مشاركة الطلاب والطالبات معًا", site.ownerUid === user.uid ? "عند الإيقاف تُفصل كل المسابقات وتحديات الطلاب حسب الجنس تلقائيًا (للطلاب فقط أو للطالبات فقط)." : "يضبطه مالك الموقع فقط.", site.ownerUid !== user.uid)}
+   </div>
+   <div class="card"><h2>خادم الصوت للمسابقة المباشرة (TURN)</h2>
+    <p class="hint" style="margin-top:-6px">يلزم لعمل المحادثة الصوتية على شبكات الجوال. أنشئ حسابًا مجانيًا في metered.ca ← TURN Server، ثم انسخ اسم التطبيق ومفتاح API.</p>
+    <label for="turnApp">اسم التطبيق في Metered</label><input id="turnApp" dir="ltr" placeholder="mrmas  (من mrmas.metered.live)" value="${esc((S.turn || {}).app || "")}">
+    <label for="turnKey">مفتاح API</label><input id="turnKey" dir="ltr" autocomplete="off" placeholder="API Key" value="${esc((S.turn || {}).key || "")}">
+    <div class="addrow" style="margin-top:8px"><button class="btn sm ghost" type="button" id="turnTest">اختبار الخادم</button><span class="hint" id="turnMsg"></span></div>
+   </div>
+   <button class="btn gold full gsv" type="button" data-gsv="live">حفظ ${SG.live[0]}</button><p class="msg" data-gmsg="live" aria-live="polite"></p>
+   </section>
+   <section data-grp="pp" hidden><h2 class="sgt" tabindex="-1">${SG.pp[0]}</h2>
+   <div class="card"><h2>من يرى مقارنة القبلي والبعدي</h2>
+    ${tg("ppPrincipal", "مدير المدرسة يرى مقارنة القبلي والبعدي", "لطلاب مدرسته.")}
+    ${tg("ppSupervisor", "المشرف التربوي يرى مقارنة القبلي والبعدي", "ضمن مفتاح النتائج، ومع إخفاء الأسماء إن فُعّل له.")}
+    ${tg("ppStudents", "الطالب وولي أمره يريان مقارنة القبلي والبعدي", "بعد أن يضغط المعلم «إرسال المقارنة للطلاب».")}
+   </div>
+   <div class="card"><h2>المقارنة بين المدارس</h2>
+    <p class="hint">ملخصات المقارنة بين المدارس (متوسطات بلا أسماء طلاب) يراها المشرفون المسموح لهم. تتحدث تلقائيًا مرة في اليوم عند فتحك اللوحة.</p>
+    <div class="addrow"><button type="button" class="btn sm ghost" id="smUp">تحديث ملخصات المقارنة الآن</button></div><p class="msg" id="smMsg" aria-live="polite"></p>
+   </div>
+   <button class="btn gold full gsv" type="button" data-gsv="pp">حفظ ${SG.pp[0]}</button><p class="msg" data-gmsg="pp" aria-live="polite"></p>
+   </section>
+   <section data-grp="look" hidden><h2 class="sgt" tabindex="-1">${SG.look[0]}</h2>
+   <div class="card"><h2>مظهر لوحة التحكم</h2>
+    <p class="hint" style="margin-top:-6px">الفاتح هو الأساس. يسري اختيارك على هذا الجهاز فورًا، وتجده أيضًا في القائمة الجانبية لكل مستخدم للوحة.</p>${themeSeg()}
+   </div>
+   <div class="card"><h2>إظهار الصفحات في الموقع</h2>
+    ${Object.entries(PG_KINDS).map(([k, t]) => tg("pg_" + k, t, "")).join("")}
+    <p class="hint">الرابط العام: <a href="../pages.html" target="_blank" rel="noopener">mrmas.school/pages.html</a> · يمكن لكل مدير مدرسة إخفاء صفحة لمدرسته فقط.</p>
+   </div>
    <div class="card" id="fabCard"><h2>الزر العائم</h2>
     <p class="hint" style="margin-top:-6px">زر يظهر في زاوية صفحات الموقع لأي غرض: إعلان، رابط اختبار، مسابقة، مجموعة واتساب… تظهر معاينته في زاوية هذه الصفحة.</p>
     ${tg("fabOn", "إظهار الزر العائم", "عند الإيقاف يختفي الزر من كل الصفحات فورًا.")}
@@ -1779,19 +1834,20 @@ function vSettings(v) {
     <p class="hint">اترك التاريخين فارغين ليظهر الزر دائمًا ما دام مفعّلًا.</p>
     <div class="fbC"><label><input type="checkbox" id="fbNew" ${F.newTab ? "checked" : ""}> يفتح في نافذة جديدة</label><label><input type="checkbox" id="fbPulse" ${F.pulse ? "checked" : ""}> نبض لجذب الانتباه</label><label><input type="checkbox" id="fbClose" ${F.closable !== false ? "checked" : ""}> يستطيع الزائر إخفاءه</label></div>
    </div>
-   <div class="card"><h2>خادم الصوت للمسابقة المباشرة (TURN)</h2>
-    <p class="hint" style="margin-top:-6px">يلزم لعمل المحادثة الصوتية على شبكات الجوال. أنشئ حسابًا مجانيًا في metered.ca ← TURN Server، ثم انسخ اسم التطبيق ومفتاح API.</p>
-    <label for="turnApp">اسم التطبيق في Metered</label><input id="turnApp" dir="ltr" placeholder="mrmas  (من mrmas.metered.live)" value="${esc((S.turn || {}).app || "")}">
-    <label for="turnKey">مفتاح API</label><input id="turnKey" dir="ltr" autocomplete="off" placeholder="API Key" value="${esc((S.turn || {}).key || "")}">
-    <div class="addrow" style="margin-top:8px"><button class="btn sm ghost" type="button" id="turnTest">اختبار الخادم</button><span class="hint" id="turnMsg"></span></div>
+   <button class="btn gold full gsv" type="button" data-gsv="look">حفظ ${SG.look[0]}</button><p class="msg" data-gmsg="look" aria-live="polite"></p>
+   </section>
+   <section data-grp="mnt" hidden><h2 class="sgt" tabindex="-1">${SG.mnt[0]}</h2>
+   <div class="card"><h2>النسخ الاحتياطي للبيانات</h2>
+    <p class="hint">ينزّل ملفًا واحدًا فيه كل بيانات الموقع (الحسابات والطلاب والاختبارات والنتائج والدروس والتقارير). خذ نسخة قبل أي تعديل كبير، واحفظ الملف في مكان آمن لأنه يحوي بيانات الطلاب.</p>
+    <div class="addrow"><button type="button" class="btn gold sm" id="bkDl">⬇ تنزيل نسخة احتياطية الآن</button></div>
+    <p class="msg" id="bkMsg" aria-live="polite"></p>
+    <hr style="border:0;border-top:1px dashed var(--bd);margin:14px 0">
+    <p class="hint">إكمال اسم المدرسة في سجلات التقدم ونتائج الاختبارات القديمة، ومادة الاختبار في النتائج القديمة، لما لا يحويها فقط. لا يغيّر أي قيمة موجودة، ويلزم ليرى المعلم المحدَّدة مدارسه سجلات طلابه القديمة. شغّله بعد نشر قواعد الحماية الجديدة.</p>
+    <div class="addrow"><button type="button" class="btn sm ghost" id="bkFill">إكمال المدرسة والمادة في السجلات القديمة</button></div>
+    <p class="msg" id="bkFillMsg" aria-live="polite"></p>
    </div>
-   <div class="card"><h2>الشعب</h2><label for="secN">عدد الشعب في كل صف</label><input id="secN" type="number" min="1" max="30" value="${S.sections}" style="max-width:120px"><p class="hint">تظهر للطالب قائمة من 1 إلى هذا الرقم.</p></div>
-   <div class="card"><h2>المدارس</h2><div class="chips" id="c_schools">${chipsHTML("schools")}</div><div class="addrow"><input id="n_schools" placeholder="اسم مدرسة جديدة"><button class="btn sm" type="button" data-add="schools">إضافة</button></div><div id="schData" style="margin-top:12px"><p class="hint">جارٍ تحميل بيانات المدارس…</p></div><p class="hint">تظهر للطالب عند التسجيل، ومعها خيار «مدرسة أخرى».</p></div>
-   <div class="card"><h2>سُلّم التقديرات</h2><p class="hint" style="margin-top:-6px">النسبة المئوية الدنيا لكل تقدير. يظهر التقدير في نتائج الطلاب.</p>
-    <div id="scl"></div><button class="btn sm ghost" type="button" id="sclAdd" style="margin-top:8px">+ إضافة تقدير</button></div>
-   <div class="card"><h2>المواد الدراسية</h2><div class="chips" id="c_subjects">${chipsHTML("subjects")}</div><div class="addrow"><input id="n_subjects" placeholder="اسم مادة جديدة"><button class="btn sm" type="button" data-add="subjects">إضافة</button></div>
-    <div id="sgM" style="margin-top:12px"></div><p class="hint">حدد لكل مادة الصفوف التي تُدرَّس فيها. المادة التي لا تحدد لها صفوفًا تظهر في كل الصفوف. احفظ الإعدادات بعد التعديل.</p></div>
-   <button class="btn gold full" id="save">حفظ الإعدادات</button><p class="msg" id="smsg"></p>`;
+   </section>
+   </div></div>`;
   const rebind = () => {
     ["schools", "subjects"].forEach(k => $("#c_" + k).innerHTML = chipsHTML(k));
     v.querySelectorAll("[data-rm]").forEach(b => b.onclick = () => { S[b.dataset.rm].splice(b.dataset.i, 1); rebind(); });
@@ -1821,7 +1877,7 @@ function vSettings(v) {
         <td>${info.length ? info.map(x => x.startsWith("<span") ? x : esc(x)).join(" · ") : '<span class="hint">لم تُضف بيانات</span>'}</td><td>${cnt}</td>
         <td>${vis ? '<span class="pill active">ظاهرة</span>' : `<button class="btn sm ok" type="button" data-sshow="${i}">إظهار</button>`}</td>
         <td><button class="btn sm ghost" type="button" data-sed="${i}">تعديل البيانات</button></td></tr>`; }).join("")}</tbody></table></div>
-      <p class="hint">لإخفاء مدرسة من التسجيل احذف شريحتها أعلاه، وتبقى بياناتها وطلابها كما هم. احفظ الإعدادات بعد الإظهار أو الإخفاء.</p>`;
+      <p class="hint">لإخفاء مدرسة من التسجيل احذف شريحتها أعلاه، وتبقى بياناتها وطلابها كما هم. احفظ بعد الإظهار أو الإخفاء.</p>`;
     box.querySelectorAll("[data-sshow]").forEach(b => b.onclick = () => { S.schools.push(names[+b.dataset.sshow]); rebind(); });
     box.querySelectorAll("[data-sed]").forEach(b => b.onclick = () => editSchool(names[+b.dataset.sed], SDOCS.find(x => x.name === names[+b.dataset.sed]), async () => { SDOCS = await loadSchoolDocs(); drawSch(); }));
   };
@@ -1849,29 +1905,63 @@ function vSettings(v) {
   const prevFab = () => { const f = readFab(); $("#fbStu").style.display = f.aud === "students" ? "" : "none"; if (f.text) drawFab({ ...f, closable: false, url: "#" }); else { const w = document.getElementById("masSfab"); if (w) w.remove(); } };
   $("#fbIcon").onclick = e => { const b = e.target.closest("button"); if (!b) return; v.querySelectorAll("#fbIcon button").forEach(x => x.classList.toggle("on", x === b)); prevFab(); };
   $("#fbColor").onclick = e => { const b = e.target.closest("button"); if (!b) return; v.querySelectorAll("#fbColor button").forEach(x => x.classList.toggle("on", x === b)); prevFab(); };
-  $("#fabCard").addEventListener("input", prevFab); $("#fabCard").addEventListener("change", prevFab); prevFab();
+  $("#fabCard").addEventListener("input", prevFab); $("#fabCard").addEventListener("change", prevFab);
   $("#turnTest").onclick = async () => {
     const app = $("#turnApp").value.trim().replace(/^https?:\/\//, "").replace(/\.metered\.live.*$/, ""), key = $("#turnKey").value.trim(), m = $("#turnMsg");
     if (!app || !key) { m.textContent = "اكتب اسم التطبيق والمفتاح أولًا."; return; }
     m.textContent = "جارٍ الاختبار…";
     try { const r = await fetch(`https://${app}.metered.live/api/v1/turn/credentials?apiKey=${encodeURIComponent(key)}`); const a = r.ok ? await r.json() : null;
-      m.textContent = Array.isArray(a) && a.length ? `✓ الخادم يعمل (${a.length} عناوين). لا تنسَ «حفظ الإعدادات».` : "✕ لم ينجح: تأكد من اسم التطبيق والمفتاح."; }
+      m.textContent = Array.isArray(a) && a.length ? `✓ الخادم يعمل (${a.length} عناوين). لا تنسَ الحفظ.` : "✕ لم ينجح: تأكد من اسم التطبيق والمفتاح."; }
     catch (e) { m.textContent = "✕ تعذّر الاتصال: تأكد من اسم التطبيق."; }
   };
   $("#sclAdd").onclick = () => { S.scale.push({ min: 0, label: "" }); drawScale(); };
   drawScale();
-  $("#save").onclick = async () => {
-    const n = Number($("#secN").value);
-    if (!(n >= 1 && n <= 30)) return setMsg($("#smsg"), "عدد الشعب بين 1 و 30.");
-    const scale = S.scale.filter(x => x.label.trim()).map(x => ({ label: x.label.trim(), min: Math.max(0, Math.min(100, Number(x.min) || 0)) }));
-    if (!scale.length) return setMsg($("#smsg"), "أضف تقديرًا واحدًا على الأقل.");
-    const fab = readFab(); if (fab.on && (!fab.text || !fab.url)) return setMsg($("#smsg"), "اكتب عبارة الزر العائم ورابطه، أو أوقفه.");
-    if (fab.from && fab.to && fab.to <= fab.from) return setMsg($("#smsg"), "موعد اختفاء الزر يجب أن يكون بعد موعد ظهوره.");
-    if (!fab.pages.length) fab.pages = ["all"]; fab.v = Date.now();
-    const data = { fab, scale, commChat: !!S.commChat, commReact: !!S.commReact, commVoice: !!S.commVoice, mixGender: site.ownerUid === user.uid ? !!S.mixGender : site.mixGender !== false, ppPrincipal: !!S.ppPrincipal, ppSupervisor: !!S.ppSupervisor, ppStudents: !!S.ppStudents, subjectGrades: Object.fromEntries(Object.entries(S.subjectGrades || {}).filter(([k, v]) => S.subjects.includes(k) && v.length)), guestAccess: !!S.guestAccess, autoApprove: !!S.autoApprove, smsVerify: false, sections: n, schools: S.schools, subjects: S.subjects, pwService: ($("#pwSvc").value || "").trim(), turn: { app: $("#turnApp").value.trim().replace(/^https?:\/\//, "").replace(/\.metered\.live.*$/, ""), key: $("#turnKey").value.trim() }, updatedAt: serverTimestamp() };
-    try { await updateDoc(doc(db, "settings", "site"), data); site = await getSite(true); setMsg($("#smsg"), "تم حفظ الإعدادات ✓", true); $("#save").classList.remove("dirty"); $("#save").textContent = "حفظ الإعدادات"; }
-    catch (er) { setMsg($("#smsg"), errAr(er)); }
+  // كل مجموعة تُحفظ وحدها ولا تمس حقول غيرها
+  const collect = {
+    org() {
+      const n = Number($("#secN").value); if (!(n >= 1 && n <= 30)) throw new Error("عدد الشعب بين 1 و 30.");
+      const scale = S.scale.filter(x => x.label.trim()).map(x => ({ label: x.label.trim(), min: Math.max(0, Math.min(100, Number(x.min) || 0)) }));
+      if (!scale.length) throw new Error("أضف تقديرًا واحدًا على الأقل.");
+      return { sections: n, schools: S.schools, subjects: S.subjects, scale, subjectGrades: Object.fromEntries(Object.entries(S.subjectGrades || {}).filter(([k, x]) => S.subjects.includes(k) && x.length)) };
+    },
+    acc: () => ({ guestAccess: !!S.guestAccess, autoApprove: !!S.autoApprove, smsVerify: false, pwService: ($("#pwSvc").value || "").trim() }),
+    live: () => ({ commChat: !!S.commChat, commReact: !!S.commReact, commVoice: !!S.commVoice, mixGender: site.ownerUid === user.uid ? !!S.mixGender : site.mixGender !== false, turn: { app: $("#turnApp").value.trim().replace(/^https?:\/\//, "").replace(/\.metered\.live.*$/, ""), key: $("#turnKey").value.trim() } }),
+    pp: () => ({ ppPrincipal: !!S.ppPrincipal, ppSupervisor: !!S.ppSupervisor, ppStudents: !!S.ppStudents }),
+    look() {
+      const fab = readFab(); if (fab.on && (!fab.text || !fab.url)) throw new Error("اكتب عبارة الزر العائم ورابطه، أو أوقفه.");
+      if (fab.from && fab.to && fab.to <= fab.from) throw new Error("موعد اختفاء الزر يجب أن يكون بعد موعد ظهوره.");
+      if (!fab.pages.length) fab.pages = ["all"]; fab.v = Date.now();
+      return { fab, pages: { ...(site.pages || {}), ...Object.fromEntries(Object.keys(PG_KINDS).map(k => [k, !!S["pg_" + k]])) } };
+    } };
+  const dirty = new Set(), root = v.querySelector(".stg"), secOf = g => v.querySelector(`[data-grp="${g}"]`);
+  unsaved = () => dirty.size > 0 && root.isConnected;
+  const setDirty = (g, on) => { const b = v.querySelector(`[data-gsv="${g}"]`); if (!b || dirty.has(g) === on) return; on ? dirty.add(g) : dirty.delete(g); b.classList.toggle("dirty", on); b.textContent = on ? "حفظ التغييرات" : `حفظ ${SG[g][0]}`; if (on) setMsg(v.querySelector(`[data-gmsg="${g}"]`), ""); drawList(); };
+  // القائمة ونتائج البحث
+  let cur = "";
+  const norm = x => x.replace(/[\u064B-\u0652\u0640]/g, "").replace(/[أإآ]/g, "ا").replace(/ة/g, "ه").replace(/ى/g, "ي").toLowerCase();
+  const items = []; v.querySelectorAll("[data-grp]").forEach(s => s.querySelectorAll(".card > h2, .tg b, .card > label[for]").forEach(el => items.push({ g: s.dataset.grp, el, t: el.firstChild ? el.firstChild.textContent.trim() : "", all: norm(el.closest(".tg") ? el.closest(".tg").textContent : el.textContent) })));
+  const drawList = () => {
+    const q = norm($("#sgq").value.trim()), hits = q ? items.map((x, i) => [x, i]).filter(([x]) => x.all.includes(q)) : null;
+    $("#sgl").innerHTML = hits ? (hits.length ? hits.map(([x, i]) => `<button type="button" data-hit="${i}">${icon(SG[x.g][1])}<span><b>${esc(x.t)}</b><small>${SG[x.g][0]}</small></span></button>`).join("") : '<p class="hint">لا إعداد بهذا الاسم. جرّب كلمة أخرى.</p>')
+      : Object.entries(SG).map(([g, [t, i, d]]) => `<button type="button" data-g="${g}" ${g === cur ? 'aria-current="true"' : ""}>${icon(i)}<span><b>${t}</b><small>${d}</small></span>${dirty.has(g) ? "<em>غير محفوظ</em>" : ""}</button>`).join("");
   };
+  const openG = (g, focus) => { cur = g; LSet("mrmasAdmSet", g); v.querySelectorAll("[data-grp]").forEach(s => s.hidden = s.dataset.grp !== g); root.classList.add("open"); drawList();
+    if (g === "look") prevFab(); else { const w = document.getElementById("masSfab"); if (w) w.remove(); }
+    if (focus) { scrollTo(0, 0); secOf(g).querySelector(".sgt").focus({ preventScroll: true }); } };
+  $("#sgl").onclick = e => { const b = e.target.closest("button"); if (!b) return; if (b.dataset.g) return openG(b.dataset.g, true);
+    const x = items[+b.dataset.hit]; $("#sgq").value = ""; openG(x.g, true); const el = x.el.closest(".tg") || x.el; el.scrollIntoView({ block: "center" }); el.classList.add("hit"); setTimeout(() => el.classList.remove("hit"), 2000); };
+  $("#sgq").oninput = drawList;
+  $("#sgback").onclick = () => { root.classList.remove("open"); scrollTo(0, 0); const b = v.querySelector(`[data-g="${cur}"]`); if (b) b.focus({ preventScroll: true }); };
+  v.querySelectorAll("[data-grp]").forEach(s => { const g = s.dataset.grp, on = e => { if (!["n_schools", "n_subjects"].includes(e.target.id)) setDirty(g, true); };
+    s.addEventListener("input", on); s.addEventListener("change", on);
+    s.addEventListener("click", e => { if (e.target.closest("[data-add],[data-rm],[data-sshow],[data-sr],#sclAdd,.fbI button")) setDirty(g, true); }); });
+  v.querySelectorAll("[data-gsv]").forEach(b => b.onclick = async () => { const g = b.dataset.gsv, m = v.querySelector(`[data-gmsg="${g}"]`); let data;
+    try { data = collect[g](); } catch (er) { return setMsg(m, er.message); }
+    b.disabled = true;
+    try { await updateDoc(doc(db, "settings", "site"), { ...data, updatedAt: serverTimestamp() }); setDirty(g, false); setMsg(m, "تم الحفظ ✓", true); site = await getSite(true); }
+    catch (er) { setMsg(m, errAr(er)); }
+    b.disabled = false; });
+  openG(SG[LS("mrmasAdmSet")] ? LS("mrmasAdmSet") : "org"); if (!matchMedia("(min-width:1000px)").matches) root.classList.remove("open");
 }
 
 /* ========== الإحصاءات ========== */
@@ -1910,10 +2000,6 @@ const labelTables = () => document.querySelectorAll("table.tbl.cards").forEach(t
   t.querySelectorAll("tbody tr").forEach(tr => [...tr.children].forEach((td, i) => { if (!td.hasAttribute("data-l") && !td.hasAttribute("colspan")) td.setAttribute("data-l", hs[i] || ""); }));
 });
 new MutationObserver(() => labelTables()).observe(main, { childList: true, subtree: true });
-// زر حفظ الإعدادات يظهر ثابتًا عند أي تغيير
-main.addEventListener("input", e => { const sv = document.getElementById("save"); if (sv && sv.closest("#v") && e.target.closest("#v")) { sv.classList.add("dirty"); sv.textContent = "حفظ التغييرات"; } });
-main.addEventListener("change", e => { const sv = document.getElementById("save"); if (sv && e.target.closest("#v")) { sv.classList.add("dirty"); sv.textContent = "حفظ التغييرات"; } });
-
 try { await loadStudents(); } catch (er) { console.error(er); }
 // تحديث ملخصات المقارنة بين المدارس تلقائيًا مرة في اليوم عند فتح مدير الموقع للوحة
 if (isAdmin) setTimeout(() => refreshSummaries(false).catch(e => console.warn("summaries", e)), 4000);
