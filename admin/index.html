@@ -130,6 +130,7 @@ body.sopen #main{margin-right:240px}
 </form></div>
 
 <script type="module">
+import { emailGate, EMAIL_DAYS } from "../assets/email.js";
 import { app, auth, db, firebaseConfig, authReady, getSite, getMe, GRADES, gradeName, normPhone, phoneEmail, errAr, esc, DEFAULT_SITE,
   weakPw, genPw, initializeApp, getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut,
   doc, getDoc, setDoc, updateDoc, deleteDoc, collection, query, where, getDocs, serverTimestamp } from "../assets/fb.js";
@@ -201,6 +202,7 @@ const isSupervisor = !isAdmin && me.role === "supervisor" && me.status === "acti
 const SPERM = isSupervisor ? (me.perms || {}) : {};
 const isOwner = site.ownerUid === user.uid;
 if (!isAdmin && !isTeacher && !isPrincipal && !isSupervisor) { main.innerHTML = `<div class="card center"><h2>لا تملك صلاحية الدخول إلى لوحة التحكم</h2><a class="btn" href="../account.html">إلى حسابي</a></div>`; await new Promise(() => {}); }
+await emailGate(user, me, site, async () => { await signOut(auth); location.href = "../"; });
 
 /* ========== الهيكل ========== */
 const TABS = isSupervisor ? [SPERM.results && ["pr", "النتائج والتقارير"], SPERM.progress && ["sp", "تقدم المنهاج"], SPERM.content && ["sk", "الدروس والاختبارات"], SPERM.notes && ["no", "ملاحظاتي للمعلمين"], SPERM.compare && ["sm", "المقارنة بين المدارس"], SPERM.live && ["sl", "المسابقات المباشرة"]].filter(Boolean) : isPrincipal ? [["st", "الطلاب"], ["te", "المعلمون"], ["pr", "النتائج والتقارير"], ["sc", "بيانات المدرسة"], ["pg", "صفحات المدرسة"], ["no", "ملاحظات المشرفين"], ["sx", "الإحصاءات"]] : isAdmin ? [["st", "الطلاب"], ["ls", "الدروس والخطة"], ["qz", "الاختبارات"], ["lv", "المسابقات المباشرة"], ["rp", "التقارير"], ["nt", "التنبيهات المرسلة"], ["bk", "الرزم والكتب"], ["te", "المعلمون"], ["rq", "طلبات الدروس"], ["pg", "صفحات المدارس"], ["no", "ملاحظات المشرفين"], ["se", "الإعدادات"], ["sx", "الإحصاءات"]] : [["st", "الطلاب"], ["ls", "الدروس والخطة"], me.reqOn && ["rq", "طلب تجهيز درس"], ["qz", "الاختبارات"], ["lv", "المسابقات المباشرة"], ["rp", "التقارير"], ["nt", "التنبيهات المرسلة"], ["pg", "اقتراحات لصفحات المدرسة"], ["no", "ملاحظات المشرف"], ["sx", "الإحصاءات"], ["pf", "ملفي الشخصي"]].filter(Boolean);
@@ -1872,9 +1874,11 @@ function vSettings(v) {
    <div class="card"><h2>الدخول والتسجيل</h2>
     ${tg("guestAccess", "السماح للزوار بتصفح المواد التعليمية", "عند الإيقاف لا تظهر المواد إلا بعد تسجيل الدخول.")}
     ${tg("autoApprove", "قبول الحسابات الجديدة تلقائيًا", "عند الإيقاف يبقى الطالب «بانتظار الموافقة» حتى تقبله أنت أو معلم صفه.")}
-    ${tg("smsVerify", "التحقق من رقم الجوال برسالة SMS", "غير متاح حاليًا: يحتاج اشتراكًا مدفوعًا في Firebase. يُتحقق الآن من صحة صيغة الرقم فقط.", true)}
+    ${tg("emailOn", "تأكيد البريد الإلكتروني إلزامي", `الحسابات الجديدة تؤكد بريدها فورًا، والمسجلون قبل التفعيل لهم مهلة ${EMAIL_DAYS} يومًا.${site.emailOn && site.emailFrom ? " تنتهي المهلة في " + new Date(Number(site.emailFrom) + EMAIL_DAYS * 864e5).toLocaleDateString("ar-EG-u-nu-latn", { day: "numeric", month: "long", year: "numeric" }) + "." : ""}`)}
+    ${tg("smsVerify", "التحقق من رقم الجوال برسالة SMS", "غير متاح حاليًا: ينتظر ربط خدمة رسائل محلية.", true)}
    </div>
-   <div class="card"><h2>خدمة تغيير كلمة السر</h2><label for="pwSvc">رابط الخدمة (Google Apps Script)</label><input id="pwSvc" dir="ltr" placeholder="https://script.google.com/macros/s/…/exec" value="${esc(S.pwService || "")}"><p class="hint">تُمكّنك ومعلمي الصفوف من تغيير كلمة سر حساب المشترك من نافذة «تعديل» الطالب. خطوات إعدادها في أول ملف <span dir="ltr">tools/password-service.gs</span> في المستودع.</p></div>
+   ${site.emailOn ? `<div class="card" id="emAdm"><h2>حالة تأكيد البريد</h2><p class="hint" id="emSt">جارٍ التحميل…</p><label for="emQ">إعفاء من ليس له بريد</label><input id="emQ" type="search" placeholder="اكتب اسم الطالب أو المعلم، أو رقم الجوال"><div id="emL"></div><p class="msg" id="emM" aria-live="polite"></p></div>` : ""}
+   <div class="card"><h2>خدمة الحسابات: كلمة السر والبريد</h2><label for="pwSvc">رابط الخدمة (Google Apps Script)</label><input id="pwSvc" dir="ltr" placeholder="https://script.google.com/macros/s/…/exec" value="${esc(S.pwService || "")}"><p class="hint">تُمكّنك ومعلمي الصفوف من تغيير كلمة سر حساب المشترك من نافذة «تعديل» الطالب. خطوات إعدادها في أول ملف <span dir="ltr">tools/password-service.gs</span> في المستودع.</p></div>
    <button class="btn gold full gsv" type="button" data-gsv="acc">حفظ ${SG.acc[0]}</button><p class="msg" data-gmsg="acc" aria-live="polite"></p>
    </section>
    <section data-grp="live" hidden><h2 class="sgt" tabindex="-1">${SG.live[0]}</h2>
@@ -2030,7 +2034,7 @@ function vSettings(v) {
       if (!scale.length) throw new Error("أضف تقديرًا واحدًا على الأقل.");
       return { sections: n, schools: S.schools, subjects: S.subjects, scale, subjectGrades: Object.fromEntries(Object.entries(S.subjectGrades || {}).filter(([k, x]) => S.subjects.includes(k) && x.length)) };
     },
-    acc: () => ({ guestAccess: !!S.guestAccess, autoApprove: !!S.autoApprove, smsVerify: false, pwService: ($("#pwSvc").value || "").trim() }),
+    acc: () => ({ guestAccess: !!S.guestAccess, autoApprove: !!S.autoApprove, emailOn: !!S.emailOn, emailFrom: S.emailOn ? Number(site.emailFrom) || Date.now() : 0, smsVerify: false, pwService: ($("#pwSvc").value || "").trim() }),
     live: () => ({ commChat: !!S.commChat, commReact: !!S.commReact, commVoice: !!S.commVoice, mixGender: site.ownerUid === user.uid ? !!S.mixGender : site.mixGender !== false, turn: { app: $("#turnApp").value.trim().replace(/^https?:\/\//, "").replace(/\.metered\.live.*$/, ""), key: $("#turnKey").value.trim() } }),
     req() {
       const n = Number($("#rqLim").value), text = $("#rqDecl").value.trim(), old = declOf(site);
@@ -2049,6 +2053,16 @@ function vSettings(v) {
   let accs = [];
   const drawReqT = () => { $("#rqT").innerHTML = teachers.length ? teachers.map(t => `<label><input type="checkbox" value="${t.id}" ${t.reqOn ? "checked" : ""}>${esc(shortName(t.name))} <small class="hint">${esc(t.subject || "")}${t.status === "active" ? "" : " (موقوف)"}${accs.some(x => x.uid === t.id && x.v === declOf(site).v) ? " · وافق على الإقرار" : ""}</small></label>`).join("") : '<p class="hint">لا يوجد معلمون بعد. أضفهم من «المعلمون».</p>'; };
   Promise.all([loadTeachers(), getDocs(collection(db, "declAccepts")).then(r => { accs = r.docs.map(d => d.data()); }).catch(() => {})]).then(() => { if ($("#rqT")) drawReqT(); }).catch(e => { if ($("#rqT")) $("#rqT").innerHTML = `<p class="msg err">${esc(errAr(e))}</p>`; });
+  if ($("#emAdm")) (async () => {
+    const us = (await getDocs(collection(db, "users"))).docs.map(d => ({ id: d.id, ...d.data() })), kids = {};
+    (students.length ? students : (await getDocs(collection(db, "students"))).docs.map(d => d.data())).forEach(x => (kids[x.ownerUid] = kids[x.ownerUid] || []).push(x.name));
+    const nm = u => u.name || (kids[u.id] || []).join("، ") || "حساب بلا طلاب";
+    const st = () => { const ok = us.filter(u => u.emailOk).length, sk = us.filter(u => !u.emailOk && u.emailSkip).length; $("#emSt").textContent = `أكّد ${ok} من ${us.length} حسابًا، وأُعفي ${sk}، وبقي ${us.length - ok - sk}.`; };
+    const list = () => { const q = $("#emQ").value.trim(), L = us.filter(u => !u.emailOk && (q ? (nm(u) + " " + (u.phone || "")).includes(q) : u.emailSkip)).slice(0, 20);
+      $("#emL").innerHTML = L.map(u => `<div class="tg"><div><b>${esc(nm(u))}</b><small dir="ltr">${esc(u.phone || "")}</small></div><button class="btn sm ${u.emailSkip ? "ghost" : ""}" type="button" data-es="${u.id}">${u.emailSkip ? "إلغاء الإعفاء" : "إعفاء"}</button></div>`).join("") || (q ? '<p class="hint">لا يوجد حساب غير مؤكد بهذا الاسم أو الرقم.</p>' : "");
+      $("#emL").querySelectorAll("[data-es]").forEach(b => b.onclick = async () => { const u = us.find(x => x.id === b.dataset.es); b.disabled = true; try { await updateDoc(doc(db, "users", u.id), { emailSkip: !u.emailSkip }); u.emailSkip = !u.emailSkip; setMsg($("#emM"), ""); st(); list(); } catch (er) { setMsg($("#emM"), errAr(er)); b.disabled = false; } }); };
+    $("#emQ").oninput = e => { e.stopPropagation(); list(); }; st(); list();
+  })().catch(er => { const m = $("#emM"); if (m) setMsg(m, errAr(er)); });
   const saveReqT = () => Promise.all([...$("#rqT").querySelectorAll("input")].map(c => { const t = teachers.find(x => x.id === c.value); return !t || !!t.reqOn === c.checked ? 0 : updateDoc(doc(db, "users", t.id), { reqOn: c.checked }).then(() => { t.reqOn = c.checked; }); }));
   const dirty = new Set(), root = v.querySelector(".stg"), secOf = g => v.querySelector(`[data-grp="${g}"]`);
   unsaved = () => dirty.size > 0 && root.isConnected;
