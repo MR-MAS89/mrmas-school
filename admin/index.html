@@ -98,8 +98,13 @@ body.sopen #main{margin-right:240px}
 .qcat{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px;margin:4px 0 8px}
 .qcat button{font:inherit;text-align:start;display:flex;flex-direction:column;gap:2px;padding:12px 16px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);border-radius:var(--r-s);cursor:pointer}
 .qcat button small{color:var(--mut);font-size:14px;line-height:1.6}.qcat button[aria-checked=true]{border:2px solid var(--gold);background:var(--tint)}.qcat button[aria-checked=true] b::before{content:"✓ ";color:var(--goldt)}
-.tgf{border:0;padding:0;margin:0 0 8px;min-width:0}.tgf .gchk{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}#c_add{margin-top:12px}#c_sch button{height:auto;min-height:38px;padding:4px 12px;text-align:start}.tgf legend{font-weight:700;font-size:14px;color:var(--mut);padding:0 0 4px}
+.tgf{border:0;padding:0;margin:0 0 8px;min-width:0}.tgf .gchk{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}#c_sch button{height:auto;min-height:38px;padding:4px 12px;text-align:start}.tgf legend{font-weight:700;font-size:14px;color:var(--mut);padding:0 0 4px}
 .clsl{list-style:none;padding:0;margin:0 0 8px}.clsl li{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 0;border-bottom:1px solid var(--line)}.clsl li>span:first-child{display:flex;flex-direction:column}.clsl small{color:var(--mut);font-size:14px}
+.lk{border:1.5px solid var(--line);border-radius:var(--r-s);padding:12px 16px;margin-bottom:12px}.lkh{display:flex;justify-content:space-between;align-items:center;gap:8px}.lkh>:first-child{min-width:0}.lkh .btn{flex:none}
+.lkg{border-top:1px solid var(--line);margin-top:12px;padding-top:12px}.lkc{list-style:none;display:flex;flex-wrap:wrap;gap:8px;padding:0;margin:8px 0 0}
+.lkc li{display:flex;align-items:center;gap:4px;background:var(--tint);border-radius:var(--r-s);padding:0 12px;min-height:36px;font-weight:700;font-size:14px}.lkc li.wait{background:none;border:1.5px dashed var(--line)}.lkc small{color:var(--mut);font-weight:400}
+.lkc button{font:inherit;border:0;background:none;color:var(--mut);cursor:pointer;min-width:36px;min-height:36px;margin-inline-end:-12px}.lkc button:hover{color:var(--no)}
+.lkf{border:1.5px dashed var(--line);border-radius:var(--r-s);padding:12px 16px;margin-top:12px}.lkf .acts{margin-top:12px;flex-wrap:wrap}.lkf .lbl{display:block;font-weight:700;margin:12px 0 4px}.lkf>:first-child{margin-top:0}
 #tcBox h3,#v .card>h3{font-size:17px;margin:16px 0 4px}
 .fbI{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 8px}.fbI button{width:40px;height:40px;border-radius:var(--r-m);border:2px solid var(--line,#e3e8f2);background:none;cursor:pointer;display:grid;place-items:center;color:inherit}
 .fbI button svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}.fbI button.on{border-color:#c8940f;box-shadow:0 0 0 3px rgba(200,148,15,.3)}
@@ -1299,7 +1304,7 @@ async function vTeachers(v) {
     const t = b.dataset.tc === user.uid && isAdmin ? selfT : teachers.find(x => x.id === b.dataset.tc); let ch = false;
     openModal(t === selfT ? "شُعبي" : `شعب المعلم: ${t.name}`, '<div id="tcBox"></div>', async () => { if (ch) vTeachers(v); });
     $("#mf [type=submit]").textContent = "تم"; $("#mx").hidden = true; // كل تغيير هنا يُحفظ فورًا
-    classEditor($("#tcBox"), t, { ctx: cctx, site, changed: () => { ch = true; joinBadge(); } });
+    classEditor($("#tcBox"), t, { ctx: cctx, site, grades: GRADES.map((_, i) => i + 1).filter(g => offered(t.subject, g)), changed: () => { ch = true; joinBadge(); } });
   });
   v.querySelectorAll("[data-te]").forEach(b => b.onclick = () => {
     const t = teachers.find(x => x.id === b.dataset.te);

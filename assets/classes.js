@@ -18,65 +18,103 @@ export async function loadClasses(ctx, mineOnly) {
 }
 export const pendingClasses = async ctx => (await loadClasses(ctx)).filter(c => c.status === "pending").length;
 
-/* نموذج اختيار الشعب: المدرسة، الصف، أرقام الشعب، الفئة */
-const pickHTML = (p, schools, grades, n) => `<label>المدارس</label><div class="secp" id="${p}sch" role="group" aria-label="المدارس">${schools.map(x => `<button type="button" data-s="${esc(x)}" class="${schools.length === 1 ? "on" : ""}" aria-pressed="${schools.length === 1}">${esc(x)}</button>`).join("")}</div>
-  ${schools.length > 1 ? '<p class="hint">يمكنك اختيار أكثر من مدرسة. تُضاف الشعب نفسها إلى كل مدرسة تختارها.</p>' : ""}
-  <label for="${p}gr">الصف</label><select id="${p}gr">${grades.map(g => `<option value="${g}">${gradeName(g)}</option>`).join("")}</select>
-  <label>الشعب</label><div class="secp" id="${p}sec" role="group" aria-label="أرقام الشعب">${Array.from({ length: n }, (_, i) => `<button type="button" data-n="${i + 1}" aria-pressed="false">${i + 1}</button>`).join("")}</div>
-  <label>طلاب هذه الشعب</label><div class="secp" id="${p}sex" role="group" aria-label="فئة الطلاب">${Object.entries(SEX).map(([k, t]) => `<button type="button" data-x="${k}" class="${k === "a" ? "on" : ""}" aria-pressed="${k === "a"}">${t}</button>`).join("")}</div>
-  <p class="hint">اختر «طلاب» أو «طالبات» إن كانت الشعبة نفسها مقسومة بينهما في المدرسة الواحدة.</p>`;
-function bindPick(root, p) {
-  root.querySelectorAll(`#${p}sec button, #${p}sch button`).forEach(b => b.onclick = () => b.setAttribute("aria-pressed", b.classList.toggle("on")));
-  const xs = root.querySelectorAll(`#${p}sex button`);
-  xs.forEach(b => b.onclick = () => xs.forEach(x => { x.classList.toggle("on", x === b); x.setAttribute("aria-pressed", x === b); }));
-}
-function readPick(root, p, have) {
-  const schools = [...root.querySelectorAll(`#${p}sch .on`)].map(b => b.dataset.s), grade = Number(root.querySelector(`#${p}gr`).value), sex = root.querySelector(`#${p}sex .on`).dataset.x;
-  const ns = [...root.querySelectorAll(`#${p}sec .on`)].map(b => Number(b.dataset.n));
-  if (!schools.length) throw new Error("اختر مدرسة واحدة على الأقل.");
-  if (!grade) throw new Error("اختر الصف.");
-  if (!ns.length) throw new Error("اختر شعبة واحدة على الأقل.");
-  const same = c => have.some(h => h.school === c.school && h.grade === c.grade && h.section === c.section && (h.sex === c.sex || h.sex === "a" || c.sex === "a"));
-  const L = schools.flatMap(school => ns.map(section => ({ school, grade, section, sex }))), dup = L.filter(same);
-  if (dup.length) throw new Error(`موجودة من قبل: ${dup.map(c => `شعبة ${c.section}${schools.length > 1 ? " في " + c.school : ""}`).join("، ")}. احذفها أولًا إن أردت تغيير فئتها.`);
-  return L;
-}
+/* ربط المعلم خطوة بخطوة: مدرسة، ثم صفوفها، ثم شعب كل صف. وكل إضافة تُحفظ وحدها */
 const rec = (t, c, status, by) => ({ uid: t.id, name: t.name || "", subject: t.subject || "", school: c.school, grade: c.grade, section: c.section, sex: c.sex, status, by, at: serverTimestamp() });
-const chip = (c, act) => `<li><span><b>${esc(className(c))}</b><small>${esc(c.school)}</small></span>${act}</li>`;
-
-/* لوحة المدير: شعب معلم واحد. box: مكان العرض، t: المعلم، o: { ctx, site, changed } */
-export async function classEditor(box, t, o) {
-  box.innerHTML = '<p class="hint">جارٍ التحميل…</p>';
-  let L; try { L = (await loadClasses(o.ctx)).filter(c => c.uid === t.id); } catch (e) { box.innerHTML = `<p class="msg err">${esc(errAr(e))}</p>`; return; }
-  const all = o.site.schools || [], schools = all.filter(x => (o.ctx.isAdmin || o.ctx.schools.includes(x)) && (!(t.schools || []).length || t.schools.includes(x)));
+const secName = c => `شعبة ${c.section}${c.sex === "a" ? "" : " – " + SEX[c.sex]}`;
+const seg = (id, label, items, on) => `<span class="lbl" id="${id}L">${label}</span><div class="secp" id="${id}" role="group" aria-labelledby="${id}L">${items.map(([k, t]) => `<button type="button" data-v="${esc(k)}" class="${on.includes(k) ? "on" : ""}" aria-pressed="${on.includes(k)}">${esc(t)}</button>`).join("")}</div>`;
+/* o: { L, schools, grades(school) ← [[الصف، تنبيه]]، n, req (المعلم يطلب), add(list), rm(c) } */
+function linkTree(box, o) {
+  let op = null; // النموذج المفتوح: { k: "menu" | "school" | "grade" | "sec" | "any", school, grade }
+  const secs = () => seg("c_sec", "الشعب", Array.from({ length: o.n }, (_, i) => [String(i + 1), String(i + 1)]), []) + seg("c_sex", "طلاب هذه الشعب", Object.entries(SEX), ["a"])
+    + '<p class="hint">اختر «طلاب» أو «طالبات» إن كانت الشعبة نفسها مقسومة بينهما في المدرسة الواحدة.</p>';
+  const gradeSel = s => `<label for="c_gr">الصف</label><select id="c_gr">${o.grades(s).map(([g, x]) => `<option value="${g}">${gradeName(g)}${x ? " (جديد)" : ""}</option>`).join("")}</select>${o.grades(s).some(x => x[1]) ? '<p class="hint">الصف «الجديد» يُضاف إلى حساب المعلم، فيرى طلابه.</p>' : ""}`;
+  const form = body => `<div class="lkf">${body}<div class="acts"><button type="button" class="btn gold sm" data-save>${o.req ? "إرسال الطلب" : "إضافة"}</button><button type="button" class="btn ghost sm" data-no>إلغاء</button></div><p class="msg" id="c_m" aria-live="polite"></p></div>`;
+  const plus = (t, d) => `<button type="button" class="btn ghost sm" ${d}>+ ${t}</button>`;
   const draw = (msg, ok) => {
-    const A = L.filter(c => c.status === "active"), W = L.filter(c => c.status === "pending");
-    box.innerHTML = `${W.length ? `<h3>طلبات المعلم (${W.length})</h3><ul class="clsl">${W.map(c => chip(c, `<span class="acts"><button type="button" class="btn sm ok" data-ok="${esc(c.id)}">موافقة</button><button type="button" class="btn sm ghost" data-rm="${esc(c.id)}">رفض</button></span>`)).join("")}</ul>` : ""}
-     <h3>الشعب المضافة (${A.length})</h3>${A.length ? `<ul class="clsl">${A.map(c => chip(c, `<button type="button" class="btn sm ghost" data-rm="${esc(c.id)}" aria-label="حذف ${esc(className(c))}">حذف</button>`)).join("")}</ul>` : '<p class="hint">لم تُضف شعب لهذا المعلم بعد.</p>'}
-     <h3>إضافة شعب</h3>${schools.length && (t.grades || []).length ? pickHTML("c_", schools, t.grades, Math.max(1, Number(o.site.sections) || 10)) + '<button type="button" class="btn gold sm" id="c_add">إضافة الشعب</button>' : '<p class="hint">حدد صفوف المعلم ومدارسه أولًا.</p>'}
-     <p class="msg" id="c_m" aria-live="polite"></p>`;
+    const by = new Map(); o.L.slice().sort(cmp).forEach(c => { if (!by.has(c.school)) by.set(c.school, new Map()); const m = by.get(c.school); if (!m.has(c.grade)) m.set(c.grade, []); m.get(c.grade).push(c); });
+    const S = [...by.keys()], free = o.schools.filter(x => !by.has(x)), at = (k, i, g) => op && op.k === k && op.school === S[i] && (g === undefined || op.grade === g);
+    box.innerHTML = S.map((s, i) => `<section class="lk" aria-label="${esc(s)}"><div class="lkh"><b>${esc(s)}</b>${o.schools.includes(s) ? plus("إضافة صف", `data-op="grade" data-i="${i}" aria-expanded="${!!at("grade", i)}"`) : ""}</div>
+      ${at("grade", i) ? form(gradeSel(s) + secs()) : ""}
+      ${[...by.get(s)].map(([g, C]) => `<div class="lkg"><div class="lkh"><span>${gradeName(g)}</span>${o.schools.includes(s) && o.grades(s).some(x => x[0] === g) ? plus("إضافة شعبة", `data-op="sec" data-i="${i}" data-g="${g}" aria-expanded="${!!at("sec", i, g)}"`) : ""}</div>
+        <ul class="lkc">${C.map(c => `<li class="${c.status === "pending" ? "wait" : ""}">${secName(c)}${c.status === "pending" ? " <small>بانتظار الموافقة</small>" : ""}${o.rm && (!o.req || c.status === "pending") ? `<button type="button" data-rm="${esc(c.id)}" aria-label="${o.req ? "إلغاء طلب" : "حذف"} ${esc(className(c))} من ${esc(s)}">✕</button>` : ""}</li>`).join("")}</ul>
+        ${at("sec", i, g) ? form(secs()) : ""}</div>`).join("")}</section>`).join("")
+      + (S.length ? "" : `<p class="hint">${o.req ? "لم تُعتمد لك شعب بعد." : o.self ? "لم تُضف شُعبك بعد." : "لم يُربط المعلم بأي مدرسة بعد."}</p>`)
+      + (!o.schools.length ? '<p class="hint">أضف المدارس أولًا من الإعدادات.</p>'
+        : op && op.k === "menu" ? `<div class="lkf"><b>ماذا تريد أن تضيف؟</b><div class="acts">${free.length ? '<button type="button" class="btn sm" data-op="school">مدرسة جديدة</button>' : ""}<button type="button" class="btn sm" data-op="any">صف أو شعبة</button><button type="button" class="btn ghost sm" data-no>إلغاء</button></div>${free.length ? "" : '<p class="hint">أُضيفت كل المدارس المتاحة.</p>'}</div>`
+        : op && op.k === "school" ? form(seg("c_sch", "المدرسة", free.map(x => [x, x]), free.length === 1 ? free : []) + (free.length > 1 ? '<p class="hint">يمكنك اختيار أكثر من مدرسة إن كان له فيها الصف والشعب نفسها.</p>' : "") + gradeSel(free[0]) + secs())
+        : op && op.k === "any" ? form(`<label for="c_in">في مدرسة</label><select id="c_in">${S.filter(x => o.schools.includes(x)).map(x => `<option>${esc(x)}</option>`).join("")}</select>` + gradeSel(S[0]) + secs())
+        : `<button type="button" class="btn ${S.length ? "ghost" : "gold"} full" data-op="${S.length ? "menu" : "school"}">+ ${S.length ? "إضافة أخرى" + (o.req || o.self ? "" : " للمعلم") : "إضافة مدرسة"}</button>`)
+      + (op && op.k !== "menu" ? "" : '<p class="msg" id="c_m" aria-live="polite"></p>');
     if (msg) setMsg(box.querySelector("#c_m"), msg, ok);
-    if (!box.querySelector("#c_add")) return;
-    bindPick(box, "c_");
+  };
+  const read = () => {
+    const on = id => [...box.querySelectorAll(`#${id} .on`)].map(b => b.dataset.v), sel = box.querySelector("#c_gr"), inn = box.querySelector("#c_in");
+    const schools = op.k === "school" ? on("c_sch") : [inn ? inn.value : op.school], grade = op.grade || Number(sel.value), sex = on("c_sex")[0], ns = on("c_sec").map(Number);
+    if (!schools.length) throw new Error("اختر مدرسة واحدة على الأقل.");
+    if (!grade) throw new Error("اختر الصف.");
+    if (!ns.length) throw new Error("اختر شعبة واحدة على الأقل.");
+    const N = schools.flatMap(school => ns.map(section => ({ school, grade, section, sex })));
+    const dup = N.filter(c => o.L.some(h => h.school === c.school && h.grade === c.grade && h.section === c.section && (h.sex === c.sex || h.sex === "a" || c.sex === "a")));
+    if (dup.length) throw new Error(`موجودة من قبل: ${dup.map(c => `شعبة ${c.section}${schools.length > 1 ? " في " + c.school : ""}`).join("، ")}. احذفها أولًا إن أردت تغيير فئتها.`);
+    return N;
   };
   box.onclick = async e => {
-    const b = e.target.closest("[data-ok],[data-rm],#c_add"); if (!b) return; b.disabled = true;
+    const b = e.target.closest("button"); if (!b || !box.contains(b)) return; const d = b.dataset;
+    if (d.v !== undefined) { // أزرار الاختيار: الفئة واحدة، والمدارس والشعب متعددة
+      const one = b.parentNode.id === "c_sex"; if (one) b.parentNode.querySelectorAll("button").forEach(x => { x.classList.remove("on"); x.setAttribute("aria-pressed", false); });
+      b.setAttribute("aria-pressed", one ? (b.classList.add("on"), true) : b.classList.toggle("on")); return;
+    }
+    if (d.op) { const s = d.i === undefined ? undefined : [...new Set(o.L.slice().sort(cmp).map(c => c.school))][+d.i], g = d.g ? Number(d.g) : undefined, same = op && op.k === d.op && op.school === s && op.grade === g;
+      op = same ? null : { k: d.op, school: s, grade: g }; draw(); const f = box.querySelector(".lkf"); if (f) { f.scrollIntoView({ block: "nearest" }); const x = f.querySelector("button,select"); if (x) x.focus({ preventScroll: true }); } return; }
+    if ("no" in d) { op = null; draw(); return; }
+    b.disabled = true;
     try {
-      if (b.id === "c_add") {
-        const N = readPick(box, "c_", L);
-        for (const c of N) { const id = await cid(t.id, c); await setDoc(doc(db, "teacherClasses", id), rec(t, c, "active", o.ctx.user.uid)); L.push({ ...c, id, uid: t.id, status: "active" }); }
-        L.sort(cmp); draw("أُضيفت الشعب ✓", true);
-      } else if (b.dataset.ok) {
-        const c = L.find(x => x.id === b.dataset.ok); await updateDoc(doc(db, "teacherClasses", c.id), { status: "active", by: o.ctx.user.uid, at: serverTimestamp() }); c.status = "active"; draw("وافقت على الشعبة ✓", true);
-      } else {
-        const c = L.find(x => x.id === b.dataset.rm);
-        if (c.status === "active" && !confirm(`حذف «${className(c)}» من شعب المعلم؟\nلن يستطيع طلابها فتح الاختبارات المحتسبة التي أنشأها المعلم لهم. تبقى نتائجهم السابقة.`)) { b.disabled = false; return; }
-        await deleteDoc(doc(db, "teacherClasses", c.id)); L = L.filter(x => x !== c); draw(c.status === "active" ? "حُذفت الشعبة." : "رُفض الطلب.", true);
-      }
-      if (o.changed) o.changed();
+      if ("save" in d) { const N = read(); await o.add(N); op = null; draw(o.req ? "أُرسل طلبك ✓" : "أُضيفت ✓", true); }
+      else if (d.rm) { const c = o.L.find(x => x.id === d.rm); if (await o.rm(c) === false) { b.disabled = false; return; } o.L.splice(o.L.indexOf(c), 1); op = null; draw(o.req ? "أُلغي الطلب." : "حُذفت الشعبة.", true); }
     } catch (er) { setMsg(box.querySelector("#c_m"), er.code ? errAr(er) : er.message); b.disabled = false; }
   };
   draw();
+  return draw;
+}
+
+/* لوحة المدير: ربط معلم واحد. box: مكان العرض، t: المعلم، o: { ctx, site, changed, grades: صفوف مادته المتاحة } */
+export async function classEditor(box, t, o) {
+  box.innerHTML = '<p class="hint">جارٍ التحميل…</p>';
+  let all; try { all = (await loadClasses(o.ctx)).filter(c => c.uid === t.id); } catch (e) { box.innerHTML = `<p class="msg err">${esc(errAr(e))}</p>`; return; }
+  const W = all.filter(c => c.status === "pending"), L = all.filter(c => c.status === "active"), self = t.id === o.ctx.user.uid, mine = t.grades || [];
+  // مدير الموقع يربط المعلم بمدرسة أو صف جديد، فيُضاف إلى حسابه أيضًا. ومدير المدرسة يعمل ضمن صفوف المعلم ومدارسه
+  const schools = (o.site.schools || []).filter(x => o.ctx.isAdmin || (o.ctx.schools.includes(x) && (!(t.schools || []).length || t.schools.includes(x))));
+  const grades = () => (o.ctx.isAdmin && !self ? [...new Set([...mine, ...(o.grades || [])])].sort((a, b) => a - b) : mine).map(g => [g, !mine.includes(g)]);
+  box.innerHTML = '<div id="lkW"></div><div id="lkT"></div>';
+  const wb = box.querySelector("#lkW"), changed = () => { if (o.changed) o.changed(); };
+  const redraw = linkTree(box.querySelector("#lkT"), { L, schools, grades, self, n: Math.max(1, Number(o.site.sections) || 10),
+    add: async N => {
+      if (!self && o.ctx.isAdmin) {
+        const up = {}; if ((t.schools || []).length) { const s = [...new Set([...t.schools, ...N.map(c => c.school)])]; if (s.length > t.schools.length) up.schools = s; }
+        if (!mine.includes(N[0].grade)) up.grades = [...mine, N[0].grade].sort((a, b) => a - b);
+        if (Object.keys(up).length) { await updateDoc(doc(db, "users", t.id), up); if (up.schools) t.schools = up.schools; if (up.grades) { t.grades = up.grades; mine.push(N[0].grade); } changed(); }
+      }
+      for (const c of N) { const id = await cid(t.id, c); await setDoc(doc(db, "teacherClasses", id), rec(t, c, "active", o.ctx.user.uid)); L.push({ ...c, id, uid: t.id, status: "active" }); const i = W.findIndex(x => x.id === id); if (i > -1) W.splice(i, 1); }
+      waits(); changed();
+    },
+    rm: async c => {
+      if (!confirm(`حذف «${className(c)}» في ${c.school}؟\nلن يستطيع طلابها فتح الاختبارات المحتسبة التي أنشأها المعلم لهم. تبقى نتائجهم السابقة.`)) return false;
+      await deleteDoc(doc(db, "teacherClasses", c.id)); changed();
+    } });
+  const waits = m => {
+    wb.innerHTML = W.length ? `<h3>طلبات المعلم (${W.length})</h3><ul class="clsl">${W.map(c => `<li><span><b>${esc(className(c))}</b><small>${esc(c.school)}</small></span><span class="acts"><button type="button" class="btn sm ok" data-ok="${esc(c.id)}">موافقة</button><button type="button" class="btn sm ghost" data-rj="${esc(c.id)}">رفض</button></span></li>`).join("")}</ul><p class="msg" aria-live="polite"></p>` : "";
+    if (m && W.length) setMsg(wb.querySelector(".msg"), m);
+  };
+  wb.onclick = async e => {
+    const b = e.target.closest("[data-ok],[data-rj]"); if (!b) return; b.disabled = true;
+    const i = W.findIndex(x => x.id === (b.dataset.ok || b.dataset.rj)), c = W[i];
+    try {
+      if (b.dataset.ok) { await updateDoc(doc(db, "teacherClasses", c.id), { status: "active", by: o.ctx.user.uid, at: serverTimestamp() }); c.status = "active"; L.push(c); W.splice(i, 1); waits(); redraw("وافقت على الشعبة ✓", true); }
+      else { await deleteDoc(doc(db, "teacherClasses", c.id)); W.splice(i, 1); waits(); redraw("رُفض الطلب.", true); }
+      changed();
+    } catch (er) { waits(er.code ? errAr(er) : er.message); }
+  };
+  waits();
 }
 
 /* لوحة المعلم: شعبي وطلب شعب جديدة. o: { ctx, me, site } */
@@ -85,23 +123,10 @@ export async function myClasses(v, o) {
   const t = { id: o.ctx.user.uid, ...o.me };
   let L; try { L = await loadClasses(o.ctx, true); } catch (e) { v.innerHTML = `<p class="msg err">${esc(errAr(e))}</p>`; return; }
   const schools = (o.site.schools || []).filter(x => !(t.schools || []).length || t.schools.includes(x));
-  const draw = (msg, ok) => {
-    const A = L.filter(c => c.status === "active"), W = L.filter(c => c.status === "pending");
-    v.innerHTML = `<div class="card"><h2>شُعبي</h2><p class="hint" style="margin-top:0">الاختبار المحتسب لا يفتحه إلا طلاب الشعب المعتمدة هنا.</p>
-      ${A.length ? `<ul class="clsl">${A.map(c => chip(c, '<span class="pill active">معتمدة</span>')).join("")}</ul>` : '<p class="empty">لم تُعتمد لك شعب بعد. اطلب شعبك من النموذج التالي.</p>'}
-      ${W.length ? `<h3>طلبات بانتظار الموافقة (${W.length})</h3><ul class="clsl">${W.map(c => chip(c, `<button type="button" class="btn sm ghost" data-rm="${esc(c.id)}">إلغاء الطلب</button>`)).join("")}</ul>` : ""}</div>
-     <div class="card" style="margin-top:14px"><h2>طلب إضافة شعب</h2><p class="hint" style="margin-top:0">يصل طلبك إلى مدير الموقع ومدير المدرسة، ويوافق عليه أحدهما.</p>
-      ${pickHTML("c_", schools, t.grades || [], Math.max(1, Number(o.site.sections) || 10))}<button type="button" class="btn gold" id="c_add">إرسال الطلب</button><p class="msg" id="c_m" aria-live="polite"></p></div>`;
-    bindPick(v, "c_"); if (msg) setMsg(v.querySelector("#c_m"), msg, ok);
-  };
-  v.onclick = async e => {
-    const b = e.target.closest("[data-rm],#c_add"); if (!b || !v.querySelector("#c_m")) return; b.disabled = true;
-    try {
-      if (b.id === "c_add") { for (const c of readPick(v, "c_", L)) { const id = await cid(t.id, c); await setDoc(doc(db, "teacherClasses", id), rec(t, c, "pending", t.id)); L.push({ ...c, id, status: "pending" }); } L.sort(cmp); draw("أُرسل طلبك ✓", true); }
-      else { await deleteDoc(doc(db, "teacherClasses", b.dataset.rm)); L = L.filter(x => x.id !== b.dataset.rm); draw("أُلغي الطلب.", true); }
-    } catch (er) { setMsg(v.querySelector("#c_m"), er.code ? errAr(er) : er.message); b.disabled = false; }
-  };
-  draw();
+  v.innerHTML = '<div class="card"><h2>شُعبي</h2><p class="hint" style="margin-top:0">الاختبار المحتسب لا يفتحه إلا طلاب الشعب المعتمدة هنا. كل إضافة تُرسل طلبًا يوافق عليه مدير الموقع أو مدير المدرسة.</p><div id="lkT"></div></div>';
+  linkTree(v.querySelector("#lkT"), { L, schools, grades: () => (t.grades || []).map(g => [g, false]), n: Math.max(1, Number(o.site.sections) || 10), req: true,
+    add: async N => { for (const c of N) { const id = await cid(t.id, c); await setDoc(doc(db, "teacherClasses", id), rec(t, c, "pending", t.id)); L.push({ ...c, id, status: "pending" }); } },
+    rm: c => deleteDoc(doc(db, "teacherClasses", c.id)) });
 }
 
 /* اختيار الشعب الموجّه لها الاختبار المحتسب. L: الشعب المعتمدة، on: المفاتيح المختارة */
