@@ -158,7 +158,7 @@ $('dots').addEventListener('click',function(e){var d=e.target.closest('.dot');if
 $('ht').onclick=function(){hint[cur]=true;$('hn').innerHTML='<div class="hint">💡 '+Q[cur].h+'</div>'};
 $('prev').onclick=function(){if(cur>0){cur--;show()}};
 $('next').onclick=function(){if(cur<Q.length-1){cur++;show()}};
-$('sub').onclick=finish;
+$('sub').onclick=function(){finish()};
 function gradeOf(p){return p>=90?'ممتاز':p>=75?'جيد جدًا':p>=60?'جيد':'يحتاج إلى تعزيز'}
 function bars(names,t,g){return names.map(function(n,i){if(!t[i])return '';var p=Math.round(g[i]/t[i]*100);return '<div class="sk"><div class="row"><span>'+n+'</span><span>'+g[i]+'/'+t[i]+'</span></div><div class="bar"><i style="width:'+p+'%"></i></div></div>'}).join('')}
 var STAT=null;
