@@ -1,4 +1,4 @@
-// ملف المعلم في الصفحة الرئيسية حسب المادة – MR.MAS
+// ملف معلم كل مادة، ويظهر في صفحة التعريف به – MR.MAS
 // profiles/{المادة}: الملف المنشور (يقرؤه الجميع، يكتبه مدير الموقع)
 // profileDrafts/{uid}: تعديل المعلم على ملفه، ينتظر موافقة مدير الموقع
 import { db, doc, getDoc, esc } from "./fb.js";
@@ -62,6 +62,45 @@ export const SEED = {
   }
 };
 
+// السيرة الأصلية لصاحب الموقع: تكمل ما لم يُعبّأ في ملفه المنشور
+const OWNER = { "اللغة العربية": {
+  name: "محمد السلاخي", role: "معلم اللغة العربية منذ عام 2014", photo: "/photo.jpg", years: "+12", schools: "7", ncourses: "+7",
+  intro: `أجمع بين حب العربية وشغف التقنية، فأصمّم لطلابي مواد تعليمية واختبارات تفاعلية تجعل التعلّم أسهل وأمتع، وتساعد كل طالب على معرفة مستواه وتطوير نفسه.`,
+  about: `معلم لغة عربية، حاصل على بكالوريوس التربية – تخصص اللغة العربية من جامعة الأزهر – غزة، وبدأت مسيرتي في التعليم عام 2014، وتنقّلت بين سبع مدارس اكتسبت في كل منها خبرة جديدة مع طلاب ومراحل مختلفة، وأعمل حاليًا في مدرسة السرايا الثانوية.
+إلى جانب التدريس، أمتلك مهارة عالية في التقنية والتصميم والبرمجة وهندسة الشبكات والإدارة، وأوظّف هذه المهارات في خدمة العربية وطلابها، فأحوّل الدروس إلى مواد رقمية منظمة واختبارات تفاعلية تقيس الفهم وتقترح على الطالب طريقه للتحسّن.`,
+  facts: `المعلم: محمد السلاخي
+المواليد: 1989
+المؤهل: بكالوريوس التربية – اللغة العربية
+الجامعة: جامعة الأزهر – غزة
+المدرسة الحالية: السرايا الثانوية
+في التعليم منذ: 2014`,
+  hobbies: `🏊 السباحة
+🏓 تنس الطاولة
+🚶 المشي
+🛠️ إصلاح الأجهزة`,
+  path: `مدرسة صفد | مديرية التربية والتعليم – شرق غزة
+مدرسة أنس بن مالك | مديرية التربية والتعليم – غرب غزة
+مدرسة عبد الفتاح حمود | مديرية التربية والتعليم – شرق غزة
+مدرسة شهداء الشجاعية | مديرية التربية والتعليم – شرق غزة
+مدرسة عبد الفتاح حمود الثانوية | مديرية التربية والتعليم – شرق غزة
+مدرسة سنابل | مديرية التربية والتعليم – خانيونس
+مدرسة السرايا الثانوية | مديرية التربية والتعليم – شرق غزة`,
+  skills: `تدريس اللغة العربية | بكالوريوس التربية – اللغة العربية من جامعة الأزهر، بخبرة ممتدة منذ 2014.
+التعامل مع الأجهزة التقنية | تشغيل الأجهزة وصيانتها وإصلاح أعطالها.
+التصميم | تصميم المواد التعليمية والهويات البصرية.
+البرمجة | بناء صفحات ويب واختبارات تفاعلية للطلاب.
+الشبكات | تصميم الشبكات وإعدادها وإدارتها.
+الإدارة | تنظيم العمل وقيادة الفرق والمشاريع.`,
+  courses: `الرخصة الدولية لقيادة الحاسوب (ICDL)
+معلم محترف
+إعداد مدربين
+الخط العربي
+التعليم النشط
+دورات في اللغة الإنجليزية
+صيانة الأجهزة الإلكترونية`
+} };
+export const seedOf = sub => OWNER[sub] || SEED[sub] || null;
+
 // حقول الملف: [المفتاح، التسمية، النوع، تلميح]
 // صفحة خاصة لكل معلم: mrmas.school/<المادة>-<المعلم>
 export const TEACHERS = {
@@ -100,9 +139,6 @@ export async function getProfile(sub) {
   return (cache[sub] = p && p.name ? p : null);
 }
 
-const lines = s => String(s || "").split(/\n+/).map(x => x.trim()).filter(Boolean);
-const two = (s, sep) => { const i = s.indexOf(sep); return i < 0 ? [s, ""] : [s.slice(0, i).trim(), s.slice(i + 1).trim()]; };
-const SKI = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.4 6.8 19.1l1-5.8L3.5 9.2l5.9-.9z"/></svg>';
 
 const SOC = {
   whatsapp: ["واتساب", v => "https://wa.me/" + String(v).replace(/\D/g, "")],
@@ -113,75 +149,6 @@ export function contactsHTML(p) {
   const a = Object.keys(SOC).filter(k => p && p[k]).map(k => { const u = SOC[k][1](p[k]); return /^https:\/\//.test(u) ? `<a class="soc soc-${k}" href="${esc(u)}" target="_blank" rel="noopener">${SOC[k][0]}</a>` : ""; }).join("");
   return a ? `<div class="socs">${a}</div>` : "";
 }
-// روابط تذييل الصفحة (.soc .wa/.fb/.tt) حسب حسابات معلم الصفحة
-const FOOT = { whatsapp: ".wa", facebook: ".fb", tiktok: ".tt" };
-const fcss = document.createElement("style"); fcss.textContent = "footer .soc[hidden],footer .soc a[hidden]{display:none}"; document.head.appendChild(fcss);
-function setFooter(p, own) {
-  const box = document.querySelector("footer .soc"); if (!box) return;
-  let n = 0;
-  Object.keys(FOOT).forEach(k => { const a = box.querySelector(FOOT[k]); if (!a) return;
-    const u = p && p[k] ? SOC[k][1](p[k]) : "";
-    if (/^https:\/\//.test(u)) { a.href = u; a.hidden = false; n++; } else if (!own) a.hidden = true; else n++; });
-  box.hidden = !n;
-}
-
-let saved = null;
-function snap(q) { return q ? { el: q, html: q.innerHTML, hidden: q.hidden } : null; }
-function save() {
-  if (saved) return;
-  const $ = s => document.querySelector(s);
-  saved = [".hgrid", ".stats", ".ibar", "#about", "#path", "#skills", "#courses", "footer .soc"].map(s => snap($(s))).filter(Boolean);
-}
-export function restore() {
-  if (!saved) return;
-  saved.forEach(x => { x.el.innerHTML = x.html; x.el.hidden = x.hidden; });
-  bindPanels(); document.documentElement.dataset.prof = "";
-}
-function bindPanels() {
-  document.querySelectorAll(".panel").forEach(x => x.hidden = true);
-  document.querySelectorAll(".ib").forEach(b => { b.classList.remove("on"); b.setAttribute("aria-expanded", "false"); });
-}
-
-// يعرض ملف معلم المادة بدل الملف الافتراضي (ويعيد الافتراضي إن لم يوجد)
-export async function showFor(sub) {
-  save();
-  const p = await getProfile(sub);
-  if (!p) { restore(); return; }
-  // صفحة صاحب الموقع: كل قسم لم يُعبّأ في لوحة التحكم يبقى بسيرته الأصلية
-  const own = sub === "اللغة العربية", keep = sel => { const x = saved.find(y => y.el === document.querySelector(sel)); if (x) { x.el.innerHTML = x.html; x.el.hidden = x.hidden; } };
-  const $ = s => document.querySelector(s), first = String(p.name).replace(/^(أ\.|الأستاذ|المعلم)\s*/, "");
-  const hg = $(".hgrid");
-  if (hg) {
-    const H = hg.dataset.h || "h1", txt = hg.firstElementChild, img = hg.querySelector("img.photo");
-    const btns = saved.find(x => x.el === hg);
-    const tmp = document.createElement("div"); tmp.innerHTML = btns.html; const b = tmp.querySelector(".btns");
-    txt.innerHTML = `<p class="hello">مرحبًا بكم، أنا</p><${H}>المعلم ${esc(first)}</${H}>${p.role ? `<p class="role">${esc(p.role)}</p>` : ""}${p.intro ? `<p class="intro">${esc(p.intro)}</p>` : ""}${b ? b.outerHTML : ""}`;
-    if (img) { img.src = p.photo || "photo.jpg"; img.alt = "صورة المعلم " + first; }
-  }
-  // تمييز العدد بالصيغة الصحيحة: 1 مفرد، 2 مثنى، 3–10 جمع، فوق 10 مفرد منصوب
-  const num = v => parseInt(String(v).replace(/\D/g, ""), 10), cw = (v, w) => { const n = num(v); return n === 1 ? w[0] : n === 2 ? w[1] : n >= 3 && n <= 10 ? w[2] : w[3]; };
-  const stats = $(".stats"), S = [[p.years, cw(p.years, ["عام في التعليم", "عامان في التعليم", "أعوام في التعليم", "عامًا في التعليم"])], [p.schools, cw(p.schools, ["مدرسة", "مدرستان", "مدارس", "مدرسة"])], [p.ncourses, cw(p.ncourses, ["دورة تدريبية", "دورتان تدريبيتان", "دورات تدريبية", "دورة تدريبية"])]].filter(x => x[0]);
-  if (stats) { stats.innerHTML = S.map(x => `<div class="stat"><b>${esc(x[0])}</b><span>${x[1]}</span></div>`).join(""); stats.hidden = !S.length; }
-  const has = { about: !!(p.about || p.facts || p.hobbies), path: !!p.path, skills: !!p.skills, courses: !!p.courses };
-  const ab = $("#about");
-  if (ab) ab.innerHTML = `<h2>نبذة عني</h2><div class="about">${p.about ? `<div class="card">${lines(p.about).map(x => `<p>${esc(x)}</p>`).join("")}</div>` : ""}${p.facts ? `<div class="card"><ul class="facts">${lines(p.facts).map(l => { const [k, v] = two(l, ":"); return `<li><span>${esc(k)}</span><b>${esc(v)}</b></li>`; }).join("")}</ul></div>` : ""}</div>${p.hobbies ? `<h3 class="h3">هواياتي</h3><div class="hob">${lines(p.hobbies).map(h => { const m = h.match(/^(\p{Extended_Pictographic}\uFE0F?)\s*(.*)$/u); return `<div class="hb">${m ? `<i>${m[1]}</i>${esc(m[2])}` : esc(h)}</div>`; }).join("")}</div>` : ""}`;
-  const pa = $("#path");
-  if (pa) pa.innerHTML = `<h2>مسيرتي المهنية</h2><div class="card"><ol class="tl">${lines(p.path).map((l, i) => { const [a, b2] = two(l, "|"); return `<li data-n="${i + 1}"><b>${esc(a)}</b>${b2 ? `<span>${esc(b2)}</span>` : ""}</li>`; }).join("")}</ol></div>`;
-  const sk = $("#skills");
-  if (sk) sk.innerHTML = `<h2>مهاراتي</h2><div class="grid3">${lines(p.skills).map(l => { const [a, b2] = two(l, "|"); return `<div class="skill"><div class="ic">${SKI}</div><h3>${esc(a)}</h3>${b2 ? `<p>${esc(b2)}</p>` : ""}</div>`; }).join("")}</div>`;
-  const co = $("#courses");
-  if (co) co.innerHTML = `<h2>الدورات التدريبية</h2><div class="chips">${lines(p.courses).map(c => `<span class="chip">${esc(c)}</span>`).join("")}</div>`;
-  document.querySelectorAll(".ib").forEach(b => { b.hidden = !has[b.dataset.p]; });
-  const ib = $(".ibar"); if (ib) ib.hidden = !Object.values(has).some(Boolean);
-  if (own) {
-    if (!S.length) keep(".stats");
-    [["#about", has.about], ["#path", has.path], ["#skills", has.skills], ["#courses", has.courses]].forEach(([q, v]) => { if (!v) { keep(q); has[q.slice(1)] = true; } });
-    document.querySelectorAll(".ib").forEach(b => { b.hidden = !has[b.dataset.p]; }); if (ib) ib.hidden = false;
-  }
-  setFooter(p, own);
-  bindPanels(); document.documentElement.dataset.prof = sub;
-}
-
 // ---------- محرّر الملف (لوحة التحكم) ----------
 export function editorHTML(p) {
   p = pick(p);

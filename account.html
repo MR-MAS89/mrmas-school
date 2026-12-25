@@ -226,10 +226,10 @@ function secOverview() {
     <a class="kp" href="#plan"><small class="ih">${I("target", "sm")} نسبة الإنجاز في المواد</small><b dir="ltr" style="text-align:right">${tot.total ? tot.pct + "%" : "—"}</b><span>${tot.total ? `${tot.done} من ${tot.total} مادة` : "لا مواد بعد"}</span>${tot.total ? `<div class="ring"><i style="width:${tot.pct}%"></i></div>` : ""}</a>
     <a class="kp" href="#results"><small class="ih">${I("chart", "sm")} معدّل الاختبارات المحتسبة</small><b dir="ltr" style="text-align:right">${avg !== null ? Math.round(avg * 100) + "%" : "—"}</b><span>${avg !== null ? esc(gradeLabel(avg, site.scale)) + " · " + off.length + " اختبار" : "لا اختبارات محتسبة بعد"}</span></a>
     <a class="kp" href="#results"><small class="ih">${I("check", "sm")} آخر اختبار</small><b style="font-size:19px;line-height:1.6">${last ? esc(last.q.title) : "—"}</b><span>${last ? `${last.fs.score} من ${last.fs.max} · ${esc(gradeLabel(last.fs.ratio, site.scale))}` : gtx(stu, "لم يحلّ اختبارًا بعد", "لم تحلّ اختبارًا بعد")}</span></a>
-    <a class="kp" href="./#materials"><small class="ih">${I("cal", "sm")} درس هذا الأسبوع</small><b style="font-size:19px;line-height:1.6">${wk ? esc(wk.title) : "—"}</b><span>${wk ? fmtDay(wk.plannedFrom) + " – " + fmtDay(wk.plannedTo) : "لا درس مخطّط هذا الأسبوع"}</span></a>
+    <a class="kp" href="./lessons.html"><small class="ih">${I("cal", "sm")} درس هذا الأسبوع</small><b style="font-size:19px;line-height:1.6">${wk ? esc(wk.title) : "—"}</b><span>${wk ? fmtDay(wk.plannedFrom) + " – " + fmtDay(wk.plannedTo) : "لا درس مخطّط هذا الأسبوع"}</span></a>
    </div>
    ${D.openQ.length ? `<div class="card"><h2>اختبارات مفتوحة لم تُحلّ بعد</h2>${D.openQ.map(q => `<div class="qrow"><b>${esc(q.title)}</b><a class="btn sm gold" href="${esc(q.href)}">ابدأ ←</a></div>`).join("")}</div>` : ""}
-   <a class="btn full gold" href="./#materials">متابعة إلى المواد التعليمية ←</a>`;
+   <a class="btn full gold" href="./lessons.html">متابعة إلى المواد التعليمية ←</a>`;
 }
 function qTitle(r) { return r.href ? `<a class="lnk" href="${esc(r.href)}"><b>${esc(r.q.title)}</b> <span aria-hidden="true">←</span></a>` : `<b>${esc(r.q.title)}</b>`; }
 function closeLine(r) {
@@ -303,7 +303,7 @@ function secReports() {
   return html;
 }
 function lessonUrl(l) { const ms = (l.materials || []).filter(m => m.url); const m = ms.find(x => x.kind === "study") || ms[0];
-  if (!m) return "./#materials"; return /^https?:|^\//.test(m.url) ? m.url : "./" + m.url; }
+  if (!m) return "./lessons.html"; return /^https?:|^\//.test(m.url) ? m.url : "./" + m.url; }
 function secPlan() {
   const ls = D.ls, done = D.done;
   const lv = planCard(D.live, stu);

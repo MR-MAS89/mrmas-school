@@ -1,0 +1,50 @@
+/* الرأس والتذييل والأزرار المشتركة: الصفحة الرئيسية وصفحة المواد وصفحة المعلم – MR.MAS */
+:root{--deep:#07142e;--dark:#07091a}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.9 Cairo,Tahoma,"Segoe UI",sans-serif}
+a{color:inherit}
+.hw{width:min(1180px,100% - 36px);margin-inline:auto}
+.hnav{display:flex;gap:26px;margin-inline:auto 26px}.hnav a{text-decoration:none;font-weight:600;font-size:16px;min-height:44px;display:flex;align-items:center}.hnav a:hover{color:#f0b92e}
+.go{display:inline-flex;align-items:center;min-height:52px;padding:0 28px;border-radius:12px;background:#f0b92e;color:#07142e;font-weight:800;text-decoration:none;transition:transform .15s ease}.go:active{transform:scale(.97)}
+.lk{display:inline-flex;align-items:center;min-height:44px;font-weight:700;text-decoration:underline;text-underline-offset:7px;text-decoration-thickness:2px;text-decoration-color:#f0b92e}
+.top{display:flex;justify-content:space-between;align-items:center;position:relative;z-index:40}
+footer{margin-top:60px;background:var(--dark);color:#fff;padding:36px 0 26px;text-align:center}
+footer .btns{justify-content:center;margin:14px 0}
+footer small{opacity:.6}
+.logo{height:96px;width:auto;display:block;filter:drop-shadow(0 0 10px rgba(255,255,255,.35))}
+footer .logo{height:120px;margin:0 auto 10px}
+.soc{display:flex;justify-content:center;gap:14px;margin:6px 0 16px}
+.soc a{width:48px;height:48px;border-radius:50%;display:grid;place-items:center;border:2px solid rgba(255,255,255,.25);transition:.2s}
+.soc svg{width:24px;height:24px;fill:#fff}
+.soc .wa:hover{background:#25d366;border-color:#25d366}.soc .fb:hover{background:#1877f2;border-color:#1877f2}.soc .tt:hover{background:var(--mg);border-color:var(--mg)}
+[hidden]{display:none!important}
+.topr{display:flex;align-items:center;gap:18px}
+.acct{display:inline-flex;align-items:center;gap:6px;color:#fff;text-decoration:none;font-weight:700;font-size:15px;border:1.5px solid rgba(255,255,255,.35);border-radius:30px;padding:4px 14px;transition:.2s;max-width:190px}
+/* على الهاتف: روابط الأقسام سطر ثانٍ تحت الشعار */
+@media (max-width:900px){.topr{gap:8px}.top{flex-wrap:wrap}.hnav{order:3;flex:1 0 100%;margin:6px 0 0;gap:6px;justify-content:space-between;border-top:1px solid rgba(255,255,255,.16)}.hnav a{font-size:15px;padding:0 2px}}
+@media (min-width:520px) and (max-width:900px){.hnav{justify-content:flex-start;gap:28px}}
+@media (max-width:350px){.topr:has(.gearw) .acct.inst{display:none}}
+@media (max-width:1100px){.acct.inst{width:44px;height:44px;padding:0;justify-content:center;flex:none}.acct.inst span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}}
+.acct.inst{background:rgba(240,185,46,.15);border-color:#f0b92e;color:#f0b92e;font:inherit;font-weight:700;font-size:15px;cursor:pointer}.acct[hidden]{display:none}.acct span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.acct svg{width:18px;height:18px;flex:0 0 18px;fill:none;stroke:currentColor;stroke-width:2}
+.acct.hasg{padding:3px 14px 3px 4px;padding-inline:4px 14px}
+.acct .gico{width:30px;height:30px;flex:0 0 30px;fill:initial;stroke:none}
+.gico .bgc{fill:#f0b92e;fill-opacity:.22}.gico .tg{fill:#f0b92e;fill-opacity:.28}.gico .ti{fill:currentColor;fill-opacity:.14}.gico .hr{fill:currentColor;fill-opacity:.42}.gico .hrf{fill-opacity:.72}.gico .sk{fill:#13203d}.gico .nf{fill:none}
+.gico .st{stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}.gico .ft{stroke-width:1.6}.gico .gl{fill:none;stroke:#f0b92e;stroke-width:2.2;stroke-linecap:round}.gico .gf{fill:#f0b92e}
+.acct:hover{border-color:var(--cy);color:var(--cy)}
+.bnav{display:none}
+@media (max-width:900px){body:has(.bnav){padding-bottom:calc(70px + env(safe-area-inset-bottom))}
+ .bnav{display:flex;position:fixed;bottom:0;right:0;left:0;z-index:60;background:var(--card);border-top:1px solid var(--line);padding:6px 4px calc(6px + env(safe-area-inset-bottom));box-shadow:0 -6px 20px rgba(11,42,91,.08)}
+ .bnav a{flex:1;display:flex;flex-direction:column;align-items:center;font-size:11.5px;font-weight:700;color:var(--mut);text-decoration:none;padding:2px 0}
+ .bnav i{display:flex;padding:3px 14px;border-radius:12px}
+ .bnav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+ .bnav a.on{color:var(--ink)}.bnav a.on i{background:var(--drbg);color:#9a6b00}.bnav a.on svg{stroke-width:2.2}}
+@media (max-width:900px) and (prefers-color-scheme:dark){:root:not([data-theme=light]) .bnav a.on i{color:#f0b92e}}
+:root[data-theme=dark] .bnav a.on i{color:#f0b92e}
+.head{background:var(--deep);color:#fff}
+.head .top{padding:14px 0 4px}.head .logo{height:80px}.head.slim .logo{height:58px}.head.slim .top{padding:8px 0}@media (max-width:900px){.head.slim .top{padding-bottom:0}}
+.head a:focus-visible,.head button:focus-visible{outline:3px solid #fff;outline-offset:4px;border-radius:8px}
+.hnav a[aria-current=page]{color:#f0b92e}
+@media (max-width:820px){.head .logo{height:64px}.head.slim .logo{height:50px}.go{padding:0 20px}}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important}}

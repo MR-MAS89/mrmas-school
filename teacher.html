@@ -7,72 +7,82 @@
 <link rel="icon" type="image/png" href="/favicon.png">
 <meta name="theme-color" content="#07091a">
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/assets/tokens.css"><link rel="stylesheet" href="assets/app.css">
+<link rel="stylesheet" href="/assets/tokens.css"><link rel="stylesheet" href="assets/app.css"><link rel="stylesheet" href="assets/site.css"><link rel="stylesheet" href="assets/teachers.css"><link rel="stylesheet" href="assets/tview.css">
 <style>
 .pw{max-width:1000px;margin:0 auto;padding:18px 14px 48px}
 .thd{display:grid;grid-template-columns:auto 1fr;gap:22px;align-items:center;padding:26px;border-radius:var(--r-l);color:#fff;background:linear-gradient(135deg,#07091a,#0b2a5b);border:1px solid rgba(240,185,46,.35)}
 .thd h1{margin:0;font-size:clamp(24px,5vw,34px);line-height:1.4;color:#fff}.thd .rl{margin:2px 0 0;color:#f0b92e;font-weight:700}.thd .in{margin:8px 0 0;color:#dbe3f6;line-height:1.9;max-width:60ch}
-.tph{--g:.42;width:150px;height:150px;border-radius:50%;background:#07091a;display:grid;place-items:center;position:relative;isolation:isolate}
-/* توهج متماثل حول الدائرة يطابق حلقة الصورة: أرجواني أعلى وأسفل وأزرق على الجانبين، ويقوى عند المرور على البطاقة */
-.tph::before{content:"";position:absolute;inset:-6%;border-radius:50%;z-index:-1;background:conic-gradient(#ff3fd8,#2ee6ff 25%,#ff3fd8 50%,#2ee6ff 75%,#ff3fd8);filter:blur(13px);opacity:var(--g);transition:opacity .25s ease}
-.tph>*{border-radius:50%}.tph .noph{width:100%;height:100%;place-items:center;position:relative;background:#07091a}.tph .noph::after{content:"";position:absolute;inset:0;border-radius:50%;background:conic-gradient(#ff3fd8,#2ee6ff 25%,#ff3fd8 50%,#2ee6ff 75%,#ff3fd8);-webkit-mask:radial-gradient(closest-side,transparent calc(100% - 3px),#000 calc(100% - 2.5px));mask:radial-gradient(closest-side,transparent calc(100% - 3px),#000 calc(100% - 2.5px))}.tph img{width:100%;height:100%;object-fit:cover;display:block}.noph{color:#f0b92e;display:grid}
 .socs{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}.socs a{display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border-radius:var(--r-pill);border:1px solid rgba(255,255,255,.45);color:#fff;font-weight:700;text-decoration:none}.socs a:hover{background:rgba(255,255,255,.12)}.socs a:focus-visible{outline:3px solid #f0b92e;outline-offset:2px}
-.sts{display:flex;margin:16px 0;background:var(--card);border:1px solid var(--line);border-radius:var(--r-l);box-shadow:0 6px 20px rgba(11,42,91,.06)}
-.pst{flex:1 1 0;min-width:0;padding:16px 8px;text-align:center}.pst+.pst{border-inline-start:1px solid var(--line)}.pst b{display:block;font-size:28px;line-height:1.3;color:var(--goldt)}.pst span{display:block;color:var(--mut);font-weight:600;line-height:1.5}
 .pw .card{margin:0 0 16px;padding:24px}.pw .card h2{display:flex;align-items:center;gap:8px;font-size:19px;margin:0 0 12px}.pw .card h2::before{display:none}.pw .card h2 .ic{color:var(--goldt)}
-.tab2{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:32px}.tab2.one{grid-template-columns:1fr}
-.abt p{margin:0 0 8px;line-height:1.9;max-width:70ch}.abt p:last-child{margin:0}
-.tdl{margin:0}.tdl div{display:grid;grid-template-columns:112px 1fr;gap:16px;padding:12px 0;border-bottom:1px solid var(--line)}.tdl div:first-child{padding-top:4px}.tdl div:last-child{border:0;padding-bottom:0}.tdl dt{color:var(--mut)}.tdl dd{margin:0;font-weight:700}
-.trw{list-style:none;margin:0;padding:0;counter-reset:n}.trw li{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);gap:16px;align-items:baseline;padding:12px 0;border-bottom:1px solid var(--line)}.trw.one li{grid-template-columns:1fr}.trw li:last-child{border:0;padding-bottom:0}.trw span{color:var(--mut)}
-.trw.n li{counter-increment:n;position:relative;padding-inline-start:44px}.trw.n li::before{content:counter(n);position:absolute;inset-inline-start:0;top:11px;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-size:14px;font-weight:800;background:var(--soft);color:var(--goldt)}
 .tgd+.tgd{border-top:1px solid var(--line)}.gh{display:flex;align-items:center;gap:10px;min-height:52px}.gh b{font-size:19px;font-weight:800}.gh small{color:var(--ink);opacity:.8;font-size:16px;font-weight:700}summary.gh{cursor:pointer;list-style:none;border-radius:var(--r-s)}summary.gh::-webkit-details-marker{display:none}summary.gh::after{content:"";margin-inline-start:auto;margin-inline-end:6px;width:9px;height:9px;border-left:2.5px solid var(--goldt);border-bottom:2.5px solid var(--goldt);transform:rotate(-45deg);transition:transform .2s}details[open]>summary.gh::after{transform:rotate(135deg)}summary.gh:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 .tls2{list-style:none;margin:0 0 16px;padding:0;display:grid;gap:8px;counter-reset:l}.tls2 a{display:grid;grid-template-columns:36px minmax(0,1fr) auto auto;gap:4px 14px;align-items:center;min-height:60px;padding:10px 16px;border:1.5px solid var(--line);border-radius:var(--r-m);background:var(--bg);color:var(--ink);text-decoration:none;counter-increment:l}.tls2 a::before{content:counter(l);width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:var(--soft);color:var(--goldt);font-weight:800;font-size:16px}.tls2 a:hover{border-color:var(--gold)}.tls2 a:focus-visible{outline:3px solid var(--gold);outline-offset:2px}.tls2 b{font-size:19px;font-weight:800;line-height:1.6}.tls2 span{font-size:16px;font-weight:700;color:var(--ink);opacity:.85}.tls2 span:empty{display:none}.tls2 i{font-style:normal;font-weight:800;font-size:19px;color:var(--goldt)}
 .tcr{margin:12px 0 0!important;color:var(--mut);font-size:14px}/* بطاقة الدروس: بشكل بطاقة «معلمونا» في الصفحة الرئيسية، والعدد وزر «عرض الدروس» باللون المميز */
 .lgo{display:flex;align-items:center;gap:14px;margin:0 0 16px;padding:16px 18px;border:1.5px solid var(--line);border-radius:18px;background:var(--card);color:var(--ink);text-decoration:none;box-shadow:0 6px 20px rgba(11,42,91,.08)}.lgo:hover i{filter:brightness(1.08)}.lgo:focus-visible{outline:3px solid var(--gold);outline-offset:3px}.lgo .ic{color:#c8940f;flex:none;width:40px;height:40px}.lgo>span{flex:1}.lgo b{display:block;font-size:20px;font-weight:800;line-height:1.5}.lgo small{display:inline-block;margin-top:6px;padding:2px 14px;border-radius:var(--r-pill);background:var(--soft);color:var(--goldt);font-size:18px;font-weight:800}.lgo i{flex:none;font-style:normal;font-weight:800;font-size:17px;padding:8px 20px;border-radius:var(--r-pill);background:#f0b92e;color:#1a1a1a}
 .thd.sm{grid-template-columns:auto 1fr auto;padding:20px 24px;margin-bottom:16px}.thd.sm .tph{width:88px;height:88px}.thd.sm .rl{display:inline-block;margin-top:6px;padding:2px 16px;border-radius:var(--r-pill);background:#f0b92e;color:#1a1a1a;font-size:18px;font-weight:800}.thd.sm h1{font-size:clamp(20px,4vw,27px)}.bk{display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border:1px solid rgba(255,255,255,.45);border-radius:var(--r-pill);color:#fff;font-weight:700;text-decoration:none}.bk:hover{background:rgba(255,255,255,.12)}.bk:focus-visible{outline:3px solid #f0b92e;outline-offset:2px}
 .tch{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:8px}.tch li{border:1px solid var(--line);border-radius:var(--r-pill);padding:4px 16px;font-weight:600}
-.tpr{display:flex;flex-wrap:wrap;gap:0 16px}.tpr .card{flex:1 1 340px;min-width:0}
 .ph{text-align:center;margin:8px 0 24px}.ph h1{margin:0;font-size:clamp(22px,5vw,30px)}.ph p{margin:4px 0 0;color:var(--mut)}
 .tfl{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin:0 0 24px}.tfl button{font:inherit;font-weight:700;min-height:44px;padding:4px 18px;border-radius:var(--r-pill);border:1.5px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}.tfl button[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:var(--bg)}.tfl button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
-.tls{display:flex;flex-wrap:wrap;justify-content:center;gap:16px}
-.tc{overflow:hidden;flex:0 1 300px;display:flex;flex-direction:column;align-items:center;text-align:center;padding:24px 16px 16px;border:1px solid var(--line);border-radius:var(--r-l);background:var(--card);color:inherit;text-decoration:none;box-shadow:0 6px 20px rgba(11,42,91,.06)}.tc[hidden]{display:none}.c4 .tc{flex-basis:231px}.tc:hover{border-color:var(--gold)}.tc:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
-.tc .tph{width:112px;height:112px;margin-bottom:16px}.tc:hover .tph,.tc:focus-visible .tph{--g:.8}.tc b{font-size:18px}.tc small{text-wrap:balance;color:var(--mut);font-size:15px;line-height:1.6}.tc .go{margin-top:auto;padding-top:12px;color:var(--goldt);font-weight:700}
 .note{background:var(--soft);color:var(--ink);border-radius:var(--r-m);padding:10px 14px;margin:0 0 14px;font-weight:700}
-@media (max-width:720px){.tab2{grid-template-columns:1fr;gap:16px}.trw li{grid-template-columns:1fr;gap:0}.tls2 a{grid-template-columns:36px minmax(0,1fr) auto;padding:10px 12px;gap:0 12px}.tls2 a::before{grid-row:1/3}.tls2 span{grid-row:2;grid-column:2}.tls2 i{grid-row:1/3;grid-column:3}.tls2 a:has(span:empty)::before,.tls2 a:has(span:empty) i{grid-row:1}.lgo{flex-wrap:wrap;padding:18px 16px}.lgo b{font-size:19px}.lgo i{flex-basis:100%;text-align:center}.thd.sm{grid-template-columns:1fr}.pw .card{padding:16px}.pst span{font-size:14px}.tls .tc{flex-basis:100%}.thd{grid-template-columns:1fr;justify-items:center;text-align:center;padding:22px 16px}.socs{justify-content:center}}
+@media (max-width:720px){.tab2{grid-template-columns:1fr;gap:16px}.trw li{grid-template-columns:1fr;gap:0}.tls2 a{grid-template-columns:36px minmax(0,1fr) auto;padding:10px 12px;gap:0 12px}.tls2 a::before{grid-row:1/3}.tls2 span{grid-row:2;grid-column:2}.tls2 i{grid-row:1/3;grid-column:3}.tls2 a:has(span:empty)::before,.tls2 a:has(span:empty) i{grid-row:1}.lgo{flex-wrap:wrap;padding:18px 16px}.lgo b{font-size:19px}.lgo i{flex-basis:100%;text-align:center}.thd.sm{grid-template-columns:1fr}.pw .card{padding:16px}.pst span{font-size:14px}.thd{grid-template-columns:1fr;justify-items:center;text-align:center;padding:22px 16px}.socs{justify-content:center}}
 </style>
 </head>
 <body>
-<header class="bar"><div class="in"><a href="./"><img src="logo.png" alt="MR.MAS – الصفحة الرئيسية"></a><nav><a href="./">→ الرئيسية</a></nav></div></header>
+<header class="head slim">
+ <div class="hw top">
+  <a href="/"><img class="logo" src="/logo.png" alt="MR.MAS – الصفحة الرئيسية"></a>
+  <nav class="hnav" aria-label="أقسام الموقع"><a href="/">الرئيسية</a><a href="/lessons.html">الدروس</a><a href="/challenges.html">التحديات</a><a href="/library.html">الرزم</a><a href="/teacher.html" data-teach aria-current="page">المعلمون</a></nav>
+  <div class="topr"><button class="acct inst" type="button" data-install title="ثبّت التطبيق" hidden><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="6" y="2" width="12" height="20" rx="3"/><path d="M12 7v7M9 11l3 3 3-3"/></svg><span>ثبّت التطبيق</span></button><span data-bell hidden></span><a class="acct" id="acct" href="login.html"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="8" r="4"/><path d="M4 21v-1a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v1"/></svg><span>تسجيل الدخول</span></a></div>
+ </div>
+</header>
 <main class="pw" id="main"><p class="loading">جارٍ التحميل…</p></main>
+<footer hidden>
+ <div class="wrap">
+  <img class="logo" src="logo.png" alt="شعار MR.MAS">
+  <div class="soc">
+   <a href="https://wa.me/972592775355" target="_blank" rel="noopener" aria-label="واتساب" class="wa"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8s-.4-.1-.6.1-.7.8-.8 1-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.2-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.7 11.8 11.8 0 0 0 4.5 4c1.7.7 2.3.8 3.2.6.5-.1 1.5-.6 1.7-1.2s.2-1.1.2-1.2-.2-.2-.4-.3z"/></svg></a>
+   <a href="https://www.facebook.com/mohammed.alslakhi.2025" target="_blank" rel="noopener" aria-label="فيسبوك" class="fb"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M14 8.5V6.8c0-.8.2-1.3 1.4-1.3H17V2.2A21 21 0 0 0 14.6 2C12.1 2 10.5 3.5 10.5 6.3v2.2H8V12h2.5v10H14V12h2.7l.4-3.5H14z"/></svg></a>
+   <a href="https://www.tiktok.com/@mohammedalslakhi" target="_blank" rel="noopener" aria-label="تيك توك" class="tt"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M16.6 2h-3.4v13.4a2.9 2.9 0 1 1-2-2.8V9.1a6.3 6.3 0 1 0 5.4 6.3V8.6a8 8 0 0 0 4.4 1.4V6.6a4.5 4.5 0 0 1-4.4-4.6z"/></svg></a>
+  </div>
+  <small>© <span id="yr"></span> المعلم محمد السلاخي – mrmas.school · جميع الحقوق محفوظة</small>
+ </div>
+</footer>
 <script type="module">
-import { db, esc, getSite, getLessons, doc, getDoc, collection, query, where, getDocs, authReady } from "./assets/fb.js";
+import { db, esc, getLessons, doc, getDoc, collection, query, where, getDocs } from "./assets/fb.js";
 import { icon } from "./assets/icons.js";
-import { cardView, lessonsOf, lessonsPage, photoHTML } from "./assets/tcard.js";
-const main = document.querySelector("#main"), id = new URL(location.href).searchParams.get("id") || "";
+import { initTop } from "./assets/top.js";
+import { teacherCards, lessonsOf, lessonsPage, sameTeacher } from "./assets/tcard.js";
+import { TEACHERS } from "./assets/tprofile.js";
+import { teacherView, bindTabs } from "./assets/tview.js";
+const main = document.querySelector("#main"), Q = new URL(location.href).searchParams, id = Q.get("id") || "", T = TEACHERS[Q.get("t")] || null;
+document.getElementById("yr").textContent = new Date().getFullYear();
 const box = (t, p, a) => main.innerHTML = `<div class="card center"><h1 style="font-size:22px">${t}</h1><p>${p}</p>${a}</div>`;
-const home = '<a class="btn" href="./">الصفحة الرئيسية</a>', all = '<a class="btn" href="teacher.html">كل المعلمين</a>';
+const home = '<a class="btn" href="/">الصفحة الرئيسية</a>', all = '<a class="btn" href="teacher.html">كل المعلمين</a>';
 const retry = () => { box("تعذّر تحميل الصفحة", "تأكد من اتصالك بالإنترنت، ثم حاول مرة أخرى.", '<button class="btn" type="button" id="rt">إعادة المحاولة</button>'); document.querySelector("#rt").onclick = () => location.reload(); };
+const topP = initTop(), cards = async () => (await getDocs(query(collection(db, "teacherCards"), where("visible", "==", true)))).docs.map(d => ({ id: d.id, ...d.data() }));
+const show = async (o, uid) => { document.title = `${o.name}${o.subject ? " – معلم " + o.subject : ""} | MR.MAS`; document.body.classList.add("tvp"); main.className = "tv";
+  main.innerHTML = (o.visible === false ? '<p class="note">هذه الصفحة غير ظاهرة للزوار حاليًا. تراها أنت لأنك صاحبها أو مدير الموقع.</p>' : "") + await teacherView(o, uid, icon); bindTabs(main); document.querySelector("footer").hidden = false;
+  // حسابات التذييل لصاحب الموقع، وحسابات كل معلم تظهر تحت اسمه
+  document.querySelector("footer .soc").hidden = !sameTeacher(o.name, TEACHERS["arabic-mohammed"].name); };
 if (id) {
-  const LP = new URL(location.href).searchParams.get("p") === "lessons"; let les = null;
-  await authReady().catch(() => null);
-  let t = null, bad = false;
+  await topP; let t = null, bad = false;
   if (/^[\w-]{1,128}$/.test(id)) try { const d = await getDoc(doc(db, "teacherCards", id)); if (d.exists()) t = d.data(); } catch (e) { bad = e.code !== "permission-denied"; }
-  if (t) les = lessonsOf(await getLessons().catch(() => []), id);
-  if (t) { document.title = `${LP ? "دروس " : ""}${t.name}${t.subject ? " – معلم " + t.subject : ""} | MR.MAS`; main.innerHTML = (t.visible ? "" : '<p class="note">هذه الصفحة غير ظاهرة للزوار حاليًا. تراها أنت لأنك صاحبها أو مدير الموقع.</p>') + (LP ? lessonsPage(les, t, id, icon) : cardView(t, icon, les, id)) + `<p class="center">${all}</p>`; }
+  if (t && Q.get("p") === "lessons") { document.title = `دروس ${t.name} | MR.MAS`; main.innerHTML = lessonsPage(lessonsOf(await getLessons().catch(() => []), id), t, id, icon) + `<p class="center">${all}</p>`; }
+  else if (t) await show({ ...t, visible: !!t.visible }, id);
   else bad ? retry() : box("هذه الصفحة غير متاحة", "ربما لم تُنشر بعد، أو أن الرابط غير مكتمل.", all);
+} else if (T) {
+  // الرابط القصير: ملف المادة المنشور، تكمله بطاقة المعلم نفسه إن كانت ظاهرة
+  const c = (await cards().catch(() => [])).find(x => x.subject === T.sub && sameTeacher(x.name, T.name));
+  await show({ ...(c || {}), name: T.name, subject: T.sub, slug: Q.get("t") }, c ? c.id : "");
 } else {
   let L = null;
-  try { L = (await getDocs(query(collection(db, "teacherCards"), where("visible", "==", true)))).docs.map(d => ({ id: d.id, ...d.data() })); } catch (e) { retry(); }
+  try { L = await cards(); } catch (e) { retry(); }
   if (L) {
-    const subs = [...new Set(L.map(t => t.subject || "أخرى"))].sort((a, b) => a.localeCompare(b, "ar"));
-    // بطاقة «مكانك هنا» بين المعلمين: يخفيها مفتاح استقبال طلبات الانضمام في الإعدادات
-    const join = (await getSite()).joinOn === false ? "" : `<a class="tc" href="join.html"><span class="tph"><span class="noph"><svg viewBox="0 0 24 24" width="48" height="48" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.6"/><path d="M2.5 20v-1a5 5 0 0 1 5-5h3a5 5 0 0 1 5 5v1M19 8v6M16 11h6"/></svg></span></span><b>مكانك هنا</b><small>شارك خبرتك مع طلابنا</small><span class="go">انضم إلينا ←</span></a>`, n = L.length + !!join;
-    if (!n) box("لم تُنشر صفحات المعلمين بعد", "ستجد هنا معلمي الموقع وخبراتهم.", home);
+    const subs = [...new Set(L.map(t => t.subject || "أخرى"))].sort((a, b) => a.localeCompare(b, "ar")), join = (await topP).site.joinOn !== false;
+    if (!L.length && !join) box("لم تُنشر صفحات المعلمين بعد", "ستجد هنا معلمي الموقع وخبراتهم.", home);
     else {
-      L.sort((a, b) => (a.subject || "أخرى").localeCompare(b.subject || "أخرى", "ar") || String(a.name).localeCompare(String(b.name), "ar"));
       // التصفية بالمادة تظهر حين يكثر المعلمون
       const fl = subs.length > 1 && L.length > 6 ? `<div class="tfl" role="group" aria-label="اختر المادة">${["", ...subs].map(s => `<button type="button" data-s="${esc(s)}" aria-pressed="${!s}">${esc(s || "الكل")}</button>`).join("")}</div>` : "";
-      main.innerHTML = `<div class="ph"><h1>معلمونا</h1><p>تعرّف على خبراتهم وسيرهم المهنية</p></div>${fl}<div class="tls${n % 3 === 1 && n > 1 ? " c4" : ""}">${L.map(t => `<a class="tc" data-s="${esc(t.subject || "أخرى")}" href="teacher.html?id=${encodeURIComponent(t.id)}"><span class="tph">${photoHTML(t, icon, 48)}</span><b>${esc(t.name)}</b><small>${esc(t.role || (t.subject ? "معلم " + t.subject : "معلم"))}</small><span class="go" aria-hidden="true">عرض الملف ←</span></a>`).join("")}${join}</div>`;
+      main.innerHTML = `<div class="ph"><h1>معلمونا</h1><p>تعرّف على خبراتهم وسيرهم المهنية</p></div>${fl}${teacherCards(L, icon, join)}`;
       const B = [...main.querySelectorAll(".tfl button")];
       B.forEach(b => b.onclick = () => { B.forEach(x => x.setAttribute("aria-pressed", x === b)); main.querySelectorAll(".tc[data-s]").forEach(c => c.hidden = !!b.dataset.s && c.dataset.s !== b.dataset.s); });
     }

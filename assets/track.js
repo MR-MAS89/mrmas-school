@@ -3,7 +3,7 @@
 import { db, authReady, getMe, myStudents, activeSid, doc, setDoc, serverTimestamp, getProgress, mkey, pageKey, countVisit } from "./fb.js";
 
 const ROOT = new URL("../", import.meta.url).href;
-const BACK = `<a class="mt-bk" href="${ROOT}?open=${encodeURIComponent(pageKey(location.pathname))}#materials">العودة إلى مواد الدرس ←</a>`;
+const BACK = `<a class="mt-bk" href="${ROOT}lessons.html?open=${encodeURIComponent(pageKey(location.pathname))}">العودة إلى مواد الدرس ←</a>`;
 const isQuizPage = !!document.querySelector("script[data-quiz]");
 
 const css = document.createElement("style");
@@ -44,7 +44,7 @@ function simpleEnd() {
 let onQuizResult = null;
 function quizEnd() {
   const res = () => { const r = document.querySelector("#s2, #res"); return r && !r.hidden && r.offsetParent !== null; };
-  let href = `${ROOT}?open=${encodeURIComponent(pageKey(location.pathname))}#materials`, fired = false, on = false;
+  let href = `${ROOT}lessons.html?open=${encodeURIComponent(pageKey(location.pathname))}`, fired = false, on = false;
   const study = location.pathname.replace(/-quiz(\.html)?$/, "$1");
   if (study !== location.pathname) fetch(study, { method: "HEAD" }).then(r => { if (r.ok) href = study; }).catch(() => {});
   const chk = () => {
