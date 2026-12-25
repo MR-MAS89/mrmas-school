@@ -130,7 +130,7 @@ function snap(q) { return q ? { el: q, html: q.innerHTML, hidden: q.hidden } : n
 function save() {
   if (saved) return;
   const $ = s => document.querySelector(s);
-  saved = ["header .hgrid", ".stats", ".ibar", "#about", "#path", "#skills", "#courses", "footer .soc"].map(s => snap($(s))).filter(Boolean);
+  saved = [".hgrid", ".stats", ".ibar", "#about", "#path", "#skills", "#courses", "footer .soc"].map(s => snap($(s))).filter(Boolean);
 }
 export function restore() {
   if (!saved) return;
@@ -150,12 +150,12 @@ export async function showFor(sub) {
   // صفحة صاحب الموقع: كل قسم لم يُعبّأ في لوحة التحكم يبقى بسيرته الأصلية
   const own = sub === "اللغة العربية", keep = sel => { const x = saved.find(y => y.el === document.querySelector(sel)); if (x) { x.el.innerHTML = x.html; x.el.hidden = x.hidden; } };
   const $ = s => document.querySelector(s), first = String(p.name).replace(/^(أ\.|الأستاذ|المعلم)\s*/, "");
-  const hg = $("header .hgrid");
+  const hg = $(".hgrid");
   if (hg) {
-    const txt = hg.firstElementChild, img = hg.querySelector("img.photo");
+    const H = hg.dataset.h || "h1", txt = hg.firstElementChild, img = hg.querySelector("img.photo");
     const btns = saved.find(x => x.el === hg);
     const tmp = document.createElement("div"); tmp.innerHTML = btns.html; const b = tmp.querySelector(".btns");
-    txt.innerHTML = `<p class="hello">مرحبًا بكم، أنا</p><h1>المعلم ${esc(first)}</h1>${p.role ? `<p class="role">${esc(p.role)}</p>` : ""}${p.intro ? `<p class="intro">${esc(p.intro)}</p>` : ""}${b ? b.outerHTML : ""}`;
+    txt.innerHTML = `<p class="hello">مرحبًا بكم، أنا</p><${H}>المعلم ${esc(first)}</${H}>${p.role ? `<p class="role">${esc(p.role)}</p>` : ""}${p.intro ? `<p class="intro">${esc(p.intro)}</p>` : ""}${b ? b.outerHTML : ""}`;
     if (img) { img.src = p.photo || "photo.jpg"; img.alt = "صورة المعلم " + first; }
   }
   // تمييز العدد بالصيغة الصحيحة: 1 مفرد، 2 مثنى، 3–10 جمع، فوق 10 مفرد منصوب
