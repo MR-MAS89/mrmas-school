@@ -1232,7 +1232,7 @@ async function vTeachers(v) {
       await setDoc(doc(db, "users", c.user.uid), { name, phone: ph, subject, grades, schools: readSchools(), role: "teacher", status: "active", createdAt: serverTimestamp() });
       if (r) { await joinDone(r.id).catch(() => {}); joinBadge(); }
       await vTeachers(v);
-      if (r) { const el = $("#joinOk"); el.hidden = false; el.innerHTML = `<b>أُنشئ حساب ${esc(name)} ✓</b><p class="hint">أرسل إليه بيانات الدخول الآن، فكلمة المرور لا تظهر مرة أخرى: <bdi dir="ltr"><b>${esc(pw)}</b></bdi></p><a class="btn sm ok" target="_blank" rel="noopener" href="${waLink(ph, `أهلًا بك في موقع MR.MAS، تم قبول طلب انضمامك.\nرابط الدخول: https://mrmas.school/login.html\nرقم الجوال: ${ph}\nكلمة المرور: ${pw}\nغيّر كلمة المرور من صفحة حسابك بعد الدخول.`)}">إرسال بيانات الدخول عبر واتساب</a>`; el.scrollIntoView({ block: "center" }); }
+      if (r) { const el = $("#joinOk"); el.hidden = false; el.innerHTML = `<b>أُنشئ حساب ${esc(name)} ✓</b><p class="hint">أرسل إليه بيانات الدخول الآن، فكلمة المرور لا تظهر مرة أخرى: <bdi dir="ltr"><b>${esc(pw)}</b></bdi></p><a class="btn sm ok" target="_blank" rel="noopener" href="${waLink(ph, `أهلًا بك في موقع MR.MAS، تم قبول طلب انضمامك.\nرابط الدخول: https://mrmas.school/login.html#teacher\nرقم الجوال: ${ph}\nكلمة المرور: ${pw}\nغيّر كلمة المرور من صفحة حسابك بعد الدخول.`)}">إرسال بيانات الدخول عبر واتساب</a>`; el.scrollIntoView({ block: "center" }); }
     });
    if (r && !sc.length) { const a = document.querySelector("#mb .schk [data-all]"); if (a) a.checked = false; } };
   $("#addT").onclick = () => addTeacher();
