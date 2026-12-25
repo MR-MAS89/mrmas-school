@@ -136,7 +136,11 @@ export function finalScore(atts, mode) {
 // الدرجة المحتسبة: محوّلة إلى درجة الاحتساب، أو كما هي
 export const weighted = (fs, q) => (fs && q.counted ? (q.asIs ? r2(fs.score) : r2(fs.ratio * (Number(q.weight) || 0))) : null);
 export const wMax = (q, fs) => (q.asIs ? ((fs && fs.max) || q.max || "") : q.weight);
-export const countLabel = q => (!q.counted ? "غير محتسب" : q.asIs ? "محتسب بدرجته" : "محتسب من " + q.weight);
+// الاختبار المحتسب موجّه لشعب محددة (classes). الصيغة نفسها في assets/classes.js وقواعد الحماية
+export const inClasses = (q, s) => (q.classes || []).some(k => ["a", s.gender || "-"].some(x => k === [s.grade, s.section, x, s.school || ""].join("__")));
+// لمن يظهر الاختبار: المحتسب الإلكتروني لشعبه، وغيره بحسب أرقام الشعب
+export const quizFor = (q, s) => (q.counted && Array.isArray(q.classes) ? inClasses(q, s) : !Array.isArray(q.sections) || !q.sections.length || q.sections.map(Number).includes(Number(s.section)));
+export const countLabel = q => (!q.counted ? "تدريبي" : q.asIs ? "محتسب بدرجته" : "محتسب من " + q.weight);
 export const DEFAULT_SCALE = [{ min: 90, label: "ممتاز" }, { min: 80, label: "جيد جدًا" }, { min: 70, label: "جيد" }, { min: 50, label: "مقبول" }, { min: 0, label: "ضعيف" }];
 export function gradeLabel(ratio, scale) {
   if (ratio == null || isNaN(ratio)) return "";
@@ -245,7 +249,7 @@ export function buildReport({ stu, quizzes, attsByQuiz, lessons, progByStudent, 
   const official = [], br = {};
   let sS = 0, sM = 0;
   const classRatios = {}; // studentId -> {sum, max}
-  quizzes.filter(q => q.counted).forEach(q => {
+  quizzes.filter(q => q.counted && (quizFor(q, stu) || (attsByQuiz[q.id] || []).some(a => a.studentId === stu.id))).forEach(q => {
     const atts = (attsByQuiz[q.id] || []).filter(a => a.status === "submitted" && inRange(a.submittedAt, from, to));
     const by = {}; atts.forEach(a => (by[a.studentId] = by[a.studentId] || []).push(a));
     const per = roster.map(s => ({ s, fs: finalScore(by[s.id] || [], q.scoreMode) })).filter(x => x.fs);

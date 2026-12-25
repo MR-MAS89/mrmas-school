@@ -3,10 +3,12 @@
 //   <script type="module" src="../assets/quiz.js" data-quiz="معرّف-الاختبار"></script>
 //   window.mrmasCollect = () => ({ score, max, answers })   // تُستدعى عند انتهاء الوقت
 //   عند ضغط «إنهاء»: MRMAS.finish({ score, max, answers })
-//   صفحات بلا إجابات: await MRMAS.grade(الإجابات، التلميحات) تعيد { raw, s, keys } ثم MRMAS.finish كالمعتاد.
-//   من يصحح يحدده مدير الموقع لكل اختبار (gradeBy): site = خدمة الحسابات، وغيره = جهاز الطالب بمفتاح يُحمَّل عند البدء
+//   صفحات بلا إجابات: await MRMAS.grade(الإجابات، التلميحات) تعيد { raw, s, keys, ex } ثم MRMAS.finish كالمعتاد.
+//   المحتسب (counted): لطلاب الشعب الموجّه لها فقط، ويصححه الموقع دائمًا.
+//   التدريبي: للجميع. تُحفظ درجة الطالب المسجل، وغيره يرى درجته وتحليله دون الإجابات الصحيحة.
+//   من يصحح التدريبي يحدده مدير الموقع (gradeBy): site = خدمة الحسابات، وغيره = جهاز الطالب بمفتاح يُحمَّل عند البدء
 import { auth, db, authReady, getMe, myStudents, activeSid, doc, getDoc, setDoc, updateDoc, collection, query, where, getDocs, serverTimestamp,
-  quizState, finalScore, weighted, toDate, MODES, r2, gradeName, esc, minAr, countLabel, mkey, getSite, gradeLabel } from "./fb.js";
+  quizState, finalScore, weighted, toDate, MODES, r2, gradeName, esc, minAr, countLabel, mkey, getSite, gradeLabel, inClasses } from "./fb.js";
 
 // تصحيح سؤال واحد من 0 إلى 1. النسخة نفسها في tools/password-service.gs، وأي تعديل هنا يلزم هناك
 export function gradeOne(k, a) {
@@ -72,18 +74,18 @@ function stopTimer() { clearInterval(tmInt); if (tmEl) tmEl.remove(); document.b
 function timeUp() { timeUpRun(); }
 
 /* ---------- التصحيح ---------- */
-let KEY = null, SITE = null;   // SITE: بيانات المحاولة حين يصحح الموقع
+let KEY = null, SITE = null;   // SITE: بيانات الطلب حين يصحح الموقع (محاولة طالب، أو تدريب دون حفظ)
 async function loadKey() { if (!KEY) { const d = await getDoc(doc(db, "quizKeys", QID)); if (!d.exists()) throw new Error("nokey"); KEY = JSON.parse(d.data().key).k; } return KEY; }
 const askRetry = (t, btn) => new Promise(r => { screen(`<h2>لم يكتمل التصحيح</h2><p class="mq-e">${esc(t)}</p><p>إجاباتك محفوظة ما دامت هذه الصفحة مفتوحة. لا تغلقها.</p><button class="mq-b g" id="rt">${btn}</button>`); $("#rt").onclick = r; });
 M.grade = async (ans, hints) => {
   stopTimer();
-  if (M.mode === "student" && SITE) {
+  if (SITE) {
     for (let n = 0; ; n++) {
       screen("<p>جارٍ تصحيح الاختبار…</p>");
       try {
-        const r = await fetch(SITE.url, { method: "POST", body: JSON.stringify({ action: "grade", idToken: await auth.currentUser.getIdToken(), attempt: SITE.attempt(), ans, hints }) }).then(x => x.json());
-        if (r.ok) { SITE.saved = true; return r; }
-        if (["done", "late", "off"].includes(r.code)) { screen(`<h2>تعذّر تسليم المحاولة</h2><p class="mq-e">${esc(r.error)}</p><a class="mq-b" href="${ROOT}account.html">نتائجي</a>`); return new Promise(() => {}); }
+        const r = await fetch(SITE.url, { method: "POST", body: JSON.stringify({ ...(await SITE.body()), ans, hints }) }).then(x => x.json());
+        if (r.ok) { SITE.saved = true; if (M.mode === "preview") closeOv(); return r; }
+        if (["done", "late", "off"].includes(r.code)) { screen(`<h2>تعذّر تسليم المحاولة</h2><p class="mq-e">${esc(r.error)}</p>${SITE.free ? `<button class="mq-b" onclick="location.reload()">تحديث الصفحة</button>` : `<a class="mq-b" href="${ROOT}account.html">نتائجي</a>`}`); return new Promise(() => {}); }
         throw new Error(r.error || "");
       } catch (e) {
         // محاولتان تلقائيتان بفاصل عشوائي حتى لا تتزاحم أجهزة الصف، ثم يعيد الطالب بنفسه
@@ -93,7 +95,7 @@ M.grade = async (ans, hints) => {
     }
   }
   for (;;) {
-    try { const k = await loadKey(), raw = k.map((q, i) => gradeOne(q, ans[i])); if (M.mode === "free" || M.mode === "preview") closeOv(); return { raw, s: raw.map((v, i) => (hints[i] ? Math.max(0, v - HINT) : v)), keys: k.map(q => q.a) }; }
+    try { const k = await loadKey(), raw = k.map((q, i) => gradeOne(q, ans[i])); if (M.mode === "free" || M.mode === "preview") closeOv(); return { raw, s: raw.map((v, i) => (hints[i] ? Math.max(0, v - HINT) : v)), keys: k.map(q => q.a), ex: k.map(q => q.e || "") }; }
     catch (e) { await askRetry("تعذّر تحميل مفتاح التصحيح. تأكد من الإنترنت.", "إعادة المحاولة"); screen("<p>جارٍ التصحيح…</p>"); }
   }
 };
@@ -107,6 +109,8 @@ async function main() {
   catch (e) { setMode("free"); return closeOv(); }
   M.reveal = q.reveal || "answers";
   const site = q.gradeBy === "site";
+  // تصحيح تدريب لا تُحفظ درجته: للزائر، ولمن لا تصله صلاحية المفتاح في المعاينة
+  const freeGrade = async () => { const conf = await getSite(); if (!conf.pwService) return false; SITE = { url: conf.pwService, free: true, body: () => ({ action: "gradeFree", quiz: QID }) }; return true; };
   // صفحات بلا إجابات: يُحمَّل المفتاح مبكرًا حتى يعمل التصحيح ولو انقطع الإنترنت بعد البدء
   if (!site) loadKey().catch(() => {});
   const user = await authReady();
@@ -116,30 +120,32 @@ async function main() {
     <li><span>الاختبار</span><b>${esc(q.title)}</b></li>
     <li><span>الوقت</span><b>${timerMin ? minAr(timerMin) : "مفتوح"}</b></li>
     <li><span>عدد المحاولات</span><b>${limit ? limit : "مفتوح"}</b></li>
-    <li><span>الاحتساب</span><b>${countLabel(q)}</b></li>${extra || ""}</ul>`;
+    <li><span>فئة الاختبار</span><b>${countLabel(q)}</b></li>${extra || ""}</ul>`;
 
   // المعلم والمدير: معاينة
   if (user) {
     const me = await getMe(user.uid).catch(() => null);
-    if (me && (me.role === "admin" || me.role === "teacher")) { M.student = { name: "معاينة المعلم", section: "" }; setMode("preview"); banner("وضع المعاينة للمعلم – لا تُحفظ النتيجة"); return closeOv(); }
+    if (me && (me.role === "admin" || me.role === "teacher")) { if (site) { try { await loadKey(); } catch (e) { if (q.counted) return screen(`<h2>${esc(q.title)}</h2><p>المعاينة لمعلم المادة ومدير الموقع فقط.</p><a class="mq-b o" href="${ROOT}">الصفحة الرئيسية</a>`); await freeGrade(); } } M.student = { name: "معاينة المعلم", section: "" }; setMode("preview"); banner("وضع المعاينة للمعلم – لا تُحفظ النتيجة"); return closeOv(); }
   }
   if (!st.open) return screen(`<h2>${esc(q.title)}</h2><p class="mq-e">${st.why}</p><a class="mq-b o" href="${ROOT}">الصفحة الرئيسية</a>`);
 
   const asGuest = (why) => {
-    // ما يصححه الموقع لا يُحل كزائر، حتى لا تُستخرج منه الإجابات
-    if (site) return screen(`<h2>${esc(q.title)}</h2>${why ? `<p class="mq-e">${why}</p>` : "<p>هذا الاختبار للطلاب المسجلين. سجّل الدخول لتبدأ.</p>"}${info()}${user ? `<a class="mq-b" href="${ROOT}account.html">إلى حسابي</a>` : `<a class="mq-b" href="${loginUrl}">تسجيل الدخول</a>`}<a class="mq-b o" href="${ROOT}">الصفحة الرئيسية</a>`);
+    if (q.counted) return screen(`<h2>${esc(q.title)}</h2><p class="mq-e">${why || "هذا اختبار محتسب، يفتحه الطلاب المسجلون في الشعب الموجّه لها. سجّل الدخول لتبدأ."}</p>${info()}${user ? `<a class="mq-b" href="${ROOT}account.html">إلى حسابي</a>` : `<a class="mq-b" href="${loginUrl}">تسجيل الدخول</a>`}<a class="mq-b o" href="${ROOT}">الصفحة الرئيسية</a>`);
     screen(`<h2>${esc(q.title)}</h2>${why ? `<p class="mq-e">${why}</p>` : ""}${info()}
-      <p>${user ? "" : "سجّل الدخول لتُحفظ نتيجتك ويراها معلمك."}</p>
+      <p>${user ? "" : "اختبار تدريبي. سجّل الدخول لتُحفظ درجتك وترى الإجابات الصحيحة، أو حلّه الآن لتعرف درجتك ومستواك."}</p>
       ${user ? "" : `<a class="mq-b" href="${loginUrl}">تسجيل الدخول</a>`}
-      <button class="mq-b o" id="g">الحل كزائر (لن تُحفظ النتيجة)</button>`);
-    $("#g").onclick = () => { M.student = { name: "زائر", section: "" }; setMode("guest"); closeOv(); banner("تحلّ كزائر – لن تُحفظ النتيجة"); if (timerMin) startTimer(Date.now() + timerMin * 60000, timerMin * 60000, timeUp); };
+      <button class="mq-b o" id="g">الحل دون حفظ الدرجة</button><p class="mq-e" id="er"></p>`);
+    $("#g").onclick = async e => { e.target.disabled = true; if (site && !await freeGrade()) { $("#er").textContent = "خدمة التصحيح غير متاحة الآن. حاول لاحقًا."; e.target.disabled = false; return; }
+      if (site) M.noKeys = user ? "الإجابات الصحيحة تظهر لطلاب هذا الصف بعد التسليم." : "سجّل الدخول وحلّ الاختبار بحسابك لترى الإجابات الصحيحة وتُحفظ درجتك."; M.student = { name: "زائر", section: "" }; setMode("guest"); closeOv(); banner("تدريب دون حفظ الدرجة"); if (timerMin) startTimer(Date.now() + timerMin * 60000, timerMin * 60000, timeUp); };
   };
   if (!user) return asGuest();
 
   const list = await myStudents(user.uid).catch(() => []);
   const stu = list.find(s => s.id === activeSid.get() && s.status === "active") || (list.filter(s => s.status === "active").length === 1 ? list.find(s => s.status === "active") : null);
   if (!stu) return screen(`<h2>${esc(q.title)}</h2><p class="mq-e">اختر الطالب أولًا من صفحة حسابك، أو انتظر موافقة المعلم على الحساب.</p><a class="mq-b" href="${ROOT}account.html">إلى حسابي</a>`);
-  if (Number(stu.grade) !== Number(q.grade)) return asGuest(`هذا الاختبار لـ${gradeName(q.grade)}، و${esc(stu.name.split(" ")[0])} في ${gradeName(stu.grade)}.`);
+  if (q.counted && !inClasses(q, stu)) return asGuest(`هذا اختبار محتسب موجّه لشعب محددة، وشعبة ${esc(stu.name.split(" ")[0])} (${gradeName(stu.grade)} – ${stu.section}) ليست منها. إن كان ذلك خطأ فأخبر المعلم.`);
+  if (q.counted && !site) return screen(`<h2>${esc(q.title)}</h2><p class="mq-e">الاختبار غير جاهز للتصحيح بعد. أخبر معلمك.</p>`);
+  if (Number(stu.grade) !== Number(q.grade)) return asGuest(`هذا الاختبار ${gradeName(q.grade).replace(/^ال/, "لل")}، و${esc(stu.name.split(" ")[0])} في ${gradeName(stu.grade)}.`);
 
   let atts = (await getDocs(query(collection(db, "attempts"), where("ownerUid", "==", user.uid), where("quizId", "==", QID)))).docs
     .map(d => ({ id: d.id, ...d.data() })).filter(a => a.studentId === stu.id);
@@ -150,7 +156,7 @@ async function main() {
   const fsLine = fs ? `<li><span>درجتك المعتمدة (${MODES[q.scoreMode] || "الأعلى"})</span><b>${fs.score} من ${fs.max}${q.counted && !q.asIs ? ` = ${weighted(fs, q)} من ${q.weight}` : ""}</b></li>` : "";
 
   let cur = null;
-  if (site) { const conf = await getSite(); if (!conf.pwService) return screen(`<h2>${esc(q.title)}</h2><p class="mq-e">خدمة التصحيح غير متاحة الآن. أخبر معلمك.</p>`); SITE = { url: conf.pwService, attempt: () => cur.id }; }
+  if (site) { const conf = await getSite(); if (!conf.pwService) return screen(`<h2>${esc(q.title)}</h2><p class="mq-e">خدمة التصحيح غير متاحة الآن. أخبر معلمك.</p>`); SITE = { url: conf.pwService, body: async () => ({ action: "grade", idToken: await auth.currentUser.getIdToken(), attempt: cur.id }) }; }
   const begin = async (resume) => {
     if (resume) cur = live;
     else {
@@ -209,8 +215,8 @@ const _guestFinish = async (res, auto) => {
   if (M.mode !== "guest") return { saved: false };
   stopTimer(); res = res || {};
   screen(`<h2>${auto ? "⏰ انتهى الوقت" : "نتيجتك"}</h2><div class="mq-sc">${r2(Number(res.score) || 0)} <small style="font-size:24px">من</small> ${Number(res.max) || 0}</div>
-    <p>لم تُحفظ النتيجة لأنك تحلّ كزائر.</p><button class="mq-b" id="rv">${M.reveal === "answers" ? "مراجعة الإجابات وتحليل أدائي" : "عرض تحليل أدائي"}</button>
-    <a class="mq-b g" href="${loginUrl}">سجّل الدخول لتُحفظ نتائجك</a>`);
+    <p>هذه درجتك في التدريب، ولم تُحفظ.</p><button class="mq-b" id="rv">${M.reveal === "answers" && !SITE ? "مراجعة الإجابات وتحليل أدائي" : "عرض تحليل أدائي"}</button>
+    ${auth.currentUser ? "" : `<a class="mq-b g" href="${loginUrl}">سجّل الدخول لتُحفظ درجاتك</a>`}`);
   if ($("#rv")) $("#rv").onclick = closeOv;
   return { saved: false };
 };

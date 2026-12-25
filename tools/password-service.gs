@@ -19,11 +19,11 @@ const API_KEY = "AIzaSyCQ8WOWlO5MUNhOR9Kuqp1jbsqrEoH9iY0";
 function doPost(e) {
   try {
     const req = JSON.parse(e.postData.contents || "{}");
-    const acts = { emailSend: emailSend_, emailVerify: emailVerify_, login: emailLogin_, resetSend: resetSend_, resetDo: resetDo_, grade: grade_ };
+    const acts = { emailSend: emailSend_, emailVerify: emailVerify_, login: emailLogin_, resetSend: resetSend_, resetDo: resetDo_, grade: grade_, gradeFree: gradeFree_ };
     const act = Object.prototype.hasOwnProperty.call(acts, req.action) ? acts[req.action] : null;
     if (req.action && !act) throw new Error("طلب غير معروف.");
     // التصحيح بلا قفل: صف كامل قد يسلّم في اللحظة نفسها، ويمنع التكرار شرط وقت التعديل
-    if (act === grade_) return json_(Object.assign({ ok: true }, grade_(req)));
+    if (act === grade_ || act === gradeFree_) return json_(Object.assign({ ok: true }, act(req)));
     // قفل واحد: لا تتزامن محاولتان فتتجاوزا حد المحاولات
     const lock = LockService.getScriptLock(); lock.waitLock(20000);
     try { return json_(Object.assign({ ok: true }, (act || setPassword_)(req))); } finally { lock.releaseLock(); }
@@ -201,7 +201,28 @@ function grade_(req) {
   const w = UrlFetchApp.fetch(DOCS + "attempts/" + req.attempt + "?" + Object.keys(f).map(x => "updateMask.fieldPaths=" + x).join("&") + "&currentDocument.updateTime=" + encodeURIComponent(raw[0].updateTime),
     { method: "patch", contentType: "application/json", payload: JSON.stringify({ fields: enc_(f).mapValue.fields }), headers: H, muteHttpExceptions: true });
   if (w.getResponseCode() >= 300) fail_("تعذّر حفظ النتيجة. حاول مرة أخرى.");
-  return { raw: pts, s: s, score: score, max: k.length, keys: quiz.reveal === "score" ? null : k.map(q => q.a) };
+  return { raw: pts, s: s, score: score, max: k.length, keys: quiz.reveal === "score" ? null : k.map(q => q.a), ex: quiz.reveal === "score" ? null : k.map(q => q.e || "") };
+}
+// تصحيح تدريب دون حساب ودون حفظ: للاختبارات التدريبية المفتوحة فقط، ولا يعيد الإجابات الصحيحة
+function gradeFree_(req) {
+  const id = String(req.quiz || ""); if (!/^[a-z0-9-]{3,60}$/.test(id)) fail_("الاختبار غير معروف.", "off");
+  const cache = CacheService.getScriptCache(), now = Date.now();
+  // حد عام في الدقيقة، حتى لا يستهلك أحد حصة الخدمة اليومية المخصصة للطلاب
+  const mk = "fr" + Math.floor(now / 60000), n = Number(cache.get(mk)) || 0; if (n >= 120) fail_("الخدمة مشغولة الآن. حاول بعد دقيقة."); cache.put(mk, String(n + 1), 120);
+  let c = cache.get("fq_" + id);
+  if (!c) {
+    const H = { Authorization: "Bearer " + accessToken_() }, r = UrlFetchApp.fetchAll(["quizzes/" + id, "quizKeys/" + id].map(p => ({ url: DOCS + p, headers: H, muteHttpExceptions: true })));
+    if (r.some(x => x.getResponseCode() >= 300 && x.getResponseCode() !== 404)) fail_("تعذّر قراءة البيانات. حاول مرة أخرى.");
+    const d = r.map(x => (x.getResponseCode() === 404 ? null : plain_(JSON.parse(x.getContentText()).fields || {})));
+    c = JSON.stringify(d[0] && d[1] ? { s: d[0].gradeBy === "site", c: !!d[0].counted, o: d[0].open === true, a: d[0].openAt || null, b: d[0].closeAt || null, k: JSON.parse(d[1].key).k } : { s: false });
+    if (c.length < 90000) cache.put("fq_" + id, c, 300);
+  }
+  const q = JSON.parse(c);
+  if (!q.s || q.c) fail_("هذا الاختبار ليس متاحًا للتدريب دون حساب. حدّث الصفحة.", "off");
+  if (!q.o || (q.a && now < Date.parse(q.a)) || (q.b && now > Date.parse(q.b) + 300000)) fail_("الاختبار مغلق حاليًا.", "off");
+  const ans = Array.isArray(req.ans) ? req.ans : [], hints = Array.isArray(req.hints) ? req.hints : [];
+  const pts = q.k.map((x, i) => gradeOne_(x, ans[i])), s = pts.map((v, i) => (hints[i] === true ? Math.max(0, v - 0.25) : v));
+  return { raw: pts, s: s, score: Math.round(s.reduce((a, b) => a + b, 0) * 100) / 100, max: q.k.length, keys: null, ex: null };
 }
 function enc_(v) {
   if (v instanceof Date) return { timestampValue: v.toISOString() };

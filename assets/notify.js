@@ -2,7 +2,7 @@
 // مصدران: (1) سجلات notices التي تنشئها لوحة التحكم عند نشر مادة أو إظهار درس أو جدولة اختبار
 //          (2) تنبيهات تُحسب عند الطالب: اختبار مفتوح الآن، وتذكير قبل الإغلاق بـ24 ساعة لمن لم يسلّم
 // كل تنبيه يظهر للطالب الذي يخصه فقط: الصف نفسه، والشعبة إن حُدّدت شعب بعينها.
-import { db, auth, collection, query, where, getDocs, toDate, quizState } from "./fb.js";
+import { db, auth, collection, query, where, getDocs, toDate, quizState, quizFor } from "./fb.js";
 import { fetchLive, startFab } from "./live-fab.js";
 import "./site-fab.js";
 
@@ -51,7 +51,7 @@ function textOf(n, f) {
 
 async function collect(stu) {
   const uid = auth.currentUser && auth.currentUser.uid, now = Date.now(), out = [];
-  const forMe = x => !Array.isArray(x.sections) || !x.sections.length || x.sections.map(Number).includes(Number(stu.section));
+  const forMe = x => quizFor(x.classes ? { ...x, counted: true } : x, stu);
   const [ns, qz, atts] = await Promise.all([
     getDocs(query(collection(db, "notices"), where("grade", "==", Number(stu.grade)))).then(r => r.docs.map(d => ({ id: d.id, ...d.data() }))).catch(() => []),
     getDocs(query(collection(db, "quizzes"), where("grade", "==", Number(stu.grade)))).then(r => r.docs.map(d => ({ id: d.id, ...d.data() }))).catch(() => []),
