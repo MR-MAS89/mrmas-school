@@ -24,7 +24,7 @@
 html{scroll-behavior:smooth}
 body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.9 Cairo,Tahoma,"Segoe UI",sans-serif}
 a{color:inherit}
-.wrap{max-width:1040px;margin:0 auto;padding:0 18px}
+.wrap{max-width:1216px;margin:0 auto;padding:0 18px}
 
 /* الترويسة: الخط الواحد */
 .hw{width:min(1180px,100% - 36px);margin-inline:auto}
@@ -40,6 +40,7 @@ a{color:inherit}
 .stage{flex:1;position:relative;min-height:240px}.stage svg{position:absolute;inset:0;width:100%;height:100%}
 .stage path{fill:none;stroke:#fff;stroke-width:4;stroke-linecap:round;stroke-linejoin:round}.stage path.l{stroke:#f0b92e;stroke-width:7}
 .ln{fill:#fff;font-weight:700;font-size:26px;text-anchor:middle}.ln.s{fill:#f0b92e;font-size:22px}
+.tall .ln{font-size:54px}.tall .ln.s{font-size:44px}.stage .tall path{stroke-width:8}.stage .tall path.l{stroke-width:14}.stage svg{overflow:visible}
 .stage g{opacity:0;transition:opacity .2s ease}.stage g.on{opacity:1;transition-delay:.5s}
 .htabs{display:grid;grid-template-columns:repeat(3,1fr);border-top:1px solid #33477a}
 .htabs button{font:inherit;text-align:start;padding:14px 0 18px;margin-top:-3px;background:none;border:0;border-top:5px solid transparent;color:#b9c6e4;cursor:pointer;transition:color .2s ease}
@@ -224,6 +225,9 @@ footer .logo{height:120px;margin:0 auto 10px}
 [hidden]{display:none!important}
 .topr{display:flex;align-items:center;gap:18px}
 .acct{display:inline-flex;align-items:center;gap:6px;color:#fff;text-decoration:none;font-weight:700;font-size:15px;border:1.5px solid rgba(255,255,255,.35);border-radius:30px;padding:4px 14px;transition:.2s;max-width:190px}
+@media (max-width:900px){.hnav{display:none}.topr{gap:8px}}
+@media (max-width:350px){.topr:has(.gearw) .acct.inst{display:none}}
+@media (max-width:1100px){.acct.inst{width:44px;height:44px;padding:0;justify-content:center;flex:none}.acct.inst span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}}
 .acct.inst{background:rgba(240,185,46,.15);border-color:#f0b92e;color:#f0b92e;font:inherit;font-weight:700;font-size:15px;cursor:pointer}.acct[hidden]{display:none}.acct span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .acct svg{width:18px;height:18px;flex:0 0 18px;fill:none;stroke:currentColor;stroke-width:2}
 .acct.hasg{padding:3px 14px 3px 4px;padding-inline:4px 14px}
@@ -277,7 +281,7 @@ footer .logo{height:120px;margin:0 auto 10px}
 .qa2{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:6px}.btn.sh{background:#c8940f;color:#1a1a1a}.qmsg{min-height:1.6em;margin:6px 0 0;font-size:14px;color:#12803c;font-weight:600}
 @media (max-width:820px){
  .hnav{display:none}.duo{grid-template-columns:1fr;gap:44px}.band{padding:56px 0}.bio{margin-top:64px}.hgo{gap:4px 22px}
- .htabs span{display:none}.stage .ln{font-size:54px}.stage .ln.s{font-size:44px}.stage path{stroke-width:8}.stage path.l{stroke-width:14}.stage svg{overflow:visible}.hero .logo{height:64px}.go{padding:0 20px}
+ .htabs span{display:none}.stage{min-height:200px}.hero .logo{height:64px}.go{padding:0 20px}
  .stats,.ibar{justify-content:center}
  .hgrid{grid-template-columns:1fr;gap:20px;text-align:center}
  .phw{max-width:250px}
@@ -305,16 +309,16 @@ footer .logo{height:120px;margin:0 auto 10px}
  <div class="hw top">
   <img class="logo" src="logo.png" alt="شعار MR.MAS">
   <nav class="hnav" aria-label="أقسام الموقع"><a href="#materials">الدروس</a><a href="/challenges.html">التحديات</a><a href="/library.html">الرزم</a><a href="/teacher.html" data-teach>المعلمون</a></nav>
-  <div class="topr"><button class="acct inst" type="button" data-install hidden><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="6" y="2" width="12" height="20" rx="3"/><path d="M12 7v7M9 11l3 3 3-3"/></svg><span>ثبّت التطبيق</span></button><span data-bell hidden></span><a class="acct" id="acct" href="login.html"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="8" r="4"/><path d="M4 21v-1a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v1"/></svg><span>تسجيل الدخول</span></a></div>
+  <div class="topr"><button class="acct inst" type="button" data-install title="ثبّت التطبيق" hidden><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="6" y="2" width="12" height="20" rx="3"/><path d="M12 7v7M9 11l3 3 3-3"/></svg><span>ثبّت التطبيق</span></button><span data-bell hidden></span><a class="acct" id="acct" href="login.html"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="8" r="4"/><path d="M4 21v-1a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v1"/></svg><span>تسجيل الدخول</span></a></div>
  </div>
  <div class="hw hmain">
   <h1>اختر مادتك وابدأ الدرس</h1>
-  <div class="hgo"><a class="go" id="hGo" href="ar10/arud.html">افتح درس المقاطع الصوتية</a><a class="lk" href="#materials">كل الدروس</a></div>
+  <div class="hgo"><a class="go" id="hGo" href="ph10/displacement.html">افتح درس الإزاحة</a><a class="lk" href="#materials">كل الدروس</a></div>
   <div class="stage"><svg viewBox="0 0 1000 300" role="img" aria-label="خط ذهبي يرسم فكرة الدرس"><path class="l"/>
-   <g class="on"><text class="ln" x="890" y="70">يا</text><text class="ln" x="640" y="70">صا</text><text class="ln" x="430" y="70">حِـ</text><text class="ln" x="190" y="70">بي</text><text class="ln s" x="890" y="250">طويل</text><text class="ln s" x="640" y="250">طويل</text><text class="ln s" x="430" y="250">قصير</text><text class="ln s" x="190" y="250">طويل</text></g>
-   <g><path d="M925 225 L85 105" stroke-dasharray="4 13"/><path d="M104 92 L82 104 L98 124"/><text class="ln" x="925" y="275">البيت</text><text class="ln" x="80" y="70">المدرسة</text><text class="ln" x="540" y="142">الإزاحة</text><text class="ln s" x="700" y="66">المسافة</text></g>
-   <g><circle cx="500" cy="150" r="13" fill="#fff"/><text class="ln" x="640" y="118">نقطة انعطاف</text><text class="ln s" x="262" y="125">مقعر للأسفل</text><text class="ln s" x="738" y="190">مقعر للأعلى</text></g></svg></div>
-  <div class="htabs" role="group" aria-label="اختر المادة"><button type="button" data-sub="اللغة العربية" aria-pressed="true"><b>العربية</b><span>المقاطع الصوتية، الصف العاشر</span></button><button type="button" data-sub="الفيزياء" aria-pressed="false"><b>الفيزياء</b><span>الإزاحة، الصف العاشر</span></button><button type="button" data-sub="الرياضيات" aria-pressed="false"><b>الرياضيات</b><span>التقعر، الصف الثاني عشر</span></button></div>
+   <g class="on"><path d="M925 225 L85 105" stroke-dasharray="4 13"/><path d="M104 92 L82 104 L98 124"/><text class="ln" x="925" y="275">البيت</text><text class="ln" x="80" y="54">المدرسة</text><text class="ln" x="540" y="142">الإزاحة</text><text class="ln s" x="700" y="66">المسافة</text></g>
+   <g><circle cx="500" cy="150" r="13" fill="#fff"/><text class="ln" x="640" y="118">نقطة انعطاف</text><text class="ln s" x="262" y="125">مقعر للأسفل</text><text class="ln s" x="738" y="190">مقعر للأعلى</text></g>
+   <g><text class="ln" x="890" y="70">يا</text><text class="ln" x="640" y="70">صا</text><text class="ln" x="430" y="70">حِـ</text><text class="ln" x="190" y="70">بي</text><text class="ln s" x="890" y="250">طويل</text><text class="ln s" x="640" y="250">طويل</text><text class="ln s" x="430" y="250">قصير</text><text class="ln s" x="190" y="250">طويل</text></g></svg></div>
+  <div class="htabs" role="group" aria-label="اختر المادة"><button type="button" data-sub="الفيزياء" aria-pressed="true"><b>الفيزياء</b><span>الإزاحة، الصف العاشر</span></button><button type="button" data-sub="الرياضيات" aria-pressed="false"><b>الرياضيات</b><span>التقعر، الصف الثاني عشر</span></button><button type="button" data-sub="اللغة العربية" aria-pressed="false"><b>العربية</b><span>المقاطع الصوتية، الصف العاشر</span></button></div>
  </div>
 </header>
 
@@ -496,12 +500,21 @@ const HERO = { "اللغة العربية": ["المقاطع الصوتية", "a
 const heroEl = document.getElementById("hero"), hGo = document.getElementById("hGo"), hTabs = [...heroEl.querySelectorAll("[data-sub]")];
 let heroOpen = null; // تُضبط بعد تحميل الدروس: تعيد رابط الدرس إن كان منشورًا لهذا الزائر
 {
-  const svg = heroEl.querySelector(".stage svg"), K = matchMedia("(max-width:820px)").matches ? 2 : 1, y = v => 150 + (v - 150) * K;
-  if (K > 1) { svg.setAttribute("viewBox", "0 -170 1000 640"); svg.querySelectorAll("text").forEach(t => { t.setAttribute("y", y(Number(t.getAttribute("y"))) + 10); t.setAttribute("x", Math.min(885, Math.max(125, t.getAttribute("x")))); }); svg.querySelectorAll("g path").forEach(p => p.setAttribute("transform", `translate(0 ${150 - 150 * K}) scale(1 ${K})`)); }
-  const to = lineMorph(svg.querySelector(".l"), [
-    t => { const x = 980 - 960 * t; let v = 130; for (const c of [765, 520, 340]) v += 30 * Math.exp(-(((x - c) / 13) ** 2)); if (x > 365 && x < 495) v = 130 + 72 * Math.sin(Math.PI * (x - 365) / 130); return [x, y(v)]; },
-    t => [925 - 840 * t, y(225 - 120 * t - 123 * Math.sin(t * Math.PI * 3) * Math.sin(t * Math.PI))],
-    t => { const x = 960 - 920 * t, u = (x - 500) / 460; return [x, y(150 - (u ** 3 - u) * 300)]; }].map(curve)), gs = svg.querySelectorAll("g");
+  // الرسم أطول على الشاشات الضيقة، ويُعاد حسابه إن تغيّر عرض الشاشة (تدوير الهاتف)
+  const svg = heroEl.querySelector(".stage svg"), gs = svg.querySelectorAll("g"), mq = matchMedia("(max-width:820px)"), shapes = [];
+  const tx = [...svg.querySelectorAll("text")].map(t => [t, Number(t.getAttribute("x")), Number(t.getAttribute("y"))]);
+  const fit = () => {
+    const K = mq.matches ? 2 : 1, y = v => 150 + (v - 150) * K;
+    svg.classList.toggle("tall", K > 1); svg.setAttribute("viewBox", K > 1 ? "0 -170 1000 640" : "0 0 1000 300");
+    tx.forEach(([t, a, b]) => { t.setAttribute("x", K > 1 ? Math.min(885, Math.max(125, a)) : a); t.setAttribute("y", K > 1 ? y(b) + 10 : b); });
+    svg.querySelectorAll("g path").forEach(p => p.setAttribute("transform", `translate(0 ${150 - 150 * K}) scale(1 ${K})`));
+    [t => [925 - 840 * t, y(225 - 120 * t - 123 * Math.sin(t * Math.PI * 3) * Math.sin(t * Math.PI))],
+      t => { const x = 960 - 920 * t, u = (x - 500) / 460; return [x, y(150 - (u ** 3 - u) * 300)]; },
+      t => { const x = 980 - 960 * t; let v = 130; for (const c of [765, 520, 340]) v += 30 * Math.exp(-(((x - c) / 13) ** 2)); if (x > 365 && x < 495) v = 130 + 72 * Math.sin(Math.PI * (x - 365) / 130); return [x, y(v)]; }].forEach((f, i) => { shapes[i] = curve(f); });
+  };
+  fit();
+  const to = lineMorph(svg.querySelector(".l"), shapes);
+  mq.addEventListener("change", () => { fit(); to(hTabs.findIndex(b => b.getAttribute("aria-pressed") === "true")); });
   hTabs.forEach((b, i) => b.onclick = () => { hTabs.forEach(x => x.setAttribute("aria-pressed", x === b)); gs.forEach((g, k) => g.classList.toggle("on", k === i)); to(i); heroSet(b.dataset.sub); });
 }
 function heroSet(sb) {
@@ -512,7 +525,7 @@ if (TP) {
   // صفحة المعلم الخاصة: التعريف به أولًا، ثم مواده
   heroEl.querySelector(".hmain").remove(); heroEl.style.minHeight = "0"; heroEl.classList.add("tp");
   const bd = document.createElement("div"); bd.className = "band"; bd.style.cssText = "margin-top:0;padding:24px 0 56px"; bd.innerHTML = '<div class="hw"></div>';
-  const bio = document.getElementById("bio"); bio.style.marginTop = "0"; bio.querySelector(".hgrid").dataset.h = "h1"; bd.firstChild.append(bio); heroEl.after(bd);
+  const bio = document.getElementById("bio"); bio.style.marginTop = "0"; bio.style.visibility = "hidden"; bio.querySelector(".hgrid").dataset.h = "h1"; bd.firstChild.append(bio); heroEl.after(bd);
   document.title = `${TP.name} – ${TP.role} | MR.MAS`;
   const h = sec.querySelector("h2"); h.textContent = `مواد ${TP.sub}`;
   h.insertAdjacentHTML("afterend", `<p class="sub"><a href="library.html?q=${encodeURIComponent(TP.sub)}">📚 رزم ${TP.sub} في المكتبة</a> · <a href="/">عرض جميع المواد في الموقع</a></p>`);
@@ -522,6 +535,7 @@ const profP = showTeacher(TP ? TP.sub : "اللغة العربية").catch(() =>
 const lessonsP = getLessons().catch(() => []), booksP = getBooks().catch(() => []);
 const [user, site] = await Promise.all([authReady(), getSite()]);
 // روابط «المعلمون»: يخفيها مدير الموقع من الإعدادات ← المظهر والواجهة
+if (TP) profP.then(() => { document.getElementById("bio").style.visibility = ""; });
 profP.then(() => {
   document.querySelectorAll('[data-teach],.bio .lk[href="/teacher.html"]').forEach(a => a.hidden = site.teachHome === false);
   document.querySelectorAll("[data-join]").forEach(a => a.hidden = site.joinOn === false);
