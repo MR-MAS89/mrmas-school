@@ -117,6 +117,7 @@ body.mini .kid{justify-content:center}
 <script type="module">
 import { ICP } from "./assets/icons.js";
 import { bnavHTML, gearHTML, bindGear } from "./assets/bnav.js";
+import { emailGate, emailDialog, myEmail } from "./assets/email.js";
 import { auth, db, authReady, getSite, getMe, weakPw, PW_MIN, myStudents, activeSid, gradeName, errAr, esc, signOut, doc, setDoc, addDoc, collection, serverTimestamp, updatePassword, reauthenticateWithCredential, EmailAuthProvider } from "./assets/fb.js";
 import { getLessons, getProgress, progressOf, planStatus, fmtDay, trackable, mkey, quizState } from "./assets/fb.js";
 import { getDocs, getDoc, query, where, finalScore, weighted, wMax, gradeLabel, MODES, toDate } from "./assets/fb.js";
@@ -138,6 +139,7 @@ if (!me) {
 }
 if (["admin", "teacher", "principal", "supervisor"].includes(me.role)) $("#toAdmin").hidden = false;
 const logout = async () => { await signOut(auth); activeSid.set(null); location.href = "./"; };
+await emailGate(user, me, site, logout);
 $("#gearw").innerHTML = gearHTML();
 const openSet = k => { const d = document.getElementById("set_" + k) || document.getElementById(k); if (d) { d.open = true; d.scrollIntoView({ block: "start", behavior: "smooth" }); } };
 bindGear({ onLogout: logout, onSection: k => { if (sec !== "settings") go("settings"); setTimeout(() => openSet(k), 60); } });
@@ -334,6 +336,7 @@ function secSettings() {
     <div class="list">${students.map(s => `<div class="st"><span class="av stav${avCls(s)}">${avIn(s)}</span><span class="tx"><b>${esc(s.name)}</b><small>${gradeName(s.grade)} – الشعبة ${s.section} · ${esc(s.school)}</small></span><span class="sa"><span class="pill ${s.status}">${statusAr[s.status] || s.status}</span></span></div>`).join("") || '<p class="empty">لا يوجد طلاب في هذا الحساب بعد.</p>'}</div>
     <p class="hint ih">${I("lock", "sm")} بيانات الطالب مقفلة بعد التسجيل. لتصحيح أي بيان تواصل مع المعلم.</p>
     <button class="btn full ghost" id="add" type="button">+ إضافة طالب آخر</button></div></details>
+   ${site.emailOn && site.pwService ? `<div class="card" id="emCard"><h2 class="ih" style="margin:0">${I("mail")} البريد الإلكتروني</h2><p id="emNow" style="margin:6px 0 10px">${me.emailOk ? "جارٍ التحميل…" : "لم تؤكد بريدًا بعد. به تدخل وتستعيد كلمة المرور."}</p><button class="btn ghost" type="button" id="emBtn">${me.emailOk ? "تغيير البريد" : "تأكيد البريد"}</button></div>` : ""}
    <details class="card coll" id="pwd"><summary><h2 class="ih" style="margin:0">${I("key")} تغيير كلمة المرور</h2><span class="cs"><span class="chv" aria-hidden="true"></span></span></summary><form class="cb" id="pf" novalidate>
     <label for="p0">كلمة المرور الحالية</label><input id="p0" type="password" autocomplete="current-password">
     <label for="p1">كلمة المرور الجديدة</label><input id="p1" type="password" autocomplete="new-password" aria-describedby="p1h"><p class="hint" id="p1h">${PW_MIN(me.role && me.role !== "family")} أحرف أو أرقام على الأقل، ولا تستعمل رقم جوالك.</p>
@@ -348,6 +351,10 @@ function bindSettings() {
     if (k === "auto") { try { localStorage.removeItem("masTheme"); } catch (er) {} delete document.documentElement.dataset.theme; } else { LS("masTheme", k); document.documentElement.dataset.theme = k; }
     drawMain(); $("#thm").closest("details").open = true; };
   $("#add").onclick = () => openForm();
+  if ($("#emBtn")) {
+    if (me.emailOk) myEmail(user.uid).then(v => { const n = $("#emNow"); if (n) n.innerHTML = v ? `بريدك المؤكد: <b dir="ltr">${esc(v)}</b>` : "بريدك مؤكد."; });
+    $("#emBtn").onclick = async () => { const v = await emailDialog({ user, site, change: !!me.emailOk }); if (v) { me.emailOk = true; drawMain(); } };
+  }
   $("#pf").onsubmit = async e => {
     e.preventDefault(); const m = $("#pmsg"), p0 = $("#p0").value, p1 = $("#p1").value;
     { const w = weakPw(p1, me.phone, me.role && me.role !== "family"); if (w) return setMsg(m, w); }
@@ -381,7 +388,8 @@ async function boot() {
   const actives = students.filter(s => s.status === "active");
   if (!actives.find(s => s.id === cur)) { cur = actives.length ? actives[0].id : null; activeSid.set(cur); }
   stu = students.find(s => s.id === cur) || null;
-  sec = stu ? pickSec() : (students.length ? "overview" : "overview");
+  // المعلم والإداري بلا أبناء: تفتح له الإعدادات مباشرة (كلمة المرور والبريد)
+  sec = stu ? pickSec() : me.role && me.role !== "family" ? "settings" : "overview";
   D = null; badges = {}; drawNav(); drawMain();
   completeProfiles(students, user.uid);
   if (window.MASNotify && stu) MASNotify.start(stu);

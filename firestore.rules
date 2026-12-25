@@ -87,12 +87,17 @@ service cloud.firestore {
             && request.resource.data.role == 'family' && request.resource.data.status == 'active'
             && request.resource.data.keys().hasOnly(['phone', 'role', 'status', 'createdAt'])
             && myPhone(request.resource.data.phone))
-        || (pOwnsTeacher(request.resource.data) && request.resource.data.status in ['active', 'blocked'] && !('reqOn' in request.resource.data));
+        || (pOwnsTeacher(request.resource.data) && request.resource.data.status in ['active', 'blocked'] && !request.resource.data.keys().hasAny(['reqOn', 'emailOk', 'emailSkip']));
       allow update: if isAdmin()
         || (pOwnsTeacher(resource.data) && pOwnsTeacher(request.resource.data) && request.resource.data.phone == resource.data.phone
-            && !changed().hasAny(['reqOn']))
+            && !changed().hasAny(['reqOn', 'emailOk', 'emailSkip']))
         || (signedIn() && request.auth.uid == uid && changed().hasOnly(['name']));
       allow delete: if isAdmin();
+    }
+
+    // البريد المؤكد: يقرؤه صاحبه ومدير الموقع، ولا تكتبه إلا خدمة الحسابات (emailIdx وemailCodes مغلقتان تمامًا)
+    match /userEmail/{uid} {
+      allow read: if isAdmin() || (signedIn() && request.auth.uid == uid);
     }
 
     // بيانات المدارس: يقرؤها الجميع، ويديرها المالك والمدير بصلاحية كاملة

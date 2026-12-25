@@ -1,5 +1,5 @@
 /**
- * خدمة تغيير كلمة سر المشترك – MR.MAS (Google Apps Script، مجانية، بلا خطة Blaze)
+ * خدمة الحسابات: كلمة السر وتأكيد البريد الإلكتروني – MR.MAS (Google Apps Script، مجانية، بلا خطة Blaze)
  *
  * الإعداد مرة واحدة:
  * 1) Firebase Console ← إعدادات المشروع ⚙ ← Service accounts ← Generate new private key (ملف JSON).
@@ -19,10 +19,14 @@ const API_KEY = "AIzaSyCQ8WOWlO5MUNhOR9Kuqp1jbsqrEoH9iY0";
 function doPost(e) {
   try {
     const req = JSON.parse(e.postData.contents || "{}");
-    setPassword_(req);
-    return json_({ ok: true });
+    const acts = { emailSend: emailSend_, emailVerify: emailVerify_, login: emailLogin_, resetSend: resetSend_, resetDo: resetDo_ };
+    const act = Object.prototype.hasOwnProperty.call(acts, req.action) ? acts[req.action] : null;
+    if (req.action && !act) throw new Error("طلب غير معروف.");
+    // قفل واحد: لا تتزامن محاولتان فتتجاوزا حد المحاولات
+    const lock = LockService.getScriptLock(); lock.waitLock(20000);
+    try { return json_(Object.assign({ ok: true }, (act || setPassword_)(req))); } finally { lock.releaseLock(); }
   } catch (err) {
-    return json_({ ok: false, error: String(err.message || err) });
+    return json_({ ok: false, error: String(err.message || err), code: err.code || "" });
   }
 }
 function doGet() { return json_({ ok: true, service: "mrmas-password" }); }
@@ -64,7 +68,122 @@ function setPassword_(req) {
   return {};
 }
 
+// ---------- البريد الإلكتروني ----------
+// userEmail/{uid}: البريد المؤكد، يقرؤه صاحبه والمالك. emailIdx/{بصمة البريد}: صاحب البريد. emailCodes/{uid}: بصمة الرمز.
+// المجموعتان الأخيرتان مغلقتان في القواعد، ولا تكتب الثلاث إلا هذه الخدمة.
+const CODE_MIN = 15, MAX_TRIES = 5, MAX_PER_DAY = 5, RESERVE = 10;
+function fail_(msg, code) { const e = new Error(msg); e.code = code || ""; throw e; }
+function normEmail_(v) {
+  const e = String(v || "").trim().toLowerCase();
+  if (e.length > 120 || !/^[a-z0-9._%+-]+@[a-z0-9-]+(\.[a-z0-9-]+)*\.[a-z]{2,}$/.test(e) || /@phone\.mrmas\.school$/.test(e)) fail_("اكتب بريدًا إلكترونيًا صحيحًا، مثل name@gmail.com.");
+  return e;
+}
+function sha_(s) { return Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, s, Utilities.Charset.UTF_8).map(b => ("0" + (b & 255).toString(16)).slice(-2)).join(""); }
+function caller_(idToken) {
+  if (!idToken) fail_("سجّل الدخول أولًا.");
+  const u = (fetchJson_("https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=" + API_KEY, { idToken: idToken }).users || [])[0];
+  if (!u || !/@phone\.mrmas\.school$/.test(u.email || "")) fail_("انتهت الجلسة، سجّل الدخول من جديد.");
+  return u;
+}
+function checkPw_(authEmail, password) {
+  const r = UrlFetchApp.fetch("https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=" + API_KEY, { method: "post", contentType: "application/json", payload: JSON.stringify({ email: authEmail, password: String(password || ""), returnSecureToken: false }), muteHttpExceptions: true });
+  if (r.getResponseCode() < 300) return true;
+  if (/TOO_MANY_ATTEMPTS/.test(r.getContentText())) fail_("محاولات كثيرة. انتظر قليلًا ثم حاول مجددًا.");
+  return false;
+}
+// يرسل رمزًا من 6 أرقام، ويحفظ بصمته فقط. kind: v للتأكيد، r لاستعادة كلمة المرور
+function sendCode_(uid, email, kind, token) {
+  const now = Date.now(), day = new Date(now).toISOString().slice(0, 10), old = getDoc_("emailCodes/" + uid, token) || {};
+  const n = old.day === day ? Number(old.n) || 0 : 0;
+  if (old.sentAt && now - old.sentAt < 60000) fail_("أُرسل رمز قبل قليل. انتظر دقيقة ثم اطلب رمزًا جديدًا.", "wait");
+  if (n >= MAX_PER_DAY) fail_("بلغت الحد اليومي للرموز. حاول غدًا.", "limit");
+  if (MailApp.getRemainingDailyQuota() <= (kind === "v" ? RESERVE : 0)) fail_("بلغ الموقع حد رسائله اليوم. حاول غدًا.", "quota");
+  const code = String(parseInt(sha_(Utilities.getUuid() + Utilities.getUuid()).slice(0, 12), 16) % 1000000).padStart(6, "0");
+  put_("emailCodes/" + uid, { email: email, kind: kind, hash: sha_(uid + ":" + kind + ":" + code), exp: now + CODE_MIN * 60000, tries: 0, sentAt: now, day: day, n: n + 1 }, token);
+  const what = kind === "v" ? "لتأكيد بريدك الإلكتروني" : "لتغيير كلمة المرور";
+  const warn = kind === "v" ? "إن لم تطلب هذا الرمز فتجاهل الرسالة." : "إن لم تطلب تغيير كلمة المرور فتجاهل الرسالة، ولا تعطِ الرمز لأحد.";
+  MailApp.sendEmail({ to: email, name: "MR.MAS", subject: code + " رمز موقع MR.MAS",
+    body: "رمزك " + what + " في موقع mrmas.school:\n\n" + code + "\n\nصالح مدة " + CODE_MIN + " دقيقة.\n" + warn,
+    htmlBody: '<div dir="rtl" style="font-family:Tahoma,Arial,sans-serif;font-size:16px;line-height:1.9;color:#0b2a5b;max-width:480px">'
+      + "<p>رمزك " + what + " في موقع mrmas.school:</p>"
+      + '<p style="font-size:32px;font-weight:bold;letter-spacing:6px;text-align:center;background:#f3f6fb;border-radius:12px;padding:12px" dir="ltr">' + code + "</p>"
+      + "<p>صالح مدة " + CODE_MIN + " دقيقة.</p><p style=\"color:#5a6b85\">" + warn + "</p></div>" });
+}
+function useCode_(uid, kind, code, token) {
+  const c = getDoc_("emailCodes/" + uid, token), bad = () => fail_("الرمز غير صحيح أو انتهت مدته. اطلب رمزًا جديدًا.", "code");
+  if (!c || c.kind !== kind || !c.hash || Date.now() > c.exp || c.tries >= MAX_TRIES) bad();
+  put_("emailCodes/" + uid, { tries: c.tries + 1 }, token);
+  if (sha_(uid + ":" + kind + ":" + String(code || "").replace(/\D/g, "")) !== c.hash) { if (c.tries + 1 >= MAX_TRIES) bad(); fail_("الرمز غير صحيح. بقيت لك " + ["", "محاولة واحدة", "محاولتان", "3 محاولات", "4 محاولات"][MAX_TRIES - c.tries - 1] + ".", "code"); }
+  put_("emailCodes/" + uid, { hash: "" }, token);
+  return c.email;
+}
+function emailSend_(req) {
+  const u = caller_(req.idToken), email = normEmail_(req.email), token = accessToken_();
+  const me = getDoc_("users/" + u.localId, token);
+  if (!me || me.status === "blocked") fail_("لا يمكن تنفيذ الطلب لهذا الحساب.");
+  const cur = getDoc_("userEmail/" + u.localId, token), idx = getDoc_("emailIdx/" + sha_(email), token);
+  if (cur && cur.email === email) fail_("هذا هو بريدك المؤكد الآن.");
+  if (idx && idx.uid !== u.localId) fail_("هذا البريد مستعمل في حساب آخر. اكتب بريدًا غيره.");
+  // تغيير بريد مؤكد يحتاج كلمة المرور، حتى لا يغيّره من وجد الجهاز مفتوحًا
+  if (cur && !checkPw_(u.email, req.password)) fail_("كلمة المرور غير صحيحة.", "pw");
+  sendCode_(u.localId, email, "v", token);
+}
+function emailVerify_(req) {
+  const u = caller_(req.idToken), token = accessToken_(), uid = u.localId, email = useCode_(uid, "v", req.code, token);
+  const cur = getDoc_("userEmail/" + uid, token), idx = getDoc_("emailIdx/" + sha_(email), token);
+  if (idx && idx.uid !== uid) fail_("هذا البريد مستعمل في حساب آخر. اكتب بريدًا غيره.");
+  put_("emailIdx/" + sha_(email), { uid: uid }, token);
+  put_("userEmail/" + uid, { email: email, at: Date.now() }, token);
+  put_("users/" + uid, { emailOk: true }, token);
+  if (cur && cur.email && cur.email !== email) {
+    UrlFetchApp.fetch(DOCS + "emailIdx/" + sha_(cur.email), { method: "delete", headers: { Authorization: "Bearer " + token }, muteHttpExceptions: true });
+    try { MailApp.sendEmail({ to: cur.email, name: "MR.MAS", subject: "تغيّر بريد حسابك في MR.MAS", body: "تغيّر البريد المرتبط بحسابك في موقع mrmas.school. إن لم تفعل ذلك فتواصل مع إدارة الموقع فورًا." }); } catch (e) {}
+  }
+  log_("emailVerify", uid, uid, token);
+  return { email: email };
+}
+function byEmail_(email, token) {
+  const idx = getDoc_("emailIdx/" + sha_(email), token); if (!idx) return null;
+  const u = (fetchJson_("https://identitytoolkit.googleapis.com/v1/projects/" + PROJECT + "/accounts:lookup", { localId: [idx.uid] }, token).users || [])[0];
+  return u && u.email ? { uid: idx.uid, authEmail: u.email } : null;
+}
+// الدخول بالبريد: يعيد رقم الجوال بعد التحقق من كلمة المرور فقط، ثم يدخل به المتصفح كالمعتاد
+function emailLogin_(req) {
+  const email = normEmail_(req.email), cache = CacheService.getScriptCache(), k = "lf:" + sha_(email), n = Number(cache.get(k)) || 0;
+  if (n >= 10) fail_("محاولات كثيرة. انتظر ربع ساعة ثم حاول مجددًا.");
+  const a = byEmail_(email, accessToken_());
+  if (!a || !checkPw_(a.authEmail, req.password)) { cache.put(k, String(n + 1), 900); fail_("البريد أو كلمة المرور غير صحيحة.", "auth"); }
+  return { phone: a.authEmail.split("@")[0] };
+}
+// الرد واحد سواء كان البريد مسجلًا أم لا، حتى لا يُعرف من له حساب
+function resetSend_(req) {
+  const email = normEmail_(req.email), token = accessToken_(), a = byEmail_(email, token);
+  if (a) try { sendCode_(a.uid, email, "r", token); } catch (e) { if (e.code === "quota") throw e; }
+}
+function resetDo_(req) {
+  const email = normEmail_(req.email), pw = req.password, token = accessToken_(), a = byEmail_(email, token);
+  if (typeof pw !== "string" || pw.length < 8 || pw.length > 64) fail_("كلمة المرور من 8 إلى 64 حرفًا.");
+  if (!a) fail_("الرمز غير صحيح أو انتهت مدته. اطلب رمزًا جديدًا.", "code");
+  const me = getDoc_("users/" + a.uid, token) || {};
+  if (me.role && me.role !== "family" && pw.length < 10) fail_("كلمة مرور المعلمين والإدارة 10 أحرف أو أرقام على الأقل.");
+  useCode_(a.uid, "r", req.code, token);
+  fetchJson_("https://identitytoolkit.googleapis.com/v1/projects/" + PROJECT + "/accounts:update", { localId: a.uid, password: pw }, token);
+  log_("resetByEmail", a.uid, a.uid, token);
+  return { phone: a.authEmail.split("@")[0] };
+}
+// شغّلها مرة واحدة من المحرر بعد التحديث لمنح إذن إرسال البريد
+function authorizeOnce() { return MailApp.getRemainingDailyQuota(); }
+
 // ---------- أدوات ----------
+const DOCS = "https://firestore.googleapis.com/v1/projects/" + PROJECT + "/databases/(default)/documents/";
+function put_(path, o, token) {
+  const f = {}; Object.keys(o).forEach(k => f[k] = typeof o[k] === "number" ? { integerValue: String(o[k]) } : typeof o[k] === "boolean" ? { booleanValue: o[k] } : { stringValue: o[k] });
+  const res = UrlFetchApp.fetch(DOCS + path + "?" + Object.keys(o).map(k => "updateMask.fieldPaths=" + k).join("&"), { method: "patch", contentType: "application/json", payload: JSON.stringify({ fields: f }), headers: { Authorization: "Bearer " + token }, muteHttpExceptions: true });
+  if (res.getResponseCode() >= 300) throw new Error("تعذّر حفظ البيانات. حاول مرة أخرى.");
+}
+function log_(action, by, target, token) {
+  fetchJson_(DOCS + "audit", { fields: { action: { stringValue: action }, by: { stringValue: by }, target: { stringValue: target }, at: { timestampValue: new Date().toISOString() } } }, token);
+}
 function accessToken_() {
   const cache = CacheService.getScriptCache(), hit = cache.get("tok");
   if (hit) return hit;

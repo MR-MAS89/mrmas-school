@@ -32,7 +32,7 @@
  </div>
 
  <form class="card" id="fin" novalidate>
-  <label for="iph">رقم الجوال</label>
+  <label for="iph" id="iphl">رقم الجوال</label>
   <input id="iph" type="tel" inputmode="tel" autocomplete="username" placeholder="05XXXXXXXX" required>
   <label for="ipw">كلمة المرور</label>
   <input id="ipw" type="password" autocomplete="current-password" required>
@@ -42,6 +42,20 @@
   <div id="wrong" role="alert" hidden></div>
   <p class="hint center"><a href="#" id="forgot">نسيت كلمة المرور؟</a></p>
   <p class="hint center" id="joinp" hidden>لست من معلمينا بعد؟ <a href="join.html">انضم إلينا</a></p>
+ </form>
+
+ <form class="card" id="frs" novalidate hidden>
+  <h2>استعادة كلمة المرور</h2>
+  <p class="sub">تعمل الاستعادة إن كان في حسابك بريد إلكتروني مؤكد.</p>
+  <div id="rs1"><label for="rsE">بريدك الإلكتروني المؤكد</label><input id="rsE" type="email" dir="ltr" inputmode="email" autocomplete="email" placeholder="name@gmail.com"></div>
+  <div id="rs2" hidden><p>إن كان البريد مؤكدًا في حساب، فسيصل إليه رمز من 6 أرقام. ابحث أيضًا في الرسائل غير المرغوب فيها.</p>
+   <label for="rsC">الرمز</label><input id="rsC" dir="ltr" inputmode="numeric" autocomplete="one-time-code" maxlength="6">
+   <label for="rsP">كلمة المرور الجديدة</label><input id="rsP" type="password" autocomplete="new-password">
+   <p class="hint">8 أحرف أو أرقام على الأقل، و10 للمعلمين والإدارة.</p></div>
+  <button class="btn full" type="submit" id="rsB">أرسل الرمز</button>
+  <p class="msg" id="rsM" aria-live="polite"></p>
+  <p class="hint center">لم تؤكد بريدًا؟ <a href="#" id="rsW">تواصل معنا عبر واتساب</a></p>
+  <p class="hint center"><a href="#" id="rsX">العودة إلى تسجيل الدخول</a></p>
  </form>
 
  <form class="card" id="fup" novalidate hidden>
@@ -67,6 +81,7 @@
 <script type="module">
 import { auth, db, getSite, normPhone, phoneEmail, weakPw, errAr, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut, doc, setDoc, addDoc, collection, serverTimestamp, getMe, myStudents, activeSid } from "./assets/fb.js";
 import { icon } from "./assets/icons.js";
+import { accSvc, isEmail, digits } from "./assets/email.js";
 import { studentFieldsHTML, bindStudentFields, readStudentFields, setMsg, saveStudentId } from "./assets/ui.js";
 
 const $ = s => document.querySelector(s);
@@ -74,7 +89,9 @@ let next = new URLSearchParams(location.search).get("next");
 if (next && !/^[\w\-./]+(\?[\w=&-]*)?$/.test(next) || /^\/|\.\./.test(next || "")) next = null;
 const WA = "https://wa.me/972592775355?text=" + encodeURIComponent("السلام عليكم، نسيت كلمة المرور لحسابي في موقع mrmas.school. رقم جوالي: ");
 
-const site = await getSite();
+// البوابة تظهر فورًا، وإعدادات الموقع تصل بعدها
+let site = {};
+const siteP = getSite().then(s => site = s);
 // ---------- أبواب الدخول ----------
 // الباب ينظّم الدخول ويوجّه كل حساب إلى صفحته. أما الصلاحيات فتحميها قواعد قاعدة البيانات حسب دور الحساب
 const DOORS = {
@@ -101,6 +118,7 @@ function show(k, focus) {
   const [ic, , , title, hint] = DOORS[door], fam = door === "student" || door === "parent";
   document.title = title + " | MR.MAS"; $("#dic").innerHTML = icon(ic, "", 32); $("#dtt").textContent = title;
   $("#ihint").textContent = hint; $("#ihint").hidden = !hint; $("#tabs").hidden = !fam;
+  $("#frs").hidden = true; $("#fin").hidden = false;
   $("#joinp").hidden = door !== "teacher" || site.joinOn === false;
   if (!fam) document.querySelector('[data-t="in"]').click();
   if (focus) $("#dtt").focus();
@@ -109,17 +127,41 @@ addEventListener("hashchange", () => show(location.hash.slice(1), true));
 
 document.querySelectorAll(".tabs button").forEach(b => b.onclick = () => {
   document.querySelectorAll(".tabs button").forEach(x => x.classList.toggle("on", x === b));
-  $("#fin").hidden = b.dataset.t !== "in"; $("#fup").hidden = b.dataset.t !== "up";
+  $("#fin").hidden = b.dataset.t !== "in"; $("#fup").hidden = b.dataset.t !== "up"; $("#frs").hidden = true;
 });
-$("#forgot").onclick = e => { e.preventDefault(); open(WA, "_blank"); };
+$("#rsW").onclick = e => { e.preventDefault(); open(WA, "_blank"); };
+$("#forgot").onclick = async e => {
+  e.preventDefault(); if (!site.pwService) await siteP;
+  if (!site.emailOn || !site.pwService) return void open(WA, "_blank");
+  $("#fin").hidden = true; $("#tabs").hidden = true; $("#frs").hidden = false; rsStep(1); const v = $("#iph").value.trim(); $("#rsE").value = isEmail(v) ? v : ""; $("#rsE").focus();
+};
+const rsStep = n => { $("#rs1").hidden = n !== 1; $("#rs2").hidden = n !== 2; $("#rsB").textContent = n === 1 ? "أرسل الرمز" : "تغيير كلمة المرور"; $("#rsB").disabled = false; setMsg($("#rsM"), ""); };
+$("#rsX").onclick = e => { e.preventDefault(); show(door); };
+$("#frs").onsubmit = async e => {
+  e.preventDefault(); const m = $("#rsM"), b = $("#rsB"), email = $("#rsE").value.trim().toLowerCase();
+  if (!isEmail(email)) return setMsg(m, "اكتب بريدًا إلكترونيًا صحيحًا، مثل name@gmail.com.");
+  if (!$("#rs1").hidden) {
+    b.disabled = true; setMsg(m, "جارٍ إرسال الرمز…", true);
+    try { await accSvc(site, { action: "resetSend", email }); rsStep(2); $("#rsC").focus(); } catch (er) { setMsg(m, er.message); b.disabled = false; }
+    return;
+  }
+  const code = digits($("#rsC").value), pw = $("#rsP").value, w = weakPw(pw, "", door === "teacher" || door === "admin");
+  if (code.length !== 6) return setMsg(m, "الرمز 6 أرقام."); if (w) return setMsg(m, w);
+  b.disabled = true; setMsg(m, "جارٍ تغيير كلمة المرور…", true);
+  try { const r = await accSvc(site, { action: "resetDo", email, code, password: pw }); show(door); $("#iph").value = r.phone; $("#ipw").value = pw; $("#fin").requestSubmit($("#fin .btn.full")); }
+  catch (er) { setMsg(m, er.message); b.disabled = false; }
+};
 
-$("#sfields").innerHTML = studentFieldsHTML(site, "s_");
-bindStudentFields($("#fup"), "s_");
+siteP.then(() => {
+  $("#sfields").innerHTML = studentFieldsHTML(site, "s_"); bindStudentFields($("#fup"), "s_"); $("#joinp").hidden = door !== "teacher" || site.joinOn === false;
+  if (site.emailOn && site.pwService) { $("#iphl").textContent = "رقم الجوال أو البريد الإلكتروني"; const i = $("#iph"); i.type = "text"; i.inputMode = "email"; i.dir = "ltr"; i.placeholder = "05XXXXXXXX"; }
+});
 { const h = location.hash.slice(1), k = DOORS[h] || h === "choose" ? h : firstDoor();
   if (k && k !== h) history.replaceState(null, "", "#" + k);
   show(k); if (isNew) document.querySelector('[data-t="up"]').click(); }
 
 async function go(user) {
+  await siteP;
   const me = await getMe(user.uid);
   if (me && me.status === "blocked") { await signOut(auth); throw { code: "blocked" }; }
   const role = me && me.role, own = site.ownerUid === user.uid || ["admin", "principal", "supervisor"].includes(role) ? "admin" : role === "teacher" ? "teacher" : null;
@@ -141,17 +183,18 @@ function wrongDoor(to) {
 
 $("#fin").onsubmit = async e => {
   e.preventDefault();
-  const m = $("#imsg"), btn = e.submitter; const ph = normPhone($("#iph").value);
-  if (!ph) return setMsg(m, "اكتب رقم جوال صحيحًا من 10 أرقام يبدأ بـ 05.");
+  const m = $("#imsg"), btn = e.submitter; const id = $("#iph").value.trim(), mail = isEmail(id); let ph = mail ? "" : normPhone(id);
+  if (!ph && !mail) return setMsg(m, site.emailOn ? "اكتب رقم جوالك من 10 أرقام أو بريدك الإلكتروني المؤكد." : "اكتب رقم جوال صحيحًا من 10 أرقام يبدأ بـ 05.");
   if (!$("#ipw").value) return setMsg(m, "اكتب كلمة المرور.");
   btn.disabled = true; $("#wrong").hidden = true; setMsg(m, "جارٍ الدخول…", true);
-  try { const c = await signInWithEmailAndPassword(auth, phoneEmail(ph), $("#ipw").value); await go(c.user); }
-  catch (er) { btn.disabled = false; if (er.code === "door") return wrongDoor(er.to); setMsg(m, er.code === "blocked" ? `هذا الحساب موقوف. تواصل مع ${door === "teacher" || door === "admin" ? "إدارة الموقع" : "المعلم"}.` : errAr(er)); }
+  try { if (mail) { await siteP; ph = (await accSvc(site, { action: "login", email: id.toLowerCase(), password: $("#ipw").value })).phone; }
+    const c = await signInWithEmailAndPassword(auth, phoneEmail(ph), $("#ipw").value); await go(c.user); }
+  catch (er) { btn.disabled = false; if (er.code === "door") return wrongDoor(er.to); setMsg(m, er.code === "blocked" ? `هذا الحساب موقوف. تواصل مع ${door === "teacher" || door === "admin" ? "إدارة الموقع" : "المعلم"}.` : /^svc|^$/.test(er.code || "") ? er.message : errAr(er)); }
 };
 
 $("#fup").onsubmit = async e => {
-  e.preventDefault();
-  const m = $("#umsg"), btn = e.submitter;
+  e.preventDefault(); await siteP;
+  const m = $("#umsg"), btn = $("#fup [type=submit]");
   const ph = normPhone($("#uph").value), pw = $("#upw").value;
   if (!site._exists) return setMsg(m, "التسجيل غير متاح بعد. يحتاج المعلم إلى تهيئة النظام أولًا.");
   if (!ph) return setMsg(m, "اكتب رقم جوال صحيحًا من 10 أرقام يبدأ بـ 05.");
