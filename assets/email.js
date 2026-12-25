@@ -30,7 +30,7 @@ function css() {
   const s = document.createElement("style"); s.id = "emCss";
   s.textContent = `.emd{width:min(440px,calc(100vw - 32px));max-height:calc(100dvh - 32px);overflow:auto;border:0;border-radius:18px;padding:24px;background:var(--card);color:var(--ink);box-shadow:0 20px 60px rgba(0,0,0,.35);font-size:17px;line-height:1.9}
 .emd::backdrop{background:rgba(7,9,26,.6)}.emd h2::before{display:none}.emd h2{margin:0 0 4px;font-size:22px;display:flex;align-items:center;gap:10px}.emd h2 .ic{color:#c8940f;flex:none}.emd p{margin:0 0 8px}
-.emd input{font-size:17px}.emd .code{font-size:26px;letter-spacing:8px;text-align:center}.emd .ac{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}.emd .ac .btn{min-height:44px}.emd .ac .btn:first-child{flex:1}`;
+.emd input{font-size:17px}.emd .code{font-size:26px;letter-spacing:8px;text-align:center}.emd .ac{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}.emd .ac .btn{min-height:44px;white-space:nowrap;padding-inline:18px}.emd .ac .btn:first-child{flex:1 0 auto}`;
   document.head.appendChild(s);
 }
 // نافذة من خطوتين: البريد ثم الرمز. تعيد البريد المؤكد، أو "" عند التأجيل
