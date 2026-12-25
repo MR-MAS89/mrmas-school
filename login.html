@@ -8,25 +8,40 @@
 <meta name="theme-color" content="#07091a">
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/assets/tokens.css"><link rel="stylesheet" href="assets/app.css">
-<style>body{font-size:17px;line-height:1.9}.card h2{font-size:22px}input{font-size:17px}</style></head>
+<style>body{font-size:17px;line-height:1.9}.card h2{font-size:22px}input{font-size:17px}
+.dh{text-align:center;margin:8px 0 20px}.dh h1{margin:0;font-size:clamp(23px,5vw,28px);line-height:1.5}.dh p{margin:2px 0 0;color:var(--mut)}
+.drs{display:grid;gap:12px}.dr{display:flex;align-items:center;gap:14px;min-height:84px;padding:16px 18px;border-radius:18px;background:var(--card);border:1.5px solid var(--line);color:var(--ink);text-decoration:none;box-shadow:0 6px 20px rgba(11,42,91,.08)}.dr:hover{border-color:#c8940f}.dr:focus-visible,.adm:focus-visible,.chg:focus-visible{outline:3px solid var(--gold);outline-offset:3px}.dr .ic{flex:none;color:#c8940f}.dr span{flex:1}.dr b{display:block;font-size:20px;font-weight:800;line-height:1.5}.dr small{color:var(--mut);font-size:16px}.dr i{font-style:normal;font-weight:800;color:#c8940f}
+.adm{display:flex;align-items:center;justify-content:center;gap:8px;width:max-content;min-height:44px;margin:24px auto 0;padding:0 16px;color:var(--mut);font-weight:700;text-decoration:none;border-radius:var(--r-pill)}.adm:hover{color:var(--ink)}
+.dt{display:flex;align-items:center;gap:12px;margin:0 0 16px}.dt .ic{flex:none;color:#c8940f}.dt h1{flex:1;margin:0;font-size:24px;line-height:1.5}.dt h1:focus{outline:0}.chg{display:inline-flex;align-items:center;min-height:44px;padding:0 14px;border:1.5px solid var(--line);border-radius:var(--r-pill);color:var(--ink);font-size:15px;font-weight:700;text-decoration:none}
+#wrong{margin-top:12px;padding:14px 16px;border-radius:var(--r-m);background:var(--soft)}#wrong p{margin:0 0 10px;font-weight:700}#wrong .btn{min-height:44px;margin:0 0 4px}#dic{display:flex}
+</style></head>
 <body>
 <header class="bar"><div class="in"><a href="./"><img src="logo.png" alt="MR.MAS"></a><nav><a href="./">→ الرئيسية</a></nav></div></header>
 
 <main class="wrap narrow">
- <div class="tabs" role="tablist">
+ <section id="doors" hidden>
+  <div class="dh"><h1>تسجيل الدخول</h1><p>اختر نوع حسابك</p></div>
+  <div class="drs" id="drs"></div>
+  <a class="adm" href="#admin" id="adm"></a>
+ </section>
+ <div id="gate" hidden>
+ <div class="dt"><span id="dic"></span><h1 id="dtt" tabindex="-1"></h1><a class="chg" href="#choose">تغيير</a></div>
+ <div class="tabs" id="tabs" role="tablist">
   <button class="on" data-t="in" role="tab">تسجيل الدخول</button>
   <button data-t="up" role="tab">حساب جديد</button>
  </div>
 
  <form class="card" id="fin" novalidate>
-  <h2>تسجيل الدخول</h2>
   <label for="iph">رقم الجوال</label>
   <input id="iph" type="tel" inputmode="tel" autocomplete="username" placeholder="05XXXXXXXX" required>
   <label for="ipw">كلمة المرور</label>
   <input id="ipw" type="password" autocomplete="current-password" required>
+  <p class="hint" id="ihint"></p>
   <button class="btn full" type="submit">دخول</button>
   <p class="msg" id="imsg" aria-live="polite"></p>
+  <div id="wrong" role="alert" hidden></div>
   <p class="hint center"><a href="#" id="forgot">نسيت كلمة المرور؟</a></p>
+  <p class="hint center" id="joinp" hidden>لست من معلمينا بعد؟ <a href="join.html">انضم إلينا</a></p>
  </form>
 
  <form class="card" id="fup" novalidate hidden>
@@ -46,10 +61,12 @@
   <button class="btn full gold" type="submit">إنشاء الحساب</button>
   <p class="msg" id="umsg" aria-live="polite"></p>
  </form>
+ </div>
 </main>
 
 <script type="module">
-import { auth, db, getSite, normPhone, phoneEmail, errAr, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut, doc, setDoc, addDoc, collection, serverTimestamp, getMe, activeSid } from "./assets/fb.js";
+import { auth, db, getSite, normPhone, phoneEmail, errAr, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut, doc, setDoc, addDoc, collection, serverTimestamp, getMe, myStudents, activeSid } from "./assets/fb.js";
+import { icon } from "./assets/icons.js";
 import { studentFieldsHTML, bindStudentFields, readStudentFields, setMsg, saveStudentId } from "./assets/ui.js";
 
 const $ = s => document.querySelector(s);
@@ -57,22 +74,69 @@ let next = new URLSearchParams(location.search).get("next");
 if (next && !/^[\w\-./]+(\?[\w=&-]*)?$/.test(next) || /^\/|\.\./.test(next || "")) next = null;
 const WA = "https://wa.me/972592775355?text=" + encodeURIComponent("السلام عليكم، نسيت كلمة المرور لحسابي في موقع mrmas.school. رقم جوالي: ");
 
+const site = await getSite();
+// ---------- أبواب الدخول ----------
+// الباب ينظّم الدخول ويوجّه كل حساب إلى صفحته. أما الصلاحيات فتحميها قواعد قاعدة البيانات حسب دور الحساب
+const DOORS = {
+  student: ["book", "طالب", "الدروس والاختبارات والنتائج", "دخول الطالب", "ادخل بالرقم وكلمة المرور اللذين أُنشئ بهما حسابك. وهما نفسهما لولي أمرك."],
+  parent: ["users", "ولي أمر", "تقارير الأبناء ونتائجهم", "دخول ولي الأمر", "حساب الأبناء هو نفسه حسابك: الرقم وكلمة المرور أنفسهما."],
+  teacher: ["teacher", "معلم", "الصفوف والدروس والاختبارات", "دخول المعلم", ""],
+  admin: ["lock", "الإدارة", "", "دخول الإدارة", ""] };
+const KEYD = "mrmas.door", mem = v => { try { if (v === undefined) return localStorage.getItem(KEYD); localStorage.setItem(KEYD, v); } catch (e) { return null; } };
+$("#drs").innerHTML = ["student", "parent", "teacher"].map(k => `<a class="dr" href="#${k}">${icon(DOORS[k][0], "", 38)}<span><b>${DOORS[k][1]}</b><small>${DOORS[k][2]}</small></span><i aria-hidden="true">←</i></a>`).join("");
+$("#adm").innerHTML = icon("lock", "", 18) + "دخول الإدارة";
+let door = null;
+const isNew = location.hash === "#new", toPanel = /^admin/.test(next || ""), staffPage = toPanel || /arud-live-host/.test(next || "");
+// الباب الأول: ما في الرابط، ثم آخر باب استُخدم على هذا الجهاز، ثم الطالب إن جاء من درس أو اختبار
+function firstDoor() {
+  const last = DOORS[mem()] ? mem() : null, staff = last === "teacher" || last === "admin";
+  if (isNew) return "student";
+  if (staffPage) return staff ? last : toPanel ? null : "teacher";
+  if (next && !/^(account|report)/.test(next)) return staff ? null : last || "student";
+  return last;
+}
+function show(k, focus) {
+  door = DOORS[k] ? k : null; $("#doors").hidden = !!door; $("#gate").hidden = !door; $("#wrong").hidden = true; setMsg($("#imsg"), "");
+  if (!door) { document.title = "تسجيل الدخول | MR.MAS"; if (focus) $("#drs a").focus(); return; }
+  const [ic, , , title, hint] = DOORS[door], fam = door === "student" || door === "parent";
+  document.title = title + " | MR.MAS"; $("#dic").innerHTML = icon(ic, "", 32); $("#dtt").textContent = title;
+  $("#ihint").textContent = hint; $("#ihint").hidden = !hint; $("#tabs").hidden = !fam;
+  $("#joinp").hidden = door !== "teacher" || site.joinOn === false;
+  if (!fam) document.querySelector('[data-t="in"]').click();
+  if (focus) $("#dtt").focus();
+}
+addEventListener("hashchange", () => show(location.hash.slice(1), true));
+
 document.querySelectorAll(".tabs button").forEach(b => b.onclick = () => {
   document.querySelectorAll(".tabs button").forEach(x => x.classList.toggle("on", x === b));
   $("#fin").hidden = b.dataset.t !== "in"; $("#fup").hidden = b.dataset.t !== "up";
 });
-if (location.hash === "#new") document.querySelector('[data-t="up"]').click();
 $("#forgot").onclick = e => { e.preventDefault(); open(WA, "_blank"); };
 
-const site = await getSite();
 $("#sfields").innerHTML = studentFieldsHTML(site, "s_");
 bindStudentFields($("#fup"), "s_");
+{ const h = location.hash.slice(1), k = DOORS[h] || h === "choose" ? h : firstDoor();
+  if (k && k !== h) history.replaceState(null, "", "#" + k);
+  show(k); if (isNew) document.querySelector('[data-t="up"]').click(); }
 
 async function go(user) {
   const me = await getMe(user.uid);
   if (me && me.status === "blocked") { await signOut(auth); throw { code: "blocked" }; }
-  if (me && ["admin", "teacher", "principal", "supervisor"].includes(me.role)) location.href = next || "admin/";
-  else location.href = next || "account.html";
+  const role = me && me.role, own = site.ownerUid === user.uid || ["admin", "principal", "supervisor"].includes(role) ? "admin" : role === "teacher" ? "teacher" : null;
+  let to = door;
+  // المعلم أو الإداري الذي له أبناء في حسابه يدخل من باب ولي الأمر أو الطالب أيضًا
+  if (own && door !== own && !((door === "student" || door === "parent") && (await myStudents(user.uid).catch(() => [])).length)) to = own;
+  if (!own && (door === "teacher" || door === "admin")) to = "student";
+  if (to !== door) { await signOut(auth); throw { code: "door", to }; }
+  mem(door);
+  if (door === "teacher" || door === "admin") location.href = next && !/^account/.test(next) ? next : "admin/";
+  else location.href = next && !toPanel && !/^account/.test(next) ? next : "account.html#" + (door === "parent" ? "reports" : "overview");
+}
+function wrongDoor(to) {
+  const w = $("#wrong"), fam = to === "student";
+  setMsg($("#imsg"), ""); w.hidden = false;
+  w.innerHTML = `<p>${fam ? "هذا الحساب لطالب أو ولي أمر." : to === "teacher" ? "هذا الحساب لمعلم." : "هذا الحساب للإدارة."}</p>` + (fam ? ["student", "parent"] : [to]).map(k => `<button class="btn sm" type="button" data-to="${k}">${DOORS[k][3]}</button>`).join(" ");
+  w.querySelectorAll("[data-to]").forEach(b => b.onclick = () => { history.pushState(null, "", "#" + b.dataset.to); show(b.dataset.to); $("#fin").requestSubmit($("#fin .btn.full")); });
 }
 
 $("#fin").onsubmit = async e => {
@@ -80,9 +144,9 @@ $("#fin").onsubmit = async e => {
   const m = $("#imsg"), btn = e.submitter; const ph = normPhone($("#iph").value);
   if (!ph) return setMsg(m, "اكتب رقم جوال صحيحًا من 10 أرقام يبدأ بـ 05.");
   if (!$("#ipw").value) return setMsg(m, "اكتب كلمة المرور.");
-  btn.disabled = true; setMsg(m, "جارٍ الدخول…", true);
+  btn.disabled = true; $("#wrong").hidden = true; setMsg(m, "جارٍ الدخول…", true);
   try { const c = await signInWithEmailAndPassword(auth, phoneEmail(ph), $("#ipw").value); await go(c.user); }
-  catch (er) { setMsg(m, er.code === "blocked" ? "هذا الحساب موقوف. تواصل مع المعلم." : errAr(er)); btn.disabled = false; }
+  catch (er) { btn.disabled = false; if (er.code === "door") return wrongDoor(er.to); setMsg(m, er.code === "blocked" ? `هذا الحساب موقوف. تواصل مع ${door === "teacher" || door === "admin" ? "إدارة الموقع" : "المعلم"}.` : errAr(er)); }
 };
 
 $("#fup").onsubmit = async e => {
@@ -101,7 +165,7 @@ $("#fup").onsubmit = async e => {
     const { idNo, ...sd } = st;
     const r = await addDoc(collection(db, "students"), { ...sd, ownerUid: c.user.uid, phone: ph, status: site.autoApprove ? "active" : "pending", createdAt: serverTimestamp() });
     await saveStudentId(r.id, c.user.uid, sd.grade, idNo).catch(() => {});
-    activeSid.set(r.id);
+    activeSid.set(r.id); mem(door);
     location.href = "account.html?welcome=1";
   } catch (er) { setMsg(m, errAr(er)); btn.disabled = false; }
 };
