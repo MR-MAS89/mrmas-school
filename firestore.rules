@@ -212,11 +212,18 @@ service cloud.firestore {
     }
     match /quizzes/{qid} {
       allow read: if true;
-      allow create: if isAdmin() || (canManageQuiz(request.resource.data) && mine(request.resource.data));
+      // من يصحح (gradeBy) يحدده مدير الموقع وحده
+      allow create: if isAdmin() || (canManageQuiz(request.resource.data) && mine(request.resource.data) && !('gradeBy' in request.resource.data));
       // اختبار الإدارة: يفتحه المعلم ويغلقه ويرسل مقارنته، ولا يغيّر إعداداته
       allow update: if isAdmin() || (canManageQuiz(resource.data) && canManageQuiz(request.resource.data)
-        && (keepsMine() || changed().hasOnly(['open', 'ppSent'])));
+        && ((keepsMine() && !changed().hasAny(['gradeBy'])) || changed().hasOnly(['open', 'ppSent'])));
       allow delete: if isAdmin() || (canManageQuiz(resource.data) && mine(resource.data));
+    }
+    // مفاتيح الإجابات: مغلقة حين يصحح الموقع إلا على مدير الموقع ومعلم المادة، ومقروءة حين يصحح جهاز الطالب
+    match /quizKeys/{qid} {
+      allow get: if isAdmin() || get(/databases/$(database)/documents/quizzes/$(qid)).data.get('gradeBy', '') != 'site'
+        || canManageQuiz(get(/databases/$(database)/documents/quizzes/$(qid)).data);
+      allow write: if isAdmin();
     }
 
     // محاولات الطلاب ودرجاتهم
@@ -229,6 +236,8 @@ service cloud.firestore {
         && quizOpen(q)
         && (q.attempts == 0 || d.n <= q.attempts);
     }
+    // ما يصححه الموقع لا يكتب الطالب درجته بنفسه
+    function byDevice(a) { return get(/databases/$(database)/documents/quizzes/$(a.quizId)).data.get('gradeBy', '') != 'site'; }
     function submitInTime(a) {
       let q = get(/databases/$(database)/documents/quizzes/$(a.quizId)).data;
       return !(q.timer > 0) || request.time <= a.startedAt + duration.value(int(q.timer) * 60 + 120, 's');
@@ -253,7 +262,7 @@ service cloud.firestore {
           && request.resource.data.score is number && request.resource.data.max is number
           && request.resource.data.score >= 0 && request.resource.data.score <= request.resource.data.max
           && request.resource.data.submittedAt == request.time
-          && submitInTime(resource.data))
+          && byDevice(resource.data) && submitInTime(resource.data))
         || (resource.data.get('source', '') == 'manual' && request.resource.data.source == 'manual'
           && (isAdmin() || (mySubjectQuiz(resource.data) && request.resource.data.quizId == resource.data.quizId && request.resource.data.studentId == resource.data.studentId)))
         // المالك يُكمل اسم المدرسة في السجلات القديمة فقط
