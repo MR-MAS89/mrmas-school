@@ -3,7 +3,7 @@
 // declAccepts/{uid_النسخة}: موافقة المعلم على الإقرار (لا تُعدَّل بعد حفظها)
 // teachRes/{id}: الخطط والمراجع. ownerUid فارغ = من إدارة الموقع، وإلا فهي خطة أضافها المعلم لنفسه
 // teachPrefs/{uid}: الموارد التي أزالها المعلم من لوحته فقط
-import { db, esc, doc, getDoc, setDoc, updateDoc, deleteDoc, addDoc, collection, query, where, getDocs, serverTimestamp, gradeName, GRADES, errAr, toDate } from "./fb.js";
+import { db, esc, doc, getDoc, setDoc, updateDoc, deleteDoc, addDoc, collection, query, where, getDocs, serverTimestamp, gradeName, GRADES, errAr, toDate, subsOf, subNames } from "./fb.js";
 import { bookCmp, bookLinks, bookTitle, bookSubject, termName, packName } from "./books.js";
 import { icon } from "./icons.js";
 import { setMsg } from "./ui.js";
@@ -44,31 +44,35 @@ const meta = r => [r.subject, gradeName(r.grade), r.school].filter(Boolean).map(
 const details = r => `<p class="rqm">${[r.needBy && "مطلوب قبل " + day(r.needBy), "مستوى الطلاب: " + r.level, (r.aids || []).length && "الوسائل: " + r.aids.join("، ")].filter(Boolean).map(esc).join(" · ")}</p>${r.notes ? `<p style="margin:8px 0 0;white-space:pre-wrap">${esc(r.notes)}</p>` : ""}`;
 const say = (r, by, text) => [...(r.log || []), { by, text, at: Date.now() }];
 
+// أزواج (المادة، الصف) التي يدرّسها المعلم، وقائمة الاختيار منها. only: يقصرها على مادة واحدة
+const pairsOf = me => subNames(me).flatMap(s => (subsOf(me)[s] || []).map(g => [s, Number(g)]));
+const pairOpts = (P, s, g, only) => P.map(([a, b], i) => (only && a !== only ? "" : `<option value="${i}" ${a === s && b == g ? "selected" : ""}>${new Set(P.map(x => x[0])).size > 1 ? esc(a) + " – " : ""}${GRADES[b - 1]}</option>`)).join("");
+
 /* ===== الموارد ===== */
-async function planDocs(ctx, g) {
-  const C = collection(db, "teachRes"), me = ctx.me, base = [where("ownerUid", "==", ""), where("visible", "==", true), where("subject", "==", me.subject), where("grade", "==", g)], sch = me.schools || [];
+async function planDocs(ctx, g, sub) {
+  const C = collection(db, "teachRes"), me = ctx.me, base = [where("ownerUid", "==", ""), where("visible", "==", true), where("subject", "==", sub), where("grade", "==", g)], sch = me.schools || [];
   const qs = [getDocs(query(C, where("ownerUid", "==", ctx.uid)))];
   if (sch.length) qs.push(getDocs(query(C, ...base, where("school", "==", ""))), getDocs(query(C, ...base, where("school", "in", sch.slice(0, 30)))));
   else qs.push(getDocs(query(C, ...base)));
-  const m = {}; (await Promise.all(qs)).forEach(r => rows(r).forEach(x => { if (x.grade == g) m[x.id] = x; }));
+  const m = {}; (await Promise.all(qs)).forEach(r => rows(r).forEach(x => { if (x.grade == g && x.subject === sub) m[x.id] = x; }));
   return Object.values(m).sort((a, b) => (a.kind > b.kind ? 1 : a.kind < b.kind ? -1 : 0) || (a.term || 9) - (b.term || 9) || String(a.title).localeCompare(String(b.title), "ar"));
 }
 const planLessons = p => lines(p.items).map(l => { const [a, b] = l.split("|"); return { t: a.trim(), d: (b || "").trim() }; });
 function planForm(ctx, p, o) {
   const admin = !!o.admin; p = p || {};
-  const grades = admin ? GRADES.map((_, i) => i + 1) : (ctx.me.grades || []), subs = admin ? (ctx.site.subjects || []) : [ctx.me.subject];
+  const grades = admin ? GRADES.map((_, i) => i + 1) : (ctx.me.grades || []), subs = ctx.site.subjects || [], P = pairsOf(ctx.me);
   ctx.openModal(p.id ? "تعديل " + (p.kind === "ref" ? "المرجع" : "الخطة") : admin ? "إضافة خطة أو مرجع" : "إضافة خطة", `
    ${admin ? `<label for="pl_k">النوع</label><select id="pl_k"><option value="plan">خطة فصلية</option><option value="ref" ${p.kind === "ref" ? "selected" : ""}>مرجع أو ملف مساعد</option></select>` : ""}
    <label for="pl_t">العنوان</label><input id="pl_t" maxlength="120" value="${esc(p.title || "")}" placeholder="مثال: خطة الفصل الأول">
    ${admin ? `<label for="pl_s">المادة</label><select id="pl_s">${subs.map(s => `<option ${s === (p.subject || o.sub) ? "selected" : ""}>${esc(s)}</option>`).join("")}</select>` : ""}
-   <label for="pl_g">الصف</label><select id="pl_g">${grades.map(g => `<option value="${g}" ${g == (p.grade || o.g) ? "selected" : ""}>${GRADES[g - 1]}</option>`).join("")}</select>
+   <label for="pl_g">الصف</label><select id="pl_g">${admin ? "" : pairOpts(P, p.id ? p.subject : o.sub, p.grade || o.g)}${(admin ? grades : []).map(g => `<option value="${g}" ${g == (p.grade || o.g) ? "selected" : ""}>${GRADES[g - 1]}</option>`).join("")}</select>
    <label for="pl_r">الفصل الدراسي</label><select id="pl_r"><option value="1">الأول</option><option value="2" ${p.term == 2 ? "selected" : ""}>الثاني</option></select>
    ${admin ? `<label for="pl_c">المؤسسة</label><select id="pl_c"><option value="">كل المدارس</option>${(ctx.site.schools || []).map(s => `<option ${s === p.school ? "selected" : ""}>${esc(s)}</option>`).join("")}</select>` : ""}
    <label for="pl_u">رابط الملف (اختياري)</label><input id="pl_u" dir="ltr" maxlength="500" value="${esc(p.url || "")}" placeholder="https://drive.google.com/…">
    <label for="pl_i">دروس الخطة (اختياري)</label><textarea id="pl_i" rows="6" maxlength="8000" aria-describedby="pl_h">${esc(p.items || "")}</textarea>
    <p class="hint" id="pl_h">كل درس في سطر، ويمكن إضافة موعده: الدرس | الأسبوع الأول. تظهر هذه الدروس للاختيار منها عند طلب درس.</p>
    ${admin ? `<label class="ck"><input type="checkbox" id="pl_v" ${p.id ? (p.visible ? "checked" : "") : "checked"}> ظاهر للمعلمين</label>` : ""}`, async () => {
-    const val = i => document.getElementById(i), d = { kind: admin ? val("pl_k").value : "plan", title: val("pl_t").value.trim(), subject: admin ? val("pl_s").value : ctx.me.subject, grade: Number(val("pl_g").value), term: Number(val("pl_r").value), school: admin ? val("pl_c").value : "", url: val("pl_u").value.trim(), items: val("pl_i").value.trim(), visible: admin ? val("pl_v").checked : true, ownerUid: admin ? (p.ownerUid || "") : ctx.uid, updatedAt: serverTimestamp() };
+    const val = i => document.getElementById(i), d = { kind: admin ? val("pl_k").value : "plan", title: val("pl_t").value.trim(), subject: admin ? val("pl_s").value : P[val("pl_g").value][0], grade: admin ? Number(val("pl_g").value) : P[val("pl_g").value][1], term: Number(val("pl_r").value), school: admin ? val("pl_c").value : "", url: val("pl_u").value.trim(), items: val("pl_i").value.trim(), visible: admin ? val("pl_v").checked : true, ownerUid: admin ? (p.ownerUid || "") : ctx.uid, updatedAt: serverTimestamp() };
     if (d.title.length < 3) throw new Error("اكتب عنوانًا من 3 أحرف على الأقل.");
     if (d.url && !/^https:\/\//i.test(d.url)) throw new Error("الرابط يبدأ بـ https://");
     if (!d.url && !d.items) throw new Error("أضف رابط الملف أو اكتب دروس الخطة.");
@@ -93,11 +97,11 @@ export async function teacherRequests(v, ctx) {
       try { await setDoc(doc(db, "declAccepts", uid + "_" + D.v), { uid, name: me.name || "", v: D.v, text: D.text, at: serverTimestamp() }); teacherRequests(v, ctx); } catch (e) { setMsg(m, errAr(e)); b.disabled = false; } };
     return;
   }
-  let reqs = [], hidden = [], g = Number(ctx.grade) || (me.grades || [])[0], res = [], books = [], lessons = [];
-  if (!(me.grades || []).includes(g)) g = (me.grades || [])[0];
+  const PR = pairsOf(me);
+  let reqs = [], hidden = [], [sub, g] = PR.find(x => x[1] === Number(ctx.grade)) || PR[0] || ["", 0], res = [], books = [], lessons = [];
   const loadReqs = async () => { reqs = rows(await getDocs(query(collection(db, "lessonReqs"), where("uid", "==", uid)))).sort((a, b) => (toDate(b.at) || 0) - (toDate(a.at) || 0)); };
-  const loadRes = async () => { const [p, b, l] = await Promise.all([planDocs(ctx, g), getDocs(query(collection(db, "books"), where("grade", "==", g))), getDocs(query(collection(db, "lessons"), where("grade", "==", g)))]);
-    res = p; books = rows(b).filter(x => !x.hidden && !x.hideT && bookSubject(x) === me.subject).sort(bookCmp); lessons = rows(l).filter(x => x.subject === me.subject); };
+  const loadRes = async () => { const [p, b, l] = await Promise.all([planDocs(ctx, g, sub), getDocs(query(collection(db, "books"), where("grade", "==", g))), getDocs(query(collection(db, "lessons"), where("grade", "==", g)))]);
+    res = p; books = rows(b).filter(x => !x.hidden && !x.hideT && bookSubject(x) === sub).sort(bookCmp); lessons = rows(l).filter(x => x.subject === sub); };
   const pf = await getDoc(doc(db, "teachPrefs", uid)); if (pf.exists()) hidden = pf.data().hidden || [];
   await Promise.all([loadReqs(), loadRes()]);
   v.innerHTML = '<div id="rqTop"></div><div id="rqRes"></div>';
@@ -132,14 +136,14 @@ export async function teacherRequests(v, ctx) {
   const form = (r, done) => {
     const e = r || {}, sch = (me.schools || []).length ? me.schools : [], today = new Date().toLocaleDateString("en-CA");
     ctx.openModal(r ? "تعديل الطلب" : "طلب درس جديد", `
-     <label for="rq_g">الصف</label><select id="rq_g">${(me.grades || []).map(x => `<option value="${x}" ${x == (e.grade || g) ? "selected" : ""}>${GRADES[x - 1]}</option>`).join("")}</select>
+     <label for="rq_g">${me.subs ? "المادة والصف" : "الصف"}</label><select id="rq_g">${pairOpts(PR, e.subject || sub, e.grade || g, r && r.subject)}</select>
      ${sch.length > 1 ? `<label for="rq_s">المدرسة</label><select id="rq_s">${sch.map(x => `<option ${x === e.school ? "selected" : ""}>${esc(x)}</option>`).join("")}</select>` : ""}
      <label for="rq_l">الدرس</label><input id="rq_l" list="rq_ls" maxlength="150" value="${esc(e.lesson || "")}" autocomplete="off" aria-describedby="rq_lh"><datalist id="rq_ls"></datalist><p class="hint" id="rq_lh">اختر من دروس خطتك أو اكتب عنوان الدرس.</p><p class="rqwarn" id="rq_w" role="status" hidden></p>
      <label for="rq_d">أحتاجه قبل</label><input id="rq_d" type="date" min="${today}" value="${esc(e.needBy || "")}">
      <label for="rq_v">مستوى الطلاب</label><select id="rq_v">${LEVELS.map(x => `<option ${x === e.level ? "selected" : ""}>${x}</option>`).join("")}</select>
      <p style="font-weight:700;margin:12px 0 6px" id="rq_al">الوسائل المطلوبة</p><div class="rqck" role="group" aria-labelledby="rq_al">${AIDS.map(x => `<label><input type="checkbox" value="${x}" ${(e.aids || []).includes(x) ? "checked" : ""}>${x}</label>`).join("")}</div>
      <label for="rq_n">ملاحظات (اختياري)</label><textarea id="rq_n" rows="4" maxlength="1500" placeholder="مثال: ركّزوا على التدريبات، الحصة 40 دقيقة">${esc(e.notes || "")}</textarea>`, async () => {
-      const q = i => document.getElementById(i), d = { grade: Number(q("rq_g").value), school: q("rq_s") ? q("rq_s").value : (sch[0] || ""), lesson: q("rq_l").value.trim(), needBy: q("rq_d").value, level: q("rq_v").value, aids: [...document.querySelectorAll("#mb .rqck input:checked")].map(x => x.value), notes: q("rq_n").value.trim(), updatedAt: serverTimestamp(), aUn: true };
+      const q = i => document.getElementById(i), d = { grade: PR[q("rq_g").value][1], school: q("rq_s") ? q("rq_s").value : (sch[0] || ""), lesson: q("rq_l").value.trim(), needBy: q("rq_d").value, level: q("rq_v").value, aids: [...document.querySelectorAll("#mb .rqck input:checked")].map(x => x.value), notes: q("rq_n").value.trim(), updatedAt: serverTimestamp(), aUn: true };
       if (d.lesson.length < 2) throw new Error("اكتب عنوان الدرس.");
       if (!d.needBy) throw new Error("حدد الموعد الذي تحتاج الدرس قبله.");
       if (d.needBy < today) throw new Error("اختر موعدًا من اليوم فصاعدًا.");
@@ -147,7 +151,7 @@ export async function teacherRequests(v, ctx) {
       else {
         await loadReqs(); const mk = monthKey(), taken = reqs.filter(x => x.month === mk).map(x => x.n); let n = 1; while (taken.includes(n)) n++;
         if (n > LIM) throw new Error("استخدمت كل طلباتك لهذا الشهر.");
-        await setDoc(doc(db, "lessonReqs", `${uid}_${mk}_${n}`), { ...d, uid, teacherName: me.name || "", subject: me.subject, month: mk, n, status: "new", log: [], at: serverTimestamp() });
+        await setDoc(doc(db, "lessonReqs", `${uid}_${mk}_${n}`), { ...d, uid, teacherName: me.name || "", subject: PR[document.getElementById("rq_g").value][0], month: mk, n, status: "new", log: [], at: serverTimestamp() });
       }
       await done();
     });
@@ -155,21 +159,21 @@ export async function teacherRequests(v, ctx) {
     const fill = () => { document.getElementById("rq_ls").innerHTML = names().map(x => `<option value="${esc(x)}">`).join(""); };
     const chk = () => { const k = norm(L.value), hit = k.length > 2 && lessons.find(l => norm(l.title) === k && (l.materials || []).some(m => m.url)); W.hidden = !hit; if (hit) W.textContent = "يوجد درس منشور بهذا العنوان في الموقع. راجعه أولًا، وإن أردت نسخة مختلفة فاذكر ذلك في الملاحظات."; };
     fill(); chk(); L.oninput = chk;
-    G.onchange = async () => { g = Number(G.value); await loadRes(); drawRes(); if (document.getElementById("rq_ls")) { fill(); chk(); } };
+    G.onchange = async () => { [sub, g] = PR[G.value]; await loadRes(); drawRes(); if (document.getElementById("rq_ls")) { fill(); chk(); } };
   };
   const drawRes = () => {
     const shown = res.filter(p => !hidden.includes(p.id)), off = res.filter(p => hidden.includes(p.id));
     const item = p => { const n = planLessons(p).length, own = p.ownerUid === uid; return `<div class="rqi">${icon(p.kind === "ref" ? "file" : "cal", "", 22)}<div><b>${esc(p.title)}</b><small>${[p.kind === "ref" ? "مرجع" : "خطة", termName(p), p.school, n && "عدد الدروس: " + n, own && "أضفتها أنت"].filter(Boolean).map(esc).join(" · ")}</small></div>
       ${p.url && /^https:\/\//i.test(p.url) ? `<a class="btn sm" href="${esc(p.url)}" target="_blank" rel="noopener">فتح الملف</a>` : ""}${own ? `<button class="btn sm ghost" type="button" data-pe="${p.id}">تعديل</button>` : ""}<button class="btn sm ghost" type="button" data-px="${p.id}">${own ? "حذف" : "إزالة من لوحتي"}</button></div>`; };
     rb.innerHTML = `<div class="card" style="margin-top:16px"><div class="rqh"><h2>مواردي</h2><button class="btn sm" type="button" id="rsA">+ إضافة خطة</button></div>
-     ${(me.grades || []).length > 1 ? `<label for="rsG">الصف</label><select id="rsG" style="max-width:260px">${me.grades.map(x => `<option value="${x}" ${x === g ? "selected" : ""}>${GRADES[x - 1]}</option>`).join("")}</select>` : `<p class="hint">${esc(me.subject)} · ${gradeName(g)}</p>`}
+     ${PR.length > 1 ? `<label for="rsG">${me.subs ? "المادة والصف" : "الصف"}</label><select id="rsG" style="max-width:260px">${pairOpts(PR, sub, g)}</select>` : `<p class="hint">${esc(sub)} · ${gradeName(g)}</p>`}
      <h3 class="rqs">الرزم والكتب</h3>${books.length ? `<div class="rql">${books.map(b => { const k = bookLinks(b); return `<div class="rqi">${icon("book", "", 22)}<div><b>${esc(bookTitle(b))}</b><small>${[b.track, termName(b), packName(b)].filter(Boolean).map(esc).join(" · ")}</small></div><a class="btn sm" href="${esc(k.view)}" target="_blank" rel="noopener">عرض</a><a class="btn sm ghost" href="${esc(k.dl)}" target="_blank" rel="noopener">تحميل</a></div>`; }).join("")}</div>` : '<p class="hint">لا توجد رزمة متاحة لمادتك في هذا الصف بعد.</p>'}
      <h3 class="rqs">الخطط والمراجع</h3>${shown.length ? `<div class="rql">${shown.map(item).join("")}</div>` : '<p class="hint">لا توجد خطة لهذا الصف بعد. يمكنك إضافة خطتك.</p>'}
      ${off.length ? `<p style="margin-top:10px"><button class="btn sm ghost" type="button" id="rsR">استعادة ما أزلته (${off.length})</button></p>` : ""}<p class="msg" id="rsM" aria-live="polite"></p></div>`;
     const P = id => res.find(x => x.id === id), again = async () => { await loadRes(); drawRes(); }, fail = e => setMsg(rb.querySelector("#rsM"), errAr(e));
-    if (rb.querySelector("#rsG")) rb.querySelector("#rsG").onchange = async e => { g = Number(e.target.value); try { await again(); } catch (er) { fail(er); } };
-    rb.querySelector("#rsA").onclick = () => planForm(ctx, null, { g, done: async d => { g = d.grade; await again(); } });
-    rb.querySelectorAll("[data-pe]").forEach(b => b.onclick = () => planForm(ctx, P(b.dataset.pe), { g, done: async d => { g = d.grade; await again(); } }));
+    if (rb.querySelector("#rsG")) rb.querySelector("#rsG").onchange = async e => { [sub, g] = PR[e.target.value]; try { await again(); } catch (er) { fail(er); } };
+    rb.querySelector("#rsA").onclick = () => planForm(ctx, null, { g, sub, done: async d => { g = d.grade; sub = d.subject; await again(); } });
+    rb.querySelectorAll("[data-pe]").forEach(b => b.onclick = () => planForm(ctx, P(b.dataset.pe), { g, sub, done: async d => { g = d.grade; sub = d.subject; await again(); } }));
     const save = async h => { try { await setDoc(doc(db, "teachPrefs", uid), { hidden: h }); hidden = h; drawRes(); } catch (e) { fail(e); } };
     rb.querySelectorAll("[data-px]").forEach(b => b.onclick = async () => { const p = P(b.dataset.px);
       if (p.ownerUid !== uid) return save([...hidden, p.id]);

@@ -24,6 +24,10 @@ service cloud.firestore {
     }
     function isTeacher() { return hasMe() && me().role == 'teacher' && me().status == 'active'; }
     function teachesGrade(g) { return isTeacher() && g in me().grades; }
+    // مواد المعلم: subs خريطة «المادة ← صفوفها» لمن يدرّس أكثر من مادة، وغيره مادته subject وصفوفه grades.
+    // grades يبقى مجموع الصفوف (لعرض الطلاب)، وsubject المادة الأساسية
+    function subHas(u, s, g) { return u.get('subs', null) != null ? g in u.subs.get(s, []) : (s == u.get('subject', '') && g in u.get('grades', [])); }
+    function teachesSub(s, g) { return isTeacher() && subHas(me(), s, g); }
     // مدارس المعلم: إن لم تُحدَّد له مدارس يبقى على الوضع السابق (كل المدارس)
     function inMySchools(d) { return me().get('schools', []).size() == 0 || d.get('school', '') in me().schools; }
     function teachesRec(d) { return teachesGrade(d.grade) && inMySchools(d); }
@@ -87,30 +91,36 @@ service cloud.firestore {
             && request.resource.data.role == 'family' && request.resource.data.status == 'active'
             && request.resource.data.keys().hasOnly(['phone', 'role', 'status', 'createdAt'])
             && myPhone(request.resource.data.phone))
-        || (pOwnsTeacher(request.resource.data) && request.resource.data.status in ['active', 'blocked'] && !request.resource.data.keys().hasAny(['reqOn', 'emailOk', 'emailSkip']));
+        || (pOwnsTeacher(request.resource.data) && request.resource.data.status in ['active', 'blocked'] && !request.resource.data.keys().hasAny(['reqOn', 'emailOk', 'emailSkip', 'subs']));
       allow update: if isAdmin()
         || (pOwnsTeacher(resource.data) && pOwnsTeacher(request.resource.data) && request.resource.data.phone == resource.data.phone
-            && !changed().hasAny(['reqOn', 'emailOk', 'emailSkip']))
+            // تعدد المواد يديره مدير الموقع وحده
+            && !changed().hasAny(['reqOn', 'emailOk', 'emailSkip', 'subs'])
+            && (resource.data.get('subs', null) == null || !changed().hasAny(['subject', 'grades'])))
         || (signedIn() && request.auth.uid == uid && changed().hasOnly(['name']));
       allow delete: if isAdmin();
     }
 
     // شعب المعلمين: يضيفها ويوافق عليها مدير الموقع، أو مدير المدرسة في مدرسته. والمعلم يطلبها ويلغي طلبه فقط
-    // معرّف السجل: معرّف المعلم ثم بصمة المفتاح، لأن get لا يقرأ معرّفًا بحروف عربية
+    // معرّف السجل: معرّف المعلم ثم بصمة (المادة__مفتاح الشعبة)، لأن get لا يقرأ معرّفًا بحروف عربية
     function clsId(uid, k) { return uid + '__' + hashing.sha256(k).toHexString().lower(); }
     function clsMgr(d) { return isAdmin() || inPSchools(d); }
     function validCls(id, d) {
       return d.keys().hasOnly(['uid', 'name', 'subject', 'school', 'grade', 'section', 'sex', 'status', 'by', 'at'])
         && d.grade is int && d.grade >= 1 && d.grade <= 12 && d.section is int && d.section >= 1 && d.section <= 30
+        && d.subject is string && d.subject.size() >= 2 && d.subject.size() <= 60
         && d.sex in ['a', 'm', 'f'] && d.school is string && d.school.size() >= 2 && d.school.size() <= 100
-        && d.by == request.auth.uid && id == clsId(d.uid, string(d.grade) + '__' + string(d.section) + '__' + d.sex + '__' + d.school);
+        && d.by == request.auth.uid && id == clsId(d.uid, d.subject + '__' + string(d.grade) + '__' + string(d.section) + '__' + d.sex + '__' + d.school);
     }
     match /teacherClasses/{id} {
       allow read: if signedIn() && (clsMgr(resource.data) || resource.data.uid == request.auth.uid);
       allow create: if signedIn() && validCls(id, request.resource.data)
-        && ((clsMgr(request.resource.data) && request.resource.data.status == 'active'
+        && ((isAdmin() && request.resource.data.status == 'active'
              && get(/databases/$(database)/documents/users/$(request.resource.data.uid)).data.role in ['teacher', 'admin'])
-          || (teachesGrade(request.resource.data.grade) && inMySchools(request.resource.data)
+          || (inPSchools(request.resource.data) && request.resource.data.status == 'active'
+             && get(/databases/$(database)/documents/users/$(request.resource.data.uid)).data.role == 'teacher'
+             && subHas(get(/databases/$(database)/documents/users/$(request.resource.data.uid)).data, request.resource.data.subject, request.resource.data.grade))
+          || (teachesSub(request.resource.data.subject, request.resource.data.grade) && inMySchools(request.resource.data)
              && request.resource.data.uid == request.auth.uid && request.resource.data.status == 'pending'));
       allow update: if signedIn() && clsMgr(resource.data) && changed().hasOnly(['status', 'by', 'at'])
         && request.resource.data.status == 'active' && request.resource.data.by == request.auth.uid;
@@ -132,6 +142,7 @@ service cloud.firestore {
     }
 
     // ملاحظات المشرف التربوي للمعلم: يراها المعلم والمشرف كاتبها ومدير مدرسة المعلم ومدير الموقع
+    function isSubTeacher(u) { return u.get('subs', null) != null ? me().subject in u.subs : u.subject == me().subject; }
     match /notes/{nid} {
       allow read: if signedIn() && (isAdmin() || resource.data.teacherUid == request.auth.uid || resource.data.by == request.auth.uid
         || (isPrincipal() && resource.data.schools.hasAny(me().schools)));
@@ -140,7 +151,7 @@ service cloud.firestore {
         && request.resource.data.text is string && request.resource.data.text.size() > 0 && request.resource.data.text.size() <= 2000
         && request.resource.data.at == request.time
         && get(/databases/$(database)/documents/users/$(request.resource.data.teacherUid)).data.role == 'teacher'
-        && get(/databases/$(database)/documents/users/$(request.resource.data.teacherUid)).data.subject == me().subject
+        && isSubTeacher(get(/databases/$(database)/documents/users/$(request.resource.data.teacherUid)).data)
         && request.resource.data.schools == get(/databases/$(database)/documents/users/$(request.resource.data.teacherUid)).data.get('schools', []);
       allow update: if signedIn() && resource.data.teacherUid == request.auth.uid && changed().hasOnly(['readAt']);
       allow delete: if signedIn() && (resource.data.by == request.auth.uid || isAdmin());
@@ -222,7 +233,7 @@ service cloud.firestore {
 
     // الاختبارات: إعداداتها مقروءة للجميع، ويديرها المدير ومعلم المادة والصف
     function canManageQuiz(d) {
-      return isAdmin() || (isTeacher() && d.subject == me().subject && d.grade in me().grades);
+      return isAdmin() || teachesSub(d.subject, d.grade);
     }
     // المعلم يعدّل ويحذف ما أنشأه هو فقط، أما ما أنشأته الإدارة فيستعمله كما هو
     function mine(d) { return d.get('createdBy', '') == request.auth.uid; }
@@ -258,7 +269,7 @@ service cloud.firestore {
     function clsKey(st, x) { return string(st.grade) + '__' + string(st.section) + '__' + x + '__' + st.get('school', ''); }
     function clsOf(q, k) {
       return k in q.classes && (q.get('tc', false) != true
-        || get(/databases/$(database)/documents/teacherClasses/$(clsId(q.createdBy, k))).data.status == 'active');
+        || get(/databases/$(database)/documents/teacherClasses/$(clsId(q.createdBy, q.subject + '__' + k))).data.status == 'active');
     }
     function inTarget(q, st) {
       return q.get('counted', false) != true
@@ -280,7 +291,7 @@ service cloud.firestore {
       return !(q.timer > 0) || request.time <= a.startedAt + duration.value(int(q.timer) * 60 + 120, 's');
     }
     // المعلم يرصد أو يعدّل أو يحذف درجات مادته فقط، ولو كان يدرّس الصف نفسه
-    function mySubjectQuiz(d) { return teachesRec(d) && get(/databases/$(database)/documents/quizzes/$(d.quizId)).data.subject == me().subject; }
+    function mySubjectQuiz(d) { return teachesRec(d) && teachesSub(get(/databases/$(database)/documents/quizzes/$(d.quizId)).data.subject, d.grade); }
     match /attempts/{aid} {
       allow read: if signedIn() && (resource.data.ownerUid == request.auth.uid || isAdmin() || teachesRec(resource.data) || inPSchools(resource.data) || supSees(resource.data));
       allow create: if (signedIn()
@@ -431,7 +442,7 @@ service cloud.firestore {
     // إعدادات تحديات الطلاب لكل مسابقة: يضبطها المالك أو معلم المادة لهذا الصف، ويقرؤها الجميع
     match /chalcfg/{id} {
       allow read: if true;
-      allow write: if isAdmin() || (isTeacher() && request.resource.data.subject == me().subject && request.resource.data.grade in me().grades);
+      allow write: if isAdmin() || teachesSub(request.resource.data.subject, request.resource.data.grade);
     }
     match /live/{code} {
       allow read: if true;
@@ -605,7 +616,7 @@ service cloud.firestore {
         || (resource.data.status == 'lobby' && changed().hasOnly(['nPlayers', 'full']))
         // معلم المادة أو المالك يوقف التحدي
         || (changed().hasOnly(['status', 'stopBy']) && request.resource.data.status == 'closed' && request.resource.data.stopBy == request.auth.uid
-              && (isAdmin() || (isTeacher() && resource.data.get('subject', '') == me().subject && resource.data.grade in me().grades))));
+              && (isAdmin() || teachesSub(resource.data.get('subject', ''), resource.data.grade))));
       allow delete: if isAdmin();
 
       match /players/{sid} {
@@ -715,7 +726,7 @@ service cloud.firestore {
     function declV() { return site().get('decl', {'v': 1}).v; }
     function reqMonth() { return string(request.time.year()) + '-' + string(request.time.month()); }
     function okReq(d) {
-      return d.subject == me().subject && d.grade in me().grades
+      return teachesSub(d.subject, d.grade)
         && (d.school == '' || me().get('schools', []).size() == 0 || d.school in me().schools)
         && d.lesson is string && d.lesson.size() >= 2 && d.lesson.size() <= 150
         && d.notes is string && d.notes.size() <= 1500 && d.needBy is string && d.needBy.size() == 10
@@ -758,13 +769,13 @@ service cloud.firestore {
     }
     // خطط ومراجع المعلمين: ما تنشره الإدارة يظهر لمعلم المادة والصف والمدرسة، وخطة المعلم الخاصة يراها هو ومدير الموقع
     function myRes(d) {
-      return isTeacher() && d.ownerUid == request.auth.uid && d.kind == 'plan' && d.subject == me().subject && d.grade in me().grades
+      return d.ownerUid == request.auth.uid && d.kind == 'plan' && teachesSub(d.subject, d.grade)
         && d.title is string && d.title.size() >= 3 && d.title.size() <= 120 && d.url is string && d.url.size() <= 500 && d.items is string && d.items.size() <= 8000
         && d.keys().hasOnly(['kind', 'title', 'subject', 'grade', 'term', 'school', 'url', 'items', 'visible', 'ownerUid', 'updatedAt']);
     }
     match /teachRes/{id} {
       allow read: if isAdmin() || (signedIn() && resource.data.ownerUid == request.auth.uid)
-        || (isTeacher() && resource.data.ownerUid == '' && resource.data.visible == true && resource.data.subject == me().subject && resource.data.grade in me().grades
+        || (resource.data.ownerUid == '' && resource.data.visible == true && teachesSub(resource.data.subject, resource.data.grade)
             && (me().get('schools', []).size() == 0 || resource.data.school == '' || resource.data.school in me().schools));
       allow create: if isAdmin() || myRes(request.resource.data);
       allow update: if isAdmin() || (resource.data.ownerUid == request.auth.uid && myRes(request.resource.data));
