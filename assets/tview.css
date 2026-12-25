@@ -86,3 +86,4 @@
 .tv .panel p{max-width:70ch}.tv .socs a{min-height:44px}
 .tv .socs .soc{display:inline-flex;margin:0;justify-content:center;gap:0}
 .tv .nop .ic{width:42%;height:42%;background:none;margin:0;color:#f0b92e;stroke:currentColor;border-radius:0}
+.tv .stats+.lgo{margin:22px 0 0}.tv .hero+.wrap>.lgo:first-child{margin-top:26px}
