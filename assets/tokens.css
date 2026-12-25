@@ -22,3 +22,10 @@
   --ok:#7fd69c;--okb:#12341f;--no:#ff9b93;--nob:#3a1715;
   --c1:#8fb3ff;--c2:#f0b92e;--c3:#2ee6ff;--c4:#ff7ae0;--c5:#7fd69c;--ctrack:#1a2b52;
 }
+/* توهج أبيض حول الشعار في الوضع الداكن حتى لا تمتزج أجزاؤه الكحلية بالخلفية (كل صفحات الدروس والاختبارات) */
+@media screen{
+  :root[data-theme="dark"] img.logo{filter:drop-shadow(0 0 2px rgba(255,255,255,.85)) drop-shadow(0 0 14px rgba(255,255,255,.45))}
+}
+@media screen and (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]) img.logo{filter:drop-shadow(0 0 2px rgba(255,255,255,.85)) drop-shadow(0 0 14px rgba(255,255,255,.45))}
+}

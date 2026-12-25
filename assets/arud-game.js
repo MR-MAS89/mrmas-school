@@ -24,6 +24,8 @@ main{max-width:1150px;margin:0 auto;padding:12px 14px 40px}
 .btn:not(:disabled):active{transform:scale(.97)}.btn:not(:disabled):hover{filter:brightness(1.06)}
 .btn:disabled{opacity:.45;cursor:not-allowed}
 .logo{width:clamp(100px,20vw,160px);height:auto;display:block}
+:root[data-theme=dark] img.logo{filter:drop-shadow(0 0 2px rgba(255,255,255,.85)) drop-shadow(0 0 14px rgba(255,255,255,.45))}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) img.logo{filter:drop-shadow(0 0 2px rgba(255,255,255,.85)) drop-shadow(0 0 14px rgba(255,255,255,.45))}}
 h1{margin:0;font-family:var(--hf);font-weight:700;font-size:clamp(1.5rem,4vw,2.3rem);color:var(--pr);line-height:1.35}
 h2{margin:0 0 8px;font-family:var(--hf);font-weight:700;font-size:1.3rem;color:var(--pr)}
 .mu{color:var(--mu)}.err{color:var(--no);font-weight:700;min-height:1.4em}
