@@ -62,7 +62,32 @@ export function readCard() {
 
 const cw = (n, w) => n === 1 ? w[0] : n === 2 ? w[1] : n >= 3 && n <= 10 ? w[2] : w[3];
 const stat = (v, w) => { const n = parseInt(String(v).replace(/\D/g, ""), 10); return n ? `<div class="pst"><b>${n}</b><span>${cw(n, w)}</span></div>` : ""; };
-export const photoHTML = (p, icon, n = 48) => p.photo ? `<img src="${esc(p.photo)}" alt="صورة ${esc(p.name)}">` : `<span class="noph">${icon("teacher", "", n)}</span>`;
+// الحلقة المضيئة جزء من صورة المعلم وقد لا تكون في منتصفها: نقيس مركزها ونصف قطرها، ثم نزيح العرض ليتساوى الفراغ حولها.
+// لا تُمس الصورة المحفوظة، والصورة التي بلا حلقة تبقى كما هي
+const RING = 0.965;
+function centerRing(im) {
+  try {
+    const n = 200, c = document.createElement("canvas"); c.width = c.height = n;
+    const x = c.getContext("2d", { willReadFrequently: true }), m = Math.min(im.naturalWidth, im.naturalHeight); if (!m) return;
+    x.drawImage(im, (im.naturalWidth - m) / 2, (im.naturalHeight - m) / 2, m, m, 0, 0, n, n);
+    const D = x.getImageData(0, 0, n, n).data, H = (n - 1) / 2, P = [];
+    for (let k = 0; k < 72; k++) { const t = k * Math.PI / 36, V = [];
+      for (let r = .8; r < 1; r += .005) { const q = (Math.round(H + H * r * Math.sin(t)) * n + Math.round(H + H * r * Math.cos(t))) * 4; V.push([Math.min(D[q], D[q + 1], D[q + 2]), r]); }
+      const S = V.map(v => v[0]).sort((a, b) => a - b), top = V.find(v => v[0] === S.at(-1)); if (S.at(-1) - S[S.length >> 1] > 40) P.push([top[1] * Math.cos(t), top[1] * Math.sin(t)]); }
+    // أقرب دائرة إلى النقاط، مع استبعاد النقاط الشاذة
+    let Q = P, a = 0, b = 0, R = 0;
+    for (let z = 0; z < 4; z++) { const N = Q.length; if (N < 50) return;
+      const g = f => Q.reduce((s, p) => s + f(p[0], p[1]), 0) / N, mx = g(u => u), my = g((u, v) => v), w = (u, v) => (u - mx) ** 2 + (v - my) ** 2;
+      const uu = g(u => (u - mx) ** 2), vv = g((u, v) => (v - my) ** 2), uv = g((u, v) => (u - mx) * (v - my)), A = g((u, v) => (u - mx) * w(u, v)) / 2, B = g((u, v) => (v - my) * w(u, v)) / 2, d = uu * vv - uv * uv; if (!d) return;
+      const p = (A * vv - B * uv) / d, q = (B * uu - A * uv) / d; a = p + mx; b = q + my; R = Math.sqrt(p * p + q * q + uu + vv);
+      Q = P.filter(e => Math.abs(Math.hypot(e[0] - a, e[1] - b) - R) < .02); }
+    if (Q.length < 58 || Math.hypot(a, b) > .1) return;
+    const s = Math.max(RING / R, 1 / (1 - Math.max(Math.abs(a), Math.abs(b))));
+    im.style.transform = `translate(${(-a * s * 50).toFixed(2)}%,${(-b * s * 50).toFixed(2)}%) scale(${s.toFixed(4)})`;
+  } catch (e) {}
+}
+document.addEventListener("load", e => { if (e.target.matches && e.target.matches(".tph img")) centerRing(e.target); }, true);
+export const photoHTML = (p, icon, n = 48) => p.photo ? `<span class="phc" style="display:block;width:100%;height:100%;overflow:hidden"><img src="${esc(p.photo)}" alt="صورة ${esc(p.name)}"></span>` : `<span class="noph">${icon("teacher", "", n)}</span>`;
 // ترتيب ثابت لكل المعلمين: كل قسم بعرض الصفحة كاملًا، فتبقى الحواف منتظمة مهما اختلف المحتوى
 // دروس المعلم: tMain معلم الدرس، وtWith من شاركوا فيه. يحددهما مدير الموقع، والإعداد كله من MR.MAS
 const nL = n => n === 1 ? "درس واحد" : n === 2 ? "درسان" : n <= 10 ? n + " دروس" : n + " درسًا";
