@@ -1,13 +1,14 @@
 // شُعب المعلمين – MR.MAS
-// teacherClasses/{معرّف المعلم}__{مفتاح الشعبة}: شعبة واحدة لمعلم واحد. status: active معتمدة، pending طلب من المعلم.
+// teacherClasses/{معرّف المعلم}__{بصمة مفتاح الشعبة}: شعبة واحدة لمعلم واحد. status: active معتمدة، pending طلب من المعلم.
 // يضيفها ويوافق عليها مدير الموقع، أو مدير المدرسة في مدرسته. ويطلبها المعلم فقط.
-// مفتاح الشعبة: الصف__الشعبة__الفئة__المدرسة، والفئة: a الكل، m طلاب، f طالبات. يُستخدم في quizzes.classes وفي قواعد الحماية بالصيغة نفسها
+// مفتاح الشعبة: الصف__الشعبة__الفئة__المدرسة، والفئة: a الكل، m طلاب، f طالبات. يُستخدم في quizzes.classes وفي قواعد الحماية بالصيغة نفسها.
+// البصمة (SHA-256) لأن قواعد الحماية لا تقرأ سجلًا معرّفه بحروف عربية
 import { db, esc, doc, getDocs, setDoc, updateDoc, deleteDoc, collection, query, where, serverTimestamp, gradeName, errAr } from "./fb.js";
 import { setMsg } from "./ui.js";
 export const SEX = { a: "الكل", m: "طلاب", f: "طالبات" };
 export const classKey = c => [c.grade, c.section, c.sex, c.school].join("__");
 export const className = c => `${gradeName(c.grade)} – شعبة ${c.section}${c.sex === "a" ? "" : " (" + SEX[c.sex] + ")"}`;
-const cid = (uid, c) => uid + "__" + classKey(c);
+const cid = async (uid, c) => uid + "__" + [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(classKey(c))))].map(b => b.toString(16).padStart(2, "0")).join("");
 const cmp = (a, b) => a.school.localeCompare(b.school, "ar") || a.grade - b.grade || a.section - b.section || a.sex.localeCompare(b.sex);
 // ctx: { user, isAdmin, schools: مدارس مدير المدرسة أو [] }
 export async function loadClasses(ctx, mineOnly) {
@@ -62,7 +63,7 @@ export async function classEditor(box, t, o) {
     try {
       if (b.id === "c_add") {
         const N = readPick(box, "c_", L);
-        for (const c of N) { await setDoc(doc(db, "teacherClasses", cid(t.id, c)), rec(t, c, "active", o.ctx.user.uid)); L.push({ ...c, id: cid(t.id, c), uid: t.id, status: "active" }); }
+        for (const c of N) { const id = await cid(t.id, c); await setDoc(doc(db, "teacherClasses", id), rec(t, c, "active", o.ctx.user.uid)); L.push({ ...c, id, uid: t.id, status: "active" }); }
         L.sort(cmp); draw("أُضيفت الشعب ✓", true);
       } else if (b.dataset.ok) {
         const c = L.find(x => x.id === b.dataset.ok); await updateDoc(doc(db, "teacherClasses", c.id), { status: "active", by: o.ctx.user.uid, at: serverTimestamp() }); c.status = "active"; draw("وافقت على الشعبة ✓", true);
@@ -95,7 +96,7 @@ export async function myClasses(v, o) {
   v.onclick = async e => {
     const b = e.target.closest("[data-rm],#c_add"); if (!b || !v.querySelector("#c_m")) return; b.disabled = true;
     try {
-      if (b.id === "c_add") { for (const c of readPick(v, "c_", L)) { await setDoc(doc(db, "teacherClasses", cid(t.id, c)), rec(t, c, "pending", t.id)); L.push({ ...c, id: cid(t.id, c), status: "pending" }); } L.sort(cmp); draw("أُرسل طلبك ✓", true); }
+      if (b.id === "c_add") { for (const c of readPick(v, "c_", L)) { const id = await cid(t.id, c); await setDoc(doc(db, "teacherClasses", id), rec(t, c, "pending", t.id)); L.push({ ...c, id, status: "pending" }); } L.sort(cmp); draw("أُرسل طلبك ✓", true); }
       else { await deleteDoc(doc(db, "teacherClasses", b.dataset.rm)); L = L.filter(x => x.id !== b.dataset.rm); draw("أُلغي الطلب.", true); }
     } catch (er) { setMsg(v.querySelector("#c_m"), er.code ? errAr(er) : er.message); b.disabled = false; }
   };
