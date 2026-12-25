@@ -136,6 +136,13 @@ export function finalScore(atts, mode) {
 // الدرجة المحتسبة: محوّلة إلى درجة الاحتساب، أو كما هي
 export const weighted = (fs, q) => (fs && q.counted ? (q.asIs ? r2(fs.score) : r2(fs.ratio * (Number(q.weight) || 0))) : null);
 export const wMax = (q, fs) => (q.asIs ? ((fs && fs.max) || q.max || "") : q.weight);
+// مواد المعلم: subs خريطة «المادة ← صفوفها» لمن يدرّس أكثر من مادة، وغيره subject وgrades. الصيغة نفسها في قواعد الحماية (subHas)
+export const subsOf = u => u.subs || (u.subject ? { [u.subject]: u.grades || [] } : {});
+// أسماء مواده، والأساسية أولًا
+export const subNames = u => Object.keys(subsOf(u)).sort((a, b) => (b === u.subject) - (a === u.subject) || a.localeCompare(b, "ar"));
+export const teaches = (u, s, g) => (subsOf(u)[s] || []).includes(Number(g));
+// حقول الحساب من خريطة المواد: مادة واحدة تُحفظ بالصيغة البسيطة
+export const subFields = (m, main) => { const K = Object.keys(m), n = a => [...new Set(a.map(Number))].sort((x, y) => x - y); return { subject: main, grades: n(K.flatMap(k => m[k])), subs: K.length > 1 ? Object.fromEntries(K.map(k => [k, n(m[k])])) : null }; };
 // الاختبار المحتسب موجّه لشعب محددة (classes). الصيغة نفسها في assets/classes.js وقواعد الحماية
 export const inClasses = (q, s) => (q.classes || []).some(k => ["a", s.gender || "-"].some(x => k === [s.grade, s.section, x, s.school || ""].join("__")));
 // لمن يظهر الاختبار: المحتسب الإلكتروني لشعبه، وغيره بحسب أرقام الشعب

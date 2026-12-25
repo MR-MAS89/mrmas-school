@@ -104,6 +104,7 @@ body.sopen #main{margin-right:240px}
 .lkg{border-top:1px solid var(--line);margin-top:12px;padding-top:12px}.lkc{list-style:none;display:flex;flex-wrap:wrap;gap:8px;padding:0;margin:8px 0 0}
 .lkc li{display:flex;align-items:center;gap:4px;background:var(--tint);border-radius:var(--r-s);padding:0 12px;min-height:36px;font-weight:700;font-size:14px}.lkc li.wait{background:none;border:1.5px dashed var(--line)}.lkc small{color:var(--mut);font-weight:400}
 .lkc button{font:inherit;border:0;background:none;color:var(--mut);cursor:pointer;min-width:36px;min-height:36px;margin-inline-end:-12px}.lkc button:hover{color:var(--no)}
+.sbb{border:1.5px solid var(--line);border-radius:var(--r-s);padding:8px 16px 16px;margin:12px 0;min-width:0}.sbb legend{font-weight:700;padding:0 8px}.sbb .lbl{display:block;font-weight:700;margin:12px 0 4px}.sbb select{margin:0}
 .lkf{border:1.5px dashed var(--line);border-radius:var(--r-s);padding:12px 16px;margin-top:12px}.lkf .acts{margin-top:12px;flex-wrap:wrap}.lkf .lbl{display:block;font-weight:700;margin:12px 0 4px}.lkf>:first-child{margin-top:0}
 #tcBox h3,#v .card>h3{font-size:17px;margin:16px 0 4px}
 .fbI{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 8px}.fbI button{width:40px;height:40px;border-radius:var(--r-m);border:2px solid var(--line,#e3e8f2);background:none;cursor:pointer;display:grid;place-items:center;color:inherit}
@@ -159,7 +160,7 @@ import { CONTACTS, cardEditor, readCard, pickCard, publicCard, shortName, sameTe
 import { joinAdmin, joinCount, joinDone, waLink } from "../assets/join.js";
 import { teacherRequests, adminRequests, requestsCount, declOf, limitOf } from "../assets/requests.js";
 import { classEditor, myClasses, loadClasses, pendingClasses, targetHTML } from "../assets/classes.js";
-import { quizFor } from "../assets/fb.js";
+import { quizFor, subsOf, subNames, teaches, subFields } from "../assets/fb.js";
 import { MODES, quizState, finalScore, weighted, wMax, countLabel, gradeLabel, DEFAULT_SCALE, toDate, fmtDate, r2, minAr } from "../assets/fb.js";
 
 const $ = s => document.querySelector(s), main = $("#main");
@@ -233,7 +234,7 @@ const mayLeave = () => { if (unsaved() && !confirm("لديك تغييرات لم
 addEventListener("beforeunload", e => { if (unsaved()) e.preventDefault(); });
 const side = $("#side"), dim = $("#sdim"), mnu = $("#mnu"), wide = () => matchMedia("(min-width:901px)").matches;
 const navBtn = ([k, t]) => `<button type="button" data-k="${k}"><i>${icon(ICO[k] || "list")}</i>${t}<span id="b_${k}"></span></button>`;
-side.innerHTML = `<div class="hi">مرحبًا ${esc(me.name || "")}<br>${isSupervisor ? `مشرف ${esc(me.subject || "")} – ${(me.schools || []).length ? me.schools.map(esc).join("، ") : "كل المدارس"}` : isPrincipal ? `مدير مدرسة: ${PS.map(esc).join("، ")}` : isAdmin ? "مدير الموقع" : `معلم ${esc(me.subject || "")} – ${(me.grades || []).map(gradeName).join("، ")}`}</div>
+side.innerHTML = `<div class="hi">مرحبًا ${esc(me.name || "")}<br>${isSupervisor ? `مشرف ${esc(me.subject || "")} – ${(me.schools || []).length ? me.schools.map(esc).join("، ") : "كل المدارس"}` : isPrincipal ? `مدير مدرسة: ${PS.map(esc).join("، ")}` : isAdmin ? "مدير الموقع" : `معلم ${subNames(me).map(s => `${esc(s)} – ${(subsOf(me)[s] || []).map(gradeName).join("، ")}`).join("<br>")}`}</div>
  <button type="button" class="vis" id="visQ" title="عرض إحصاءات الزوار"><span>👁 زوار اليوم</span><b id="visN">…</b></button>
  ${TABS.filter(x => MAIN_K.includes(x[0])).map(navBtn).join("")}
  ${TABS.some(x => !MAIN_K.includes(x[0])) ? "<hr>" + TABS.filter(x => !MAIN_K.includes(x[0])).map(navBtn).join("") : ""}
@@ -585,11 +586,11 @@ function lessonStatus(l, now = new Date()) {
 // من يمكن نسبة الدرس إليه: مدير الموقع بملفه، ثم المعلمون (حساب المعلم المكرر للمدير لا يظهر)
 async function lessonPeople() { await loadTeachers(); const self = { id: user.uid, name: me.name || "", subject: me.subject || (isOwner ? "اللغة العربية" : "") };
   return [self, ...teachers.filter(t => t.id !== user.uid && !sameTeacher(t.name, self.name))]; }
-const pplOpts = (P, v) => '<option value="">بلا تحديد</option>' + P.map(t => `<option value="${t.id}" ${t.id === v ? "selected" : ""}>${esc(shortName(t.name))}${t.subject ? " – " + esc(t.subject) : ""}</option>`).join("");
+const pplOpts = (P, v) => '<option value="">بلا تحديد</option>' + P.map(t => `<option value="${t.id}" ${t.id === v ? "selected" : ""}>${esc(shortName(t.name))}${t.subject ? " – " + esc(subNames(t).join("، ")) : ""}</option>`).join("");
 // تحديد معلم كل درس دفعة واحدة، مع اقتراح حسب المادة والصف للدروس غير المحددة
 async function lessonTeachers(v) {
   const [P, all] = await Promise.all([lessonPeople(), getLessons()]);
-  const guess = l => { const C = P.filter(t => t.subject === l.subject && (!t.grades || !t.grades.length || t.grades.includes(Number(l.grade)))); return (C.find(t => t.id === user.uid) || (C.length === 1 ? C[0] : {})).id || ""; };
+  const guess = l => { const C = P.filter(t => (t.grades ? teaches(t, l.subject, l.grade) : t.subject === l.subject)); return (C.find(t => t.id === user.uid) || (C.length === 1 ? C[0] : {})).id || ""; };
   let g = "";
   openModal("معلمو الدروس", `<p class="hint" style="margin-top:0">يظهر الدرس في ملف المعلم الذي تختاره. ما عليه «مقترح» لم يُحفظ بعد، فراجعه ثم اضغط «حفظ». المشاركون تضيفهم من «تعديل» الدرس.</p>
    ${all.map(l => { const k = l.subject + "|" + l.grade, h = k === g ? "" : `<h3 style="margin:16px 0 4px;font-size:16px">${esc(l.subject)} – ${esc(gradeName(l.grade))}</h3>`; g = k; const s = l.tMain === undefined ? guess(l) : l.tMain;
@@ -823,14 +824,14 @@ const QDEF = { type: "online", title: "", subject: "", grade: 10, page: "", max:
 const myGrades = () => isAdmin ? GRADES.map((_, i) => i + 1) : (me.grades || []);
 // المعلم يعدّل ويحذف ما أنشأه هو فقط. ما أنشأته الإدارة يستعمله كما هو (وتفرض ذلك قواعد قاعدة البيانات)
 const canEdit = x => isAdmin || x.createdBy === user.uid;
-const mySubjects = () => isAdmin ? (site.subjects || []) : [me.subject];
+const mySubjects = () => isAdmin ? (site.subjects || []) : subNames(me);
 // المواد المتاحة لكل صف (من الإعدادات). المادة بلا صفوف محددة متاحة لكل الصفوف
 const offered = (sub, g) => { const m = (site.subjectGrades || {})[sub]; return !m || !m.length || m.includes(Number(g)); };
-const subjFor = g => { const l = mySubjects().filter(x => offered(x, g)); return l.length ? l : mySubjects(); };
+const subjFor = g => { const m = mySubjects().filter(x => isAdmin || teaches(me, x, g)), l = m.filter(x => offered(x, g)); return l.length ? l : m; };
 const dtl = d => { d = toDate(d); if (!d) return ""; const z = new Date(d.getTime() - d.getTimezoneOffset() * 60000); return z.toISOString().slice(0, 16); };
 async function loadQuizzes() {
   const all = (await getDocs(collection(db, "quizzes"))).docs.map(d => ({ id: d.id, ...d.data() }));
-  quizzes = (isAdmin ? all : all.filter(q => q.subject === me.subject && (me.grades || []).includes(q.grade)))
+  quizzes = (isAdmin ? all : all.filter(q => teaches(me, q.subject, q.grade)))
     .sort((a, b) => (toDate(b.createdAt) || 0) - (toDate(a.createdAt) || 0));
 }
 async function vQuizzes(v) {
@@ -868,7 +869,7 @@ async function vQuizzes(v) {
 
 function quizForm(q, v) {
   let hasKey = false;
-  const d = { ...QDEF, subject: mySubjects()[0] || "", grade: myGrades()[0] || 10, ...(q || {}) };
+  const d = { ...QDEF, subject: subjFor(myGrades()[0] || 10)[0] || "", grade: myGrades()[0] || 10, ...(q || {}) };
   modalDel = q ? async () => { if (!confirm(`حذف إعدادات الاختبار «${q.title}»؟\nتبقى محاولات الطلاب محفوظة، لكن لن تظهر في اللوحة إلا إذا أُعيد إنشاء الاختبار بالمعرّف نفسه.`)) return false; await deleteDoc(doc(db, "quizzes", q.id)); vQuizzes(v); } : null;
   openModal(q ? "تعديل الاختبار" : "إضافة اختبار", `
    <label>نوع الاختبار</label><select id="q_type" ${q ? "disabled" : ""}><option value="online" ${d.type === "online" ? "selected" : ""}>إلكتروني (صفحة على الموقع)</option><option value="manual" ${d.type === "manual" ? "selected" : ""}>ورقي / خارجي (إدخال الدرجات)</option></select>
@@ -957,7 +958,7 @@ function quizForm(q, v) {
   let CL = null; const drawCls = async () => {
     const box = $("#q_cls"); if (!CL) { box.innerHTML = '<p class="hint">جارٍ التحميل…</p>'; try { CL = (await loadClasses(cctx, !isAdmin)).filter(c => c.status === "active"); } catch (er) { box.innerHTML = `<p class="msg err">${esc(errAr(er))}</p>`; return; } }
     const g = Number($("#q_grade").value), s = $("#q_sub").value, kept = [...box.querySelectorAll("[data-ck]:checked")].map(x => x.dataset.ck);
-    box.innerHTML = targetHTML(CL.filter(c => c.grade === g && (!isAdmin || !c.subject || c.subject === s)), kept.length ? kept : d.classes, isAdmin); };
+    box.innerHTML = targetHTML(CL.filter(c => c.grade === g && c.subject === s), kept.length ? kept : d.classes, isAdmin); };
   $("#q_sub").addEventListener("change", drawCls); $("#q_grade").addEventListener("change", () => setTimeout(drawCls, 0)); drawCls();
   const sync = () => {
     const on = $("#q_type").value === "online";
@@ -1258,6 +1259,27 @@ document.addEventListener("change", e => { const t = e.target; if (!t.closest ||
   if (t === a) { if (a.checked) box.querySelectorAll("input:not([data-all])").forEach(x => x.checked = false); }
   else if (t.checked) a.checked = false;
   if (![...box.querySelectorAll("input")].some(x => x.checked)) a.checked = true; });
+// مواد المعلم وصفوف كل مادة: الأولى أساسية، وإضافة مادة أخرى لمدير الموقع وحده
+function subBlocks(m, main, blank) {
+  const K = Object.keys(m).sort((a, b) => (b === main) - (a === main));
+  return `<div id="t_subs">${(K.length ? K : [""]).map((s, i) => subBlock(s, i, m[s] || [], blank)).join("")}</div>${isAdmin ? '<button type="button" class="btn sm ghost" data-sba>+ مادة أخرى</button>' : ""}`;
+}
+const subBlock = (s, i, gs, blank) => `<fieldset class="sbb"><legend>${i ? "مادة إضافية" : "المادة الأساسية"}</legend><div class="lkh"><select aria-label="${i ? "المادة الإضافية" : "المادة الأساسية"}">${blank && !s ? '<option value="">اختر المادة</option>' : ""}${s && !(site.subjects || []).includes(s) ? `<option selected>${esc(s)}</option>` : ""}${subjOpts(s)}</select>${i ? '<button type="button" class="btn sm ghost" data-sbx>حذف المادة</button>' : ""}</div><span class="lbl">صفوفها</span>${gradeChecks(gs)}</fieldset>`;
+document.addEventListener("click", e => { const a = e.target.closest && e.target.closest("#mb [data-sba], #mb [data-sbx]"); if (!a) return;
+  if ("sbx" in a.dataset) { a.closest(".sbb").remove(); return; }
+  const used = [...document.querySelectorAll("#t_subs select")].map(x => x.value), s = (site.subjects || []).find(x => !used.includes(x));
+  if (!s) return setMsg($("#mmsg"), "أُضيفت كل مواد الموقع."); const box = $("#t_subs"); box.insertAdjacentHTML("beforeend", subBlock(s, 1, [])); box.lastElementChild.querySelector("select").focus(); });
+function readSubs() {
+  const m = {}; let main = "";
+  document.querySelectorAll("#t_subs .sbb").forEach((b, i) => {
+    const s = b.querySelector("select").value, g = [...b.querySelectorAll(".gchk input:checked")].map(x => Number(x.value));
+    if (!s) throw new Error((site.subjects || []).length ? "اختر المادة." : "أضف المواد أولًا من الإعدادات.");
+    if (m[s]) throw new Error(`مادة «${s}» مكررة.`);
+    if (!g.length) throw new Error(`اختر صفًا واحدًا على الأقل لمادة «${s}».`);
+    const bad = g.filter(x => !offered(s, x)); if (bad.length) throw new Error(`مادة «${s}» غير متاحة في: ${bad.map(gradeName).join("، ")}. عدّل الصفوف أو المواد من الإعدادات.`);
+    m[s] = g; if (!i) main = s; });
+  return subFields(m, main);
+}
 function readSchools() { return [...document.querySelectorAll("#mb .schk input:checked:not([data-all])")].map(x => x.value); }
 function subjOpts(v) { return (site.subjects || []).map(s => `<option ${s === v ? "selected" : ""}>${esc(s)}</option>`).join(""); }
 async function vTeachers(v) {
@@ -1271,7 +1293,7 @@ async function vTeachers(v) {
   const cls = await loadClasses(cctx).catch(() => []), nCls = (id, st) => cls.filter(c => c.uid === id && c.status === st).length;
   v.innerHTML = `<div id="joinOk" class="card" style="border-color:var(--ok)" hidden></div>${isAdmin ? '<div id="joinBox"></div>' : ""}<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px"><b>${teachers.length} معلمين</b><span class="acts">${isAdmin ? `<button class="btn sm ghost" data-tc="${user.uid}">شُعبي (${nCls(user.uid, "active")})</button>` : ""}<button class="btn gold sm" id="addT">+ إضافة معلم</button></span></div>
    <div class="tblw"><table class="tbl cards"><thead><tr><th>الاسم</th><th>المادة</th><th>الصفوف</th><th>الجوال</th><th>الحالة</th><th>إجراءات</th></tr></thead><tbody>
-   ${teachers.length ? teachers.map(t => `<tr><td><b>${esc(t.name)}</b></td><td>${esc(t.subject)}</td><td>${(t.grades || []).map(g => GRADES[g - 1]).join("، ")}<br><small class="hint">${(t.schools || []).length ? t.schools.map(esc).join("، ") : "كل المدارس"}</small></td><td class="ph">${esc(t.phone)}</td>
+   ${teachers.length ? teachers.map(t => `<tr><td><b>${esc(t.name)}</b></td><td>${subNames(t).map(esc).join("<br>")}</td><td>${subNames(t).map(s => (t.subs ? `<b>${esc(s)}:</b> ` : "") + (subsOf(t)[s] || []).map(g => GRADES[g - 1]).join("، ")).join("<br>")}<br><small class="hint">${(t.schools || []).length ? t.schools.map(esc).join("، ") : "كل المدارس"}</small></td><td class="ph">${esc(t.phone)}</td>
     <td><span class="pill ${t.status}">${t.status === "active" ? "فعّال" : "موقوف"}</span></td>
     <td>${canEditT(t) || isPrincipal ? `<div class="acts"><button class="btn sm ghost" data-tc="${t.id}">الشعب (${nCls(t.id, "active")})${nCls(t.id, "pending") ? ` <span class="pill pending">${nCls(t.id, "pending")} طلب</span>` : ""}</button>${canEditT(t) ? `<button class="btn sm ghost" data-te="${t.id}">تعديل</button><button class="btn sm ${t.status === "active" ? "ghost" : "ok"}" data-ts="${t.id}">${t.status === "active" ? "إيقاف" : "تفعيل"}</button>` : ""}</div>` : '<span class="hint">يديره مدير الموقع</span>'}</td></tr>`).join("")
     : `<tr><td colspan="6" class="empty">لم تُضف معلمين بعد.</td></tr>`}</tbody></table></div>
@@ -1283,16 +1305,15 @@ async function vTeachers(v) {
     <label>رقم جواله</label><input id="t_ph" type="tel" placeholder="05XXXXXXXX" value="${esc(pre.phone || "")}">
     <label>كلمة مرور مبدئية (10 على الأقل)</label><input id="t_pw" type="text" autocomplete="off" value="${genPw(true)}">
     <p class="hint">أعطها للمعلم، ويستطيع تغييرها من صفحة حسابه.</p>
-    <label>المادة</label><select id="t_sub">${r && !(site.subjects || []).includes(r.subject) ? '<option value="">اختر المادة</option>' : ""}${subjOpts(pre.subject)}</select>${r && !(site.subjects || []).includes(r.subject) ? `<p class="hint">كتب المعلم مادة «${esc(r.subject)}»، وهي غير مضافة إلى الموقع. أضفها من الإعدادات أولًا أو اختر غيرها.</p>` : ""}
-    <label>الصفوف التي يدرّسها</label>${gradeChecks(pre.grades || [])}<label>المدارس التي يدرّس فيها</label>${isPrincipal ? schoolChecks(PS.length === 1 ? PS : [], PS, true) : schoolChecks(sc)}${r && !sc.length ? `<p class="hint">${r.school ? `كتب المعلم مدرسة «${esc(r.school)}»، وهي غير مضافة إلى الموقع.` : "لم يكتب المعلم مدرسته."} اختر مدارسه بنفسك: «كل المدارس» يتيح له بيانات طلاب صفوفه في جميعها.</p>` : ""}`, async () => {
-      const name = $("#t_name").value.trim(), ph = normPhone($("#t_ph").value), pw = $("#t_pw").value, grades = readGrades(), subject = $("#t_sub").value;
+    ${subBlocks(r && !(site.subjects || []).includes(r.subject) ? { "": pre.grades || [] } : { [pre.subject || (site.subjects || [])[0] || ""]: pre.grades || [] }, pre.subject || (site.subjects || [])[0], true)}${r && !(site.subjects || []).includes(r.subject) ? `<p class="hint">كتب المعلم مادة «${esc(r.subject)}»، وهي غير مضافة إلى الموقع. أضفها من الإعدادات أولًا أو اختر غيرها.</p>` : ""}
+    <label>المدارس التي يدرّس فيها</label>${isPrincipal ? schoolChecks(PS.length === 1 ? PS : [], PS, true) : schoolChecks(sc)}${r && !sc.length ? `<p class="hint">${r.school ? `كتب المعلم مدرسة «${esc(r.school)}»، وهي غير مضافة إلى الموقع.` : "لم يكتب المعلم مدرسته."} اختر مدارسه بنفسك: «كل المدارس» يتيح له بيانات طلاب صفوفه في جميعها.</p>` : ""}`, async () => {
+      const name = $("#t_name").value.trim(), ph = normPhone($("#t_ph").value), pw = $("#t_pw").value;
       if (!name) throw new Error("اكتب اسم المعلم."); if (!ph) throw new Error("رقم الجوال غير صحيح.");
-      { const w = weakPw(pw, ph, true); if (w) throw new Error(w); } if (!subject) throw new Error(r ? "اختر المادة." : "أضف المواد أولًا من الإعدادات."); if (r && !document.querySelector("#mb .schk input:checked")) throw new Error("اختر مدارس المعلم."); if (!grades.length) throw new Error("اختر صفًا واحدًا على الأقل.");
+      { const w = weakPw(pw, ph, true); if (w) throw new Error(w); } const sf = readSubs(); if (r && !document.querySelector("#mb .schk input:checked")) throw new Error("اختر مدارس المعلم.");
       if (isPrincipal && !readSchools().length) throw new Error("اختر مدرسة واحدة على الأقل.");
-      { const bad = grades.filter(g => !offered(subject, g)); if (bad.length) throw new Error(`مادة «${subject}» غير متاحة في: ${bad.map(gradeName).join("، ")}. عدّل الصفوف أو المواد من الإعدادات.`); }
       const sec = initializeApp(firebaseConfig, "sec" + Date.now()), sa = getAuth(sec);
       const c = await createUserWithEmailAndPassword(sa, phoneEmail(ph), pw); await signOut(sa);
-      await setDoc(doc(db, "users", c.user.uid), { name, phone: ph, subject, grades, schools: readSchools(), role: "teacher", status: "active", createdAt: serverTimestamp() });
+      await setDoc(doc(db, "users", c.user.uid), { name, phone: ph, subject: sf.subject, grades: sf.grades, ...(sf.subs ? { subs: sf.subs } : {}), schools: readSchools(), role: "teacher", status: "active", createdAt: serverTimestamp() });
       if (r) { await joinDone(r.id).catch(() => {}); joinBadge(); }
       await vTeachers(v);
       if (r) { const el = $("#joinOk"); el.hidden = false; el.innerHTML = `<b>أُنشئ حساب ${esc(name)} ✓</b><p class="hint">أرسل إليه بيانات الدخول الآن، فكلمة المرور لا تظهر مرة أخرى: <bdi dir="ltr"><b>${esc(pw)}</b></bdi></p><a class="btn sm ok" target="_blank" rel="noopener" href="${waLink(ph, `أهلًا بك في موقع MR.MAS، تم قبول طلب انضمامك.\nرابط الدخول: https://mrmas.school/login.html#teacher\nرقم الجوال: ${ph}\nكلمة المرور: ${pw}\nغيّر كلمة المرور من صفحة حسابك بعد الدخول.`)}">إرسال بيانات الدخول عبر واتساب</a>`; el.scrollIntoView({ block: "center" }); }
@@ -1304,15 +1325,14 @@ async function vTeachers(v) {
     const t = b.dataset.tc === user.uid && isAdmin ? selfT : teachers.find(x => x.id === b.dataset.tc); let ch = false;
     openModal(t === selfT ? "شُعبي" : `شعب المعلم: ${t.name}`, '<div id="tcBox"></div>', async () => { if (ch) vTeachers(v); });
     $("#mf [type=submit]").textContent = "تم"; $("#mx").hidden = true; // كل تغيير هنا يُحفظ فورًا
-    classEditor($("#tcBox"), t, { ctx: cctx, site, grades: GRADES.map((_, i) => i + 1).filter(g => offered(t.subject, g)), changed: () => { ch = true; joinBadge(); } });
+    classEditor($("#tcBox"), t, { ctx: cctx, site, offered, changed: () => { ch = true; joinBadge(); } });
   });
   v.querySelectorAll("[data-te]").forEach(b => b.onclick = () => {
     const t = teachers.find(x => x.id === b.dataset.te);
-    openModal("تعديل المعلم", `<label>الاسم</label><input id="t_name" value="${esc(t.name)}"><label>المادة</label><select id="t_sub">${subjOpts(t.subject)}</select><label>الصفوف</label>${gradeChecks(t.grades)}<label>المدارس</label>${isPrincipal ? schoolChecks(t.schools, PS, true) : schoolChecks(t.schools)}`, async () => {
-      const grades = readGrades(); if (!grades.length) throw new Error("اختر صفًا واحدًا على الأقل.");
+    openModal("تعديل المعلم", `<label>الاسم</label><input id="t_name" value="${esc(t.name)}">${isPrincipal && t.subs ? `<p class="hint">يدرّس أكثر من مادة (${esc(subNames(t).join("، "))}). مواده وصفوفه يعدّلها مدير الموقع.</p>` : subBlocks(subsOf(t), t.subject)}<label>المدارس</label>${isPrincipal ? schoolChecks(t.schools, PS, true) : schoolChecks(t.schools)}`, async () => {
+      const sf = isPrincipal && t.subs ? {} : readSubs(); if (!t.subs && !sf.subs) delete sf.subs;
       if (isPrincipal && !readSchools().length) throw new Error("اختر مدرسة واحدة على الأقل.");
-      { const sub = $("#t_sub").value, bad = grades.filter(g => !offered(sub, g)); if (bad.length) throw new Error(`مادة «${sub}» غير متاحة في: ${bad.map(gradeName).join("، ")}. عدّل الصفوف أو المواد من الإعدادات.`); }
-      await updateDoc(doc(db, "users", t.id), { name: $("#t_name").value.trim(), subject: $("#t_sub").value, grades, schools: readSchools() }); vTeachers(v);
+      await updateDoc(doc(db, "users", t.id), { name: $("#t_name").value.trim(), ...sf, schools: readSchools() }); vTeachers(v);
     });
   });
   v.querySelectorAll("[data-ts]").forEach(b => b.onclick = async () => {
@@ -1378,7 +1398,8 @@ async function vCards(v, old) {
   const list = teachers.map(t => ({ ...t }));
   if (!list.some(t => t.id === user.uid)) list.unshift({ id: user.uid, name: me.name || "", subject: me.subject || (isOwner ? "اللغة العربية" : ""), grades: me.grades || [], schools: me.schools || [], status: "active", self: true });
   // بيانات العمل (المادة والصفوف والمدارس) تتبع حساب المعلم، والموقوف لا تظهر صفحته
-  const J = JSON.stringify, work = t => ({ subject: t.subject || "", grades: t.grades || [], schools: t.schools || [], audited: [...new Set(audited[t.id] || [])].sort() });
+  // الصفحة العامة تعرض المادة الأساسية وصفوفها
+  const J = JSON.stringify, work = t => ({ subject: t.subject || "", grades: (t.subs ? t.subs[t.subject] : t.grades) || [], schools: t.schools || [], audited: [...new Set(audited[t.id] || [])].sort() });
   await Promise.all(list.map(async t => { const c = cards[t.id]; if (!c) return; const w = work(t), up = {};
     Object.keys(w).forEach(k => { if (J(w[k]) !== J(c[k] || (k === "subject" ? "" : []))) up[k] = w[k]; });
     if (c.visible && t.status !== "active") up.visible = false;
@@ -1433,7 +1454,7 @@ async function vMyProfile(v) {
    <p>${wait ? '<span class="pill pending">تعديلك بانتظار الموافقة</span>' : card ? '<span class="pill active">ملفك معتمد</span>' : '<span class="pill pending">لم يُعتمد ملف بعد</span>'}
     ${card ? (card.visible ? '<span class="pill active">ظاهر للزوار</span>' : '<span class="pill pending">مخفي عن الزوار</span>') : ""}</p>
    ${card ? `<p><a class="btn sm ghost" href="../teacher.html?id=${user.uid}" target="_blank" rel="noopener">عرض صفحتي</a>${card.visible ? ` <button class="btn sm ghost" type="button" data-cp="${cardUrl(user.uid)}">نسخ</button>` : ""}</p>` : ""}
-   <p class="hint"><b>المادة:</b> ${esc(sub || "—")} · <b>الصفوف:</b> ${esc((me.grades || []).map(gradeName).join("، ") || "—")} · <b>المدارس:</b> ${esc((me.schools || []).join("، ") || "كل المدارس")}. لتغييرها تواصل مع مدير الموقع.</p>
+   <p class="hint">${subNames(me).map(s => `<b>${esc(s)}:</b> ${esc((subsOf(me)[s] || []).map(gradeName).join("، ") || "—")}`).join(" · ")} · <b>المدارس:</b> ${esc((me.schools || []).join("، ") || "كل المدارس")}. لتغييرها تواصل مع مدير الموقع.</p>
    <form id="pff" novalidate>${cardEditor(base, icon)}<p class="msg" id="pfm" aria-live="polite"></p><button class="btn gold" type="submit">إرسال للموافقة</button></form></div>`;
   bindCopy(v);
   pBind(compressImage);
@@ -1585,7 +1606,7 @@ async function vNotes(v) {
   let list = [], tlist = [];
   try { list = (await getDocs(Q)).docs.map(d => ({ id: d.id, ...d.data() })); } catch (er) { v.innerHTML = `<p class="msg err">${esc(errAr(er))}</p>`; return; }
   const tms = x => x.at && x.at.toMillis ? x.at.toMillis() : 0; list.sort((a, b) => tms(b) - tms(a));
-  if (isSupervisor) { try { await loadTeachers(); tlist = teachers.filter(t => t.status === "active" && t.subject === me.subject && (!(me.schools || []).length || !(t.schools || []).length || t.schools.some(x => me.schools.includes(x)))); } catch (e) {} }
+  if (isSupervisor) { try { await loadTeachers(); tlist = teachers.filter(t => t.status === "active" && subNames(t).includes(me.subject) && (!(me.schools || []).length || !(t.schools || []).length || t.schools.some(x => me.schools.includes(x)))); } catch (e) {} }
   const when = x => tms(x) ? new Date(tms(x)).toLocaleString("ar-EG", { dateStyle: "medium", timeStyle: "short" }) : "";
   v.innerHTML = `${isSupervisor ? `<div class="card"><h2>ملاحظة جديدة لمعلم</h2>
       <label for="nT">المعلم</label><select id="nT">${tlist.length ? tlist.map(t => `<option value="${t.id}">${esc(t.name)}${(t.schools || []).length ? " – " + t.schools.map(esc).join("، ") : ""}</option>`).join("") : '<option value="">لا يوجد معلمون في مادتك</option>'}</select>
@@ -1817,7 +1838,7 @@ async function vLive(v) {
 }
 /* ========== تحديات الطلاب: إعدادات كل مسابقة ومتابعة التحديات الجارية وإيقافها ========== */
 async function chalAdmin(v) {
-  const mine = CHAL_COMPS.filter(c => isAdmin || (me.subject === c.subject && (me.grades || []).includes(c.grade)));
+  const mine = CHAL_COMPS.filter(c => isAdmin || teaches(me, c.subject, c.grade));
   if (!mine.length) return;
   const cfgs = {}; await Promise.all(mine.map(async c => { try { const d = await getDoc(doc(db, "chalcfg", c.id)); cfgs[c.id] = d.exists() ? d.data() : {}; } catch (e) { cfgs[c.id] = {}; } }));
   const card = document.createElement("div"); card.className = "card"; v.appendChild(card);
@@ -2116,7 +2137,7 @@ function vSettings(v) {
     } };
   // معلمو التجربة: الصلاحية محفوظة في حساب كل معلم
   let accs = [];
-  const drawReqT = () => { $("#rqT").innerHTML = teachers.length ? teachers.map(t => `<label><input type="checkbox" value="${t.id}" ${t.reqOn ? "checked" : ""}>${esc(shortName(t.name))} <small class="hint">${esc(t.subject || "")}${t.status === "active" ? "" : " (موقوف)"}${accs.some(x => x.uid === t.id && x.v === declOf(site).v) ? " · وافق على الإقرار" : ""}</small></label>`).join("") : '<p class="hint">لا يوجد معلمون بعد. أضفهم من «المعلمون».</p>'; };
+  const drawReqT = () => { $("#rqT").innerHTML = teachers.length ? teachers.map(t => `<label><input type="checkbox" value="${t.id}" ${t.reqOn ? "checked" : ""}>${esc(shortName(t.name))} <small class="hint">${esc(subNames(t).join("، "))}${t.status === "active" ? "" : " (موقوف)"}${accs.some(x => x.uid === t.id && x.v === declOf(site).v) ? " · وافق على الإقرار" : ""}</small></label>`).join("") : '<p class="hint">لا يوجد معلمون بعد. أضفهم من «المعلمون».</p>'; };
   Promise.all([loadTeachers(), getDocs(collection(db, "declAccepts")).then(r => { accs = r.docs.map(d => d.data()); }).catch(() => {})]).then(() => { if ($("#rqT")) drawReqT(); }).catch(e => { if ($("#rqT")) $("#rqT").innerHTML = `<p class="msg err">${esc(errAr(e))}</p>`; });
   if ($("#emAdm")) (async () => {
     const us = (await getDocs(collection(db, "users"))).docs.map(d => ({ id: d.id, ...d.data() })), kids = {};
