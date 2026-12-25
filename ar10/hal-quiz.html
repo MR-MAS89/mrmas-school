@@ -190,7 +190,7 @@ async function finish(timer){
     if(!r)h+='<br>إجابتك: '+(ans[i]===undefined?'لم تُجب':q.o[ans[i]]);
     h+='<br>الصحيح: '+K[i]+'<br><span class="mu">'+((G.ex||[])[i]||'')+'</span></div>';
   });
-  }else h+='<div class="card"><p class="mu">ستظهر الإجابات الصحيحة بعد أن يتيحها المعلم.</p>';
+  }else h+='<div class="card"><p class="mu">'+(MRMAS.noKeys||'ستظهر الإجابات الصحيحة بعد أن يتيحها المعلم.')+'</p>';
   h+='<div class="acts" style="margin-top:14px"><button class="btn" id="again">إعادة الاختبار</button></div></div>';
   $('hd').classList.add('hide');$('quiz').classList.add('hide');$('res').innerHTML=h;$('res').classList.remove('hide');
   $('again').onclick=function(){if(window.MRMAS&&MRMAS.mode!=='free')return location.reload();$('res').classList.add('hide');$('start').classList.remove('hide');$('hd').classList.remove('hide');window.scrollTo(0,0)};

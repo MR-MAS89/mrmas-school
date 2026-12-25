@@ -95,6 +95,26 @@ service cloud.firestore {
       allow delete: if isAdmin();
     }
 
+    // شعب المعلمين: يضيفها ويوافق عليها مدير الموقع، أو مدير المدرسة في مدرسته. والمعلم يطلبها ويلغي طلبه فقط
+    function clsMgr(d) { return isAdmin() || inPSchools(d); }
+    function validCls(id, d) {
+      return d.keys().hasOnly(['uid', 'name', 'subject', 'school', 'grade', 'section', 'sex', 'status', 'by', 'at'])
+        && d.grade is int && d.grade >= 1 && d.grade <= 12 && d.section is int && d.section >= 1 && d.section <= 30
+        && d.sex in ['a', 'm', 'f'] && d.school is string && d.school.size() >= 2 && d.school.size() <= 100
+        && d.by == request.auth.uid && id == d.uid + '__' + string(d.grade) + '__' + string(d.section) + '__' + d.sex + '__' + d.school;
+    }
+    match /teacherClasses/{id} {
+      allow read: if signedIn() && (clsMgr(resource.data) || resource.data.uid == request.auth.uid);
+      allow create: if signedIn() && validCls(id, request.resource.data)
+        && ((clsMgr(request.resource.data) && request.resource.data.status == 'active'
+             && get(/databases/$(database)/documents/users/$(request.resource.data.uid)).data.role in ['teacher', 'admin'])
+          || (teachesGrade(request.resource.data.grade) && inMySchools(request.resource.data)
+             && request.resource.data.uid == request.auth.uid && request.resource.data.status == 'pending'));
+      allow update: if signedIn() && clsMgr(resource.data) && changed().hasOnly(['status', 'by', 'at'])
+        && request.resource.data.status == 'active' && request.resource.data.by == request.auth.uid;
+      allow delete: if signedIn() && (clsMgr(resource.data) || (isTeacher() && resource.data.uid == request.auth.uid && resource.data.status == 'pending'));
+    }
+
     // البريد المؤكد: يقرؤه صاحبه ومدير الموقع، ولا تكتبه إلا خدمة الحسابات (emailIdx وemailCodes مغلقتان تمامًا)
     match /userEmail/{uid} {
       allow read: if isAdmin() || (signedIn() && request.auth.uid == uid);
@@ -193,7 +213,7 @@ service cloud.firestore {
     match /notices/{nid} {
       allow read: if signedIn();
       allow create: if (isAdmin() || teachesGrade(request.resource.data.grade))
-        && request.resource.data.keys().hasOnly(['grade', 'subject', 'sections', 'kind', 'title', 'text', 'url', 'ref', 'at', 'createdAt', 'by'])
+        && request.resource.data.keys().hasOnly(['grade', 'subject', 'sections', 'kind', 'title', 'text', 'url', 'ref', 'at', 'createdAt', 'by', 'classes'])
         && request.resource.data.grade is int && request.resource.data.kind in ['material', 'shown', 'quiz', 'book'];
       allow delete: if isAdmin() || teachesGrade(resource.data.grade);
     }
@@ -210,13 +230,18 @@ service cloud.firestore {
         && (q.get('openAt', null) == null || request.time >= q.openAt)
         && (q.get('closeAt', null) == null || request.time <= q.closeAt);
     }
+    // المحتسب الإلكتروني: موجّه لشعب محددة. وما ينشئه المعلم يحمل tc، فلا يبدؤه إلا طلاب شعبه المعتمدة وقت البدء
+    function countedOk(d) {
+      return d.get('counted', false) != true || d.get('type', 'online') == 'manual'
+        || (d.get('tc', false) == true && d.classes is list && d.classes.size() > 0 && d.classes.size() <= 100);
+    }
     match /quizzes/{qid} {
       allow read: if true;
       // من يصحح (gradeBy) يحدده مدير الموقع وحده
-      allow create: if isAdmin() || (canManageQuiz(request.resource.data) && mine(request.resource.data) && !('gradeBy' in request.resource.data));
+      allow create: if isAdmin() || (canManageQuiz(request.resource.data) && mine(request.resource.data) && !('gradeBy' in request.resource.data) && countedOk(request.resource.data));
       // اختبار الإدارة: يفتحه المعلم ويغلقه ويرسل مقارنته، ولا يغيّر إعداداته
       allow update: if isAdmin() || (canManageQuiz(resource.data) && canManageQuiz(request.resource.data)
-        && ((keepsMine() && !changed().hasAny(['gradeBy'])) || changed().hasOnly(['open', 'ppSent'])));
+        && ((keepsMine() && !changed().hasAny(['gradeBy']) && countedOk(request.resource.data)) || changed().hasOnly(['open', 'ppSent'])));
       allow delete: if isAdmin() || (canManageQuiz(resource.data) && mine(resource.data));
     }
     // مفاتيح الإجابات: مغلقة حين يصحح الموقع إلا على مدير الموقع ومعلم المادة، ومقروءة حين يصحح جهاز الطالب
@@ -227,13 +252,23 @@ service cloud.firestore {
     }
 
     // محاولات الطلاب ودرجاتهم
+    // مفتاح شعبة الطالب: الصف__الشعبة__الفئة__المدرسة (a الكل، m طلاب، f طالبات)
+    function clsKey(st, x) { return string(st.grade) + '__' + string(st.section) + '__' + x + '__' + st.get('school', ''); }
+    function clsOf(q, k) {
+      return k in q.classes && (q.get('tc', false) != true
+        || get(/databases/$(database)/documents/teacherClasses/$(q.createdBy + '__' + k)).data.status == 'active');
+    }
+    function inTarget(q, st) {
+      return q.get('counted', false) != true
+        || (q.get('gradeBy', '') == 'site' && (clsOf(q, clsKey(st, 'a')) || clsOf(q, clsKey(st, st.get('gender', '-')))));
+    }
     function canStart(d) {
       let st = get(/databases/$(database)/documents/students/$(d.studentId)).data;
       let q = get(/databases/$(database)/documents/quizzes/$(d.quizId)).data;
       return st.ownerUid == request.auth.uid && st.status == 'active'
         && d.grade == st.grade && st.grade == q.grade
         && q.get('type', 'online') != 'manual'
-        && quizOpen(q)
+        && quizOpen(q) && inTarget(q, st)
         && (q.attempts == 0 || d.n <= q.attempts);
     }
     // ما يصححه الموقع لا يكتب الطالب درجته بنفسه

@@ -120,7 +120,7 @@ import { bnavHTML, gearHTML, bindGear } from "./assets/bnav.js";
 import { emailGate, emailDialog, myEmail } from "./assets/email.js";
 import { auth, db, authReady, getSite, getMe, weakPw, PW_MIN, myStudents, activeSid, gradeName, errAr, esc, signOut, doc, setDoc, addDoc, collection, serverTimestamp, updatePassword, reauthenticateWithCredential, EmailAuthProvider } from "./assets/fb.js";
 import { getLessons, getProgress, progressOf, planStatus, fmtDay, trackable, mkey, quizState } from "./assets/fb.js";
-import { getDocs, getDoc, query, where, finalScore, weighted, wMax, gradeLabel, MODES, toDate } from "./assets/fb.js";
+import { getDocs, getDoc, query, where, finalScore, weighted, wMax, gradeLabel, quizFor, MODES, toDate } from "./assets/fb.js";
 import "./assets/notify.js";
 import { fetchLive, planCard, bindPlan } from "./assets/live-fab.js";
 import { studentFieldsHTML, bindStudentFields, readStudentFields, setMsg, statusAr, saveStudentId, completeProfiles, gtx, genderIcon } from "./assets/ui.js";
@@ -196,8 +196,7 @@ async function loadAll(s) {
   const by = {}; atts.forEach(a => (by[a.quizId] = by[a.quizId] || []).push(a));
   const qmap = Object.fromEntries(qzAll.map(q => [q.id, q]));
   const qHref = q => { const u = q.page || q.url || ""; return !u ? "" : /^https?:|^\//.test(u) ? u : "./" + u; };
-  const forSec = q => !Array.isArray(q.sections) || !q.sections.length || q.sections.map(Number).includes(Number(s.section));
-  const rows = qzAll.filter(q => q.grade == s.grade && (by[q.id] || (q.visible !== false && forSec(q)))).map(q => { const A = by[q.id] || [];
+  const rows = qzAll.filter(q => q.grade == s.grade && (by[q.id] || (q.visible !== false && quizFor(q, s)))).map(q => { const A = by[q.id] || [];
     return { q, A, href: q.type !== "manual" ? qHref(q) : "", open: q.type !== "manual" && quizState(q).open, fs: A.length ? finalScore(A, q.scoreMode) : null, n: A.filter(a => a.status === "submitted").length,
       t: A.length ? Math.max(...A.map(a => (toDate(a.submittedAt) || toDate(a.startedAt) || 0) - 0)) : ((toDate(q.openAt) || toDate(q.createdAt) || 0) - 0) }; }).sort((a, b) => a.t - b.t);
   const openQ = rows.filter(r => r.open && r.href && !r.n).map(r => ({ ...r.q, href: r.href }));
@@ -225,7 +224,7 @@ function secOverview() {
   return header(`أهلًا ${name1()}`) + welcome + `
    <div class="cards4">
     <a class="kp" href="#plan"><small class="ih">${I("target", "sm")} نسبة الإنجاز في المواد</small><b dir="ltr" style="text-align:right">${tot.total ? tot.pct + "%" : "—"}</b><span>${tot.total ? `${tot.done} من ${tot.total} مادة` : "لا مواد بعد"}</span>${tot.total ? `<div class="ring"><i style="width:${tot.pct}%"></i></div>` : ""}</a>
-    <a class="kp" href="#results"><small class="ih">${I("chart", "sm")} معدّل الاختبارات الرسمية</small><b dir="ltr" style="text-align:right">${avg !== null ? Math.round(avg * 100) + "%" : "—"}</b><span>${avg !== null ? esc(gradeLabel(avg, site.scale)) + " · " + off.length + " اختبار" : "لا اختبارات رسمية بعد"}</span></a>
+    <a class="kp" href="#results"><small class="ih">${I("chart", "sm")} معدّل الاختبارات المحتسبة</small><b dir="ltr" style="text-align:right">${avg !== null ? Math.round(avg * 100) + "%" : "—"}</b><span>${avg !== null ? esc(gradeLabel(avg, site.scale)) + " · " + off.length + " اختبار" : "لا اختبارات محتسبة بعد"}</span></a>
     <a class="kp" href="#results"><small class="ih">${I("check", "sm")} آخر اختبار</small><b style="font-size:19px;line-height:1.6">${last ? esc(last.q.title) : "—"}</b><span>${last ? `${last.fs.score} من ${last.fs.max} · ${esc(gradeLabel(last.fs.ratio, site.scale))}` : gtx(stu, "لم يحلّ اختبارًا بعد", "لم تحلّ اختبارًا بعد")}</span></a>
     <a class="kp" href="./#materials"><small class="ih">${I("cal", "sm")} درس هذا الأسبوع</small><b style="font-size:19px;line-height:1.6">${wk ? esc(wk.title) : "—"}</b><span>${wk ? fmtDay(wk.plannedFrom) + " – " + fmtDay(wk.plannedTo) : "لا درس مخطّط هذا الأسبوع"}</span></a>
    </div>
@@ -265,12 +264,12 @@ function secResults() {
   const f = LS("masResF") || "all";
   return header(`نتائج ${name1()}`) + ppCard() + `<div class="flt" id="flt" role="group" aria-label="تصفية النتائج">${[["all", `الكل (${D.rows.length})`], ["todo", `لم يُسلَّم (${nTodo})`], ["done", `مُسلَّم (${nDone})`]].map(([k, l]) => `<button type="button" data-f="${k}" class="${f === k ? "on" : ""}" aria-pressed="${f === k}">${l}</button>`).join("")}</div>
   <div class="card" id="rsl" data-f="${f}">
-   <h3 class="ih" style="margin:0 0 8px;font-size:17px">${I("list")} النتائج الرسمية</h3>
+   <h3 class="ih" style="margin:0 0 8px;font-size:17px">${I("list")} الاختبارات المحتسبة</h3>
    ${off.length ? `<div class="tblw"><table class="tbl fit"><thead><tr><th>الاختبار</th><th>الدرجة</th><th>التقدير</th><th>نوع الاختبار</th></tr></thead><tbody>
     ${off.map(r => { const ok = r.fs && r.n; return `<tr data-st="${ok ? "done" : "todo"}"><td>${qTitle(r)}${ok ? extras(r) : `<div>${closeLine(r)}</div>`}</td>
       <td>${ok ? `<b>${weighted(r.fs, r.q)}</b> من ${wMax(r.q, r.fs)} <span class="pc" dir="ltr">(${pct(r.fs)}%)</span>` : notSub(r)}</td>
       <td>${ok ? `<span class="pill ${r.fs.ratio >= .5 ? "active" : "blocked"}">${esc(gradeLabel(r.fs.ratio, site.scale))}</span>` : "—"}</td>
-      <td>${r.q.type === "manual" ? "ورقي" : "إلكتروني"}</td></tr>`; }).join("")}</tbody></table></div>` : '<p class="empty">لا توجد اختبارات رسمية بعد.</p>'}
+      <td>${r.q.type === "manual" ? "ورقي" : "إلكتروني"}</td></tr>`; }).join("")}</tbody></table></div>` : '<p class="empty">لا توجد اختبارات محتسبة بعد.</p>'}
    ${tr.length ? `<h3 class="ih" style="margin:18px 0 8px;font-size:17px">${I("pen")} الاختبارات التدريبية</h3><div class="list">${tr.map(r => { const ok = r.fs && r.n; return `<div class="st" data-st="${ok ? "done" : "todo"}"><span class="tx">${qTitle(r)}
      <small>${r.n ? `${r.n} محاولة · المعتمد: ${MODES[r.q.scoreMode] || "الأعلى"}` : "لم يحلّه بعد"} ${ok ? "" : closeLine(r)}</small>${ok ? extras(r) : ""}</span>
      <span class="sa" style="flex-direction:column;align-items:flex-end;gap:2px">${ok ? `<b style="font-size:18px">${r.fs.score} من ${r.fs.max}</b><small style="color:var(--mut)"><span dir="ltr">${pct(r.fs)}%</span> · ${esc(gradeLabel(r.fs.ratio, site.scale))}</small>` : `<span style="display:flex;align-items:center;gap:4px">${notSub(r)}</span>`}</span></div>`; }).join("")}</div>` : ""}

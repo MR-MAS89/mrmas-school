@@ -95,6 +95,12 @@ body.sopen #main{margin-right:240px}
 .secp button{font:inherit;font-weight:700;min-width:42px;height:38px;padding:0 12px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);border-radius:var(--r-s);cursor:pointer}
 .secp button.on{border:2px solid var(--gold);background:var(--tint);color:var(--ink)}
 .secp button.on::before{content:"✓ ";color:var(--goldt)}
+.qcat{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px;margin:4px 0 8px}
+.qcat button{font:inherit;text-align:start;display:flex;flex-direction:column;gap:2px;padding:12px 16px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);border-radius:var(--r-s);cursor:pointer}
+.qcat button small{color:var(--mut);font-size:14px;line-height:1.6}.qcat button[aria-checked=true]{border:2px solid var(--gold);background:var(--tint)}.qcat button[aria-checked=true] b::before{content:"✓ ";color:var(--goldt)}
+.tgf{border:0;padding:0;margin:0 0 8px;min-width:0}.tgf .gchk{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}#c_add{margin-top:12px}.tgf legend{font-weight:700;font-size:14px;color:var(--mut);padding:0 0 4px}
+.clsl{list-style:none;padding:0;margin:0 0 8px}.clsl li{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 0;border-bottom:1px solid var(--line)}.clsl li>span:first-child{display:flex;flex-direction:column}.clsl small{color:var(--mut);font-size:14px}
+#tcBox h3,#v .card>h3{font-size:17px;margin:16px 0 4px}
 .fbI{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 8px}.fbI button{width:40px;height:40px;border-radius:var(--r-m);border:2px solid var(--line,#e3e8f2);background:none;cursor:pointer;display:grid;place-items:center;color:inherit}
 .fbI button svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}.fbI button.on{border-color:#c8940f;box-shadow:0 0 0 3px rgba(200,148,15,.3)}
 #fbColor button{border-radius:50%}.fbC{display:flex;flex-wrap:wrap;gap:6px 16px;margin:4px 0 8px}.fbC label{display:inline-flex;align-items:center;gap:6px;font-weight:700;margin:0}
@@ -147,6 +153,8 @@ import { SEED as PSEED, pick as pPick, editorHTML as pEditor, bindEditor as pBin
 import { CONTACTS, cardEditor, readCard, pickCard, publicCard, shortName, sameTeacher } from "../assets/tcard.js";
 import { joinAdmin, joinCount, joinDone, waLink } from "../assets/join.js";
 import { teacherRequests, adminRequests, requestsCount, declOf, limitOf } from "../assets/requests.js";
+import { classEditor, myClasses, loadClasses, pendingClasses, targetHTML } from "../assets/classes.js";
+import { quizFor } from "../assets/fb.js";
 import { MODES, quizState, finalScore, weighted, wMax, countLabel, gradeLabel, DEFAULT_SCALE, toDate, fmtDate, r2, minAr } from "../assets/fb.js";
 
 const $ = s => document.querySelector(s), main = $("#main");
@@ -205,8 +213,8 @@ if (!isAdmin && !isTeacher && !isPrincipal && !isSupervisor) { main.innerHTML = 
 await emailGate(user, me, site, async () => { await signOut(auth); location.href = "../"; });
 
 /* ========== الهيكل ========== */
-const TABS = isSupervisor ? [SPERM.results && ["pr", "النتائج والتقارير"], SPERM.progress && ["sp", "تقدم المنهاج"], SPERM.content && ["sk", "الدروس والاختبارات"], SPERM.notes && ["no", "ملاحظاتي للمعلمين"], SPERM.compare && ["sm", "المقارنة بين المدارس"], SPERM.live && ["sl", "المسابقات المباشرة"]].filter(Boolean) : isPrincipal ? [["st", "الطلاب"], ["te", "المعلمون"], ["pr", "النتائج والتقارير"], ["sc", "بيانات المدرسة"], ["pg", "صفحات المدرسة"], ["no", "ملاحظات المشرفين"], ["sx", "الإحصاءات"]] : isAdmin ? [["st", "الطلاب"], ["ls", "الدروس والخطة"], ["qz", "الاختبارات"], ["lv", "المسابقات المباشرة"], ["rp", "التقارير"], ["nt", "التنبيهات المرسلة"], ["bk", "الرزم والكتب"], ["te", "المعلمون"], ["rq", "طلبات الدروس"], ["pg", "صفحات المدارس"], ["no", "ملاحظات المشرفين"], ["se", "الإعدادات"], ["sx", "الإحصاءات"]] : [["st", "الطلاب"], ["ls", "الدروس والخطة"], me.reqOn && ["rq", "طلب تجهيز درس"], ["qz", "الاختبارات"], ["lv", "المسابقات المباشرة"], ["rp", "التقارير"], ["nt", "التنبيهات المرسلة"], ["pg", "اقتراحات لصفحات المدرسة"], ["no", "ملاحظات المشرف"], ["sx", "الإحصاءات"], ["pf", "ملفي الشخصي"]].filter(Boolean);
-const ICO = { pg: "school", no: "note", sm: "scale", sl: "trophy", sp: "trend", sk: "book", pr: "chart", sc: "school", st: "users", ls: "book", qz: "quiz", lv: "trophy", rp: "file", nt: "bell", bk: "book", sx: "chart", te: "teacher", se: "set", pf: "teacher", rq: "pen" }, MAIN_K = ["st", "ls", "qz", "lv", "rp", "nt", "bk", "sx", "pr", "sc", "sp", "sk", "no", "sm", "sl", "pg", "rq"];
+const TABS = isSupervisor ? [SPERM.results && ["pr", "النتائج والتقارير"], SPERM.progress && ["sp", "تقدم المنهاج"], SPERM.content && ["sk", "الدروس والاختبارات"], SPERM.notes && ["no", "ملاحظاتي للمعلمين"], SPERM.compare && ["sm", "المقارنة بين المدارس"], SPERM.live && ["sl", "المسابقات المباشرة"]].filter(Boolean) : isPrincipal ? [["st", "الطلاب"], ["te", "المعلمون"], ["pr", "النتائج والتقارير"], ["sc", "بيانات المدرسة"], ["pg", "صفحات المدرسة"], ["no", "ملاحظات المشرفين"], ["sx", "الإحصاءات"]] : isAdmin ? [["st", "الطلاب"], ["ls", "الدروس والخطة"], ["qz", "الاختبارات"], ["lv", "المسابقات المباشرة"], ["rp", "التقارير"], ["nt", "التنبيهات المرسلة"], ["bk", "الرزم والكتب"], ["te", "المعلمون"], ["rq", "طلبات الدروس"], ["pg", "صفحات المدارس"], ["no", "ملاحظات المشرفين"], ["se", "الإعدادات"], ["sx", "الإحصاءات"]] : [["st", "الطلاب"], ["cl", "شُعبي"], ["ls", "الدروس والخطة"], me.reqOn && ["rq", "طلب تجهيز درس"], ["qz", "الاختبارات"], ["lv", "المسابقات المباشرة"], ["rp", "التقارير"], ["nt", "التنبيهات المرسلة"], ["pg", "اقتراحات لصفحات المدرسة"], ["no", "ملاحظات المشرف"], ["sx", "الإحصاءات"], ["pf", "ملفي الشخصي"]].filter(Boolean);
+const ICO = { pg: "school", no: "note", sm: "scale", sl: "trophy", sp: "trend", sk: "book", pr: "chart", sc: "school", st: "users", ls: "book", qz: "quiz", lv: "trophy", rp: "file", nt: "bell", bk: "book", sx: "chart", te: "teacher", cl: "users", se: "set", pf: "teacher", rq: "pen" }, MAIN_K = ["st", "cl", "ls", "qz", "lv", "rp", "nt", "bk", "sx", "pr", "sc", "sp", "sk", "no", "sm", "sl", "pg", "rq"];
 // مظهر اللوحة: الفاتح هو الأساس، ويُحفظ اختيار كل مستخدم على جهازه
 const themeNow = () => { try { return localStorage.getItem("mrmasAdmTheme") || "light"; } catch (e) { return "light"; } };
 const themeSeg = () => `<div class="thm" role="group" aria-label="مظهر اللوحة">${[["light", "sun", "فاتح"], ["dark", "moon", "داكن"], ["auto", "auto", "الجهاز"]].map(([k, i, t]) => `<button type="button" data-thm="${k}" aria-pressed="${themeNow() === k}">${icon(i, "", 16)}${t}</button>`).join("")}</div>`;
@@ -250,7 +258,9 @@ async function loadVisits() { const r = await getDocs(collection(db, "visits"));
 loadVisits().then(m => { $("#visN").textContent = fmtN(m[dayKey()]); }).catch(() => { $("#visN").textContent = "—"; });
 bookBadge();
 setTimeout(() => reqCtx.badge(), 0);
-async function joinBadge() { const el = $("#b_te"); if (!el || !isAdmin) return; try { const n = await joinCount(); el.innerHTML = n ? ` <span class="pill pending">${n}</span>` : ""; } catch (e) { console.warn("join", e); } }
+// صلاحيات شعب المعلمين: مدير الموقع في كل المدارس، ومدير المدرسة في مدارسه
+const cctx = { user, isAdmin, schools: PS };
+async function joinBadge() { const el = $("#b_te"); if (!el || !(isAdmin || isPrincipal)) return; try { const n = (isAdmin ? await joinCount() : 0) + await pendingClasses(cctx).catch(() => 0); el.innerHTML = n ? ` <span class="pill pending">${n}</span>` : ""; } catch (e) { console.warn("join", e); } }
 joinBadge();
 $("#visQ").onclick = () => { if (!mayLeave()) return; tab = "sx"; LSet("mrmasAdmTab", tab); mark(); if (!wide()) setSide(false); scrollTo(0, 0); show(); };
 function visitsCard(m) {
@@ -296,7 +306,7 @@ async function loadTeachers() {
 
 function show() {
   const v = $("#v");
-  try { ({ st: vStudents, ls: vLessons, qz: vQuizzes, lv: vLive, rp: vReports, nt: vNotices, bk: vBooks, te: vTeachers, se: vSettings, rq: vRequests, pf: vMyProfile, sx: vStats, pr: vPResults, sc: vPSchool, sp: vSProgress, sk: vSContent, no: vNotes, pg: vPages, sm: vSCompare, sl: vSLive, none: x => x.innerHTML = '<div class="card center"><h2>لم تُحدَّد لك صلاحيات بعد</h2><p class="hint">تواصل مع مالك الموقع.</p></div>' })[tab](v); }
+  try { ({ st: vStudents, ls: vLessons, qz: vQuizzes, lv: vLive, rp: vReports, nt: vNotices, bk: vBooks, te: vTeachers, se: vSettings, rq: vRequests, cl: x => myClasses(x, { ctx: cctx, me, site }), pf: vMyProfile, sx: vStats, pr: vPResults, sc: vPSchool, sp: vSProgress, sk: vSContent, no: vNotes, pg: vPages, sm: vSCompare, sl: vSLive, none: x => x.innerHTML = '<div class="card center"><h2>لم تُحدَّد لك صلاحيات بعد</h2><p class="hint">تواصل مع مالك الموقع.</p></div>' })[tab](v); }
   catch (er) { v.innerHTML = `<p class="msg err">${esc(errAr(er))}</p>`; }
 }
 
@@ -435,7 +445,7 @@ function bindSecPick(id) {
 const readSecPick = id => [...document.querySelectorAll("#" + id + " [data-sp].on")].map(b => b.dataset.sp).filter(x => x !== "all").map(Number);
 // إنشاء تنبيه (لا يُوقف الحفظ إن تعذّر)
 async function notify(n) {
-  try { await addDoc(collection(db, "notices"), { grade: Number(n.grade), subject: n.subject || "", sections: n.sections || [], kind: n.kind, title: n.title || "", text: n.text || "", url: n.url || "", ref: n.ref || "", at: n.at || null, by: user.uid, createdAt: serverTimestamp() }); return true; }
+  try { await addDoc(collection(db, "notices"), { grade: Number(n.grade), subject: n.subject || "", sections: n.sections || [], ...(n.classes ? { classes: n.classes } : {}), kind: n.kind, title: n.title || "", text: n.text || "", url: n.url || "", ref: n.ref || "", at: n.at || null, by: user.uid, createdAt: serverTimestamp() }); return true; }
   catch (e) { console.warn("notice", e); return false; }
 }
 const studyUrl = mats => { const m = (mats || []).find(x => x.kind === "study") || (mats || [])[0]; return m ? m.url : ""; };
@@ -821,10 +831,11 @@ async function loadQuizzes() {
 async function vQuizzes(v) {
   v.innerHTML = `<p class="loading">جارٍ التحميل…</p>`;
   await loadQuizzes();
+  const QF = LS("mrmasQCat") || "all", nC = quizzes.filter(q => q.counted).length, shown = quizzes.filter(q => QF === "all" || !!q.counted === (QF === "c"));
   v.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px">
-     <b>${quizzes.length} اختبارات</b><button class="btn gold sm" id="addQ">+ إضافة اختبار</button></div>
-   <div class="tblw"><table class="tbl cards"><thead><tr><th>الاختبار</th><th>الصف</th><th>النوع</th><th>الحالة</th><th>الاحتساب</th><th>المحاولات</th><th>المؤقت</th><th>إجراءات</th></tr></thead><tbody>
-   ${quizzes.length ? quizzes.map(q => { const st = quizState(q); return `<tr>
+     <div class="secp" role="group" aria-label="فئة الاختبارات">${[["all", "الكل", quizzes.length], ["c", "المحتسبة", nC], ["t", "التدريبية", quizzes.length - nC]].map(([k, t, n]) => `<button type="button" data-qf="${k}" class="${QF === k ? "on" : ""}" aria-pressed="${QF === k}">${t} (${n})</button>`).join("")}</div><button class="btn gold sm" id="addQ">+ إضافة اختبار</button></div>
+   <div class="tblw"><table class="tbl cards"><thead><tr><th>الاختبار</th><th>الصف</th><th>النوع</th><th>الحالة</th><th>الفئة</th><th>المحاولات</th><th>المؤقت</th><th>إجراءات</th></tr></thead><tbody>
+   ${shown.length ? shown.map(q => { const st = quizState(q); return `<tr>
      <td><b>${esc(q.title)}</b>${q.type !== "manual" && q.page ? `<a class="qlink" href="../${esc(q.page)}" target="_blank" rel="noopener">فتح ↗</a>` : ""}<br><small style="color:var(--mut)">${esc(q.subject)}</small></td><td>${esc(GRADES[q.grade - 1])}</td>
      <td>${q.type === "manual" ? "ورقي / خارجي" : "إلكتروني"}</td>
      <td>${q.type === "manual" ? "—" : `<span class="pill ${st.open ? "active" : "blocked"}">${st.open ? "مفتوح" : "مغلق"}</span>`}</td>
@@ -833,8 +844,9 @@ async function vQuizzes(v) {
      <td><div class="acts"><button class="btn sm" data-qr="${q.id}">النتائج</button>
       ${q.type === "manual" ? "" : `<button class="btn sm ${q.open ? "no" : "ok"}" data-qo="${q.id}">${q.open ? "إغلاق" : "فتح"}</button>`}
       ${canEdit(q) ? `<button class="btn sm ghost" data-qe="${q.id}">تعديل</button>` : ""}</div></td></tr>`; }).join("")
-    : `<tr><td colspan="8" class="empty">لم تُضف اختبارات بعد.</td></tr>`}</tbody></table></div>
+    : `<tr><td colspan="8" class="empty">${quizzes.length ? "لا توجد اختبارات في هذه الفئة." : "لم تُضف اختبارات بعد."}</td></tr>`}</tbody></table></div>
    <p class="hint">الاختبار الإلكتروني يُربط بصفحته عن طريق «المعرّف». والاختبار الورقي أو الخارجي تُدخل درجاته يدويًا أو تستوردها من ملف Excel.</p>`;
+  v.querySelectorAll("[data-qf]").forEach(b => b.onclick = () => { LSet("mrmasQCat", b.dataset.qf); vQuizzes(v); });
   $("#addQ").onclick = () => quizForm(null, v);
   v.querySelectorAll("[data-qe]").forEach(b => b.onclick = () => quizForm(quizzes.find(q => q.id === b.dataset.qe), v));
   v.querySelectorAll("[data-qr]").forEach(b => b.onclick = () => quizResults(quizzes.find(q => q.id === b.dataset.qr), v));
@@ -866,7 +878,9 @@ function quizForm(q, v) {
     <label>رابط صفحة الاختبار</label><input id="q_page" dir="ltr" value="${esc(d.page)}" placeholder="ar10/salahuddin-quiz.html">
    </div>
    <div class="on-manual"><label>الدرجة العظمى للاختبار</label><input id="q_max" type="number" min="1" step="0.5" value="${d.max || ""}"></div>
-   <div class="tg"><div><b>اختبار محتسب</b><small>يظهر في جدول النتائج الرسمية للطالب.</small></div><label class="sw"><input type="checkbox" id="q_cnt" ${d.counted ? "checked" : ""}><span></span></label></div>
+   <label>فئة الاختبار</label><input type="checkbox" id="q_cnt" hidden ${d.counted ? "checked" : ""}>
+   <div class="qcat" role="radiogroup" aria-label="فئة الاختبار">${[["0", "تدريبي", "يفتحه الجميع. تُحفظ درجة الطالب المسجل، ويرى غير المسجل درجته ومستواه ونصائحه فقط."], ["1", "محتسب", "لا يفتحه إلا الطلاب المسجلون في الشعب التي تختارها."]].map(([k, t, h]) => `<button type="button" role="radio" data-qc="${k}" aria-checked="${!!d.counted === (k === "1")}"><b>${t}</b><small>${h}</small></button>`).join("")}</div>
+   <div id="q_tg"><label>الشعب الموجّه لها</label><div id="q_cls"></div></div>
    <div id="q_wrow">
     <label>طريقة الاحتساب</label>
     <select id="q_as"><option value="conv" ${d.asIs ? "" : "selected"}>تحويل إلى درجة احتساب</option><option value="as" ${d.asIs ? "selected" : ""}>احتساب الدرجة كما هي</option></select>
@@ -889,13 +903,20 @@ function quizForm(q, v) {
    <label for="q_phase">نوع الاختبار في مقارنة القبلي والبعدي</label><select id="q_phase"><option value="">عادي</option><option value="pre" ${d.phase === "pre" ? "selected" : ""}>قبلي</option><option value="post" ${d.phase === "post" ? "selected" : ""}>بعدي</option></select>
    <div id="q_prebox"><label for="q_pre">الاختبار القبلي المرتبط به</label><select id="q_pre"><option value="">اختر…</option>${quizzes.filter(x => x.phase === "pre" && (!q || x.id !== q.id)).map(x => `<option value="${esc(x.id)}" ${d.preId === x.id ? "selected" : ""}>${esc(x.title)} – ${esc(gradeName(x.grade))}</option>`).join("")}</select>
     <p class="hint">يظهر هنا كل اختبار نوعه «قبلي». تظهر المقارنة في نتائج هذا الاختبار.</p></div>
-   ${secPickHTML("q_sec", d.sections)}`, async () => {
+   <div id="q_secw">${secPickHTML("q_sec", d.sections)}</div>`, async () => {
     const type = $("#q_type").value, title = $("#q_title").value.trim();
     if (!title) throw new Error("اكتب عنوان الاختبار.");
     const data = { type, title, sections: readSecPick("q_sec"), branch: $("#q_br").value.trim(), subject: $("#q_sub").value, grade: Number($("#q_grade").value), counted: $("#q_cnt").checked, asIs: $("#q_as").value === "as", weight: Number($("#q_w").value) || 0 };
     data.phase = $("#q_phase").value; data.preId = data.phase === "post" ? $("#q_pre").value : "";
     if (data.phase === "post" && !data.preId) throw new Error("اختر الاختبار القبلي المرتبط.");
     if (data.counted && !data.asIs && !(data.weight > 0)) throw new Error("اكتب درجة الاحتساب.");
+    // المحتسب الإلكتروني: شعبه محددة، ويصححه الموقع دائمًا. tc: أنشأه معلم، فتتحقق القواعد من أن الشعبة ما زالت معتمدة له
+    if (data.counted && type === "online") {
+      const ck = [...document.querySelectorAll("#q_cls [data-ck]:checked")]; if (!ck.length) throw new Error("اختر شعبة واحدة على الأقل.");
+      if (ck.length > 100) throw new Error("اختر 100 شعبة على الأكثر.");
+      Object.assign(data, { classes: ck.map(x => x.dataset.ck), sections: [...new Set(ck.map(x => Number(x.dataset.sn)))], tc: !isAdmin });
+      if (isAdmin ? !(hasKey || $("#q_key").files.length) : (q || {}).gradeBy !== "site") throw new Error(isAdmin ? "أضف مفتاح الإجابات أولًا. الاختبار المحتسب يصححه الموقع." : "الاختبار المحتسب يصححه الموقع، وهذا الاختبار لم يُجهَّز لذلك بعد. احفظه تدريبيًا، واطلب من مدير الموقع إضافة مفتاح إجاباته.");
+    }
     let id = q ? q.id : "";
     if (type === "online") {
       if (!q) { id = $("#q_id").value.trim().toLowerCase(); if (!/^[a-z0-9-]{3,60}$/.test(id)) throw new Error("المعرّف: أحرف إنجليزية صغيرة وأرقام وشرطة فقط (3 أحرف على الأقل)."); }
@@ -913,7 +934,7 @@ function quizForm(q, v) {
     if (isAdmin && type === "online") {
       const kf = $("#q_key").files[0];
       if (kf) { let k; try { k = JSON.parse(await kf.text()); } catch (e) {} if (!k || k.quiz !== id || !Array.isArray(k.k) || !k.k.length) throw new Error("ملف المفتاح غير صالح أو يخص اختبارًا آخر."); keyDoc = { key: JSON.stringify({ v: k.v, k: k.k }), n: k.k.length, updatedAt: serverTimestamp() }; }
-      if (keyDoc || hasKey) data.gradeBy = $("#q_gb").value;
+      if (keyDoc || hasKey) data.gradeBy = data.counted ? "site" : $("#q_gb").value;
     }
     if (!q) {
       if ((await getDoc(doc(db, "quizzes", id))).exists()) throw new Error("هذا المعرّف مستخدم لاختبار آخر.");
@@ -922,14 +943,24 @@ function quizForm(q, v) {
     if (keyDoc) await setDoc(doc(db, "quizKeys", id), keyDoc);
     const oa = q && toDate(q.openAt);
     if (type === "online" && data.open && data.openAt && data.openAt > new Date() && q?.visible !== false && (!oa || +oa !== +data.openAt || !q.open))
-      await notify({ grade: data.grade, subject: data.subject, sections: data.sections, kind: "quiz", title, url: data.page, ref: "quizzes/" + id, at: data.openAt });
+      await notify({ grade: data.grade, subject: data.subject, sections: data.sections, classes: data.counted ? data.classes : null, kind: "quiz", title, url: data.page, ref: "quizzes/" + id, at: data.openAt });
     vQuizzes(v);
   });
+  let gbSync = null;
+  document.querySelectorAll("#mb [data-qc]").forEach(b => b.onclick = () => { $("#q_cnt").checked = b.dataset.qc === "1"; sync(); });
+  // الشعب المتاحة: شعب المعلم المعتمدة، ولمدير الموقع شعب كل معلمي المادة في الصف
+  let CL = null; const drawCls = async () => {
+    const box = $("#q_cls"); if (!CL) { box.innerHTML = '<p class="hint">جارٍ التحميل…</p>'; try { CL = (await loadClasses(cctx, !isAdmin)).filter(c => c.status === "active"); } catch (er) { box.innerHTML = `<p class="msg err">${esc(errAr(er))}</p>`; return; } }
+    const g = Number($("#q_grade").value), s = $("#q_sub").value, kept = [...box.querySelectorAll("[data-ck]:checked")].map(x => x.dataset.ck);
+    box.innerHTML = targetHTML(CL.filter(c => c.grade === g && (!isAdmin || !c.subject || c.subject === s)), kept.length ? kept : d.classes, isAdmin); };
+  $("#q_sub").addEventListener("change", drawCls); $("#q_grade").addEventListener("change", () => setTimeout(drawCls, 0)); drawCls();
   const sync = () => {
     const on = $("#q_type").value === "online";
     document.querySelectorAll("#mb .on-online").forEach(e => e.hidden = !on);
     document.querySelectorAll("#mb .on-manual").forEach(e => e.hidden = on);
-    $("#q_wrow").hidden = !$("#q_cnt").checked;
+    const cn = $("#q_cnt").checked; $("#q_wrow").hidden = !cn; $("#q_tg").hidden = !(cn && on); $("#q_secw").hidden = cn && on;
+    document.querySelectorAll("#mb [data-qc]").forEach(b => b.setAttribute("aria-checked", (b.dataset.qc === "1") === cn));
+    if (gbSync) gbSync();
     $("#q_wbox").hidden = $("#q_as").value === "as"; $("#q_ash").hidden = $("#q_as").value !== "as";
     $("#q_att").disabled = $("#q_attO").checked; $("#q_tm").disabled = $("#q_tmO").checked;
   };
@@ -937,11 +968,11 @@ function quizForm(q, v) {
   $("#q_grade").addEventListener("change", () => { const cur = $("#q_sub").value, l = subjFor($("#q_grade").value); $("#q_sub").innerHTML = l.map(x => `<option ${x === cur ? "selected" : ""}>${esc(x)}</option>`).join(""); });
   // من يصحح: لمدير الموقع فقط، والموقع هو الافتراضي لكل اختبار له مفتاح إجابات
   if (isAdmin) {
-    const g = $("#q_gb"), gb = () => { const ok = hasKey || $("#q_key").files.length > 0; g.disabled = !ok; if (!ok) g.value = "device";
-      $("#q_gbh").textContent = !ok ? "يصححه جهاز الطالب الآن، لأن إجاباته ما زالت داخل صفحته. أضف مفتاح الإجابات ليصححه الموقع."
-        : g.value === "site" ? "الإجابات مخفية عن الطالب، ولا يستطيع تزوير درجته. يحتاج إلى الإنترنت عند التسليم، ولا يُحل كزائر."
+    const g = $("#q_gb"), gb = () => { const ok = hasKey || $("#q_key").files.length > 0, cn = $("#q_cnt").checked; g.disabled = !ok || cn; if (!ok) g.value = "device"; else if (cn) g.value = "site";
+      $("#q_gbh").textContent = cn ? (ok ? "الاختبار المحتسب يصححه الموقع دائمًا." : "الاختبار المحتسب يصححه الموقع. أضف مفتاح الإجابات أولًا.") : !ok ? "يصححه جهاز الطالب الآن، لأن إجاباته ما زالت داخل صفحته. أضف مفتاح الإجابات ليصححه الموقع."
+        : g.value === "site" ? "الإجابات مخفية عن الطالب، ولا يستطيع تزوير درجته. يحتاج إلى الإنترنت عند التسليم."
         : "أنسب للاتصال الضعيف. لكن من يفهم البرمجة قد يرى الإجابات أو يغيّر درجته."; };
-    g.onchange = gb; $("#q_key").onchange = () => { if ($("#q_key").files.length && !hasKey) g.value = "site"; gb(); };
+    gbSync = gb; g.onchange = gb; $("#q_key").onchange = () => { if ($("#q_key").files.length && !hasKey) g.value = "site"; gb(); };
     (q && q.type !== "manual" ? getDoc(doc(db, "quizKeys", q.id)).then(x => x.exists()) : Promise.resolve(false)).catch(() => false).then(x => { hasKey = x; g.value = x ? d.gradeBy || "site" : "device"; gb(); });
   }
   const ppSync = () => $("#q_prebox").classList.toggle("hide", $("#q_phase").value !== "post"); $("#q_phase").onchange = ppSync; ppSync();
@@ -953,7 +984,7 @@ async function quizResults(q, v) {
   const qs = isAdmin ? query(collection(db, "attempts"), where("quizId", "==", q.id))
     : query(collection(db, "attempts"), where("quizId", "==", q.id), where("grade", "==", q.grade), ...SCH());
   const atts = (await getDocs(qs)).docs.map(d => ({ id: d.id, ...d.data() }));
-  const roster = students.filter(s => s.grade === q.grade && s.status === "active");
+  const roster = students.filter(s => s.grade === q.grade && s.status === "active" && (!q.counted || quizFor(q, s)));
   const by = {}; atts.forEach(a => (by[a.studentId] = by[a.studentId] || []).push(a));
   // طلاب لديهم محاولات وليسوا في القائمة (نُقلوا أو أوقفوا)
   Object.keys(by).forEach(sid => { if (!roster.find(s => s.id === sid)) { const a = by[sid][0]; roster.push({ id: sid, name: a.studentName, section: a.section, school: a.school, phone: a.phone, ownerUid: a.ownerUid, grade: a.grade, gone: true }); } });
@@ -1230,11 +1261,14 @@ async function vTeachers(v) {
   // مدير المدرسة يرى معلمي مدرسته (ومن يدرّس في كل المدارس)، ويعدّل من تقتصر مدارسهم على مدرسته
   if (isPrincipal) teachers = teachers.filter(t => !(t.schools || []).length || t.schools.some(x => PS.includes(x)));
   const canEditT = t => isAdmin || (isPrincipal && (t.schools || []).length > 0 && t.schools.every(x => PS.includes(x)));
-  v.innerHTML = `<div id="joinOk" class="card" style="border-color:var(--ok)" hidden></div>${isAdmin ? '<div id="joinBox"></div>' : ""}<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px"><b>${teachers.length} معلمين</b><button class="btn gold sm" id="addT">+ إضافة معلم</button></div>
+  // مدير الموقع قد يدرّس أيضًا، فله شعبه
+  const selfT = { id: user.uid, name: me.name || "", subject: me.subject || (isOwner ? "اللغة العربية" : ""), grades: (me.grades || []).length ? me.grades : GRADES.map((_, i) => i + 1), schools: [] };
+  const cls = await loadClasses(cctx).catch(() => []), nCls = (id, st) => cls.filter(c => c.uid === id && c.status === st).length;
+  v.innerHTML = `<div id="joinOk" class="card" style="border-color:var(--ok)" hidden></div>${isAdmin ? '<div id="joinBox"></div>' : ""}<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px"><b>${teachers.length} معلمين</b><span class="acts">${isAdmin ? `<button class="btn sm ghost" data-tc="${user.uid}">شُعبي (${nCls(user.uid, "active")})</button>` : ""}<button class="btn gold sm" id="addT">+ إضافة معلم</button></span></div>
    <div class="tblw"><table class="tbl cards"><thead><tr><th>الاسم</th><th>المادة</th><th>الصفوف</th><th>الجوال</th><th>الحالة</th><th>إجراءات</th></tr></thead><tbody>
    ${teachers.length ? teachers.map(t => `<tr><td><b>${esc(t.name)}</b></td><td>${esc(t.subject)}</td><td>${(t.grades || []).map(g => GRADES[g - 1]).join("، ")}<br><small class="hint">${(t.schools || []).length ? t.schools.map(esc).join("، ") : "كل المدارس"}</small></td><td class="ph">${esc(t.phone)}</td>
     <td><span class="pill ${t.status}">${t.status === "active" ? "فعّال" : "موقوف"}</span></td>
-    <td>${canEditT(t) ? `<div class="acts"><button class="btn sm ghost" data-te="${t.id}">تعديل</button><button class="btn sm ${t.status === "active" ? "ghost" : "ok"}" data-ts="${t.id}">${t.status === "active" ? "إيقاف" : "تفعيل"}</button></div>` : '<span class="hint">يديره مدير الموقع</span>'}</td></tr>`).join("")
+    <td>${canEditT(t) || isPrincipal ? `<div class="acts"><button class="btn sm ghost" data-tc="${t.id}">الشعب (${nCls(t.id, "active")})${nCls(t.id, "pending") ? ` <span class="pill pending">${nCls(t.id, "pending")} طلب</span>` : ""}</button>${canEditT(t) ? `<button class="btn sm ghost" data-te="${t.id}">تعديل</button><button class="btn sm ${t.status === "active" ? "ghost" : "ok"}" data-ts="${t.id}">${t.status === "active" ? "إيقاف" : "تفعيل"}</button>` : ""}</div>` : '<span class="hint">يديره مدير الموقع</span>'}</td></tr>`).join("")
     : `<tr><td colspan="6" class="empty">لم تُضف معلمين بعد.</td></tr>`}</tbody></table></div>
    <p class="hint">يرى كل معلم طلاب الصفوف المحددة له فقط، وفي المدارس المحددة له إن حُدّدت، ويستطيع قبولهم أو إيقافهم. رقم الهوية لا يظهر للمعلمين.</p>`;
   // r: طلب انضمام تُملأ منه البيانات، أو لا شيء عند الإضافة اليدوية
@@ -1261,6 +1295,12 @@ async function vTeachers(v) {
    if (r && !sc.length) { const a = document.querySelector("#mb .schk [data-all]"); if (a) a.checked = false; } };
   $("#addT").onclick = () => addTeacher();
   if (isAdmin) joinAdmin($("#joinBox"), { accept: addTeacher, changed: joinBadge });
+  v.querySelectorAll("[data-tc]").forEach(b => b.onclick = () => {
+    const t = b.dataset.tc === user.uid && isAdmin ? selfT : teachers.find(x => x.id === b.dataset.tc); let ch = false;
+    openModal(t === selfT ? "شُعبي" : `شعب المعلم: ${t.name}`, '<div id="tcBox"></div>', async () => { if (ch) vTeachers(v); });
+    $("#mf [type=submit]").textContent = "تم"; $("#mx").hidden = true; // كل تغيير هنا يُحفظ فورًا
+    classEditor($("#tcBox"), t, { ctx: cctx, site, changed: () => { ch = true; joinBadge(); } });
+  });
   v.querySelectorAll("[data-te]").forEach(b => b.onclick = () => {
     const t = teachers.find(x => x.id === b.dataset.te);
     openModal("تعديل المعلم", `<label>الاسم</label><input id="t_name" value="${esc(t.name)}"><label>المادة</label><select id="t_sub">${subjOpts(t.subject)}</select><label>الصفوف</label>${gradeChecks(t.grades)}<label>المدارس</label>${isPrincipal ? schoolChecks(t.schools, PS, true) : schoolChecks(t.schools)}`, async () => {
@@ -2134,6 +2174,7 @@ function vStats(v) {
 /* ========== نافذة عامة ========== */
 let onSave = null, modalDel = null;
 function openModal(title, body, fn) {
+  $("#mf [type=submit]").textContent = "حفظ"; $("#mx").hidden = false;
   $("#mt").textContent = title; $("#mb").innerHTML = body; setMsg($("#mmsg"), ""); onSave = fn; $("#mod").hidden = false;
   const del = modalDel; modalDel = null; const db_ = $("#mdel"); db_.hidden = !del;
   db_.onclick = del ? async () => { db_.disabled = true; try { if (await del() !== false) $("#mod").hidden = true; } catch (er) { setMsg($("#mmsg"), er.code ? errAr(er) : er.message); } db_.disabled = false; } : null;
