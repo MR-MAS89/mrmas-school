@@ -90,7 +90,7 @@ export async function classEditor(box, t, o) {
   // المادة الجديدة يضيفها مدير الموقع وحده، وتُضاف إلى حساب المعلم مع صفها
   const subs = () => (self ? [...new Set([t.subject, ...L.map(c => c.subject)])].filter(Boolean) : subNames(t));
   const more = () => (o.ctx.isAdmin ? (o.site.subjects || []).filter(s => !subs().includes(s)) : []);
-  const grades = s => { const mine = self ? t.grades : subsOf(t)[s] || []; return (o.ctx.isAdmin && !self ? [...new Set([...mine, ...Array.from({ length: 12 }, (_, i) => i + 1).filter(g => o.offered(s, g))])].sort((a, b) => a - b) : mine).map(g => [g, !mine.includes(g)]); };
+  const grades = s => { const mine = self ? t.grades : subsOf(t)[s] || []; return (o.ctx.isAdmin && !self ? [...new Set([...mine, ...Array.from({ length: 12 }, (_, i) => i + 1).filter(g => o.offered(s, g))])].sort((a, b) => a - b) : mine).map(g => [g, !mine.includes(g)]).sort((a, b) => a[1] - b[1]); }; // صفوفه الحالية أولًا
   box.innerHTML = '<div id="lkW"></div><div id="lkT"></div>';
   const wb = box.querySelector("#lkW"), changed = () => { if (o.changed) o.changed(); };
   const redraw = linkTree(box.querySelector("#lkT"), { L, schools, subs, more, grades, self, n: Math.max(1, Number(o.site.sections) || 10),
