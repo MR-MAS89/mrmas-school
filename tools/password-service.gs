@@ -19,9 +19,11 @@ const API_KEY = "AIzaSyCQ8WOWlO5MUNhOR9Kuqp1jbsqrEoH9iY0";
 function doPost(e) {
   try {
     const req = JSON.parse(e.postData.contents || "{}");
-    const acts = { emailSend: emailSend_, emailVerify: emailVerify_, login: emailLogin_, resetSend: resetSend_, resetDo: resetDo_ };
+    const acts = { emailSend: emailSend_, emailVerify: emailVerify_, login: emailLogin_, resetSend: resetSend_, resetDo: resetDo_, grade: grade_ };
     const act = Object.prototype.hasOwnProperty.call(acts, req.action) ? acts[req.action] : null;
     if (req.action && !act) throw new Error("طلب غير معروف.");
+    // التصحيح بلا قفل: صف كامل قد يسلّم في اللحظة نفسها، ويمنع التكرار شرط وقت التعديل
+    if (act === grade_) return json_(Object.assign({ ok: true }, grade_(req)));
     // قفل واحد: لا تتزامن محاولتان فتتجاوزا حد المحاولات
     const lock = LockService.getScriptLock(); lock.waitLock(20000);
     try { return json_(Object.assign({ ok: true }, (act || setPassword_)(req))); } finally { lock.releaseLock(); }
@@ -171,6 +173,44 @@ function resetDo_(req) {
   log_("resetByEmail", a.uid, a.uid, token);
   return { phone: a.authEmail.split("@")[0] };
 }
+// ---------- تصحيح الاختبارات ----------
+// quizKeys/{id}: مفتاح الإجابات. attempts: المحاولة. لا يكتب الدرجة هنا إلا الخدمة حين يكون gradeBy = site
+function gradeOne_(k, a) { // النسخة نفسها في assets/quiz.js
+  if (k.t === "mc" || k.t === "tf" || k.t === "od") return a === k.a ? 1 : 0;
+  if (!Array.isArray(a)) return 0;
+  if (k.t === "ck") { const s = a.filter((x, i) => a.indexOf(x) === i), h = s.filter(x => k.a.indexOf(x) > -1).length; return Math.max(0, (h - (s.length - h)) / k.a.length); }
+  return k.a.filter((x, j) => a[j] === x).length / k.a.length;
+}
+function grade_(req) {
+  const u = caller_(req.idToken), m = /^([a-z0-9-]{3,60})__[\w-]{1,128}__\d{1,3}$/.exec(String(req.attempt || ""));
+  if (!m) fail_("المحاولة غير معروفة.", "off");
+  const token = accessToken_(), H = { Authorization: "Bearer " + token };
+  const r = UrlFetchApp.fetchAll(["attempts/" + req.attempt, "quizzes/" + m[1], "quizKeys/" + m[1], "users/" + u.localId].map(p => ({ url: DOCS + p, headers: H, muteHttpExceptions: true })));
+  if (r.some(x => x.getResponseCode() >= 300 && x.getResponseCode() !== 404)) fail_("تعذّر قراءة البيانات. حاول مرة أخرى.");
+  const raw = r.map(x => (x.getResponseCode() === 404 ? null : JSON.parse(x.getContentText()))), d = raw.map(x => (x ? plain_(x.fields || {}) : null));
+  const at = d[0], quiz = d[1], me = d[3];
+  if (!at || at.ownerUid !== u.localId || at.quizId !== m[1] || (me && me.status === "blocked")) fail_("لا تملك هذه المحاولة.", "off");
+  if (!quiz || quiz.gradeBy !== "site" || !d[2]) fail_("هذا الاختبار لا يصححه الموقع. حدّث الصفحة وأعد المحاولة.", "off");
+  if (at.status !== "started") fail_("سُلّمت هذه المحاولة من قبل. تجد نتيجتها في حسابك.", "done");
+  const now = Date.now(), t0 = Date.parse(at.startedAt), timer = Number(quiz.timer) || 0;
+  if (timer > 0 && now > t0 + timer * 60000 + 300000) fail_("انتهى وقت الاختبار قبل وصول إجاباتك. أخبر معلمك.", "late");
+  const k = JSON.parse(d[2].key).k, ans = Array.isArray(req.ans) ? req.ans : [], hints = Array.isArray(req.hints) ? req.hints : [], r2 = v => Math.round(v * 100) / 100;
+  const pts = k.map((q, i) => gradeOne_(q, ans[i])), s = pts.map((v, i) => (hints[i] === true ? Math.max(0, v - 0.25) : v)), score = r2(s.reduce((a, b) => a + b, 0)), answers = {};
+  s.forEach((v, i) => answers["q" + (i + 1)] = { ok: v >= 0.999, s: r2(v), h: hints[i] === true });
+  const f = { status: "submitted", score: score, max: k.length, answers: answers, submittedAt: new Date(now), durationSec: Math.round((now - t0) / 1000), by: "site" };
+  const w = UrlFetchApp.fetch(DOCS + "attempts/" + req.attempt + "?" + Object.keys(f).map(x => "updateMask.fieldPaths=" + x).join("&") + "&currentDocument.updateTime=" + encodeURIComponent(raw[0].updateTime),
+    { method: "patch", contentType: "application/json", payload: JSON.stringify({ fields: enc_(f).mapValue.fields }), headers: H, muteHttpExceptions: true });
+  if (w.getResponseCode() >= 300) fail_("تعذّر حفظ النتيجة. حاول مرة أخرى.");
+  return { raw: pts, s: s, score: score, max: k.length, keys: quiz.reveal === "score" ? null : k.map(q => q.a) };
+}
+function enc_(v) {
+  if (v instanceof Date) return { timestampValue: v.toISOString() };
+  if (typeof v === "number") return Math.floor(v) === v ? { integerValue: String(v) } : { doubleValue: v };
+  if (typeof v === "boolean") return { booleanValue: v };
+  if (typeof v === "object") { const f = {}; Object.keys(v).forEach(k => f[k] = enc_(v[k])); return { mapValue: { fields: f } }; }
+  return { stringValue: String(v) };
+}
+
 // شغّلها مرة واحدة من المحرر بعد التحديث لمنح إذن إرسال البريد
 function authorizeOnce() { return MailApp.getRemainingDailyQuota(); }
 
@@ -213,7 +253,7 @@ function getDoc_(path, token) {
   return plain_(JSON.parse(res.getContentText()).fields || {});
 }
 function plain_(f) {
-  const v = x => "stringValue" in x ? x.stringValue : "integerValue" in x ? Number(x.integerValue) : "doubleValue" in x ? x.doubleValue : "booleanValue" in x ? x.booleanValue
+  const v = x => "stringValue" in x ? x.stringValue : "integerValue" in x ? Number(x.integerValue) : "doubleValue" in x ? x.doubleValue : "booleanValue" in x ? x.booleanValue : "timestampValue" in x ? x.timestampValue
     : "arrayValue" in x ? (x.arrayValue.values || []).map(v) : "mapValue" in x ? plain_(x.mapValue.fields || {}) : null;
   const o = {}; Object.keys(f).forEach(k => o[k] = v(f[k])); return o;
 }

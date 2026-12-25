@@ -3,8 +3,19 @@
 //   <script type="module" src="../assets/quiz.js" data-quiz="معرّف-الاختبار"></script>
 //   window.mrmasCollect = () => ({ score, max, answers })   // تُستدعى عند انتهاء الوقت
 //   عند ضغط «إنهاء»: MRMAS.finish({ score, max, answers })
+//   صفحات بلا إجابات: await MRMAS.grade(الإجابات، التلميحات) تعيد { raw, s, keys } ثم MRMAS.finish كالمعتاد.
+//   من يصحح يحدده مدير الموقع لكل اختبار (gradeBy): site = خدمة الحسابات، وغيره = جهاز الطالب بمفتاح يُحمَّل عند البدء
 import { auth, db, authReady, getMe, myStudents, activeSid, doc, getDoc, setDoc, updateDoc, collection, query, where, getDocs, serverTimestamp,
   quizState, finalScore, weighted, toDate, MODES, r2, gradeName, esc, minAr, countLabel, mkey, getSite, gradeLabel } from "./fb.js";
+
+// تصحيح سؤال واحد من 0 إلى 1. النسخة نفسها في tools/password-service.gs، وأي تعديل هنا يلزم هناك
+export function gradeOne(k, a) {
+  if (k.t === "mc" || k.t === "tf" || k.t === "od") return a === k.a ? 1 : 0;
+  if (!Array.isArray(a)) return 0;
+  if (k.t === "ck") { const s = [...new Set(a)], h = s.filter(x => k.a.includes(x)).length; return Math.max(0, (h - (s.length - h)) / k.a.length); }
+  return k.a.filter((x, j) => a[j] === x).length / k.a.length;
+}
+const HINT = .25, wait = ms => new Promise(r => setTimeout(r, ms));
 
 const tag = document.querySelector("script[data-quiz]");
 const QID = tag && tag.dataset.quiz;
@@ -58,10 +69,35 @@ function startTimer(endMs, totalMs, onEnd) {
   tick(); tmInt = setInterval(tick, 500);
 }
 function stopTimer() { clearInterval(tmInt); if (tmEl) tmEl.remove(); document.body.style.paddingTop = ""; }
-function timeUp() {
-  const r = typeof window.mrmasCollect === "function" ? window.mrmasCollect() : null;
-  M.finish(r || { score: 0, max: 0 }, true);
-}
+function timeUp() { timeUpRun(); }
+
+/* ---------- التصحيح ---------- */
+let KEY = null, SITE = null;   // SITE: بيانات المحاولة حين يصحح الموقع
+async function loadKey() { if (!KEY) { const d = await getDoc(doc(db, "quizKeys", QID)); if (!d.exists()) throw new Error("nokey"); KEY = JSON.parse(d.data().key).k; } return KEY; }
+const askRetry = (t, btn) => new Promise(r => { screen(`<h2>لم يكتمل التصحيح</h2><p class="mq-e">${esc(t)}</p><p>إجاباتك محفوظة ما دامت هذه الصفحة مفتوحة. لا تغلقها.</p><button class="mq-b g" id="rt">${btn}</button>`); $("#rt").onclick = r; });
+M.grade = async (ans, hints) => {
+  stopTimer();
+  if (M.mode === "student" && SITE) {
+    for (let n = 0; ; n++) {
+      screen("<p>جارٍ تصحيح الاختبار…</p>");
+      try {
+        const r = await fetch(SITE.url, { method: "POST", body: JSON.stringify({ action: "grade", idToken: await auth.currentUser.getIdToken(), attempt: SITE.attempt(), ans, hints }) }).then(x => x.json());
+        if (r.ok) { SITE.saved = true; return r; }
+        if (["done", "late", "off"].includes(r.code)) { screen(`<h2>تعذّر تسليم المحاولة</h2><p class="mq-e">${esc(r.error)}</p><a class="mq-b" href="${ROOT}account.html">نتائجي</a>`); return new Promise(() => {}); }
+        throw new Error(r.error || "");
+      } catch (e) {
+        // محاولتان تلقائيتان بفاصل عشوائي حتى لا تتزاحم أجهزة الصف، ثم يعيد الطالب بنفسه
+        if (n < 2) { await wait(1500 + Math.random() * 3000); continue; }
+        await askRetry("تعذّر الوصول إلى خدمة التصحيح. تأكد من الإنترنت.", "إعادة إرسال الإجابات"); n = 0;
+      }
+    }
+  }
+  for (;;) {
+    try { const k = await loadKey(), raw = k.map((q, i) => gradeOne(q, ans[i])); if (M.mode === "free" || M.mode === "preview") closeOv(); return { raw, s: raw.map((v, i) => (hints[i] ? Math.max(0, v - HINT) : v)), keys: k.map(q => q.a) }; }
+    catch (e) { await askRetry("تعذّر تحميل مفتاح التصحيح. تأكد من الإنترنت.", "إعادة المحاولة"); screen("<p>جارٍ التصحيح…</p>"); }
+  }
+};
+async function timeUpRun() { const r = typeof window.mrmasCollect === "function" ? await window.mrmasCollect() : null; M.finish(r || { score: 0, max: 0 }, true); }
 
 /* ---------- البدء ---------- */
 async function main() {
@@ -70,6 +106,9 @@ async function main() {
   try { const s = await getDoc(doc(db, "quizzes", QID)); if (!s.exists()) { setMode("free"); return closeOv(); } q = { id: s.id, ...s.data() }; }
   catch (e) { setMode("free"); return closeOv(); }
   M.reveal = q.reveal || "answers";
+  const site = q.gradeBy === "site";
+  // صفحات بلا إجابات: يُحمَّل المفتاح مبكرًا حتى يعمل التصحيح ولو انقطع الإنترنت بعد البدء
+  if (!site) loadKey().catch(() => {});
   const user = await authReady();
   const st = quizState(q);
   const timerMin = Number(q.timer) || 0, limit = Number(q.attempts) || 0;
@@ -87,6 +126,8 @@ async function main() {
   if (!st.open) return screen(`<h2>${esc(q.title)}</h2><p class="mq-e">${st.why}</p><a class="mq-b o" href="${ROOT}">الصفحة الرئيسية</a>`);
 
   const asGuest = (why) => {
+    // ما يصححه الموقع لا يُحل كزائر، حتى لا تُستخرج منه الإجابات
+    if (site) return screen(`<h2>${esc(q.title)}</h2>${why ? `<p class="mq-e">${why}</p>` : "<p>هذا الاختبار للطلاب المسجلين. سجّل الدخول لتبدأ.</p>"}${info()}${user ? `<a class="mq-b" href="${ROOT}account.html">إلى حسابي</a>` : `<a class="mq-b" href="${loginUrl}">تسجيل الدخول</a>`}<a class="mq-b o" href="${ROOT}">الصفحة الرئيسية</a>`);
     screen(`<h2>${esc(q.title)}</h2>${why ? `<p class="mq-e">${why}</p>` : ""}${info()}
       <p>${user ? "" : "سجّل الدخول لتُحفظ نتيجتك ويراها معلمك."}</p>
       ${user ? "" : `<a class="mq-b" href="${loginUrl}">تسجيل الدخول</a>`}
@@ -109,6 +150,7 @@ async function main() {
   const fsLine = fs ? `<li><span>درجتك المعتمدة (${MODES[q.scoreMode] || "الأعلى"})</span><b>${fs.score} من ${fs.max}${q.counted && !q.asIs ? ` = ${weighted(fs, q)} من ${q.weight}` : ""}</b></li>` : "";
 
   let cur = null;
+  if (site) { const conf = await getSite(); if (!conf.pwService) return screen(`<h2>${esc(q.title)}</h2><p class="mq-e">خدمة التصحيح غير متاحة الآن. أخبر معلمك.</p>`); SITE = { url: conf.pwService, attempt: () => cur.id }; }
   const begin = async (resume) => {
     if (resume) cur = live;
     else {
@@ -143,7 +185,7 @@ async function main() {
     try {
       const data = { status: "submitted", score: Math.min(score, max), max, submittedAt: serverTimestamp(), durationSec: Math.round((Date.now() - toDate(cur.startedAt).getTime()) / 1000) };
       if (res.answers) data.answers = JSON.parse(JSON.stringify(res.answers));
-      await updateDoc(doc(db, "attempts", cur.id), data);
+      if (!(SITE && SITE.saved)) { if (SITE) throw new Error("لم يصححه الموقع"); await updateDoc(doc(db, "attempts", cur.id), data); }
       setDoc(doc(db, "progress", stu.id), { ownerUid: user.uid, grade: stu.grade, school: stu.school || "", updatedAt: serverTimestamp(), done: { [mkey(location.pathname)]: serverTimestamp() } }, { merge: true }).catch(e => console.warn(e));
     } catch (er) { saved = false; err = er.code || er.message; }
     const all = atts.filter(a => a.id !== cur.id).concat(saved ? [{ status: "submitted", score: Math.min(score, max), max, submittedAt: new Date() }] : []);

@@ -850,6 +850,7 @@ async function vQuizzes(v) {
 }
 
 function quizForm(q, v) {
+  let hasKey = false;
   const d = { ...QDEF, subject: mySubjects()[0] || "", grade: myGrades()[0] || 10, ...(q || {}) };
   modalDel = q ? async () => { if (!confirm(`حذف إعدادات الاختبار «${q.title}»؟\nتبقى محاولات الطلاب محفوظة، لكن لن تظهر في اللوحة إلا إذا أُعيد إنشاء الاختبار بالمعرّف نفسه.`)) return false; await deleteDoc(doc(db, "quizzes", q.id)); vQuizzes(v); } : null;
   openModal(q ? "تعديل الاختبار" : "إضافة اختبار", `
@@ -878,6 +879,9 @@ function quizForm(q, v) {
       <label style="font-weight:700;display:flex;gap:6px;align-items:center;margin-top:4px"><input type="checkbox" id="q_tmO" style="width:auto" ${d.timer ? "" : "checked"}>بدون مؤقت</label></div></div>
     <label>الدرجة المعتمدة عند تعدد المحاولات</label><select id="q_mode">${Object.entries(MODES).map(([k, t]) => `<option value="${k}" ${d.scoreMode === k ? "selected" : ""}>${t}</option>`).join("")}</select>
     <label>بعد التسليم يرى الطالب</label><select id="q_rev"><option value="answers" ${d.reveal === "answers" ? "selected" : ""}>الدرجة والإجابات الصحيحة</option><option value="score" ${d.reveal === "score" ? "selected" : ""}>الدرجة فقط</option></select>
+    ${isAdmin ? `<label for="q_gb">من يصحح الاختبار؟</label><select id="q_gb" disabled><option value="site">الموقع</option><option value="device">جهاز الطالب</option></select>
+    <p class="hint" id="q_gbh">جارٍ التحميل…</p>
+    <details class="pwbox"><summary>مفتاح الإجابات</summary><p class="hint" style="margin-top:6px">ملف الإجابات الصحيحة لهذا الاختبار. لا يراه الطلاب ما دام الموقع يصحح.</p><input type="file" id="q_key" accept=".json,application/json" aria-label="ملف مفتاح الإجابات"></details>` : ""}
     <div class="tg"><div><b>الاختبار مفتوح</b><small>إذا حددت موعدًا فلن يُفتح إلا خلاله.</small></div><label class="sw"><input type="checkbox" id="q_open" ${d.open ? "checked" : ""}><span></span></label></div>
     <div class="row"><div><label>يبدأ في (اختياري)</label><input id="q_from" type="datetime-local" value="${dtl(d.openAt)}"></div><div><label>ينتهي في (اختياري)</label><input id="q_to" type="datetime-local" value="${dtl(d.closeAt)}"></div></div>
     <p class="hint">عند تحديد موعد البدء يصل للطلاب تنبيه بالموعد، ثم تنبيه حين يُفتح، وتذكير قبل الإغلاق بيوم لمن لم يسلّم.</p>
@@ -905,10 +909,17 @@ function quizForm(q, v) {
       Object.assign(data, { max: mx, attempts: 1, timer: 0, scoreMode: "last", reveal: "score", open: false, openAt: null, closeAt: null, page: "" });
       if (!q) id = "m-" + Date.now().toString(36);
     }
+    let keyDoc = null;
+    if (isAdmin && type === "online") {
+      const kf = $("#q_key").files[0];
+      if (kf) { let k; try { k = JSON.parse(await kf.text()); } catch (e) {} if (!k || k.quiz !== id || !Array.isArray(k.k) || !k.k.length) throw new Error("ملف المفتاح غير صالح أو يخص اختبارًا آخر."); keyDoc = { key: JSON.stringify({ v: k.v, k: k.k }), n: k.k.length, updatedAt: serverTimestamp() }; }
+      if (keyDoc || hasKey) data.gradeBy = $("#q_gb").value;
+    }
     if (!q) {
       if ((await getDoc(doc(db, "quizzes", id))).exists()) throw new Error("هذا المعرّف مستخدم لاختبار آخر.");
       await setDoc(doc(db, "quizzes", id), { ...data, createdBy: user.uid, createdAt: serverTimestamp() });
     } else await updateDoc(doc(db, "quizzes", id), data);
+    if (keyDoc) await setDoc(doc(db, "quizKeys", id), keyDoc);
     const oa = q && toDate(q.openAt);
     if (type === "online" && data.open && data.openAt && data.openAt > new Date() && q?.visible !== false && (!oa || +oa !== +data.openAt || !q.open))
       await notify({ grade: data.grade, subject: data.subject, sections: data.sections, kind: "quiz", title, url: data.page, ref: "quizzes/" + id, at: data.openAt });
@@ -924,6 +935,15 @@ function quizForm(q, v) {
   };
   ["#q_type", "#q_cnt", "#q_as", "#q_attO", "#q_tmO"].forEach(s => $(s).onchange = sync); sync(); bindSecPick("q_sec");
   $("#q_grade").addEventListener("change", () => { const cur = $("#q_sub").value, l = subjFor($("#q_grade").value); $("#q_sub").innerHTML = l.map(x => `<option ${x === cur ? "selected" : ""}>${esc(x)}</option>`).join(""); });
+  // من يصحح: لمدير الموقع فقط، والموقع هو الافتراضي لكل اختبار له مفتاح إجابات
+  if (isAdmin) {
+    const g = $("#q_gb"), gb = () => { const ok = hasKey || $("#q_key").files.length > 0; g.disabled = !ok; if (!ok) g.value = "device";
+      $("#q_gbh").textContent = !ok ? "يصححه جهاز الطالب الآن، لأن إجاباته ما زالت داخل صفحته. أضف مفتاح الإجابات ليصححه الموقع."
+        : g.value === "site" ? "الإجابات مخفية عن الطالب، ولا يستطيع تزوير درجته. يحتاج إلى الإنترنت عند التسليم، ولا يُحل كزائر."
+        : "أنسب للاتصال الضعيف. لكن من يفهم البرمجة قد يرى الإجابات أو يغيّر درجته."; };
+    g.onchange = gb; $("#q_key").onchange = () => { if ($("#q_key").files.length && !hasKey) g.value = "site"; gb(); };
+    (q && q.type !== "manual" ? getDoc(doc(db, "quizKeys", q.id)).then(x => x.exists()) : Promise.resolve(false)).catch(() => false).then(x => { hasKey = x; g.value = x ? d.gradeBy || "site" : "device"; gb(); });
+  }
   const ppSync = () => $("#q_prebox").classList.toggle("hide", $("#q_phase").value !== "post"); $("#q_phase").onchange = ppSync; ppSync();
 }
 
