@@ -91,7 +91,7 @@ export function drawFab(f) {
 
 // رابط «ساحة التحديات» في رأس كل صفحة للطلاب
 function chalLink() {
-  if (/(challenges|account)\.html$/.test(location.pathname) || document.getElementById("masChLink")) return;
+  if (/(challenges|account)\.html$/.test(location.pathname) || document.getElementById("masChLink") || document.querySelector('header nav a[href="/challenges.html"]')) return;
   const a = document.createElement("a"); a.id = "masChLink"; a.href = "/challenges.html"; a.setAttribute("aria-label", "ساحة التحديات"); a.innerHTML = icon("swords", "", 18) + '<span class="tx"> التحديات</span>'; a.style.display = "inline-flex"; a.style.alignItems = "center"; a.style.gap = "6px";
   if (!document.getElementById("masChCss")) { const st = document.createElement("style"); st.id = "masChCss"; st.textContent = "@media (max-width:560px){header nav #masChLink .tx,header .topr #masChLink .tx{display:none}}"; document.head.appendChild(st); }
   const nav = document.querySelector("header nav"), top = document.querySelector("header .topr");
