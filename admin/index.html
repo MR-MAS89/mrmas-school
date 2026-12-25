@@ -604,17 +604,17 @@ async function vLessons(v) {
      ${isAdmin && all.length ? '<button class="btn sm ghost" id="ltAll">معلمو الدروس</button>' : ""}<button class="btn sm ghost" id="prog">📊 تقدم الطلاب</button><button class="btn gold sm" id="addL">+ إضافة درس</button></span></div>
    <div class="tblw"><table class="tbl cards"><thead><tr><th>#</th><th>الدرس</th><th>المواد</th><th>الفترة المخططة</th><th>الحالة</th><th>يظهر للطلاب</th><th>إجراءات</th></tr></thead><tbody>
    ${view.length ? view.map((l, i) => { const st = lessonStatus(l); return `<tr>
-     <td><div class="acts" style="align-items:center"><b>${i + 1}</b><span style="display:flex;flex-direction:column"><button class="mv" data-up="${l.id}" ${i ? "" : "disabled"} aria-label="أعلى">▲</button><button class="mv" data-dn="${l.id}" ${i < view.length - 1 ? "" : "disabled"} aria-label="أسفل">▼</button></span></div></td>
+     <td><div class="acts" style="align-items:center"><b>${i + 1}</b><span style="display:flex;flex-direction:column"><button class="mv" data-up="${l.id}" ${i && isAdmin ? "" : "disabled"} aria-label="أعلى">▲</button><button class="mv" data-dn="${l.id}" ${i < view.length - 1 && isAdmin ? "" : "disabled"} aria-label="أسفل">▼</button></span></div></td>
      <td><b>${esc(l.title)}</b>${l.isNew ? ' <span class="pill pending">جديد</span>' : ""}<br><small style="color:var(--mut)">${l.unit ? esc(l.unit) + " · " : ""}${esc(l.category || "")}${l.term == 2 ? " · الفصل الثاني" : ""}</small></td>
      <td>${(l.materials || []).map(m => (KINDS[m.kind] || "").split(" ")[0]).join(" ") || "—"}</td>
      <td><small>${l.plannedFrom ? fmtDay(l.plannedFrom) + " – " + fmtDay(l.plannedTo) : "—"}</small></td>
      <td><span class="pill ${st.c}">${st.t}</span></td>
-     <td><label class="sw"><input type="checkbox" data-vis="${l.id}" ${l.visible !== false ? "checked" : ""}><span></span></label></td>
+     <td><label class="sw"><input type="checkbox" data-vis="${l.id}" ${l.visible !== false ? "checked" : ""} ${canEdit(l) ? "" : "disabled"}><span></span></label></td>
      <td><div class="acts"><button class="btn sm ${l.taughtAt ? "ghost" : "ok"}" data-tt="${l.id}">${l.taughtAt ? "إلغاء التدريس" : "✓ دُرِّس"}</button>
-      <button class="btn sm ghost" data-le="${l.id}">تعديل</button><button class="btn sm ghost" data-lcp="https://mrmas.school/?lesson=${l.id}" title="رابط يفتح هذا الدرس مباشرة في الموقع">🔗 نسخ رابط الدرس</button></div></td></tr>`; }).join("")
+      ${canEdit(l) ? `<button class="btn sm ghost" data-le="${l.id}">تعديل</button>` : ""}<button class="btn sm ghost" data-lcp="https://mrmas.school/?lesson=${l.id}" title="رابط يفتح هذا الدرس مباشرة في الموقع">🔗 نسخ رابط الدرس</button></div></td></tr>`; }).join("")
     : `<tr><td colspan="7" class="empty">لا توجد دروس لهذه المادة والصف بعد.</td></tr>`}</tbody></table></div>
    <p class="hint">تُرتَّب الدروس هنا وفي الصفحة الرئيسية حسب بداية «الفترة المخططة» في الخطة الفصلية، والأسهم ▲▼ للدروس التي بلا فترة أو بالفترة نفسها.</p>
-   <p class="hint">الدرس الذي يحتوي على مادة واحدة على الأقل ويكون «ظاهرًا» يظهر في الصفحة الرئيسية لطلاب صفه. والدروس المخفية تبقى في الخطة ولا تظهر في المواد.</p>`;
+   ${isAdmin || view.every(canEdit) ? "" : '<p class="hint">الدروس التي أعدّتها الإدارة لا تُعدَّل من هنا. إن لاحظت خطأ في درس فأخبر إدارة الموقع.</p>'}<p class="hint">الدرس الذي يحتوي على مادة واحدة على الأقل ويكون «ظاهرًا» يظهر في الصفحة الرئيسية لطلاب صفه. والدروس المخفية تبقى في الخطة ولا تظهر في المواد.</p>`;
   v.querySelectorAll("[data-l]").forEach(el => el.onchange = () => { LF[el.dataset.l] = el.value; vLessons(v); });
   $("#addL").onclick = () => lessonForm(null, v);
   $("#prog").onclick = () => vProgress(v);
@@ -804,6 +804,8 @@ async function vProgress(v) {
 let quizzes = [];
 const QDEF = { type: "online", title: "", subject: "", grade: 10, page: "", max: 0, counted: false, weight: 5, attempts: 1, timer: 0, scoreMode: "max", reveal: "answers", open: false, openAt: null, closeAt: null };
 const myGrades = () => isAdmin ? GRADES.map((_, i) => i + 1) : (me.grades || []);
+// المعلم يعدّل ويحذف ما أنشأه هو فقط. ما أنشأته الإدارة يستعمله كما هو (وتفرض ذلك قواعد قاعدة البيانات)
+const canEdit = x => isAdmin || x.createdBy === user.uid;
 const mySubjects = () => isAdmin ? (site.subjects || []) : [me.subject];
 // المواد المتاحة لكل صف (من الإعدادات). المادة بلا صفوف محددة متاحة لكل الصفوف
 const offered = (sub, g) => { const m = (site.subjectGrades || {})[sub]; return !m || !m.length || m.includes(Number(g)); };
@@ -828,7 +830,7 @@ async function vQuizzes(v) {
      <td>${q.type === "manual" ? "—" : (q.attempts ? q.attempts : "مفتوح")}</td><td>${q.type === "manual" || !q.timer ? "—" : minAr(q.timer)}</td>
      <td><div class="acts"><button class="btn sm" data-qr="${q.id}">النتائج</button>
       ${q.type === "manual" ? "" : `<button class="btn sm ${q.open ? "no" : "ok"}" data-qo="${q.id}">${q.open ? "إغلاق" : "فتح"}</button>`}
-      <button class="btn sm ghost" data-qe="${q.id}">تعديل</button></div></td></tr>`; }).join("")
+      ${canEdit(q) ? `<button class="btn sm ghost" data-qe="${q.id}">تعديل</button>` : ""}</div></td></tr>`; }).join("")
     : `<tr><td colspan="8" class="empty">لم تُضف اختبارات بعد.</td></tr>`}</tbody></table></div>
    <p class="hint">الاختبار الإلكتروني يُربط بصفحته عن طريق «المعرّف». والاختبار الورقي أو الخارجي تُدخل درجاته يدويًا أو تستوردها من ملف Excel.</p>`;
   $("#addQ").onclick = () => quizForm(null, v);

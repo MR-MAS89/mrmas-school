@@ -197,6 +197,9 @@ service cloud.firestore {
     function canManageQuiz(d) {
       return isAdmin() || (isTeacher() && d.subject == me().subject && d.grade in me().grades);
     }
+    // المعلم يعدّل ويحذف ما أنشأه هو فقط، أما ما أنشأته الإدارة فيستعمله كما هو
+    function mine(d) { return d.get('createdBy', '') == request.auth.uid; }
+    function keepsMine() { return mine(resource.data) && mine(request.resource.data); }
     function quizOpen(q) {
       return q.open == true
         && (q.get('openAt', null) == null || request.time >= q.openAt)
@@ -204,9 +207,11 @@ service cloud.firestore {
     }
     match /quizzes/{qid} {
       allow read: if true;
-      allow create: if canManageQuiz(request.resource.data);
-      allow update: if canManageQuiz(resource.data) && canManageQuiz(request.resource.data);
-      allow delete: if canManageQuiz(resource.data);
+      allow create: if isAdmin() || (canManageQuiz(request.resource.data) && mine(request.resource.data));
+      // اختبار الإدارة: يفتحه المعلم ويغلقه ويرسل مقارنته، ولا يغيّر إعداداته
+      allow update: if isAdmin() || (canManageQuiz(resource.data) && canManageQuiz(request.resource.data)
+        && (keepsMine() || changed().hasOnly(['open', 'ppSent'])));
+      allow delete: if isAdmin() || (canManageQuiz(resource.data) && mine(resource.data));
     }
 
     // محاولات الطلاب ودرجاتهم
@@ -257,9 +262,11 @@ service cloud.firestore {
     match /lessons/{lid} {
       allow read: if true;
       // معلم الدرس والمشاركون فيه (tMain وtWith) يحددهم مدير الموقع وحده
-      allow create: if isAdmin() || (canManageQuiz(request.resource.data) && !request.resource.data.keys().hasAny(['tMain', 'tWith']));
-      allow update: if isAdmin() || (canManageQuiz(resource.data) && canManageQuiz(request.resource.data) && !changed().hasAny(['tMain', 'tWith']));
-      allow delete: if canManageQuiz(resource.data);
+      allow create: if isAdmin() || (canManageQuiz(request.resource.data) && mine(request.resource.data) && !request.resource.data.keys().hasAny(['tMain', 'tWith']));
+      allow update: if isAdmin() || (canManageQuiz(resource.data) && canManageQuiz(request.resource.data)
+        // درس الإدارة: يسجّل المعلم أنه دُرِّس فقط
+        && ((keepsMine() && !changed().hasAny(['tMain', 'tWith'])) || changed().hasOnly(['taughtAt'])));
+      allow delete: if isAdmin() || (canManageQuiz(resource.data) && mine(resource.data));
     }
 
     // إنجاز الطالب وموضع القراءة
@@ -279,8 +286,8 @@ service cloud.firestore {
     // صور المواد التعليمية (مضغوطة)
     match /media/{mid} {
       allow read: if true;
-      allow create: if canManageQuiz(request.resource.data) && request.resource.data.data is string && request.resource.data.data.size() < 1000000;
-      allow delete: if canManageQuiz(resource.data);
+      allow create: if canManageQuiz(request.resource.data) && (isAdmin() || mine(request.resource.data)) && request.resource.data.data is string && request.resource.data.data.size() < 1000000;
+      allow delete: if isAdmin() || (canManageQuiz(resource.data) && mine(resource.data));
     }
 
     // تقارير الأداء: يراها الطالب وولي الأمر بعد التسليم فقط
