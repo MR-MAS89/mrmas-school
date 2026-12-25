@@ -201,7 +201,7 @@ function grade_(req) {
   const w = UrlFetchApp.fetch(DOCS + "attempts/" + req.attempt + "?" + Object.keys(f).map(x => "updateMask.fieldPaths=" + x).join("&") + "&currentDocument.updateTime=" + encodeURIComponent(raw[0].updateTime),
     { method: "patch", contentType: "application/json", payload: JSON.stringify({ fields: enc_(f).mapValue.fields }), headers: H, muteHttpExceptions: true });
   if (w.getResponseCode() >= 300) fail_("تعذّر حفظ النتيجة. حاول مرة أخرى.");
-  return { raw: pts, s: s, score: score, max: k.length, keys: quiz.reveal === "score" ? null : k.map(q => q.a) };
+  return { raw: pts, s: s, score: score, max: k.length, keys: quiz.reveal === "score" ? null : k.map(q => q.a), ex: quiz.reveal === "score" ? null : k.map(q => q.e || "") };
 }
 function enc_(v) {
   if (v instanceof Date) return { timestampValue: v.toISOString() };

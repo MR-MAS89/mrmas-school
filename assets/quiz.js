@@ -3,7 +3,7 @@
 //   <script type="module" src="../assets/quiz.js" data-quiz="معرّف-الاختبار"></script>
 //   window.mrmasCollect = () => ({ score, max, answers })   // تُستدعى عند انتهاء الوقت
 //   عند ضغط «إنهاء»: MRMAS.finish({ score, max, answers })
-//   صفحات بلا إجابات: await MRMAS.grade(الإجابات، التلميحات) تعيد { raw, s, keys } ثم MRMAS.finish كالمعتاد.
+//   صفحات بلا إجابات: await MRMAS.grade(الإجابات، التلميحات) تعيد { raw, s, keys, ex } ثم MRMAS.finish كالمعتاد.
 //   من يصحح يحدده مدير الموقع لكل اختبار (gradeBy): site = خدمة الحسابات، وغيره = جهاز الطالب بمفتاح يُحمَّل عند البدء
 import { auth, db, authReady, getMe, myStudents, activeSid, doc, getDoc, setDoc, updateDoc, collection, query, where, getDocs, serverTimestamp,
   quizState, finalScore, weighted, toDate, MODES, r2, gradeName, esc, minAr, countLabel, mkey, getSite, gradeLabel } from "./fb.js";
@@ -93,7 +93,7 @@ M.grade = async (ans, hints) => {
     }
   }
   for (;;) {
-    try { const k = await loadKey(), raw = k.map((q, i) => gradeOne(q, ans[i])); if (M.mode === "free" || M.mode === "preview") closeOv(); return { raw, s: raw.map((v, i) => (hints[i] ? Math.max(0, v - HINT) : v)), keys: k.map(q => q.a) }; }
+    try { const k = await loadKey(), raw = k.map((q, i) => gradeOne(q, ans[i])); if (M.mode === "free" || M.mode === "preview") closeOv(); return { raw, s: raw.map((v, i) => (hints[i] ? Math.max(0, v - HINT) : v)), keys: k.map(q => q.a), ex: k.map(q => q.e || "") }; }
     catch (e) { await askRetry("تعذّر تحميل مفتاح التصحيح. تأكد من الإنترنت.", "إعادة المحاولة"); screen("<p>جارٍ التصحيح…</p>"); }
   }
 };
