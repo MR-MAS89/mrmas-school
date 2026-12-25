@@ -782,7 +782,7 @@ $("#create").onclick = async () => {
     const qids = pickQs(BANK, rounds, "mrmasArudLiveSeen", mix);
     saveLast();
     const att = {}; document.querySelectorAll("#supList input:checked").forEach(x => att[x.value] = { n: x.parentElement.textContent.trim(), r: "s", d: "مشرف · معلم" });
-    L = { hostUid: user.uid, owner: user.uid, hostName: me.name || "المعلم", hostDesc: "منشئ المسابقة · " + subjName(me.subject), att, grade: GRADE, subject: me.subject || "arabic", title: "المسابقة المباشرة – المقاطع الصوتية", quizId: QUIZ_ID,
+    L = { hostUid: user.uid, owner: user.uid, hostName: me.name || "المعلم", hostDesc: "منشئ المسابقة · " + subjName(me.subject), att, grade: GRADE, subject: me.subject || "اللغة العربية", title: "المسابقة المباشرة – المقاطع الصوتية", quizId: QUIZ_ID,
       section: +$("#sSec").value, gender: $("#sGen").value, maxPlayers: maxP, rounds, qTime: +$("#sTime").value, mode, teams: mode === "teams" ? tv.names.slice(0, nT) : [],
       pts, speed, speedV, streak, voice: $("#sVoice").checked, ...audVals(), sups, talk: [], nPlayers: 0, skipped: [], top5: $("#sTop").checked, status: later ? "scheduled" : "lobby", startMs, showCode: later && $("#sShow").checked, paused: false, full: false, game: 1, round: -1, qids, left: qids.map((_, i) => i), pick: -1, spinK: -1,
       maxScore: qids.reduce((a, id) => a + pts[BY[id].l], 0),
