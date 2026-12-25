@@ -1,7 +1,7 @@
 // صفحة التعريف بالمعلم بالأسلوب المعتمد: صورة وزران، ثم الأرقام والتبويبات – MR.MAS
 import { esc, gradeName, getLessons } from "./fb.js";
 import { getProfile, seedOf, TEACHERS, slugOf, contactsHTML } from "./tprofile.js";
-import { publicCard, sameTeacher, shortName } from "./tcard.js";
+import { publicCard, sameTeacher, shortName, lessonsLink } from "./tcard.js";
 const lines = s => String(s || "").split(/\n+/).map(x => x.trim()).filter(Boolean);
 const two = (s, sep) => { const i = s.indexOf(sep); return i < 0 ? [s, ""] : [s.slice(0, i).trim(), s.slice(i + 1).trim()]; };
 const num = v => parseInt(String(v).replace(/\D/g, ""), 10) || 0, cw = (n, w) => n === 1 ? w[0] : n === 2 ? w[1] : n >= 3 && n <= 10 ? w[2] : w[3];
@@ -31,12 +31,12 @@ export async function teacherView(o, uid, icon) {
     awards: p.awards ? `<h2>إنجازاتي</h2><div class="card">${rows(p.awards)}</div>` : "" };
   const K = Object.keys(P).filter(k => P[k]);
   // زر المواد يظهر إن كان في الموقع دروس لمادته
-  const any = sub && (await getLessons().catch(() => [])).some(l => l.visible !== false && (l.materials || []).length && l.subject === sub);
+  const all = await getLessons().catch(() => []), any = sub && all.some(l => l.visible !== false && (l.materials || []).length && l.subject === sub);
   return `<div class="hero"><div class="wrap"><div class="hgrid"><div><p class="hello">مرحبًا بكم، أنا</p><h1>المعلم ${esc(name)}</h1><p class="role">${esc(p.role || (sub ? "معلم " + sub : ""))}</p>${p.intro ? `<p class="intro">${esc(p.intro)}</p>` : ""}
     <div class="btns">${any ? `<a class="btn go" href="/lessons.html?${key ? "t=" + encodeURIComponent(key) : "s=" + encodeURIComponent(sub)}">المواد التعليمية</a>` : ""}<a class="btn go" href="/library.html${sub ? "?q=" + encodeURIComponent(sub) : ""}">مكتبة الرزم التعليمية</a></div>${contactsHTML(p)}</div>
     <span class="phw">${p.photo ? `<img class="photo" src="${esc(p.photo)}" alt="صورة المعلم ${esc(name)}">` : `<span class="photo nop">${icon("teacher", "", 110)}</span>`}<i class="phr" aria-hidden="true"></i></span></div></div></div>
    <div class="wrap">${S.length ? `<div class="stats">${S.map(([v, w]) => `<div class="stat"><b>${esc(v)}</b><span>${cw(num(v), w)}</span></div>`).join("")}</div>` : ""}
-    ${K.length ? `<div class="ibar">${K.map(k => `<button class="ib" type="button" data-p="${k}" aria-expanded="false" aria-controls="pn-${k}"><svg viewBox="0 0 24 24" aria-hidden="true">${TAB[k][1]}</svg><span>${TAB[k][0]}</span></button>`).join("")}</div>${K.map(k => `<div class="panel" id="pn-${k}" hidden>${P[k]}</div>`).join("")}` : ""}
+    ${lessonsLink(all, o, uid, icon)}${K.length ? `<div class="ibar">${K.map(k => `<button class="ib" type="button" data-p="${k}" aria-expanded="false" aria-controls="pn-${k}"><svg viewBox="0 0 24 24" aria-hidden="true">${TAB[k][1]}</svg><span>${TAB[k][0]}</span></button>`).join("")}</div>${K.map(k => `<div class="panel" id="pn-${k}" hidden>${P[k]}</div>`).join("")}` : ""}
     <p class="center"><a class="btn all" href="/teacher.html">كل المعلمين</a></p></div>`;
 }
 export function bindTabs(root) {

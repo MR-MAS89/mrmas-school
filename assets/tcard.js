@@ -106,6 +106,11 @@ const gradeBlocks = (L, open) => {
     return gs.length === 1 ? `<div class="tgd"><div class="gh">${h}</div>${body}</div>` : `<details class="tgd"${open && !k ? " open" : ""}><summary class="gh">${h}</summary>${body}</details>`; }).join("");
 };
 const listed = ({ own, shared }, o) => { const T = new Set([...own, ...shared].map(l => l.title.trim())); return [...new Set(o.audited || [])].filter(t => !T.has(String(t).trim())); };
+// رابط دروس المعلم في صفحة التعريف به. لا يظهر إن لم تُنسب إليه دروس
+export function lessonsLink(all, o, id, icon) {
+  const les = lessonsOf(all, id), a = les.own.length, n = a + les.shared.length + listed(les, o).length;
+  return id && n ? `<a class="lgo" href="/teacher.html?id=${encodeURIComponent(id)}&p=lessons">${icon("book", "", 32)}<span><b>دروس ${esc(shortName(o.name))} في الموقع</b><small>${[a && nL(a), n - a && `${nL(n - a)} بالمشاركة`].filter(Boolean).join(" · ")}</small></span><i>عرض الدروس ←</i></a>` : "";
+}
 export function lessonsPage(les, o, id, icon) {
   const n = les.own.length + les.shared.length + listed(les, o).length, back = `teacher.html?id=${encodeURIComponent(id)}`;
   return `<header class="thd sm"><div class="tph">${photoHTML(o, icon, 34)}</div><div><h1>دروس ${esc(o.name)}</h1><p class="rl">${n ? nL(n) + " في الموقع" : "لا دروس منشورة بعد"}</p></div><a class="bk" href="${back}">ملف المعلم</a></header>${lessonsView(les, o, icon)}`;
