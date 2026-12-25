@@ -96,12 +96,14 @@ service cloud.firestore {
     }
 
     // شعب المعلمين: يضيفها ويوافق عليها مدير الموقع، أو مدير المدرسة في مدرسته. والمعلم يطلبها ويلغي طلبه فقط
+    // معرّف السجل: معرّف المعلم ثم بصمة المفتاح، لأن get لا يقرأ معرّفًا بحروف عربية
+    function clsId(uid, k) { return uid + '__' + hashing.sha256(k).toHexString().lower(); }
     function clsMgr(d) { return isAdmin() || inPSchools(d); }
     function validCls(id, d) {
       return d.keys().hasOnly(['uid', 'name', 'subject', 'school', 'grade', 'section', 'sex', 'status', 'by', 'at'])
         && d.grade is int && d.grade >= 1 && d.grade <= 12 && d.section is int && d.section >= 1 && d.section <= 30
         && d.sex in ['a', 'm', 'f'] && d.school is string && d.school.size() >= 2 && d.school.size() <= 100
-        && d.by == request.auth.uid && id == d.uid + '__' + string(d.grade) + '__' + string(d.section) + '__' + d.sex + '__' + d.school;
+        && d.by == request.auth.uid && id == clsId(d.uid, string(d.grade) + '__' + string(d.section) + '__' + d.sex + '__' + d.school);
     }
     match /teacherClasses/{id} {
       allow read: if signedIn() && (clsMgr(resource.data) || resource.data.uid == request.auth.uid);
@@ -256,7 +258,7 @@ service cloud.firestore {
     function clsKey(st, x) { return string(st.grade) + '__' + string(st.section) + '__' + x + '__' + st.get('school', ''); }
     function clsOf(q, k) {
       return k in q.classes && (q.get('tc', false) != true
-        || get(/databases/$(database)/documents/teacherClasses/$(q.createdBy + '__' + k)).data.status == 'active');
+        || get(/databases/$(database)/documents/teacherClasses/$(clsId(q.createdBy, k))).data.status == 'active');
     }
     function inTarget(q, st) {
       return q.get('counted', false) != true
