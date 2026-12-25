@@ -7,16 +7,18 @@ root.innerHTML = `<style>:host{display:block;container:trip/inline-size;font:500
 *{box-sizing:border-box;min-width:0}[hidden]{display:none!important}p{margin:0}:focus-visible{outline:3px solid #f0b92e;outline-offset:2px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 #game{position:relative;border-radius:16px;overflow:hidden;background:#0b2a5b;color:#0b2a5b}
-#map{position:relative;overflow:hidden;background:#a69a6c;touch-action:pan-y;user-select:none;-webkit-user-select:none}
-#map.draw,#map.walk{touch-action:none}#map.draw{cursor:crosshair}#map.walk{cursor:pointer}
+#map{position:relative;overflow:hidden;background:#a69a6c;user-select:none;-webkit-user-select:none}
+#map.draw{cursor:crosshair}#map.walk{cursor:pointer}
 #map img{position:absolute;left:0;top:0;max-width:none;transition:opacity .5s;pointer-events:none}
 #ov{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 .lb{position:absolute;left:0;top:0;white-space:nowrap;font-weight:800;font-size:15px;line-height:1.55;color:#0b2a5b;background:#fff;border-radius:8px;padding:0 9px;pointer-events:none}
 .lb.o{background:#b84a00;color:#fff}.lb.b{background:#1557c0;color:#fff;font-size:17px}.lb.goal{background:#ffd257}
 .lb::after{content:"";position:absolute;left:50%;top:100%;margin-left:-5px;border:5px solid transparent;border-top-color:inherit}.lb.pl::after{border-top-color:#fff}.lb.goal::after{border-top-color:#ffd257}.lb.o::after,.lb.b::after{display:none}
-#ah{position:absolute;left:0;top:0;width:var(--z);height:var(--z);padding:0;border:0;background:url(${base}ahmad.webp) 0 0/900% 400%;filter:drop-shadow(0 0 1.5px #fff) drop-shadow(0 0 1.5px #fff);touch-action:none;cursor:grab;--z:138px;-webkit-tap-highlight-color:transparent}
-#ah:active{cursor:grabbing}#map.draw #ah{pointer-events:none}
-#st{position:absolute;left:0;top:0;width:44px;height:44px;border:0;border-radius:50%;background:none;pointer-events:none}
+#ah{position:absolute;left:0;top:0;width:var(--z);height:var(--z);padding:0;border:0;background:url(${base}ahmad.webp) 0 0/900% 400%;filter:drop-shadow(0 0 1.5px #fff) drop-shadow(0 0 1.5px #fff);pointer-events:none;cursor:grab;--z:138px;-webkit-tap-highlight-color:transparent}
+#ah:active{cursor:grabbing}#ah i{position:absolute;left:calc(43.2% - 33px);top:14%;width:66px;height:70%;border-radius:22px;pointer-events:auto;touch-action:pan-y}#map.draw #ah i{cursor:crosshair}
+@media(pointer:coarse){#map.walk #ah i,#map.free #ah i,#map.draw #ah i{background:#ffffff1f;box-shadow:0 0 0 3px #fff}#map.draw #st{background:#ffffff33;box-shadow:0 0 0 3px #fff}#game.held #ah i,#game.held.dr #st{background:#ffd25766;box-shadow:0 0 0 3px #ffd257}}
+#game.held #map::after{content:"";position:absolute;inset:0;box-shadow:inset 0 0 0 5px #ffd257;pointer-events:none}
+#st{position:absolute;left:0;top:0;width:56px;height:56px;border:0;padding:0;border-radius:50%;background:none;pointer-events:none;touch-action:pan-y}#map.draw #st{pointer-events:auto}
 .hud{display:flex;gap:10px;pointer-events:none}
 .hud .c{font:700 16px/1.4 Cairo,Tahoma,sans-serif;text-align:start;border:3px solid transparent;border-radius:14px;background:#fff;padding:6px 16px 8px;width:190px;min-height:98px;box-shadow:0 2px 10px #0005}
 .hud .c strong{display:block;font-size:30px;font-weight:800;line-height:1.3}.hud .c small{display:block;font-size:15px;min-height:1.4em}.hud .c svg{width:40px;height:12px;vertical-align:middle;margin-inline-end:8px}
@@ -39,7 +41,7 @@ root.innerHTML = `<style>:host{display:block;container:trip/inline-size;font:500
 #game:fullscreen{border-radius:0}
 @container trip (min-width:600px) and (max-width:849.9px){#game{display:grid;grid-template-columns:minmax(0,1fr) 330px}#say{grid-area:1/1;min-height:112px;padding:10px 16px;gap:6px 14px;align-content:center}#say p{line-height:1.5}#nx{min-height:44px}.hud{grid-area:1/2}#map{grid-area:2/1/3/3;height:min(64cqw,58vh);min-height:330px}#tools{grid-area:3/1/4/3;padding:10px 14px}}#game:fullscreen{height:100vh}
 </style><div id="game">
-<div id="map" role="group" aria-label="خريطة حيّ أحمد: المنزل، ومتجر الحاسوب شرقه، ومتجر الحلويات شمال متجر الحاسوب، والمكتبة غرب متجر الحلويات"><img id="im" src="${base}tilt.webp" alt="" draggable="false"><svg id="ov" aria-hidden="true"></svg><button id="st" aria-label="نقطة البداية عند المنزل"></button><button id="ah" role="slider" aria-label="أحمد على الطريق" aria-valuemin="0" aria-valuemax="5" aria-valuenow="0"></button><svg id="hand" viewBox="0 0 58 58" aria-hidden="true" hidden><path d="M20 8a5 5 0 0 1 10 0v17l3-1a4.5 4.5 0 0 1 6 2 4.500 4.500 0 0 1 6 2.500 4.300 4.300 0 0 1 6 4V42c0 8-6 14-14 14h-5c-5 0-8-2-11-6L9.500 36.500a4.600 4.600 0 0 1 7-6L20 34z" fill="#fff" stroke="#0b2a5b" stroke-width="3" stroke-linejoin="round"/></svg>
+<div id="map" role="group" aria-label="خريطة حيّ أحمد: المنزل، ومتجر الحاسوب شرقه، ومتجر الحلويات شمال متجر الحاسوب، والمكتبة غرب متجر الحلويات"><img id="im" src="${base}tilt.webp" alt="" draggable="false"><svg id="ov" aria-hidden="true"></svg><button id="st" aria-label="نقطة البداية عند المنزل"></button><button id="ah" role="slider" aria-label="أحمد على الطريق" aria-valuemin="0" aria-valuemax="5" aria-valuenow="0"><i></i></button><svg id="hand" viewBox="0 0 58 58" aria-hidden="true" hidden><path d="M20 8a5 5 0 0 1 10 0v17l3-1a4.5 4.5 0 0 1 6 2 4.500 4.500 0 0 1 6 2.500 4.300 4.300 0 0 1 6 4V42c0 8-6 14-14 14h-5c-5 0-8-2-11-6L9.500 36.500a4.600 4.600 0 0 1 7-6L20 34z" fill="#fff" stroke="#0b2a5b" stroke-width="3" stroke-linejoin="round"/></svg>
 <div id="ask" hidden><p id="aq" aria-live="polite"></p><div><button id="pa">المسافة</button><button id="pb">الإزاحة</button></div></div></div>
 <div class="hud" id="hud"><div class="c" id="cd"><svg aria-hidden="true"><path d="M0 6h40" stroke="currentColor" stroke-width="4" stroke-dasharray="8 5"/></svg>المسافة<strong id="d">صفر</strong><small></small></div><div class="c" id="cr"><svg aria-hidden="true"><path d="M40 6H8" stroke="currentColor" stroke-width="4"/><path d="M0 6l11-6v12z" fill="currentColor"/></svg>الإزاحة<strong id="r">صفر</strong><small id="rd"></small></div></div>
 <div id="tools"><button id="vw">انظر من الأعلى</button><button id="fs" hidden>ملء الشاشة</button><button id="rs">من جديد</button><svg id="cmp" viewBox="0 0 46 46" role="img" aria-label="الشمال إلى الأعلى"><circle cx="23" cy="23" r="23" fill="#fff"/><path d="M23 4l6 13H17z" fill="#b3261e"/><text x="23" y="33" text-anchor="middle" font-size="12.5" font-weight="800" font-family="Cairo,Tahoma" fill="#0b2a5b">شمال</text></svg></div>
@@ -88,7 +90,7 @@ const draw = () => {
   if (tapA) g += `<circle cx="${tapA[0]}" cy="${tapA[1]}" r="9" fill="#1557c0" stroke="#fff" stroke-width="3"/>`;
   $('ov').innerHTML = g;
   const z = $('ah').offsetWidth, fr = wk ? 1 + Math.floor(wk * 9) % 8 : 0; $('ah').style.transform = `translate(${ax - z * .432}px,${ay - z * .753}px)`; $('ah').style.backgroundPosition = `${fr * 12.5}% ${face * 100 / 3}%`;
-  $('st').style.transform = `translate(${hx - 22}px,${hy - 22}px)`;
+  $('st').style.transform = `translate(${hx - 28}px,${hy - 28}px)`;
   V[view].pl.forEach((p, i) => { put(PL[i], ox + p[0] * IW * k, oy + p[1] * IH * k); PL[i].classList.toggle('goal', mode === 'walk' && C[i] === goal); });
   LG.forEach((e, i) => { e.hidden = done <= i || step > 2; put(e, ...scr(...LGP[i])); });
   LA.hidden = !(arr && known); if (arr) { const L = Math.hypot(arr[0], arr[1]); LA.hidden ||= L < .25; LA.textContent = km(L); const [mx, my] = scr(arr[0] / 2, arr[1] / 2), n = arr[1] < .02 ? [0, -30] : [-46, -16]; put(LA, mx + n[0], my + n[1]); }
@@ -117,7 +119,7 @@ const tick = now => {
   } else { wk = 0; last = 0; draw(); if (mode === 'walk' && s === goal) arrive(); else if (mode === 'walk') later(4000); }
 };
 const kick = () => { if (!raf) raf = requestAnimationFrame(tick); };
-const aim = (x, y) => { let [t, d] = near(...gnd(x, y)); if (d > .75) return; if (Math.abs(t - goal) < .2) t = goal; if (step < 3) t = Math.max(tgt, Math.min(goal, t)); if (Math.abs(t - tgt) < .02 && t !== goal) return; tgt = t; kick(); };
+const aim = (x, y, fx, fy) => { let [t, d] = near(...gnd(x, y)); if (d > .75) return; if (Math.abs(t - goal) < .2) t = goal; if (fx !== undefined && mode === 'walk' && Math.abs(goal - s) < 1) { const g = scr(...pos(goal)); if (Math.hypot(fx - g[0], fy - g[1]) < 34) t = goal; } if (step < 3) t = Math.max(tgt, Math.min(goal, t)); if (Math.abs(t - tgt) < .02 && t !== goal) return; tgt = t; kick(); };
 
 /* الخطوات */
 const say = (t, c = '') => { $('tx').textContent = t; $('say').className = c; };
@@ -146,16 +148,26 @@ const judge = (a, b) => { // نقطتان على الشاشة
   miss++; snd('no'); later(1600); say(at(a, A, 1) && at(b, S0) ? 'السهم معكوس. يبدأ سهم الإزاحة من نقطة البداية، ورأسه عند أحمد.' : !sOK ? 'من أين بدأ أحمد رحلته؟ ابدأ السهم من النقطة الكحلية عند المنزل.' : 'أين يقف أحمد الآن؟ اجعل رأس السهم عنده.', 'no'); draw(); };
 const reset = () => { cancelAnimationFrame(raf); raf = 0; wk = 0; last = 0; pid = null; s = tgt = dist = far = done = 0; arr = ghost = null; known = true; face = 0; begin(0); };
 
+/* التمييز بين تمرير الصفحة والتفاعل: اللمس خارج الإطار الأبيض يمرّر الصفحة دائمًا،
+   وداخله يبدأ التفاعل إذا تحرك الإصبع مع اتجاه الطريق (أو السهم) أو أفقيًا */
+let held = false; const intent = (el, dirs) => { let a = null, no = false;
+  el.addEventListener('touchstart', e => { held = false; no = e.touches.length > 1; a = [e.touches[0].clientX, e.touches[0].clientY]; }, {passive: true});
+  el.addEventListener('touchmove', e => { if (no || !a) return; if (!held) { const x = e.touches[0].clientX - a[0], y = e.touches[0].clientY - a[1], l = Math.hypot(x, y); if (l < 3) return;
+    if (Math.abs(x) > Math.abs(y) || dirs().some(d => (x * d[0] + y * d[1]) / l / (Math.hypot(d[0], d[1]) || 1) > .5)) { held = true; if (hint) { hideHint(); draw(); } $('game').classList.add('held'); $('game').classList.toggle('dr', mode === 'draw'); try { navigator.vibrate?.(12); } catch (_) {} } else { no = true; return; } } if (e.cancelable) e.preventDefault(); }, {passive: false});
+  for (const n of ['touchend', 'touchcancel']) el.addEventListener(n, () => { $('game').classList.remove('held', 'dr'); a = null; }); };
+const to = (a, b) => { const p = scr(...a), q = scr(...b); return [q[0] - p[0], q[1] - p[1]]; };
+intent($('ah'), () => { const P0 = pos(s); if (mode === 'draw') return [to(P0, [0, 0])]; const o = [], f = pos(Math.min(5, s + .05)), k0 = pos(Math.max(0, s - .05)); if (s < 5 && !(step < 3 && s >= goal)) { o.push(to(pos(s + 1e-6), f)); const g = Math.min(step < 3 ? goal : 5, s + .4); if (g - s > .1) o.push(to(pos(g - .05), pos(g))); } if (step > 2 && s > 0) o.push(to(P0, k0)); return o; });
+intent($('st'), () => [to([0, 0], pos(s))]);
 /* اللمس والفأرة على الخريطة نفسها */
 let p0 = null; const pt = e => { const r = $('map').getBoundingClientRect(), z = r.width / W || 1; return [(e.clientX - r.left) / z, (e.clientY - r.top) / z]; };
-$('map').addEventListener('pointerdown', e => { if (e.button || pid !== null || e.target.closest('#ask')) return; const p = pt(e); if (hint) hideHint(), draw();
+$('map').addEventListener('pointerdown', e => { if (e.button || pid !== null || e.target.closest('#ask')) return; const p = pt(e), tch = e.pointerType === 'touch', onA = !!e.target.closest('#ah'), onS = !!e.target.closest('#st'); if (tch && !onA && !(onS && mode === 'draw')) return; if (!tch && hint) hideHint(), draw();
   if (mode === 'draw') { pid = e.pointerId; p0 = p; $('map').setPointerCapture(pid); e.preventDefault(); }
-  else if ((mode === 'walk' || mode === 'free') && (e.target === $('ah') || onAhmad(pt(e)))) { pid = e.pointerId; p0 = p; const f = scr(...pos(s)); p0.off = [f[0] - p[0], f[1] - p[1]]; $('map').setPointerCapture(pid); } });
-$('map').addEventListener('pointermove', e => { if (e.pointerId !== pid) return; const p = pt(e); if (mode === 'draw') { line = [...(tapA || snap(p0)), ...snap(p)]; draw(); } else if (mode === 'walk' || mode === 'free') aim(p[0] + p0.off[0], p[1] + p0.off[1]); });
+  else if ((mode === 'walk' || mode === 'free') && (onA || !tch && onAhmad(p))) { pid = e.pointerId; p0 = p; const f = scr(...pos(s)); p0.off = [f[0] - p[0], f[1] - p[1]]; $('map').setPointerCapture(pid); } });
+$('map').addEventListener('pointermove', e => { if (e.pointerId !== pid || e.pointerType === 'touch' && !held) return; const p = pt(e); if (mode === 'draw') { line = [...(tapA || snap(p0)), ...snap(p)]; draw(); } else if (mode === 'walk' || mode === 'free') aim(p[0] + p0.off[0], p[1] + p0.off[1], p[0], p[1]); });
 const up = e => { if (e.pointerId !== pid) return; pid = null; const p = pt(e); if (mode === 'walk' && tgt === s) later(3000); if (mode !== 'draw' || e.type === 'pointercancel') { line = null; draw(); return; }
   if (Math.hypot(p[0] - p0[0], p[1] - p0[1]) > 22) judge(p0, p); else if (tapA) judge(tapA, p); else { tapA = snap(p); line = null; draw(); later(5000); } };
 $('map').addEventListener('pointerup', up); $('map').addEventListener('pointercancel', up);
-$('map').addEventListener('click', e => { if ((mode === 'walk' || mode === 'free') && !onAhmad(pt(e))) aim(...pt(e)); });
+$('map').addEventListener('click', e => { if ((mode === 'walk' || mode === 'free') && !e.target.closest('#ah')) aim(...pt(e)); });
 /* لوحة المفاتيح */
 $('ah').onkeydown = e => { const d = {ArrowRight: [1, 0], ArrowLeft: [-1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1]}[e.key];
   if (mode === 'draw' && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); const p = scr(...pos(s)); if (tapA) judge(tapA, p); else { tapA = p; draw(); } return; }
