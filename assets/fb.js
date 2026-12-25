@@ -43,6 +43,23 @@ export function normPhone(v) {
 }
 export const phoneEmail = p => p + "@phone.mrmas.school";
 
+// قوة كلمة المرور: تعيد سبب الرفض، أو نصًا فارغًا إن كانت مقبولة. حسابات المعلمين والإدارة أطول
+export const PW_MIN = staff => (staff ? 10 : 8);
+export function weakPw(pw, phone, staff) {
+  const n = PW_MIN(staff), p = String(pw || ""), low = p.toLowerCase(), dig = p.replace(/\D/g, "");
+  if (p.length < n) return `كلمة المرور قصيرة: ${n} أحرف أو أرقام على الأقل.`;
+  if (phone && dig.length >= 7 && (phone.includes(dig) || dig.includes(phone.slice(1)))) return "لا تستعمل رقم جوالك كلمة مرور.";
+  const step = [...p].slice(1).map((c, i) => c.charCodeAt(0) - p.charCodeAt(i));
+  const seq = step.every(d => d === step[0]) && Math.abs(step[0]) <= 1, same = new Set(low).size < 4;
+  if (seq || same || /^(12345678|87654321|01234567|password|qwerty|admin|abcd1234|1234abcd|11223344|12341234)/.test(low)) return "كلمة المرور سهلة التخمين. اختر غيرها.";
+  return "";
+}
+// اقتراح عشوائي بحروف وأرقام لا تتشابه
+export function genPw(staff) {
+  const A = staff ? "abcdefghjkmnpqrstuvwxyz23456789" : "0123456789", n = staff ? 12 : 8;
+  for (;;) { const s = [...crypto.getRandomValues(new Uint32Array(n))].map(x => A[x % A.length]).join(""); if (!weakPw(s, "", staff)) return s; }
+}
+
 let _site = null;
 export async function getSite(force) {
   if (_site && !force) return _site;
@@ -81,7 +98,7 @@ export function errAr(e) {
     "auth/wrong-password": "كلمة المرور غير صحيحة.",
     "auth/user-not-found": "لا يوجد حساب بهذا الرقم.",
     "auth/email-already-in-use": "هذا الرقم مسجّل من قبل. سجّل الدخول، ثم أضف الطالب من صفحة حسابك.",
-    "auth/weak-password": "كلمة المرور قصيرة: 6 أحرف أو أرقام على الأقل.",
+    "auth/weak-password": "كلمة المرور قصيرة: 8 أحرف أو أرقام على الأقل.",
     "auth/too-many-requests": "محاولات كثيرة. انتظر قليلًا ثم حاول مجددًا.",
     "auth/network-request-failed": "تعذّر الاتصال بالإنترنت.",
     "auth/requires-recent-login": "سجّل الخروج ثم الدخول من جديد، ثم أعد المحاولة.",

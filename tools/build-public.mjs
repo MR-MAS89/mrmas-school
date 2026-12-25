@@ -10,6 +10,9 @@ const PRIVATE = new Set(["dist", "node_modules", "functions", "offline", "templa
 rmSync(out, { recursive: true, force: true }); mkdirSync(out);
 for (const n of readdirSync(root)) if (!n.startsWith(".") && !PRIVATE.has(n)) cpSync(join(root, n), join(out, n), { recursive: true });
 // الصور والأيقونات تُحفظ في جهاز الزائر أسبوعًا، وبقية الملفات يُتحقق من تحديثها في كل زيارة
-writeFileSync(join(out, "_headers"), ["/icons/*", "/og/*", "/teachers/*", "/logo.png", "/photo.jpg", "/favicon.png"].map(p => `${p}\n  Cache-Control: public, max-age=604800\n`).join(""));
+// ترويسات الحماية لكل الصفحات (ويضيفها worker/index.js للروابط التي تمر به)
+const { SECURITY } = await import("../worker/headers.js");
+const sec = "/*\n" + Object.entries(SECURITY).map(([k, v]) => `  ${k}: ${v}\n`).join("");
+writeFileSync(join(out, "_headers"), sec + ["/icons/*", "/og/*", "/teachers/*", "/logo.png", "/photo.jpg", "/favicon.png"].map(p => `${p}\n  Cache-Control: public, max-age=604800\n`).join(""));
 let files = 0, bytes = 0; const walk = d => readdirSync(d).forEach(n => { const p = join(d, n), s = statSync(p); s.isDirectory() ? walk(p) : (files++, bytes += s.size); }); walk(out);
 console.log(`dist: ${files} ملفًا، ${(bytes / 1048576).toFixed(1)} م.ب`);

@@ -5,14 +5,22 @@ service cloud.firestore {
   match /databases/{database}/documents {
 
     // حساب حقيقي (ليس دخول ضيف). الدخول كضيف مسموح فقط للإشراف على المسابقة المباشرة
-    function signedIn() { return request.auth != null && request.auth.token.firebase.sign_in_provider != 'anonymous'; }
+    function realUser() { return request.auth != null && request.auth.token.firebase.sign_in_provider != 'anonymous'; }
+    // الحساب الموقوف لا يقرأ ولا يكتب شيئًا، ولو بقي داخلًا على جهازه
+    function notBlocked() {
+      return !exists(/databases/$(database)/documents/users/$(request.auth.uid))
+        || get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('status', 'active') != 'blocked';
+    }
+    function signedIn() { return realUser() && notBlocked(); }
+    // رقم الجوال المكتوب هو نفسه رقم الحساب الذي سجّل به صاحبه
+    function myPhone(p) { return p is string && request.auth.token.email == p + '@phone.mrmas.school'; }
     function anyAuth() { return request.auth != null; }
     function siteExists() { return exists(/databases/$(database)/documents/settings/site); }
     function site() { return get(/databases/$(database)/documents/settings/site).data; }
     function hasMe() { return signedIn() && exists(/databases/$(database)/documents/users/$(request.auth.uid)); }
     function me() { return get(/databases/$(database)/documents/users/$(request.auth.uid)).data; }
     function isAdmin() {
-      return signedIn() && siteExists() && (site().ownerUid == request.auth.uid || (hasMe() && me().role == 'admin'));
+      return realUser() && siteExists() && (site().ownerUid == request.auth.uid || (hasMe() && me().role == 'admin'));
     }
     function isTeacher() { return hasMe() && me().role == 'teacher' && me().status == 'active'; }
     function teachesGrade(g) { return isTeacher() && g in me().grades; }
@@ -69,14 +77,16 @@ service cloud.firestore {
 
     // الحسابات (رقم الجوال)
     match /users/{uid} {
-      allow read: if signedIn() && (request.auth.uid == uid || isAdmin()
+      // صاحب الحساب الموقوف يقرأ حالته فقط ليعرف أن حسابه موقوف
+      allow read: if (realUser() && request.auth.uid == uid) || signedIn() && (isAdmin()
         || (isTeacher() && resource.data.role in ['teacher', 'admin'])
         || (isPrincipal() && resource.data.role == 'teacher')
         || (isSupervisor() && resource.data.role == 'teacher'));
       allow create: if isAdmin()
         || (signedIn() && request.auth.uid == uid
             && request.resource.data.role == 'family' && request.resource.data.status == 'active'
-            && request.resource.data.keys().hasOnly(['phone', 'role', 'status', 'createdAt']))
+            && request.resource.data.keys().hasOnly(['phone', 'role', 'status', 'createdAt'])
+            && myPhone(request.resource.data.phone))
         || (pOwnsTeacher(request.resource.data) && request.resource.data.status in ['active', 'blocked'] && !('reqOn' in request.resource.data));
       allow update: if isAdmin()
         || (pOwnsTeacher(resource.data) && pOwnsTeacher(request.resource.data) && request.resource.data.phone == resource.data.phone
@@ -147,6 +157,8 @@ service cloud.firestore {
       allow create: if signedIn() && siteExists()
         && request.resource.data.ownerUid == request.auth.uid
         && validStudent(request.resource.data)
+        && request.resource.data.keys().hasOnly(['name', 'grade', 'section', 'school', 'gender', 'ownerUid', 'phone', 'status', 'createdAt'])
+        && myPhone(request.resource.data.phone)
         && request.resource.data.gender in ['m', 'f']
         && request.resource.data.status == (site().autoApprove == true ? 'active' : 'pending');
       allow update: if (isAdmin() && validStudent(request.resource.data))
@@ -185,6 +197,9 @@ service cloud.firestore {
     function canManageQuiz(d) {
       return isAdmin() || (isTeacher() && d.subject == me().subject && d.grade in me().grades);
     }
+    // المعلم يعدّل ويحذف ما أنشأه هو فقط، أما ما أنشأته الإدارة فيستعمله كما هو
+    function mine(d) { return d.get('createdBy', '') == request.auth.uid; }
+    function keepsMine() { return mine(resource.data) && mine(request.resource.data); }
     function quizOpen(q) {
       return q.open == true
         && (q.get('openAt', null) == null || request.time >= q.openAt)
@@ -192,9 +207,11 @@ service cloud.firestore {
     }
     match /quizzes/{qid} {
       allow read: if true;
-      allow create: if canManageQuiz(request.resource.data);
-      allow update: if canManageQuiz(resource.data) && canManageQuiz(request.resource.data);
-      allow delete: if canManageQuiz(resource.data);
+      allow create: if isAdmin() || (canManageQuiz(request.resource.data) && mine(request.resource.data));
+      // اختبار الإدارة: يفتحه المعلم ويغلقه ويرسل مقارنته، ولا يغيّر إعداداته
+      allow update: if isAdmin() || (canManageQuiz(resource.data) && canManageQuiz(request.resource.data)
+        && (keepsMine() || changed().hasOnly(['open', 'ppSent'])));
+      allow delete: if isAdmin() || (canManageQuiz(resource.data) && mine(resource.data));
     }
 
     // محاولات الطلاب ودرجاتهم
@@ -211,6 +228,8 @@ service cloud.firestore {
       let q = get(/databases/$(database)/documents/quizzes/$(a.quizId)).data;
       return !(q.timer > 0) || request.time <= a.startedAt + duration.value(int(q.timer) * 60 + 120, 's');
     }
+    // المعلم يرصد أو يعدّل أو يحذف درجات مادته فقط، ولو كان يدرّس الصف نفسه
+    function mySubjectQuiz(d) { return teachesRec(d) && get(/databases/$(database)/documents/quizzes/$(d.quizId)).data.subject == me().subject; }
     match /attempts/{aid} {
       allow read: if signedIn() && (resource.data.ownerUid == request.auth.uid || isAdmin() || teachesRec(resource.data) || inPSchools(resource.data) || supSees(resource.data));
       allow create: if (signedIn()
@@ -221,7 +240,7 @@ service cloud.firestore {
           && aid == request.resource.data.quizId + '__' + request.resource.data.studentId + '__' + string(request.resource.data.n)
           && canStart(request.resource.data))
         || (request.resource.data.source == 'manual'
-          && (isAdmin() || teachesRec(request.resource.data))
+          && (isAdmin() || mySubjectQuiz(request.resource.data))
           && aid == request.resource.data.quizId + '__' + request.resource.data.studentId + '__m');
       allow update: if (signedIn() && resource.data.ownerUid == request.auth.uid
           && resource.data.status == 'started' && request.resource.data.status == 'submitted'
@@ -231,21 +250,23 @@ service cloud.firestore {
           && request.resource.data.submittedAt == request.time
           && submitInTime(resource.data))
         || (resource.data.get('source', '') == 'manual' && request.resource.data.source == 'manual'
-          && (isAdmin() || teachesRec(resource.data)))
+          && (isAdmin() || (mySubjectQuiz(resource.data) && request.resource.data.quizId == resource.data.quizId && request.resource.data.studentId == resource.data.studentId)))
         // المالك يُكمل اسم المدرسة في السجلات القديمة فقط
         || (isAdmin() && changed().hasOnly(['school', 'subject'])
             && (!('school' in changed()) || !('school' in resource.data))
             && (!('subject' in changed()) || !('subject' in resource.data)));
-      allow delete: if isAdmin() || teachesRec(resource.data);
+      allow delete: if isAdmin() || mySubjectQuiz(resource.data);
     }
 
     // الدروس والخطة الفصلية: مقروءة للجميع، ويديرها المدير ومعلم المادة والصف
     match /lessons/{lid} {
       allow read: if true;
       // معلم الدرس والمشاركون فيه (tMain وtWith) يحددهم مدير الموقع وحده
-      allow create: if isAdmin() || (canManageQuiz(request.resource.data) && !request.resource.data.keys().hasAny(['tMain', 'tWith']));
-      allow update: if isAdmin() || (canManageQuiz(resource.data) && canManageQuiz(request.resource.data) && !changed().hasAny(['tMain', 'tWith']));
-      allow delete: if canManageQuiz(resource.data);
+      allow create: if isAdmin() || (canManageQuiz(request.resource.data) && mine(request.resource.data) && !request.resource.data.keys().hasAny(['tMain', 'tWith']));
+      allow update: if isAdmin() || (canManageQuiz(resource.data) && canManageQuiz(request.resource.data)
+        // درس الإدارة: يسجّل المعلم أنه دُرِّس فقط
+        && ((keepsMine() && !changed().hasAny(['tMain', 'tWith'])) || changed().hasOnly(['taughtAt'])));
+      allow delete: if isAdmin() || (canManageQuiz(resource.data) && mine(resource.data));
     }
 
     // إنجاز الطالب وموضع القراءة
@@ -265,8 +286,8 @@ service cloud.firestore {
     // صور المواد التعليمية (مضغوطة)
     match /media/{mid} {
       allow read: if true;
-      allow create: if canManageQuiz(request.resource.data) && request.resource.data.data is string && request.resource.data.data.size() < 1000000;
-      allow delete: if canManageQuiz(resource.data);
+      allow create: if canManageQuiz(request.resource.data) && (isAdmin() || mine(request.resource.data)) && request.resource.data.data is string && request.resource.data.data.size() < 1000000;
+      allow delete: if isAdmin() || (canManageQuiz(resource.data) && mine(resource.data));
     }
 
     // تقارير الأداء: يراها الطالب وولي الأمر بعد التسليم فقط
@@ -289,7 +310,7 @@ service cloud.firestore {
 
     // المسابقة المباشرة (المقاطع الصوتية وغيرها): ينشئها المعلم برمز من 4 أرقام، ويدخلها طلاب الصف بحساباتهم
     function liveDoc(code) { return get(/databases/$(database)/documents/live/$(code)).data; }
-    function isLiveHost(code) { return signedIn() && liveDoc(code).hostUid == request.auth.uid; }
+    function isLiveHost(code) { return realUser() && liveDoc(code).hostUid == request.auth.uid; }
     // ===== تحديات الطلاب (مجموعة chal مستقلة عن المسابقات) =====
     function chalDoc(code) { return get(/databases/$(database)/documents/chal/$(code)).data; }
     // متسابق حاضر بحسابه (لا زائر): يبدأ التحدي أو يغلقه عند موعده
@@ -370,23 +391,23 @@ service cloud.firestore {
         && (site().get('mixGender', true) != false || request.resource.data.gender in ['m', 'f']);
       // المدير الحالي يعدّل المسابقة، ويستطيع تسليم إدارتها لأحد مشرفيها؛ وصاحبها الأصلي (owner) يستعيدها متى شاء
       allow update: if anyAuth() && ((resource.data.hostUid == request.auth.uid
-            && (request.resource.data.hostUid == request.auth.uid || (signedIn() && request.resource.data.hostUid in resource.data.get('sups', [])))
+            && (request.resource.data.hostUid == request.auth.uid || (realUser() && request.resource.data.hostUid in resource.data.get('sups', [])))
             && (request.resource.data.get('owner', null) == resource.data.get('owner', null)
               || (!('owner' in resource.data) && request.resource.data.owner == request.auth.uid)))
-        || (signedIn() && resource.data.get('owner', '') == request.auth.uid && changed().hasOnly(['hostUid']) && request.resource.data.hostUid == request.auth.uid)
+        || (realUser() && resource.data.get('owner', '') == request.auth.uid && changed().hasOnly(['hostUid']) && request.resource.data.hostUid == request.auth.uid)
         // المشرفون (ومنهم المدير والمشرف التربوي) يوقفون مؤقتًا ويأذنون للطلاب بالحديث، حتى في التشغيل التلقائي
         || (request.auth.uid in resource.data.get('sups', []) && changed().hasOnly(['paused', 'talk'])));
-      allow delete: if signedIn() && (resource.data.hostUid == request.auth.uid || isAdmin());
+      allow delete: if realUser() && (resource.data.hostUid == request.auth.uid || isAdmin());
 
       // «سأحضر»: يؤكده ولي الأمر/الطالب صاحب الحساب لمسابقة مجدولة، ويرى المعلم العدد والأسماء
       match /rsvp/{sid} {
-        allow read: if isLiveHost(code) || isLiveSup(code) || (signedIn() && (resource == null || resource.data.uid == request.auth.uid));
+        allow read: if isLiveHost(code) || isLiveSup(code) || (realUser() && (resource == null || resource.data.uid == request.auth.uid));
         allow create: if signedIn() && request.resource.data.uid == request.auth.uid && request.resource.data.sid == sid
           && request.resource.data.keys().hasOnly(['uid', 'sid', 'name', 'at'])
           && liveDoc(code).status == 'scheduled'
           && get(/databases/$(database)/documents/students/$(sid)).data.ownerUid == request.auth.uid
           && get(/databases/$(database)/documents/students/$(sid)).data.name == request.resource.data.name;
-        allow delete: if isLiveHost(code) || (signedIn() && resource.data.uid == request.auth.uid);
+        allow delete: if isLiveHost(code) || (realUser() && resource.data.uid == request.auth.uid);
       }
       // الدردشة الكتابية: يقرؤها الجميع (ومنهم الجمهور غير المسجّل)، ويكتب فيها المعلم والمشرفون والمتسابقون (مع حدّ للسرعة وقفل وكتم)
       match /rate/{uid} {
@@ -478,7 +499,7 @@ service cloud.firestore {
         allow delete: if isLiveHost(code) || (anyAuth() && uid == request.auth.uid);
       }
       match /players/{sid} {
-        allow read: if (signedIn() && (resource == null || resource.data.uid == request.auth.uid || isLiveHost(code) || isLiveSup(code)));
+        allow read: if (realUser() && (resource == null || resource.data.uid == request.auth.uid || isLiveHost(code) || isLiveSup(code)));
         allow create: if signedIn() && request.resource.data.uid == request.auth.uid && request.resource.data.sid == sid
           && request.resource.data.keys().hasOnly(['uid', 'sid', 'name', 'av', 'gender', 'section', 'team', 'present', 'ack', 'hand', 'score', 'cs', 'streak', 'kicked', 'last', 'rank', 'game', 'joinedAt', 'guest'])
           && (!('av' in request.resource.data) || (request.resource.data.av is string && request.resource.data.av.size() <= 8))
@@ -488,9 +509,9 @@ service cloud.firestore {
         allow update: if isLiveHost(code)
           || (isLiveSup(code) && changed().hasOnly(['kicked', 'ban', 'present', 'hand']))
           // «الإخراج» دون حظر: يعود المتسابق بنفسه متى شاء (ويبقى رصيده)، أما المحظور فلا يعود
-          || (signedIn() && resource.data.uid == request.auth.uid && resource.data.kicked == true && resource.data.get('ban', false) != true
+          || (realUser() && resource.data.uid == request.auth.uid && resource.data.kicked == true && resource.data.get('ban', false) != true
               && changed().hasOnly(['kicked', 'present']) && request.resource.data.kicked == false && request.resource.data.present == false)
-          || (signedIn() && resource.data.uid == request.auth.uid && resource.data.kicked == false
+          || (realUser() && resource.data.uid == request.auth.uid && resource.data.kicked == false
               && changed().hasOnly(['present', 'ack', 'hand', 'seen', 'net', 'lag'])
               // من حوّله المعلم إلى مشاهد لا يجعل نفسه مشاركًا
               && (resource.data.get('spect', false) != true || !('present' in changed()) || request.resource.data.present == false)
@@ -498,8 +519,8 @@ service cloud.firestore {
         allow delete: if isLiveHost(code);
       }
       match /answers/{aid} {
-        allow read: if signedIn() && (resource == null || resource.data.uid == request.auth.uid || isLiveHost(code));
-        allow create: if signedIn()
+        allow read: if realUser() && (resource == null || resource.data.uid == request.auth.uid || isLiveHost(code));
+        allow create: if realUser()
           && request.resource.data.keys().hasOnly(['sid', 'uid', 'game', 'round', 'ans', 'at'])
           && liveAnswerOk(code, aid, request.resource.data);
         allow update: if false;
@@ -515,7 +536,7 @@ service cloud.firestore {
         && request.resource.data.status == 'lobby' && request.resource.data.voice == false
         && chalOk(request.resource.data)
         && (site().get('mixGender', true) != false || request.resource.data.gender in ['m', 'f']);
-      allow update: if signedIn() && (
+      allow update: if realUser() && (
         // المنشئ يلغي تحدّيه قبل بدئه
            (resource.data.owner == request.auth.uid && resource.data.status == 'lobby' && changed().hasOnly(['status', 'chalEnd'])
               && request.resource.data.status == 'closed' && request.resource.data.chalEnd == 'cancel')
@@ -561,7 +582,7 @@ service cloud.firestore {
       // مفتاح كل سؤال: يكتبه المنشئ قبل البدء، ولا يُقرأ إلا بعد انتهاء وقت السؤال
       match /rk/{r} {
         allow read: if planPast(code, int(r));
-        allow create: if signedIn() && chalDoc(code).owner == request.auth.uid && chalDoc(code).status == 'lobby';
+        allow create: if realUser() && chalDoc(code).owner == request.auth.uid && chalDoc(code).status == 'lobby';
       }
       match /clk/{uid} {
         allow read: if anyAuth() && uid == request.auth.uid;

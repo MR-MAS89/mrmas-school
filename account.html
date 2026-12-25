@@ -117,7 +117,7 @@ body.mini .kid{justify-content:center}
 <script type="module">
 import { ICP } from "./assets/icons.js";
 import { bnavHTML, gearHTML, bindGear } from "./assets/bnav.js";
-import { auth, db, authReady, getSite, getMe, myStudents, activeSid, gradeName, errAr, esc, signOut, doc, setDoc, addDoc, collection, serverTimestamp, updatePassword, reauthenticateWithCredential, EmailAuthProvider } from "./assets/fb.js";
+import { auth, db, authReady, getSite, getMe, weakPw, PW_MIN, myStudents, activeSid, gradeName, errAr, esc, signOut, doc, setDoc, addDoc, collection, serverTimestamp, updatePassword, reauthenticateWithCredential, EmailAuthProvider } from "./assets/fb.js";
 import { getLessons, getProgress, progressOf, planStatus, fmtDay, trackable, mkey, quizState } from "./assets/fb.js";
 import { getDocs, getDoc, query, where, finalScore, weighted, wMax, gradeLabel, MODES, toDate } from "./assets/fb.js";
 import "./assets/notify.js";
@@ -130,6 +130,7 @@ const user = await authReady();
 if (!user) { location.replace("login.html?next=account.html"); await new Promise(() => {}); }
 const [site, meDoc] = await Promise.all([getSite(), getMe(user.uid)]);
 let me = meDoc;
+if (me && me.status === "blocked") { await signOut(auth); location.replace("login.html#choose"); await new Promise(() => {}); }
 if (!me) {
   const phone = user.email.split("@")[0];
   await setDoc(doc(db, "users", user.uid), { phone, role: "family", status: "active", createdAt: serverTimestamp() });
@@ -335,7 +336,7 @@ function secSettings() {
     <button class="btn full ghost" id="add" type="button">+ إضافة طالب آخر</button></div></details>
    <details class="card coll" id="pwd"><summary><h2 class="ih" style="margin:0">${I("key")} تغيير كلمة المرور</h2><span class="cs"><span class="chv" aria-hidden="true"></span></span></summary><form class="cb" id="pf" novalidate>
     <label for="p0">كلمة المرور الحالية</label><input id="p0" type="password" autocomplete="current-password">
-    <label for="p1">كلمة المرور الجديدة</label><input id="p1" type="password" autocomplete="new-password">
+    <label for="p1">كلمة المرور الجديدة</label><input id="p1" type="password" autocomplete="new-password" aria-describedby="p1h"><p class="hint" id="p1h">${PW_MIN(me.role && me.role !== "family")} أحرف أو أرقام على الأقل، ولا تستعمل رقم جوالك.</p>
     <label for="p2">تأكيد كلمة المرور الجديدة</label><input id="p2" type="password" autocomplete="new-password">
     <div class="row" style="margin-top:16px"><button class="btn gold" type="submit">حفظ</button></div>
     <p class="msg" id="pmsg" aria-live="polite"></p></form></details>
@@ -349,7 +350,8 @@ function bindSettings() {
   $("#add").onclick = () => openForm();
   $("#pf").onsubmit = async e => {
     e.preventDefault(); const m = $("#pmsg"), p0 = $("#p0").value, p1 = $("#p1").value;
-    if (p1.length < 6) return setMsg(m, "كلمة المرور الجديدة قصيرة: 6 أحرف أو أرقام على الأقل.");
+    { const w = weakPw(p1, me.phone, me.role && me.role !== "family"); if (w) return setMsg(m, w); }
+    if (p1 === p0) return setMsg(m, "اختر كلمة مرور غير الحالية.");
     if (p1 !== $("#p2").value) return setMsg(m, "كلمتا المرور غير متطابقتين.");
     try { await reauthenticateWithCredential(user, EmailAuthProvider.credential(user.email, p0)); await updatePassword(user, p1); setMsg(m, "تم تغيير كلمة المرور ✓", true); $("#pf").reset(); }
     catch (er) { setMsg(m, errAr(er)); }
