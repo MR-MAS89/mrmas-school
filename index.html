@@ -313,12 +313,12 @@ footer .logo{height:120px;margin:0 auto 10px}
  </div>
  <div class="hw hmain">
   <h1>اختر مادتك وابدأ الدرس</h1>
-  <div class="hgo"><a class="go" id="hGo" href="ar10/arud.html">افتح درس المقاطع الصوتية</a><a class="lk" href="#materials">كل الدروس</a></div>
+  <div class="hgo"><a class="go" id="hGo" href="ph10/displacement.html">افتح درس الإزاحة</a><a class="lk" href="#materials">كل الدروس</a></div>
   <div class="stage"><svg viewBox="0 0 1000 300" role="img" aria-label="خط ذهبي يرسم فكرة الدرس"><path class="l"/>
-   <g class="on"><text class="ln" x="890" y="70">يا</text><text class="ln" x="640" y="70">صا</text><text class="ln" x="430" y="70">حِـ</text><text class="ln" x="190" y="70">بي</text><text class="ln s" x="890" y="250">طويل</text><text class="ln s" x="640" y="250">طويل</text><text class="ln s" x="430" y="250">قصير</text><text class="ln s" x="190" y="250">طويل</text></g>
-   <g><path d="M925 225 L85 105" stroke-dasharray="4 13"/><path d="M104 92 L82 104 L98 124"/><text class="ln" x="925" y="275">البيت</text><text class="ln" x="80" y="70">المدرسة</text><text class="ln" x="540" y="142">الإزاحة</text><text class="ln s" x="700" y="66">المسافة</text></g>
-   <g><circle cx="500" cy="150" r="13" fill="#fff"/><text class="ln" x="640" y="118">نقطة انعطاف</text><text class="ln s" x="262" y="125">مقعر للأسفل</text><text class="ln s" x="738" y="190">مقعر للأعلى</text></g></svg></div>
-  <div class="htabs" role="group" aria-label="اختر المادة"><button type="button" data-sub="اللغة العربية" aria-pressed="true"><b>العربية</b><span>المقاطع الصوتية، الصف العاشر</span></button><button type="button" data-sub="الفيزياء" aria-pressed="false"><b>الفيزياء</b><span>الإزاحة، الصف العاشر</span></button><button type="button" data-sub="الرياضيات" aria-pressed="false"><b>الرياضيات</b><span>التقعر، الصف الثاني عشر</span></button></div>
+   <g class="on"><path d="M925 225 L85 105" stroke-dasharray="4 13"/><path d="M104 92 L82 104 L98 124"/><text class="ln" x="925" y="275">البيت</text><text class="ln" x="80" y="54">المدرسة</text><text class="ln" x="540" y="142">الإزاحة</text><text class="ln s" x="700" y="66">المسافة</text></g>
+   <g><circle cx="500" cy="150" r="13" fill="#fff"/><text class="ln" x="640" y="118">نقطة انعطاف</text><text class="ln s" x="262" y="125">مقعر للأسفل</text><text class="ln s" x="738" y="190">مقعر للأعلى</text></g>
+   <g><text class="ln" x="890" y="70">يا</text><text class="ln" x="640" y="70">صا</text><text class="ln" x="430" y="70">حِـ</text><text class="ln" x="190" y="70">بي</text><text class="ln s" x="890" y="250">طويل</text><text class="ln s" x="640" y="250">طويل</text><text class="ln s" x="430" y="250">قصير</text><text class="ln s" x="190" y="250">طويل</text></g></svg></div>
+  <div class="htabs" role="group" aria-label="اختر المادة"><button type="button" data-sub="الفيزياء" aria-pressed="true"><b>الفيزياء</b><span>الإزاحة، الصف العاشر</span></button><button type="button" data-sub="الرياضيات" aria-pressed="false"><b>الرياضيات</b><span>التقعر، الصف الثاني عشر</span></button><button type="button" data-sub="اللغة العربية" aria-pressed="false"><b>العربية</b><span>المقاطع الصوتية، الصف العاشر</span></button></div>
  </div>
 </header>
 
@@ -508,9 +508,9 @@ let heroOpen = null; // تُضبط بعد تحميل الدروس: تعيد را
     svg.classList.toggle("tall", K > 1); svg.setAttribute("viewBox", K > 1 ? "0 -170 1000 640" : "0 0 1000 300");
     tx.forEach(([t, a, b]) => { t.setAttribute("x", K > 1 ? Math.min(885, Math.max(125, a)) : a); t.setAttribute("y", K > 1 ? y(b) + 10 : b); });
     svg.querySelectorAll("g path").forEach(p => p.setAttribute("transform", `translate(0 ${150 - 150 * K}) scale(1 ${K})`));
-    [t => { const x = 980 - 960 * t; let v = 130; for (const c of [765, 520, 340]) v += 30 * Math.exp(-(((x - c) / 13) ** 2)); if (x > 365 && x < 495) v = 130 + 72 * Math.sin(Math.PI * (x - 365) / 130); return [x, y(v)]; },
-      t => [925 - 840 * t, y(225 - 120 * t - 123 * Math.sin(t * Math.PI * 3) * Math.sin(t * Math.PI))],
-      t => { const x = 960 - 920 * t, u = (x - 500) / 460; return [x, y(150 - (u ** 3 - u) * 300)]; }].forEach((f, i) => { shapes[i] = curve(f); });
+    [t => [925 - 840 * t, y(225 - 120 * t - 123 * Math.sin(t * Math.PI * 3) * Math.sin(t * Math.PI))],
+      t => { const x = 960 - 920 * t, u = (x - 500) / 460; return [x, y(150 - (u ** 3 - u) * 300)]; },
+      t => { const x = 980 - 960 * t; let v = 130; for (const c of [765, 520, 340]) v += 30 * Math.exp(-(((x - c) / 13) ** 2)); if (x > 365 && x < 495) v = 130 + 72 * Math.sin(Math.PI * (x - 365) / 130); return [x, y(v)]; }].forEach((f, i) => { shapes[i] = curve(f); });
   };
   fit();
   const to = lineMorph(svg.querySelector(".l"), shapes);
