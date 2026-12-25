@@ -10,25 +10,70 @@
 <link rel="stylesheet" href="/assets/tokens.css"><link rel="stylesheet" href="assets/app.css">
 <style>
 body{font-size:17px;line-height:1.9}.card h1{margin:0;font-size:clamp(22px,5vw,28px);line-height:1.5}.jn{list-style:none;margin:12px 0 0;padding:0}.jn li{display:flex;gap:10px;align-items:flex-start;padding:6px 0}.jn .ic{flex:none;margin-top:5px;color:var(--goldt)}
+/* عرض الترحيب: شرائح يرسمها الخط الذهبي */
+.wl{background:#07142e;color:#fff;overflow:hidden}.wl .in{width:min(1080px,100% - 36px);margin-inline:auto;padding:28px 0 22px;display:grid;grid-template-columns:1.05fr 1fr;grid-template-rows:1fr auto;gap:6px 48px;min-height:min(560px,calc(100svh - 70px))}
+.wl .tx{align-self:center;min-height:270px;display:flex;flex-direction:column;justify-content:center}.wl h1,.wl h2{margin:0;font-size:clamp(30px,5vw,56px);line-height:1.35;font-weight:800;color:#fff;text-wrap:balance}.wl h2{display:block}.wl h2::before{content:none}.wl p{margin:10px 0 0;font-size:clamp(17px,2vw,21px);line-height:1.85;color:#cfd9ef;max-width:44ch}
+.wl [data-s]{display:none}.wl [data-s].on{display:block;animation:wlin .35s cubic-bezier(.215,.61,.355,1)}@keyframes wlin{from{opacity:0;transform:translateX(-14px)}}
+.wl svg{width:100%;height:100%;min-height:200px;max-height:360px;align-self:center;overflow:visible}.wl path{fill:none;stroke:#f0b92e;stroke-width:8;stroke-linecap:round;stroke-linejoin:round}
+.wl .ct{grid-column:1/-1;display:flex;align-items:center;gap:10px 14px;flex-wrap:wrap;border-top:1px solid #33477a;padding-top:16px}
+.wl button,.wl .sk{font:inherit;font-weight:700;color:#fff;background:none;border:0;min-height:48px;cursor:pointer;display:inline-flex;align-items:center;text-decoration:underline;text-underline-offset:7px;text-decoration-color:#f0b92e;text-decoration-thickness:2px;padding:0 6px}
+.wl .nx{background:#f0b92e;color:#07142e;text-decoration:none;font-weight:800;border-radius:12px;padding:0 28px;min-width:150px;justify-content:center;transition:transform .15s ease}.wl .nx:active{transform:scale(.97)}.wl button:disabled{opacity:.45;cursor:default}
+.wl .cn{color:#cfd9ef;font-weight:700;min-width:58px;text-align:center}.wl .sk{margin-inline-start:auto}.wl :focus-visible{outline:3px solid #fff;outline-offset:3px;border-radius:8px}
+@media(max-width:760px){.wl .in{grid-template-columns:1fr;grid-template-rows:auto 1fr auto;padding-top:18px}.wl svg{order:-1;min-height:150px;max-height:200px}.wl .tx{min-height:250px;justify-content:flex-start}.wl .sk{margin-inline-start:0}}
+@media(prefers-reduced-motion:reduce){.wl [data-s].on{animation:none}.wl .nx{transition:none}}
 fieldset{border:0;margin:0;padding:0}legend{font-weight:700;font-size:15px;margin:10px 0 4px;padding:0}.gchk label{min-height:44px}
 .agr{display:flex;gap:10px;align-items:flex-start;margin:16px 0 0;padding:12px 14px;border-radius:var(--r-m);background:var(--soft);cursor:pointer}.agr input{width:20px;height:20px;flex:none;margin-top:5px}
 </style>
 </head>
 <body>
 <header class="bar"><div class="in"><a href="./"><img src="logo.png" alt="MR.MAS – الصفحة الرئيسية"></a><nav><a href="teacher.html">→ معلمونا</a></nav></div></header>
+<section class="wl" id="wl" aria-roledescription="عرض" aria-label="أهلًا بالمعلمين" hidden></section>
 <main class="wrap narrow" id="main"><p class="loading">جارٍ التحميل…</p></main>
 <script type="module">
 import { db, esc, doc, setDoc, getSite, serverTimestamp, GRADES, normPhone } from "./assets/fb.js";
 import { icon } from "./assets/icons.js";
 import { setMsg } from "./assets/ui.js";
+import { lineMorph, poly, curve } from "./assets/line.js";
 const main = document.querySelector("#main"), $ = s => document.querySelector(s);
 const box = (t, p) => { main.innerHTML = `<div class="card center"><h1 tabindex="-1">${t}</h1><p>${p}</p><a class="btn" href="teacher.html">صفحة المعلمين</a></div>`; main.querySelector("h1").focus(); };
+// عرض الترحيب: خمس شرائح يتنقل بينها المعلم بنفسه (زر أو سحب أو أسهم)، بلا تشغيل تلقائي
+function welcome() {
+  const S = [["أهلًا بك معلمًا", "أنت تعرف المنهاج وتعرف طلابك. ونحن نحوّل درسك إلى صفحة تفاعلية يعملون عليها من هواتفهم."],
+    ["اطلب درسك في دقائق", "اختر الصف، واكتب اسم الدرس وما تحتاجه: ورقة عمل، أو اختبار قصير، أو لعبة صفية. لا تحتاج إلى أي خبرة في التصميم أو البرمجة."],
+    ["نحن نجهّز، وأنت تعتمد", "تصلك صفحة الدرس لتراجع معلوماتها. اعتمدها كما هي، أو اطلب ما تريد تعديله."],
+    ["الموقع يصحّح عنك", "يحل طلابك الاختبار، فيصحّحه الموقع فورًا وتظهر لك نتائجهم. وقتك يبقى للشرح ولمن يحتاج إلى المساعدة."],
+    ["درس واحد يصل بعيدًا", "ما تراجعه مرة يبقى متاحًا لطلابك ولطلاب مدارس أخرى، يعودون إليه متى احتاجوا، ومعه اسمك."]];
+  const W = document.querySelector("#wl"), n = S.length; let i = 0;
+  W.innerHTML = `<div class="in"><div class="tx" aria-live="polite">${S.map(([h, p], k) => `<div data-s="${k}" class="${k ? "" : "on"}"><h${k ? 2 : 1}>${h}</h${k ? 2 : 1}><p>${p}</p></div>`).join("")}</div>
+    <svg viewBox="0 0 600 320" aria-hidden="true"><path/></svg>
+    <div class="ct"><button type="button" class="nx">التالي</button><button type="button" class="pv" disabled>السابق</button><span class="cn"></span><a class="sk" href="#f">انتقل إلى الطلب</a></div></div>`;
+  W.hidden = false;
+  const bars = [[70, 275]]; [70, 115, 95, 165, 225].forEach((h, k) => { const x = 90 + k * 88; bars.push([x, 275], [x, 275 - h], [x + 56, 275 - h], [x + 56, 275]); }); bars.push([530, 275]);
+  const star = t => { const k = Math.min(5, Math.floor(t * 6)), u = t * 6 - k, a = k * Math.PI / 3 - Math.PI / 2, ox = 300 + 175 * Math.cos(a), oy = 160 + 118 * Math.sin(a), R = 20;
+    if (u < .3) return [300 + (ox - R * Math.cos(a) - 300) * u / .3, 160 + (oy - R * Math.sin(a) - 160) * u / .3];
+    if (u < .7) { const b = a + Math.PI + (u - .3) / .4 * Math.PI * 2; return [ox + R * Math.cos(b), oy + R * Math.sin(b)]; }
+    return [300 + (ox - R * Math.cos(a) - 300) * (1 - u) / .3, 160 + (oy - R * Math.sin(a) - 160) * (1 - u) / .3]; };
+  const circ = [...Array(61)].map((_, k) => { const a = -.6475 + k / 60 * 5.75; return [300 + 125 * Math.cos(a), 160 + 125 * Math.sin(a)]; }), seal = poly([[235, 160], [285, 212], [420, 62], ...circ]);
+  const to = lineMorph(W.querySelector("path"), [
+    poly([[300, 265], [240, 238], [170, 230], [70, 240], [70, 80], [170, 70], [240, 78], [300, 105], [360, 78], [430, 70], [530, 80], [530, 240], [430, 230], [360, 238], [300, 265], [300, 105]]),
+    poly([[235, 235], [330, 235], [330, 195], [235, 195], [235, 155], [365, 155], [365, 115], [195, 115], [195, 290], [405, 290], [405, 75], [360, 30], [195, 30], [195, 115]]),
+    seal, poly(bars), curve(star)]);
+  const T = W.querySelectorAll("[data-s]"), nx = W.querySelector(".nx"), pv = W.querySelector(".pv"), cn = W.querySelector(".cn");
+  const form = () => { document.querySelector("#f").scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion:reduce)").matches ? "auto" : "smooth" }); document.querySelector("#n").focus({ preventScroll: true }); };
+  const show = k => { if (k === n) return form(); if (k < 0 || k === i) return; i = k; T.forEach((x, q) => x.classList.toggle("on", q === i)); to(i); lab(); };
+  const lab = () => { nx.textContent = i === n - 1 ? "املأ طلب الانضمام" : "التالي"; if (document.activeElement === pv && !i) nx.focus(); pv.disabled = !i; cn.textContent = `${i + 1} من ${n}`; }; lab();
+  nx.onclick = () => show(i + 1); pv.onclick = () => show(i - 1); W.querySelector(".sk").onclick = e => { e.preventDefault(); form(); };
+  W.onkeydown = e => { if (e.key === "ArrowLeft" && i < n - 1) show(i + 1); else if (e.key === "ArrowRight") show(i - 1); };
+  let x0 = null, y0 = 0; W.addEventListener("touchstart", e => { x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; }, { passive: true });
+  W.addEventListener("touchend", e => { if (x0 === null) return; const d = e.changedTouches[0].clientX - x0, v = e.changedTouches[0].clientY - y0; x0 = null; if (Math.abs(d) < 50 || Math.abs(d) < Math.abs(v) * 1.5) return; if (d > 0) { if (i < n - 1) show(i + 1); } else show(i - 1); }, { passive: true });
+}
 const site = await getSite();
 if (site.joinOn === false) box("استقبال الطلبات متوقف الآن", "عُد إلى هذه الصفحة لاحقًا، أو تواصل معنا من روابط الصفحة الرئيسية.");
 else {
-  main.innerHTML = `<div class="card"><h1>انضم إلينا معلمًا</h1><p class="sub">شارك خبرتك في إعداد دروس تفاعلية ومراجعتها، ليستفيد منها طلابك وطلاب المدارس الأخرى.</p>
+  welcome();
+  main.innerHTML = `<div class="card"><h2>كيف تنضم؟</h2>
     <ul class="jn">${[["file", "ترسل الطلب، فتراجعه إدارة الموقع."], ["chat", "نتواصل معك على رقم جوالك للتأكد من بياناتك."], ["ok", "عند القبول ننشئ حسابك ونرسل إليك بيانات الدخول."]].map(([i, t]) => `<li>${icon(i, "", 22)}<span>${t}</span></li>`).join("")}</ul></div>
-  <form class="card" id="f" novalidate><h2>بيانات الطلب</h2>
+  <form class="card" id="f" novalidate style="scroll-margin-top:12px"><h2>بيانات الطلب</h2>
     <label for="n">الاسم الثلاثي</label><input id="n" autocomplete="name" maxlength="80">
     <label for="p">رقم الجوال</label><input id="p" type="tel" inputmode="tel" autocomplete="tel" placeholder="05XXXXXXXX" aria-describedby="ph"><p class="hint" id="ph">يفضّل أن يكون عليه واتساب لنتواصل معك.</p>
     <label for="s">المادة</label><select id="s"><option value="">اختر المادة</option>${(site.subjects || []).map(x => `<option>${esc(x)}</option>`).join("")}<option value="*">مادة أخرى</option></select>
