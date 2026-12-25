@@ -8,7 +8,9 @@
  * 4) Deploy ← New deployment ← النوع Web app ← Execute as: Me ← Who has access: Anyone ← Deploy، ثم انسخ رابط Web app.
  * 5) لوحة التحكم ← الإعدادات ← «خدمة تغيير كلمة السر» ← الصق الرابط ← حفظ.
  *
- * الحماية: الخدمة تتحقق من دخول المستخدم (رمز Firebase)، ثم من أنه مدير أو معلم نشط يدرّس صف الطالب.
+ * الحماية: الخدمة تتحقق من دخول المستخدم (رمز Firebase)، ثم من أنه مدير نشط أو معلم نشط يدرّس صف الطالب في مدرسته.
+ * المعلم لا يغيّر إلا حسابات الطلاب وأولياء الأمور. حسابات المعلمين والإدارة يغيّرها مالك الموقع وحده.
+ * بعد أي تعديل هنا: Deploy ← Manage deployments ← ✏️ ← Version: New version ← Deploy (يبقى الرابط نفسه).
  * لا تنشر ملف JSON في أي مكان آخر.
  */
 const PROJECT = "mrmas-school";
@@ -28,8 +30,8 @@ function doGet() { return json_({ ok: true, service: "mrmas-password" }); }
 function setPassword_(req) {
   const idToken = req.idToken, studentId = req.studentId, password = req.password;
   if (!idToken) throw new Error("سجّل الدخول أولًا.");
-  if (!studentId) throw new Error("الطالب غير محدد.");
-  if (typeof password !== "string" || password.length < 6 || password.length > 64) throw new Error("كلمة السر من 6 إلى 64 حرفًا.");
+  if (typeof studentId !== "string" || !/^[\w-]{1,128}$/.test(studentId)) throw new Error("الطالب غير محدد.");
+  if (typeof password !== "string" || password.length < 8 || password.length > 64) throw new Error("كلمة السر من 8 إلى 64 حرفًا.");
 
   // 1) هوية المنفّذ من رمز الدخول
   const look = fetchJson_("https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=" + API_KEY, { idToken: idToken });
@@ -43,10 +45,17 @@ function setPassword_(req) {
   const me = getDoc_("users/" + caller, token) || {};
 
   // 2) الصلاحية
-  const isAdmin = site.ownerUid === caller || me.role === "admin";
-  const isTeacher = me.role === "teacher" && me.status === "active" && (me.grades || []).indexOf(st.grade) > -1;
+  const isOwner = !!site.ownerUid && site.ownerUid === caller;
+  const isAdmin = isOwner || (me.role === "admin" && me.status === "active");
+  const schools = me.schools || [];
+  const isTeacher = me.role === "teacher" && me.status === "active" && (me.grades || []).indexOf(st.grade) > -1
+    && (!schools.length || schools.indexOf(st.school) > -1);
   if (!isAdmin && !isTeacher) throw new Error("لا تملك صلاحية تغيير كلمة السر.");
   if (!st.ownerUid) throw new Error("لا يوجد حساب مرتبط بهذا الطالب.");
+  // حساب فيه طالب قد يكون حساب معلم أو مدير سجّل أبناءه: لا يغيّره إلا المالك
+  const target = getDoc_("users/" + st.ownerUid, token);
+  const staff = st.ownerUid === site.ownerUid || !target || target.role !== "family";
+  if (staff && !isOwner) throw new Error("هذا حساب معلم أو إدارة. لا يغيّر كلمة سره إلا مالك الموقع.");
 
   // 3) تغيير كلمة السر وتسجيل العملية
   fetchJson_("https://identitytoolkit.googleapis.com/v1/projects/" + PROJECT + "/accounts:update", { localId: st.ownerUid, password: password }, token);

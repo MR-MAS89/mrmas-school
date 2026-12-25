@@ -51,10 +51,10 @@
   <input id="uph" type="tel" inputmode="tel" autocomplete="username" placeholder="05XXXXXXXX" required>
   <p class="hint">رقم صحيح من 10 أرقام يبدأ بـ 05، وستدخل به في كل مرة.</p>
   <div class="row">
-   <div><label for="upw">كلمة المرور</label><input id="upw" type="password" autocomplete="new-password" minlength="6" required></div>
+   <div><label for="upw">كلمة المرور</label><input id="upw" type="password" autocomplete="new-password" minlength="8" required></div>
    <div><label for="upw2">تأكيد كلمة المرور</label><input id="upw2" type="password" autocomplete="new-password" required></div>
   </div>
-  <p class="hint">6 أحرف أو أرقام على الأقل.</p>
+  <p class="hint">8 أحرف أو أرقام على الأقل، ولا تستعمل رقم جوالك.</p>
   <hr style="border:0;border-top:1px dashed var(--line);margin:16px 0 4px">
   <div id="sfields"><p class="loading">جارٍ التحميل…</p></div>
   <p class="hint">⚠️ تأكد من صحة بيانات الطالب، فلا يمكن تعديلها بعد التسجيل إلا عن طريق المعلم.</p>
@@ -65,7 +65,7 @@
 </main>
 
 <script type="module">
-import { auth, db, getSite, normPhone, phoneEmail, errAr, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut, doc, setDoc, addDoc, collection, serverTimestamp, getMe, myStudents, activeSid } from "./assets/fb.js";
+import { auth, db, getSite, normPhone, phoneEmail, weakPw, errAr, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut, doc, setDoc, addDoc, collection, serverTimestamp, getMe, myStudents, activeSid } from "./assets/fb.js";
 import { icon } from "./assets/icons.js";
 import { studentFieldsHTML, bindStudentFields, readStudentFields, setMsg, saveStudentId } from "./assets/ui.js";
 
@@ -155,7 +155,7 @@ $("#fup").onsubmit = async e => {
   const ph = normPhone($("#uph").value), pw = $("#upw").value;
   if (!site._exists) return setMsg(m, "التسجيل غير متاح بعد. يحتاج المعلم إلى تهيئة النظام أولًا.");
   if (!ph) return setMsg(m, "اكتب رقم جوال صحيحًا من 10 أرقام يبدأ بـ 05.");
-  if (pw.length < 6) return setMsg(m, "كلمة المرور قصيرة: 6 أحرف أو أرقام على الأقل.");
+  { const w = weakPw(pw, ph); if (w) return setMsg(m, w); }
   if (pw !== $("#upw2").value) return setMsg(m, "كلمتا المرور غير متطابقتين.");
   let st; try { st = readStudentFields($("#fup"), "s_"); } catch (er) { return setMsg(m, er.message); }
   btn.disabled = true; setMsg(m, "جارٍ إنشاء الحساب…", true);

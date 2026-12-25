@@ -131,7 +131,7 @@ body.sopen #main{margin-right:240px}
 
 <script type="module">
 import { app, auth, db, firebaseConfig, authReady, getSite, getMe, GRADES, gradeName, normPhone, phoneEmail, errAr, esc, DEFAULT_SITE,
-  initializeApp, getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut,
+  weakPw, genPw, initializeApp, getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut,
   doc, getDoc, setDoc, updateDoc, deleteDoc, collection, query, where, getDocs, serverTimestamp } from "../assets/fb.js";
 import { FAB_ICONS, FAB_COLORS, drawFab } from "../assets/site-fab.js";
 import { icon } from "../assets/icons.js";
@@ -161,7 +161,7 @@ if (!site._exists) {
     ${user ? `<p>ستتم التهيئة بالحساب المسجّل حاليًا.</p>` : `
     <label for="sn">اسمك</label><input id="sn" value="محمد السلاخي">
     <label for="sp">رقم جوالك</label><input id="sp" type="tel" placeholder="05XXXXXXXX">
-    <label for="sw">كلمة المرور (6 على الأقل)</label><input id="sw" type="password" autocomplete="new-password">`}
+    <label for="sw">كلمة المرور (10 على الأقل)</label><input id="sw" type="password" autocomplete="new-password">`}
     <button class="btn full gold" type="submit">تهيئة النظام وإنشاء حساب المدير</button>
     <p class="msg" id="smsg"></p>
    </form></div>`;
@@ -172,7 +172,7 @@ if (!site._exists) {
       if (!user) {
         phone = normPhone($("#sp").value); name = $("#sn").value.trim() || name;
         if (!phone) return setMsg(m, "اكتب رقم جوال صحيحًا.");
-        if ($("#sw").value.length < 6) return setMsg(m, "كلمة المرور قصيرة.");
+        { const w = weakPw($("#sw").value, phone, true); if (w) return setMsg(m, w); }
         setMsg(m, "جارٍ التهيئة…", true);
         try { user = (await createUserWithEmailAndPassword(auth, phoneEmail(phone), $("#sw").value)).user; }
         catch (er) { if (er.code !== "auth/email-already-in-use") throw er; user = (await signInWithEmailAndPassword(auth, phoneEmail(phone), $("#sw").value)).user; }
@@ -374,7 +374,7 @@ function editStudent(s) {
    ${isAdmin ? `<label for="e_idNo">رقم الهوية (اختياري)</label><input id="e_idNo" inputmode="numeric" maxlength="9" dir="ltr" value="${esc(s.idNo || "")}">` : isPrincipal ? `<label>رقم الهوية</label><input value="${esc(s.idNo || "—")}" dir="ltr" disabled>` : ""}
    ${isPrincipal ? "" : `<details class="pwbox"><summary>🔑 تغيير كلمة سر الحساب</summary>
     <p class="hint" style="margin-top:6px">تتغيّر كلمة سر حساب الجوال <b dir="ltr">${esc(s.phone || "")}</b>، فتشمل كل الطلاب المسجّلين فيه. أبلغ صاحب الحساب بها.</p>
-    <div class="addrow"><input id="e_pw" type="text" dir="ltr" autocomplete="off" minlength="6" maxlength="64" placeholder="كلمة السر الجديدة (6 أحرف فأكثر)"><button type="button" class="btn sm gold" id="e_pwb">تعيين</button><button type="button" class="btn sm" id="e_pwg" title="اقتراح كلمة سر">🎲</button></div>
+    <div class="addrow"><input id="e_pw" type="text" dir="ltr" autocomplete="off" minlength="8" maxlength="64" placeholder="كلمة السر الجديدة (8 أحرف فأكثر)"><button type="button" class="btn sm gold" id="e_pwb">تعيين</button><button type="button" class="btn sm" id="e_pwg" title="اقتراح كلمة سر">🎲</button></div>
     <p class="msg" id="e_pwm" aria-live="polite"></p></details>`}`, async () => {
     const name = $("#e_name").value.trim(), school = $("#e_sch").value.trim(), gender = $("#e_gender").value, idNo = isAdmin ? $("#e_idNo").value.replace(/\D/g, "") : "";
     if (!name || !school) throw new Error("أكمل البيانات.");
@@ -389,10 +389,10 @@ function editStudent(s) {
     await loadStudents(); show();
   });
   bindGender(document, "e_");
-  if ($("#e_pwg")) $("#e_pwg").onclick = () => { $("#e_pw").value = String(Math.floor(100000 + Math.random() * 900000)); };
+  if ($("#e_pwg")) $("#e_pwg").onclick = () => { $("#e_pw").value = genPw(); };
   if ($("#e_pwb")) $("#e_pwb").onclick = async () => {
     const pw = $("#e_pw").value.trim(), m = $("#e_pwm"), b = $("#e_pwb");
-    if (pw.length < 6) return setMsg(m, "كلمة السر 6 أحرف فأكثر.");
+    { const w = weakPw(pw, s.phone); if (w) return setMsg(m, w); }
     if (!confirm(`تغيير كلمة سر الحساب ${s.phone || ""} إلى: ${pw} ؟`)) return;
     b.disabled = true; setMsg(m, "جارٍ التغيير…", "ok");
     try {
@@ -1218,13 +1218,13 @@ async function vTeachers(v) {
    openModal(r ? "قبول طلب الانضمام" : "إضافة معلم", `
     <label>اسم المعلم</label><input id="t_name" value="${esc(pre.name || "")}">
     <label>رقم جواله</label><input id="t_ph" type="tel" placeholder="05XXXXXXXX" value="${esc(pre.phone || "")}">
-    <label>كلمة مرور مبدئية (6 على الأقل)</label><input id="t_pw" type="text" autocomplete="off" value="${r ? String(crypto.getRandomValues(new Uint32Array(1))[0] % 90000000 + 10000000) : ""}">
+    <label>كلمة مرور مبدئية (10 على الأقل)</label><input id="t_pw" type="text" autocomplete="off" value="${genPw(true)}">
     <p class="hint">أعطها للمعلم، ويستطيع تغييرها من صفحة حسابه.</p>
     <label>المادة</label><select id="t_sub">${r && !(site.subjects || []).includes(r.subject) ? '<option value="">اختر المادة</option>' : ""}${subjOpts(pre.subject)}</select>${r && !(site.subjects || []).includes(r.subject) ? `<p class="hint">كتب المعلم مادة «${esc(r.subject)}»، وهي غير مضافة إلى الموقع. أضفها من الإعدادات أولًا أو اختر غيرها.</p>` : ""}
     <label>الصفوف التي يدرّسها</label>${gradeChecks(pre.grades || [])}<label>المدارس التي يدرّس فيها</label>${isPrincipal ? schoolChecks(PS.length === 1 ? PS : [], PS, true) : schoolChecks(sc)}${r && !sc.length ? `<p class="hint">${r.school ? `كتب المعلم مدرسة «${esc(r.school)}»، وهي غير مضافة إلى الموقع.` : "لم يكتب المعلم مدرسته."} اختر مدارسه بنفسك: «كل المدارس» يتيح له بيانات طلاب صفوفه في جميعها.</p>` : ""}`, async () => {
       const name = $("#t_name").value.trim(), ph = normPhone($("#t_ph").value), pw = $("#t_pw").value, grades = readGrades(), subject = $("#t_sub").value;
       if (!name) throw new Error("اكتب اسم المعلم."); if (!ph) throw new Error("رقم الجوال غير صحيح.");
-      if (pw.length < 6) throw new Error("كلمة المرور قصيرة."); if (!subject) throw new Error(r ? "اختر المادة." : "أضف المواد أولًا من الإعدادات."); if (r && !document.querySelector("#mb .schk input:checked")) throw new Error("اختر مدارس المعلم."); if (!grades.length) throw new Error("اختر صفًا واحدًا على الأقل.");
+      { const w = weakPw(pw, ph, true); if (w) throw new Error(w); } if (!subject) throw new Error(r ? "اختر المادة." : "أضف المواد أولًا من الإعدادات."); if (r && !document.querySelector("#mb .schk input:checked")) throw new Error("اختر مدارس المعلم."); if (!grades.length) throw new Error("اختر صفًا واحدًا على الأقل.");
       if (isPrincipal && !readSchools().length) throw new Error("اختر مدرسة واحدة على الأقل.");
       { const bad = grades.filter(g => !offered(subject, g)); if (bad.length) throw new Error(`مادة «${subject}» غير متاحة في: ${bad.map(gradeName).join("، ")}. عدّل الصفوف أو المواد من الإعدادات.`); }
       const sec = initializeApp(firebaseConfig, "sec" + Date.now()), sa = getAuth(sec);
@@ -1391,10 +1391,10 @@ async function vPrincipals(v) {
     <p class="hint">مدير المدرسة يدير طلاب مدرسته ومعلميها، ويرى نتائجها وتقاريرها وأرقام هوية طلابها، ويعدّل بياناتها. لا يحذف طلابًا ولا يرى مدارس أخرى.</p>`;
   const again = () => { box.remove(); vPrincipals(v); };
   $("#addP").onclick = () => openModal("إضافة مدير مدرسة", `<label>الاسم</label><input id="p_name"><label>رقم جواله</label><input id="p_ph" type="tel" placeholder="05XXXXXXXX">
-    <label>كلمة مرور مبدئية (6 على الأقل)</label><input id="p_pw" type="text" autocomplete="off"><p class="hint">أعطها للمدير، ويستطيع تغييرها من صفحة حسابه.</p>
+    <label>كلمة مرور مبدئية (10 على الأقل)</label><input id="p_pw" type="text" dir="ltr" autocomplete="off" value="${genPw(true)}"><p class="hint">أعطها للمدير، ويستطيع تغييرها من صفحة حسابه.</p>
     <label>المدرسة</label>${schoolChecks([], null, true)}`, async () => {
       const name = $("#p_name").value.trim(), ph = normPhone($("#p_ph").value), pw = $("#p_pw").value, schools = readSchools();
-      if (!name) throw new Error("اكتب اسم المدير."); if (!ph) throw new Error("رقم الجوال غير صحيح."); if (pw.length < 6) throw new Error("كلمة المرور قصيرة."); if (!schools.length) throw new Error("اختر مدرسة واحدة على الأقل.");
+      if (!name) throw new Error("اكتب اسم المدير."); if (!ph) throw new Error("رقم الجوال غير صحيح."); { const w = weakPw(pw, ph, true); if (w) throw new Error(w); } if (!schools.length) throw new Error("اختر مدرسة واحدة على الأقل.");
       const sec = initializeApp(firebaseConfig, "sec" + Date.now()), sa = getAuth(sec);
       const c = await createUserWithEmailAndPassword(sa, phoneEmail(ph), pw); await signOut(sa);
       await setDoc(doc(db, "users", c.user.uid), { name, phone: ph, schools, role: "principal", status: "active", createdAt: serverTimestamp() });
@@ -1470,9 +1470,9 @@ async function vSupervisors(v) {
   const readPerms = () => Object.fromEntries(SUP_PERMS.map(([k]) => [k, !!document.querySelector(`#mb .sperm input[value="${k}"]:checked`)]));
   const form = p => `<label>المادة</label><select id="s_sub">${subjOpts(p && p.subject)}</select><label>المدارس</label>${schoolChecks(p ? p.schools : [])}<label>الصلاحيات</label>${permChecks(p && p.perms)}`;
   $("#addS").onclick = () => openModal("إضافة مشرف تربوي", `<label>الاسم</label><input id="s_name"><label>رقم جواله</label><input id="s_ph" type="tel" placeholder="05XXXXXXXX">
-    <label>كلمة مرور مبدئية (6 على الأقل)</label><input id="s_pw" type="text" autocomplete="off">${form()}`, async () => {
+    <label>كلمة مرور مبدئية (10 على الأقل)</label><input id="s_pw" type="text" dir="ltr" autocomplete="off" value="${genPw(true)}">${form()}`, async () => {
       const name = $("#s_name").value.trim(), ph = normPhone($("#s_ph").value), pw = $("#s_pw").value, subject = $("#s_sub").value;
-      if (!name) throw new Error("اكتب اسم المشرف."); if (!ph) throw new Error("رقم الجوال غير صحيح."); if (pw.length < 6) throw new Error("كلمة المرور قصيرة."); if (!subject) throw new Error("أضف المواد أولًا من الإعدادات.");
+      if (!name) throw new Error("اكتب اسم المشرف."); if (!ph) throw new Error("رقم الجوال غير صحيح."); { const w = weakPw(pw, ph, true); if (w) throw new Error(w); } if (!subject) throw new Error("أضف المواد أولًا من الإعدادات.");
       const sec = initializeApp(firebaseConfig, "sec" + Date.now()), sa = getAuth(sec);
       const c = await createUserWithEmailAndPassword(sa, phoneEmail(ph), pw); await signOut(sa);
       await setDoc(doc(db, "users", c.user.uid), { name, phone: ph, subject, schools: readSchools(), perms: readPerms(), role: "supervisor", status: "active", createdAt: serverTimestamp() });
