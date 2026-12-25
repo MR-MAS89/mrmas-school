@@ -2,7 +2,6 @@
 // teacherCards/{uid}: النسخة المعتمدة. يقرؤها الزوار إن كانت visible فقط، ويكتبها مدير الموقع وحده
 // profileDrafts/{uid}: نسخة المعلم الخاصة بكل حقولها، وفيها وسائل التواصل التي اختار إخفاءها
 import { esc, gradeName } from "./fb.js";
-import { contactsHTML } from "./tprofile.js";
 
 // [المفتاح، التسمية، النوع، تلميح]
 export const GROUPS = [
@@ -60,8 +59,6 @@ export function readCard() {
   return r;
 }
 
-const cw = (n, w) => n === 1 ? w[0] : n === 2 ? w[1] : n >= 3 && n <= 10 ? w[2] : w[3];
-const stat = (v, w) => { const n = parseInt(String(v).replace(/\D/g, ""), 10); return n ? `<div class="pst"><b>${n}</b><span>${cw(n, w)}</span></div>` : ""; };
 // الحلقة المضيئة جزء من صورة المعلم وقد لا تكون في منتصفها: نقيس مركزها ونصف قطرها، ثم نزيح العرض ليتساوى الفراغ حولها.
 // لا تُمس الصورة المحفوظة، والصورة التي بلا حلقة تبقى كما هي
 const RING = 0.965;
@@ -88,6 +85,12 @@ function centerRing(im) {
 }
 document.addEventListener("load", e => { if (e.target.matches && e.target.matches(".tph img")) centerRing(e.target); }, true);
 export const photoHTML = (p, icon, n = 48) => p.photo ? `<span class="phc" style="display:block;width:100%;height:100%;overflow:hidden"><img src="${esc(p.photo)}" alt="صورة ${esc(p.name)}"></span>` : `<span class="noph">${icon("teacher", "", n)}</span>`;
+// بطاقات «معلمونا» في الصفحة الرئيسية وصفحة المعلمين. join: إظهار بطاقة «مكانك هنا»
+export function teacherCards(L, icon, join) {
+  L = L.slice().sort((a, b) => (a.subject || "أخرى").localeCompare(b.subject || "أخرى", "ar") || String(a.name).localeCompare(String(b.name), "ar"));
+  const n = L.length + !!join;
+  return `<div class="tls${n % 3 === 1 && n > 1 ? " c4" : ""}">${L.map(t => `<a class="tc" data-s="${esc(t.subject || "أخرى")}" href="/teacher.html?id=${encodeURIComponent(t.id)}"><span class="tph">${photoHTML(t, icon, 48)}</span><b>${esc(t.name)}</b><small>${esc(t.role || (t.subject ? "معلم " + t.subject : "معلم"))}</small><span class="tgo" aria-hidden="true">عرض الملف ←</span></a>`).join("")}${join ? `<a class="tc" href="/join.html"><span class="tph"><span class="noph"><svg viewBox="0 0 24 24" width="48" height="48" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.6"/><path d="M2.5 20v-1a5 5 0 0 1 5-5h3a5 5 0 0 1 5 5v1M19 8v6M16 11h6"/></svg></span></span><b>مكانك هنا</b><small>شارك خبرتك مع طلابنا</small><span class="tgo">انضم إلينا ←</span></a>` : ""}</div>`;
+}
 // ترتيب ثابت لكل المعلمين: كل قسم بعرض الصفحة كاملًا، فتبقى الحواف منتظمة مهما اختلف المحتوى
 // دروس المعلم: tMain معلم الدرس، وtWith من شاركوا فيه. يحددهما مدير الموقع، والإعداد كله من MR.MAS
 const nL = n => n === 1 ? "درس واحد" : n === 2 ? "درسان" : n <= 10 ? n + " دروس" : n + " درسًا";
@@ -98,7 +101,7 @@ export function lessonsOf(all, uid) {
 // صفحة دروس المعلم: teacher.html?id=…&p=lessons. صفوف مطوية، يُفتح أولها، ولا طيّ إن كان الصف واحدًا
 const gradeBlocks = (L, open) => {
   const gs = [...new Set(L.map(l => Number(l.grade)))].sort((a, b) => a - b), subs = new Set(L.map(l => l.subject)).size > 1;
-  const row = l => `<li><a href="/?lesson=${encodeURIComponent(l.id)}"><b>${esc(l.title)}</b><span>${esc([subs && l.subject, l.category].filter(Boolean).join(" · "))}</span><i aria-hidden="true">←</i></a></li>`;
+  const row = l => `<li><a href="/lessons.html?lesson=${encodeURIComponent(l.id)}"><b>${esc(l.title)}</b><span>${esc([subs && l.subject, l.category].filter(Boolean).join(" · "))}</span><i aria-hidden="true">←</i></a></li>`;
   return gs.map((g, k) => { const G = L.filter(l => Number(l.grade) === g), body = `<ul class="tls2">${G.map(row).join("")}</ul>`, h = `<b>${esc(gradeName(g))}</b><small>${nL(G.length)}</small>`;
     return gs.length === 1 ? `<div class="tgd"><div class="gh">${h}</div>${body}</div>` : `<details class="tgd"${open && !k ? " open" : ""}><summary class="gh">${h}</summary>${body}</details>`; }).join("");
 };
@@ -112,22 +115,4 @@ function lessonsView({ own, shared }, o, icon) {
   const note = '<p class="tcr">إعداد الدروس وتصميمها: MR.MAS</p>';
   return (own.length ? `<section class="card"><h2>${icon("book", "", 22)}دروس المعلم</h2>${gradeBlocks(own, true)}${note}</section>` : "")
     + (shared.length || names.length ? `<section class="card"><h2>${icon("users", "", 22)}دروس بالمشاركة</h2>${gradeBlocks(shared, !own.length)}${names.length ? `<ul class="tch">${names.map(x => `<li>${esc(x)}</li>`).join("")}</ul>` : ""}${own.length ? "" : note}</section>` : "");
-}
-export function cardView(o, icon, les, id) {
-  les = les || { own: [], shared: [] };
-  const p = publicCard(o), sec = (t, ic, h) => h ? `<section class="card"><h2>${icon(ic, "", 22)}${t}</h2>${h}</section>` : "";
-  // صفوف: العنوان في عمود، والتفصيل بجانبه
-  const rows = (s, num) => { const L = lines(s).map(l => two(l, "|")); if (!L.length) return ""; const t = num ? "ol" : "ul", d = L.some(x => x[1]);
-    return `<${t} class="trw${num ? " n" : ""}${d ? "" : " one"}">${L.map(([a, b]) => `<li><b>${esc(a)}</b>${b ? `<span>${esc(b)}</span>` : ""}</li>`).join("")}</${t}>`; };
-  const chips = s => { const a = lines(s); return a.length ? `<ul class="tch">${a.map(x => `<li>${esc(x)}</li>`).join("")}</ul>` : ""; };
-  const facts = [p.qual && ["المؤهل العلمي", p.qual], (o.grades || []).length && ["الصفوف", o.grades.map(gradeName).join("، ")], (o.schools || []).length && ["المدرسة", o.schools.join("، ")], ...lines(p.facts).map(l => two(l, ":"))].filter(x => x && x[0]);
-  const about = lines(p.about).map(x => `<p>${esc(x)}</p>`).join("");
-  const nLes = les.own.length + les.shared.length + listed(les, o).length;
-  const st = stat(p.years, ["عام في التعليم", "عامان في التعليم", "أعوام في التعليم", "عامًا في التعليم"]) + stat(lines(p.path).length, ["مدرسة", "مدرستان", "مدارس", "مدرسة"]) + stat(lines(p.courses).length, ["دورة تدريبية", "دورتان تدريبيتان", "دورات تدريبية", "دورة تدريبية"]);
-  return `<header class="thd"><div class="tph">${photoHTML(p, icon, 64)}</div><div><h1>${esc(p.name)}</h1><p class="rl">${esc(p.role || (o.subject ? "معلم " + o.subject : ""))}</p>${p.intro ? `<p class="in">${esc(p.intro)}</p>` : ""}${contactsHTML(p)}</div></header>
-   ${st ? `<div class="sts">${st}</div>` : ""}
-   ${nLes ? `<a class="lgo" href="teacher.html?id=${encodeURIComponent(id)}&p=lessons">${icon("book", "", 32)}<span><b>دروس ${esc(p.name)} في الموقع</b><small>${[les.own.length && nL(les.own.length), (nLes - les.own.length) && `${nL(nLes - les.own.length)} بالمشاركة`].filter(Boolean).join(" · ")}</small></span><i>عرض الدروس ←</i></a>` : ""}
-   ${sec("نبذة", "user", about || facts.length ? `<div class="tab2${about && facts.length ? "" : " one"}">${about ? `<div class="abt">${about}</div>` : ""}${facts.length ? `<dl class="tdl">${facts.map(([a, b]) => `<div><dt>${esc(a)}</dt><dd>${esc(b)}</dd></div>`).join("")}</dl>` : ""}</div>` : "")}
-   ${sec("الإنجازات", "trophy", rows(p.awards))}${sec("المسيرة المهنية", "school", rows(p.path, true))}${sec("المهارات", "star", rows(p.skills))}${sec("الشهادات", "ok", rows(p.certs))}
-   <div class="tpr">${sec("الدورات التدريبية", "book", chips(p.courses))}${sec("الهوايات", "heart", chips(p.hobbies))}</div>`;
 }

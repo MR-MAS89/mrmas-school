@@ -2,7 +2,7 @@
 import { ICP } from "./icons.js";
 // [المفتاح، الأيقونة، التسمية، الرابط]
 export const BNAV = [
-  ["materials", "book", "المواد", "/#materials"],
+  ["materials", "book", "المواد", "/lessons.html"],
   ["challenges", "swords", "التحديات", "/challenges.html"],
   ["plan", "cal", "الخطة", "/account.html#plan"],
   ["reports", "file", "التقارير", "/account.html#reports"],

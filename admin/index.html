@@ -509,7 +509,7 @@ async function vBooks(v) {
      <h2 style="margin:0">الرزم التعليمية والكتب</h2>
      <span style="display:flex;gap:8px;flex-wrap:wrap">${missing.length ? `<button class="btn sm ok" id="bkSeed">⬇ استيراد رزم الوزارة (${missing.length})</button>` : ""}<button class="btn gold sm" id="bkAdd">+ إضافة رزمة أو كتاب</button></span></div>
      <p class="hint">${all.length} ملفًا · ${inDrive} على Google Drive · ${all.length - inDrive} على موقع الوزارة · <b>${fmtN(dl)}</b> مرة عرض أو تحميل</p>
-     <p class="hint">تظهر الرزم في مطوية فوق دروس المادة في الصفحة الرئيسية، وفي صفحة <a href="../library.html" target="_blank">المكتبة</a> للجميع حتى الزوار. وتُربط بالمادة عبر «المادة في الموقع».</p></div>
+     <p class="hint">تظهر الرزم في مطوية فوق دروس المادة في صفحة المواد، وفي صفحة <a href="../library.html" target="_blank">المكتبة</a> للجميع حتى الزوار. وتُربط بالمادة عبر «المادة في الموقع».</p></div>
    <div class="filters">
     <div><label>الصف</label><select data-bf="g"><option value="">كل الصفوف</option>${GRADES.map((n, i) => `<option value="${i + 1}" ${BF.g == i + 1 ? "selected" : ""}>${n}</option>`).join("")}</select></div>
     ${tracks.length ? `<div><label>الفرع</label><select data-bf="t"><option value="">كل الفروع</option>${tracks.map(t => `<option ${t === BF.t ? "selected" : ""}>${esc(t)}</option>`).join("")}</select></div>` : ""}
@@ -629,9 +629,9 @@ async function vLessons(v) {
      <td><span class="pill ${st.c}">${st.t}</span></td>
      <td><label class="sw"><input type="checkbox" data-vis="${l.id}" ${l.visible !== false ? "checked" : ""} ${canEdit(l) ? "" : "disabled"}><span></span></label></td>
      <td><div class="acts"><button class="btn sm ${l.taughtAt ? "ghost" : "ok"}" data-tt="${l.id}">${l.taughtAt ? "إلغاء التدريس" : "✓ دُرِّس"}</button>
-      ${canEdit(l) ? `<button class="btn sm ghost" data-le="${l.id}">تعديل</button>` : ""}<button class="btn sm ghost" data-lcp="https://mrmas.school/?lesson=${l.id}" title="رابط يفتح هذا الدرس مباشرة في الموقع">🔗 نسخ رابط الدرس</button></div></td></tr>`; }).join("")
+      ${canEdit(l) ? `<button class="btn sm ghost" data-le="${l.id}">تعديل</button>` : ""}<button class="btn sm ghost" data-lcp="https://mrmas.school/lessons.html?lesson=${l.id}" title="رابط يفتح هذا الدرس مباشرة في الموقع">🔗 نسخ رابط الدرس</button></div></td></tr>`; }).join("")
     : `<tr><td colspan="7" class="empty">لا توجد دروس لهذه المادة والصف بعد.</td></tr>`}</tbody></table></div>
-   <p class="hint">تُرتَّب الدروس هنا وفي الصفحة الرئيسية حسب بداية «الفترة المخططة» في الخطة الفصلية، والأسهم ▲▼ للدروس التي بلا فترة أو بالفترة نفسها.</p>
+   <p class="hint">تُرتَّب الدروس هنا وفي صفحة المواد حسب بداية «الفترة المخططة» في الخطة الفصلية، والأسهم ▲▼ للدروس التي بلا فترة أو بالفترة نفسها.</p>
    ${isAdmin || view.every(canEdit) ? "" : '<p class="hint">الدروس التي أعدّتها الإدارة لا تُعدَّل من هنا. إن لاحظت خطأ في درس فأخبر إدارة الموقع.</p>'}<p class="hint">الدرس الذي يحتوي على مادة واحدة على الأقل ويكون «ظاهرًا» يظهر في الصفحة الرئيسية لطلاب صفه. والدروس المخفية تبقى في الخطة ولا تظهر في المواد.</p>`;
   v.querySelectorAll("[data-l]").forEach(el => el.onchange = () => { LF[el.dataset.l] = el.value; vLessons(v); });
   $("#addL").onclick = () => lessonForm(null, v);
@@ -646,7 +646,7 @@ async function vLessons(v) {
   v.querySelectorAll("[data-le]").forEach(b => b.onclick = () => lessonForm(L(b.dataset.le), v));
   v.querySelectorAll("[data-lcp]").forEach(b => b.onclick = async () => { const o = b.textContent; try { await navigator.clipboard.writeText(b.dataset.lcp); b.textContent = "✓ نُسخ الرابط"; setTimeout(() => b.textContent = o, 1800); } catch (e) { prompt("انسخ رابط الدرس:", b.dataset.lcp); } });
   v.querySelectorAll("[data-ld]").forEach(b => b.onclick = async () => {
-    const l = L(b.dataset.ld); if (!confirm(`حذف الدرس «${l.title}» من الخطة والصفحة الرئيسية؟\n(لا تُحذف صفحاته من الموقع)`)) return;
+    const l = L(b.dataset.ld); if (!confirm(`حذف الدرس «${l.title}» من الخطة وصفحة المواد؟\n(لا تُحذف صفحاته من الموقع)`)) return;
     try { await deleteDoc(doc(db, "lessons", l.id)); vLessons(v); } catch (er) { alert(errAr(er)); }
   });
   v.querySelectorAll("[data-tt]").forEach(b => b.onclick = async () => {
@@ -672,7 +672,7 @@ async function lessonForm(l, v) {
   const qz = (await getDocs(collection(db, "quizzes"))).docs.map(d => ({ id: d.id, ...d.data() })).filter(q => q.type !== "manual" && q.grade == LF.g && q.subject === LF.sub);
   const bks = (await getDocs(collection(db, "books")).catch(() => ({ docs: [] }))).docs.map(x => ({ id: x.id, ...x.data() })).filter(b => b.grade == LF.g && bookSubject(b) === LF.sub).sort(bookCmp);
   const d = { title: "", category: "", term: LF.term || 1, isNew: false, visible: true, plannedFrom: null, plannedTo: null, materials: [], ...(l || {}) };
-  modalDel = l ? async () => { if (!confirm(`حذف الدرس «${l.title}» من الخطة والصفحة الرئيسية؟\n(لا تُحذف صفحاته من الموقع)`)) return false; await deleteDoc(doc(db, "lessons", l.id)); vLessons(v); } : null;
+  modalDel = l ? async () => { if (!confirm(`حذف الدرس «${l.title}» من الخطة وصفحة المواد؟\n(لا تُحذف صفحاته من الموقع)`)) return false; await deleteDoc(doc(db, "lessons", l.id)); vLessons(v); } : null;
   let mats = (d.materials || []).map(m => ({ ...m, images: (m.images || []).map(x => ({ ...x })) })), busy = false;
   openModal(l ? "تعديل الدرس" : "إضافة درس", `
    <label>عنوان الدرس</label><input id="l_t" value="${esc(d.title)}" placeholder="مثال: صلاح الدين الأيوبي">
@@ -1344,7 +1344,7 @@ async function vTeachers(v) {
   if (isOwner) vSupervisors(v);
 }
 
-/* ========== ملفات المعلمين في الصفحة الرئيسية (لكل مادة ملف) ========== */
+/* ========== ملفات المعلمين في صفحة التعريف (لكل مادة ملف) ========== */
 // رابط صفحة المعلم الخاصة مع زر نسخ
 const tLink = sub => { const k = slugOf(sub); if (!k) return '<span class="hint">لم يُنشأ بعد</span>';
   const u = "https://mrmas.school/" + k; return `<a href="${u}" target="_blank" rel="noopener" dir="ltr">mrmas.school/${k}</a> <button class="btn sm ghost" type="button" data-cp="${u}">نسخ</button>`; };
@@ -1353,19 +1353,19 @@ const bindCopy = root => root.querySelectorAll("[data-cp]").forEach(b => b.oncli
   setTimeout(() => b.textContent = "نسخ", 2000); });
 async function vProfiles(v) {
   const box = document.createElement("div"); box.className = "card"; box.style.marginTop = "16px"; v.appendChild(box);
-  box.innerHTML = '<h2>معلم كل مادة في الصفحة الرئيسية</h2><p class="hint">جارٍ التحميل…</p>';
+  box.innerHTML = '<h2>معلم كل مادة في صفحة التعريف</h2><p class="hint">جارٍ التحميل…</p>';
   const subs = site.subjects || [];
   const pub = {};
   await Promise.all(subs.map(async sub => { try { const d = await getDoc(doc(db, "profiles", sub)); if (d.exists()) pub[sub] = d.data(); } catch (e) {} }));
-  box.innerHTML = `<h2>معلم كل مادة في الصفحة الرئيسية</h2>
-   <p class="hint" style="margin-top:0">عندما يختار الطالب مادة تظهر صورة معلمها وبياناته مكان ملفك. المادة التي ليس لها ملف تُظهر ملفك أنت.</p>
+  box.innerHTML = `<h2>معلم كل مادة في صفحة التعريف</h2>
+   <p class="hint" style="margin-top:0">يظهر هذا الملف في صفحة التعريف التي يفتحها الرابط القصير لكل معلم، ويكمل الحقول الناقصة في بطاقته.</p>
    <div class="tblw"><table class="tbl cards"><thead><tr><th>المادة</th><th>الملف</th><th>رابط صفحته</th><th>إجراءات</th></tr></thead><tbody>
    ${subs.map(sub => { const p = pub[sub], sd = !p && PSEED[sub];
      return `<tr><td><b>${esc(sub)}</b></td><td>${p ? `<span class="pill active">منشور</span> ${esc(p.name)}` : sd ? `<span class="pill pending">مبدئي</span> ${esc(sd.name)}` : '<span class="hint">ملفك أنت</span>'}</td>
       <td>${tLink(sub)}</td>
       <td><div class="acts"><button class="btn sm ghost" data-pe="${esc(sub)}">${p ? "تعديل" : "إنشاء"}</button>${p ? `<button class="btn sm ghost" data-pd="${esc(sub)}">حذف</button>` : ""}</div></td></tr>`; }).join("") || '<tr><td colspan="4" class="empty">أضف المواد من الإعدادات أولًا.</td></tr>'}</tbody></table></div>`;
   const edit = (sub, base) => {
-    openModal(`ملف معلم ${sub} في الصفحة الرئيسية`, pEditor(base), async () => {
+    openModal(`ملف معلم ${sub}`, pEditor(base), async () => {
       const d = pRead(); await setDoc(doc(db, "profiles", sub), { ...d, subject: sub, by: user.uid, updatedAt: serverTimestamp() });
       box.remove(); vProfiles(v);
     });
@@ -1374,7 +1374,7 @@ async function vProfiles(v) {
   bindCopy(box);
   box.querySelectorAll("[data-pe]").forEach(b => b.onclick = () => edit(b.dataset.pe, pub[b.dataset.pe] || PSEED[b.dataset.pe] || {}));
   box.querySelectorAll("[data-pd]").forEach(b => b.onclick = async () => {
-    if (!confirm(`حذف ملف معلم «${b.dataset.pd}» من الصفحة الرئيسية؟`)) return;
+    if (!confirm(`حذف ملف معلم «${b.dataset.pd}» من صفحة التعريف؟`)) return;
     await deleteDoc(doc(db, "profiles", b.dataset.pd)); box.remove(); vProfiles(v); });
 }
 
@@ -1424,7 +1424,7 @@ async function vCards(v, old) {
       if (review) modalDel = async () => { if (!confirm("رفض تعديل المعلم؟ يعود ملفه إلى آخر نسخة معتمدة.")) return false;
         const c = cards[t.id]; if (c) await setDoc(doc(db, "profileDrafts", t.id), { ...publicCard(c), ...Object.fromEntries(CONTACTS.map(k => [k, publicCard(c)[k] || pickCard(dr)[k]])), uid: t.id, subject: t.subject, teacherName: t.name || "", status: "approved", at: serverTimestamp() }); else await deleteDoc(doc(db, "profileDrafts", t.id));
         vCards(v, box); };
-      openModal(`${review ? "مراجعة ملف" : "ملف"} ${shortName(t.name)}`, cardEditor(base, icon) + (t.subject ? `<label class="ck"><input type="checkbox" id="pf_home" ${mine ? "checked" : ""}> نشره أيضًا كملف معلم «${esc(t.subject)}» في الصفحة الرئيسية${!mine && home ? ` (يحل محل ملف ${esc(shortName(home.name))})` : ""}</label>` : "") + `<p class="hint">${review ? "راجع التعديل ثم اضغط «حفظ» لاعتماده." : "يُعتمد الملف عند الحفظ."} ${cards[t.id] ? "" : "يبقى مخفيًا عن الزوار حتى تفعّل ظهوره."}</p>`, async () => {
+      openModal(`${review ? "مراجعة ملف" : "ملف"} ${shortName(t.name)}`, cardEditor(base, icon) + (t.subject ? `<label class="ck"><input type="checkbox" id="pf_home" ${mine ? "checked" : ""}> نشره أيضًا كملف معلم «${esc(t.subject)}» في رابطه القصير${!mine && home ? ` (يحل محل ملف ${esc(shortName(home.name))})` : ""}</label>` : "") + `<p class="hint">${review ? "راجع التعديل ثم اضغط «حفظ» لاعتماده." : "يُعتمد الملف عند الحفظ."} ${cards[t.id] ? "" : "يبقى مخفيًا عن الزوار حتى تفعّل ظهوره."}</p>`, async () => {
         const d = readCard(), pc = publicCard(d), c = cards[t.id], toHome = $("#pf_home") && $("#pf_home").checked, ln = x => String(x || "").split(/\n+/).filter(y => y.trim()).length;
         await setDoc(doc(db, "teacherCards", t.id), { ...pc, ...work(t), visible: !!(c && c.visible), by: user.uid, updatedAt: serverTimestamp() });
         await setDoc(doc(db, "profileDrafts", t.id), { ...d, uid: t.id, subject: t.subject || "", teacherName: t.name || "", status: "approved", at: serverTimestamp() });
@@ -2002,7 +2002,7 @@ function vSettings(v) {
     <p class="hint" style="margin-top:-6px">الفاتح هو الأساس. يسري اختيارك على هذا الجهاز فورًا، وتجده أيضًا في القائمة الجانبية لكل مستخدم للوحة.</p>${themeSeg()}
    </div>
    <div class="card"><h2>إظهار الصفحات في الموقع</h2>
-    ${tg("teachHome", "بطاقة «معلمونا» في الصفحة الرئيسية", "عند الإيقاف تختفي البطاقة، وتبقى صفحة المعلمين متاحة لمن لديه رابطها.")}
+    ${tg("teachHome", "قسم «معلمونا» في الصفحة الرئيسية", "عند الإيقاف يختفي القسم، وتبقى صفحة المعلمين متاحة لمن لديه رابطها.")}
     ${Object.entries(PG_KINDS).map(([k, t]) => tg("pg_" + k, t, "")).join("")}
     <p class="hint">الرابط العام: <a href="../pages.html" target="_blank" rel="noopener">mrmas.school/pages.html</a> · يمكن لكل مدير مدرسة إخفاء صفحة لمدرسته فقط.</p>
    </div>
