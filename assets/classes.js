@@ -19,25 +19,26 @@ export async function loadClasses(ctx, mineOnly) {
 export const pendingClasses = async ctx => (await loadClasses(ctx)).filter(c => c.status === "pending").length;
 
 /* نموذج اختيار الشعب: المدرسة، الصف، أرقام الشعب، الفئة */
-const pickHTML = (p, schools, grades, n) => `<div class="row"><div><label for="${p}sch">المدرسة</label><select id="${p}sch">${schools.length === 1 ? "" : '<option value="">اختر المدرسة</option>'}${schools.map(x => `<option>${esc(x)}</option>`).join("")}</select></div>
-  <div><label for="${p}gr">الصف</label><select id="${p}gr">${grades.map(g => `<option value="${g}">${gradeName(g)}</option>`).join("")}</select></div></div>
+const pickHTML = (p, schools, grades, n) => `<label>المدارس</label><div class="secp" id="${p}sch" role="group" aria-label="المدارس">${schools.map(x => `<button type="button" data-s="${esc(x)}" class="${schools.length === 1 ? "on" : ""}" aria-pressed="${schools.length === 1}">${esc(x)}</button>`).join("")}</div>
+  ${schools.length > 1 ? '<p class="hint">يمكنك اختيار أكثر من مدرسة. تُضاف الشعب نفسها إلى كل مدرسة تختارها.</p>' : ""}
+  <label for="${p}gr">الصف</label><select id="${p}gr">${grades.map(g => `<option value="${g}">${gradeName(g)}</option>`).join("")}</select>
   <label>الشعب</label><div class="secp" id="${p}sec" role="group" aria-label="أرقام الشعب">${Array.from({ length: n }, (_, i) => `<button type="button" data-n="${i + 1}" aria-pressed="false">${i + 1}</button>`).join("")}</div>
   <label>طلاب هذه الشعب</label><div class="secp" id="${p}sex" role="group" aria-label="فئة الطلاب">${Object.entries(SEX).map(([k, t]) => `<button type="button" data-x="${k}" class="${k === "a" ? "on" : ""}" aria-pressed="${k === "a"}">${t}</button>`).join("")}</div>
   <p class="hint">اختر «طلاب» أو «طالبات» إن كانت الشعبة نفسها مقسومة بينهما في المدرسة الواحدة.</p>`;
 function bindPick(root, p) {
-  root.querySelectorAll(`#${p}sec button`).forEach(b => b.onclick = () => b.setAttribute("aria-pressed", b.classList.toggle("on")));
+  root.querySelectorAll(`#${p}sec button, #${p}sch button`).forEach(b => b.onclick = () => b.setAttribute("aria-pressed", b.classList.toggle("on")));
   const xs = root.querySelectorAll(`#${p}sex button`);
   xs.forEach(b => b.onclick = () => xs.forEach(x => { x.classList.toggle("on", x === b); x.setAttribute("aria-pressed", x === b); }));
 }
 function readPick(root, p, have) {
-  const school = root.querySelector(`#${p}sch`).value, grade = Number(root.querySelector(`#${p}gr`).value), sex = root.querySelector(`#${p}sex .on`).dataset.x;
+  const schools = [...root.querySelectorAll(`#${p}sch .on`)].map(b => b.dataset.s), grade = Number(root.querySelector(`#${p}gr`).value), sex = root.querySelector(`#${p}sex .on`).dataset.x;
   const ns = [...root.querySelectorAll(`#${p}sec .on`)].map(b => Number(b.dataset.n));
-  if (!school) throw new Error("اختر المدرسة.");
+  if (!schools.length) throw new Error("اختر مدرسة واحدة على الأقل.");
   if (!grade) throw new Error("اختر الصف.");
   if (!ns.length) throw new Error("اختر شعبة واحدة على الأقل.");
   const same = c => have.some(h => h.school === c.school && h.grade === c.grade && h.section === c.section && (h.sex === c.sex || h.sex === "a" || c.sex === "a"));
-  const L = ns.map(section => ({ school, grade, section, sex })), dup = L.filter(same);
-  if (dup.length) throw new Error(`موجودة من قبل: ${dup.map(c => "شعبة " + c.section).join("، ")}. احذفها أولًا إن أردت تغيير فئتها.`);
+  const L = schools.flatMap(school => ns.map(section => ({ school, grade, section, sex }))), dup = L.filter(same);
+  if (dup.length) throw new Error(`موجودة من قبل: ${dup.map(c => `شعبة ${c.section}${schools.length > 1 ? " في " + c.school : ""}`).join("، ")}. احذفها أولًا إن أردت تغيير فئتها.`);
   return L;
 }
 const rec = (t, c, status, by) => ({ uid: t.id, name: t.name || "", subject: t.subject || "", school: c.school, grade: c.grade, section: c.section, sex: c.sex, status, by, at: serverTimestamp() });
