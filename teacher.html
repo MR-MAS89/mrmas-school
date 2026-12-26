@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://www.gstatic.com https://apis.google.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; media-src 'self' data: blob: https:; connect-src 'self' https://*.googleapis.com https://*.firebaseio.com wss://*.firebaseio.com https://*.cloudfunctions.net https://*.run.app https://*.metered.live https://script.google.com https://script.googleusercontent.com https://www.gstatic.com https://fonts.googleapis.com https://fonts.gstatic.com; frame-src 'self' https://*.firebaseapp.com https://drive.google.com https://docs.google.com https://www.google.com; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests"><meta name="referrer" content="strict-origin-when-cross-origin"><link rel="canonical" href="https://mrmas.school/teacher.html"><script>try{var t=localStorage.getItem("masTheme");if(t)document.documentElement.dataset.theme=t}catch(e){}</script><link rel="manifest" href="/manifest.webmanifest"><link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>معلمونا | MR.MAS</title><meta name="description" content="تعرّف على معلمي موقع MR.MAS: خبراتهم وسيرهم المهنية وإنجازاتهم."><meta property="og:type" content="website"><meta property="og:site_name" content="MR.MAS"><meta property="og:url" content="https://mrmas.school/teacher.html"><meta property="og:title" content="معلمونا | MR.MAS"><meta property="og:description" content="تعرّف على معلمي موقع MR.MAS: خبراتهم وسيرهم المهنية وإنجازاتهم."><meta property="og:image" content="https://mrmas.school/og/teachers.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:locale" content="ar_AR"><meta name="twitter:card" content="summary_large_image">
+<title>معلمونا | MR.MAS</title><meta name="description" content="تعرّف على معلمي منظومة ماس التعليمية التفاعلية: خبراتهم وسيرهم المهنية وإنجازاتهم."><meta property="og:type" content="website"><meta property="og:site_name" content="MR.MAS"><meta property="og:url" content="https://mrmas.school/teacher.html"><meta property="og:title" content="معلمونا | MR.MAS"><meta property="og:description" content="تعرّف على معلمي منظومة ماس التعليمية التفاعلية: خبراتهم وسيرهم المهنية وإنجازاتهم."><meta property="og:image" content="https://mrmas.school/og/teachers.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:locale" content="ar_AR"><meta name="twitter:card" content="summary_large_image">
 <link rel="icon" type="image/png" href="/favicon.png">
 <meta name="theme-color" content="#07091a">
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -43,7 +43,7 @@
    <a href="https://www.facebook.com/mohammed.alslakhi.2025" target="_blank" rel="noopener" aria-label="فيسبوك" class="fb"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M14 8.5V6.8c0-.8.2-1.3 1.4-1.3H17V2.2A21 21 0 0 0 14.6 2C12.1 2 10.5 3.5 10.5 6.3v2.2H8V12h2.5v10H14V12h2.7l.4-3.5H14z"/></svg></a>
    <a href="https://www.tiktok.com/@mohammedalslakhi" target="_blank" rel="noopener" aria-label="تيك توك" class="tt"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M16.6 2h-3.4v13.4a2.9 2.9 0 1 1-2-2.8V9.1a6.3 6.3 0 1 0 5.4 6.3V8.6a8 8 0 0 0 4.4 1.4V6.6a4.5 4.5 0 0 1-4.4-4.6z"/></svg></a>
   </div>
-  <small>© <span id="yr"></span> المعلم محمد السلاخي – mrmas.school · جميع الحقوق محفوظة</small>
+  <small>© <span id="yr"></span> <span id="own">منظومة ماس التعليمية التفاعلية</span> – mrmas.school · جميع الحقوق محفوظة</small>
  </div>
 </footer>
 <script type="module">
@@ -55,6 +55,7 @@ import { TEACHERS } from "./assets/tprofile.js";
 import { teacherView, bindTabs } from "./assets/tview.js";
 const main = document.querySelector("#main"), Q = new URL(location.href).searchParams, id = Q.get("id") || "", T = TEACHERS[Q.get("t")] || null;
 document.getElementById("yr").textContent = new Date().getFullYear();
+const mine = n => sameTeacher(n, TEACHERS["arabic-mohammed"].name), ownFoot = n => { if (mine(n)) document.getElementById("own").textContent = "المعلم محمد السلاخي"; };
 const box = (t, p, a) => main.innerHTML = `<div class="card center"><h1 style="font-size:22px">${t}</h1><p>${p}</p>${a}</div>`;
 const home = '<a class="btn" href="/">الصفحة الرئيسية</a>', all = '<a class="btn" href="teacher.html">كل المعلمين</a>';
 const retry = () => { box("تعذّر تحميل الصفحة", "تأكد من اتصالك بالإنترنت، ثم حاول مرة أخرى.", '<button class="btn" type="button" id="rt">إعادة المحاولة</button>'); document.querySelector("#rt").onclick = () => location.reload(); };
@@ -62,11 +63,11 @@ const topP = initTop(), cards = async () => (await getDocs(query(collection(db, 
 const show = async (o, uid) => { document.title = `${o.name}${o.subject ? " – معلم " + o.subject : ""} | MR.MAS`; document.body.classList.add("tvp"); main.className = "tv";
   main.innerHTML = (o.visible === false ? '<p class="note">هذه الصفحة غير ظاهرة للزوار حاليًا. تراها أنت لأنك صاحبها أو مدير الموقع.</p>' : "") + await teacherView(o, uid, icon); bindTabs(main); document.querySelector("footer").hidden = false;
   // حسابات التذييل لصاحب الموقع، وحسابات كل معلم تظهر تحت اسمه
-  document.querySelector("footer .soc").hidden = !sameTeacher(o.name, TEACHERS["arabic-mohammed"].name); };
+  document.querySelector("footer .soc").hidden = !mine(o.name); ownFoot(o.name); };
 if (id) {
   await topP; let t = null, bad = false;
   if (/^[\w-]{1,128}$/.test(id)) try { const d = await getDoc(doc(db, "teacherCards", id)); if (d.exists()) t = d.data(); } catch (e) { bad = e.code !== "permission-denied"; }
-  if (t && Q.get("p") === "lessons") { document.title = `دروس ${t.name} | MR.MAS`; main.innerHTML = lessonsPage(lessonsOf(await getLessons().catch(() => []), id), t, id, icon) + `<p class="center">${all}</p>`; }
+  if (t && Q.get("p") === "lessons") { ownFoot(t.name); document.title = `دروس ${t.name} | MR.MAS`; main.innerHTML = lessonsPage(lessonsOf(await getLessons().catch(() => []), id), t, id, icon) + `<p class="center">${all}</p>`; }
   else if (t) await show({ ...t, visible: !!t.visible }, id);
   else bad ? retry() : box("هذه الصفحة غير متاحة", "ربما لم تُنشر بعد، أو أن الرابط غير مكتمل.", all);
 } else if (T) {

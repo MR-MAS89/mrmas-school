@@ -54,7 +54,7 @@
   }
   function copy() {
     if (document.body.textContent.indexOf("جميع الحقوق محفوظة") > -1) return;
-    var d = document.createElement("div"); d.className = "mas-copy"; d.textContent = "© " + new Date().getFullYear() + " MR.MAS – المعلم محمد السلاخي · جميع الحقوق محفوظة";
+    var d = document.createElement("div"); d.className = "mas-copy"; d.textContent = "© " + new Date().getFullYear() + " MR.MAS – " + (/^\/([a-z]+\d+|arabic-mohammed)\//.test(location.pathname) ? "المعلم محمد السلاخي" : "منظومة ماس التعليمية التفاعلية") + " · جميع الحقوق محفوظة";
     document.body.appendChild(d);
   }
   function ready() { sync(); copy(); if (ios) setTimeout(remind, 1500); }
