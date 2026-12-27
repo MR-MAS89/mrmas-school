@@ -803,6 +803,9 @@ service cloud.firestore {
             : (request.resource.data.status == 'ans' && request.resource.data.ans.size() >= 1 && (resource.data.type != 'pick' || request.resource.data.ans in resource.data.opts)))
           && request.resource.data.hist.size() == resource.data.hist.size() + 1 && request.resource.data.hist.size() <= 60
           && (resource.data.hist.size() == 0 || request.resource.data.hist[0:resource.data.hist.size()] == resource.data.hist));
+        // المعلم يحذف رسالته: يبقى مكانها ويختفي محتواها
+        allow update: if mine() && pj().status == 'open' && resource.data.by == 't' && resource.data.kind in ['text', 'file']
+          && changed().hasOnly(['gone', 'text', 'f']) && request.resource.data.gone == true && request.resource.data.text == '' && !request.resource.data.keys().hasAny(['f']);
         allow delete: if false;
       }
     }

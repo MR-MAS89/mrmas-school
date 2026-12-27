@@ -29,6 +29,7 @@ else if(q.get("lesson")||q.get("open")||location.hash==="#materials"||(s&&!own))
 /* الترويسة: الخط الواحد */
 .hero{overflow-x:clip;background:var(--deep);color:#fff;min-height:100svh;display:flex;flex-direction:column}
 .hmain{flex:1;display:flex;flex-direction:column}
+.hpz{display:inline-grid;place-items:center;width:44px;height:44px;border-radius:50%;border:1px solid rgba(255,255,255,.35);background:none;color:#fff;cursor:pointer;margin-inline-start:auto}.hpz[hidden]{display:none}.hpz:hover{border-color:#f0b92e;color:#f0b92e}.hpz:focus-visible{outline:3px solid #f0b92e;outline-offset:2px}
 .hero h1{font-size:clamp(38px,6.2vw,82px);line-height:1.25;margin:10px 0 0;font-weight:800;text-wrap:balance}
 .hgo{display:flex;flex-wrap:wrap;gap:8px 26px;align-items:center;margin-top:16px}
 .stage{flex:1;position:relative;min-height:240px}.stage svg{position:absolute;inset:0;width:100%;height:100%}
@@ -89,7 +90,7 @@ h2::before{content:"";width:8px;height:32px;border-radius:4px;background:linear-
  </div>
  <div class="hw hmain">
   <h1>اختر مادتك وابدأ الدرس</h1>
-  <div class="hgo"><a class="go" id="hGo" href="ph10/displacement.html">افتح درس الإزاحة</a><a class="lk" href="/lessons.html">كل الدروس</a></div>
+  <div class="hgo"><a class="go" id="hGo" href="ph10/displacement.html">افتح درس الإزاحة</a><a class="lk" href="/lessons.html">كل الدروس</a><button type="button" class="hpz" id="hPause" hidden></button></div>
   <div class="stage"><svg viewBox="0 0 1000 300" role="img" aria-label="خط ذهبي يرسم فكرة الدرس"><path class="l"/>
    <g class="on"><path d="M925 225 L85 105" stroke-dasharray="4 13"/><path d="M104 92 L82 104 L98 124"/><text class="ln" x="925" y="275">البيت</text><text class="ln" x="80" y="54">المدرسة</text><text class="ln" x="540" y="142">الإزاحة</text><text class="ln s" x="700" y="66">المسافة</text></g>
    <g><circle cx="500" cy="150" r="13" fill="#fff"/><text class="ln" x="640" y="118">نقطة انعطاف</text><text class="ln s" x="262" y="125">مقعر للأسفل</text><text class="ln s" x="738" y="190">مقعر للأعلى</text></g>
@@ -170,6 +171,14 @@ function heroSet(sb) { const [t, u] = HERO[sb], ok = !heroOpen || heroOpen(u); h
   const stage = heroEl.querySelector(".stage"); let x0 = null, y0 = 0, pid = 0;
   const move = d => { const V = hTabs.filter(b => !b.hidden), i = V.findIndex(b => b.getAttribute("aria-pressed") === "true"); if (V.length > 1) V[(i + d + V.length) % V.length].click(); };
   const end = (e, go) => { if (x0 === null || e.pointerId !== pid) return; const d = e.clientX - x0, v = e.clientY - y0; x0 = null; stage.classList.remove("drag"); svg.style.transform = ""; if (go && Math.abs(d) > 45 && Math.abs(d) > Math.abs(v)) move(d > 0 ? 1 : -1); };
+  // التبديل التلقائي: كل 7 ثوانٍ، ويتوقف عند لمس الواجهة أو المرور فوقها، ولمن اختار تقليل الحركة
+  { const rm = matchMedia("(prefers-reduced-motion:reduce)"), pb = $("#hPause"); let off = rm.matches, hold = 0, seen = true, t = 0;
+    const V = () => hTabs.filter(b => !b.hidden).length, busy = () => off || !seen || document.hidden || x0 !== null || Date.now() < hold || heroEl.matches(":focus-within") && document.activeElement !== pb || [stage, heroEl.querySelector(".htabs"), hGo].some(e => e.matches(":hover"));
+    const ui = () => { pb.innerHTML = icon(off ? "play" : "pause", "", 18); pb.setAttribute("aria-label", off ? "تشغيل تبديل الدروس" : "إيقاف تبديل الدروس"); pb.title = pb.getAttribute("aria-label"); pb.hidden = V() < 2; };
+    setInterval(() => { if (pb.hidden !== V() < 2) ui(); if (busy()) t = 0; else if (++t >= 7) { t = 0; if (V() > 1) move(1); } }, 1000);
+    new IntersectionObserver(e => { seen = e[0].isIntersecting; }, { threshold: .4 }).observe(stage);
+    heroEl.addEventListener("pointerdown", e => { if (!pb.contains(e.target)) hold = Date.now() + 15000; });
+    pb.onclick = () => { off = !off; t = 0; ui(); }; rm.addEventListener("change", () => { off = rm.matches; ui(); }); ui(); }
   stage.addEventListener("pointerdown", e => { if (!e.isPrimary || e.button) return; x0 = e.clientX; y0 = e.clientY; pid = e.pointerId; stage.classList.add("drag"); try { stage.setPointerCapture(pid); } catch (er) {} });
   stage.addEventListener("pointermove", e => { if (x0 !== null && e.pointerId === pid) svg.style.transform = `translateX(${Math.max(-70, Math.min(70, (e.clientX - x0) * .45))}px)`; });
   stage.addEventListener("pointerup", e => end(e, true)); stage.addEventListener("pointercancel", e => end(e, false));

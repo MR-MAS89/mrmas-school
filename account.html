@@ -220,7 +220,7 @@ function header(t, extra = "") { return `<div class="whom">${kidsHTML()}</div><d
 function secOverview() {
   const tot = progressOf(D.ls, D.done), off = D.rows.filter(r => r.q.counted && r.fs), last = D.rows.filter(r => r.fs && r.n).slice(-1)[0];
   const avg = off.length ? off.reduce((s, r) => s + r.fs.ratio, 0) / off.length : null;
-  const wk = D.ls.find(thisWeek);
+  const wk = D.ls.find(l => l.visible !== false && (l.materials || []).length && thisWeek(l));
   const welcome = params.get("welcome") ? `<div class="card" style="border-color:var(--gold)"><b>🎉 تم إنشاء الحساب بنجاح.</b>${site.autoApprove ? "" : "<br>سيُفعَّل حساب الطالب بعد موافقة المعلم."}</div>` : "";
   return header(`أهلًا ${name1()}`) + welcome + `
    <div class="cards4">
@@ -319,7 +319,7 @@ function secPlan() {
       <div class="pbar"><i style="width:${ps.pct}%"></i><b style="right:${ps.ppct}%"></b></div>
       ${pr.total ? `<p class="hint" style="margin:10px 0 4px">إنجاز ${name1()} في المواد: <b>${pr.pct}%</b> (${pr.done} من ${pr.total})</p><div class="pbar" style="height:10px"><i style="width:${pr.pct}%;background:linear-gradient(90deg,#c8940f,#e8c15a)"></i></div>` : ""}
       <p class="hint ih" style="margin:12px 0 0">${I("tap", "sm")} اضغط على اسم الدرس الذي دُرِّس لتنتقل إليه.</p><div class="tblw" style="margin-top:6px"><table class="tbl fit"><thead><tr><th>#</th><th>الدرس</th><th>الموعد</th><th>الحالة</th></tr></thead><tbody>
-      ${L.map((l, i) => { const mine = (l.materials || []).filter(trackable), ok = mine.length && mine.every(m => done[mkey(m.url)]);
+      ${L.filter(l => l.visible !== false && (l.materials || []).length).map((l, i) => { const mine = (l.materials || []).filter(trackable), ok = mine.length && mine.every(m => done[mkey(m.url)]);
         const stt = l.taughtAt ? ["دُرِّس", "active"] : (l.plannedTo && toDate(l.plannedTo) < now ? ["لم يُدرَّس بعد", "pending"] : (l.plannedFrom && toDate(l.plannedFrom) <= now ? ["الآن", "pending"] : ["قادم", ""]));
         const go = l.taughtAt ? lessonUrl(l) : ""; return `<tr><td>${i + 1}</td><td>${go ? `<a class="lnk" href="${esc(go)}"><b>${esc(l.title)}</b> <span aria-hidden="true">←</span></a>` : `<b>${esc(l.title)}</b>`}${ok ? ' <span class="pill active">✓ أنجزته</span>' : ""}</td><td><small>${l.plannedFrom ? fmtDay(l.plannedFrom) + " – " + fmtDay(l.plannedTo) : "—"}</small></td><td><span class="pill ${stt[1]}">${stt[0]}</span></td></tr>`; }).join("")}
       </tbody></table></div></div>`;

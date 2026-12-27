@@ -9,6 +9,8 @@ const out = (status, o) => new Response(JSON.stringify(o), { status, headers: { 
 const no = (status, error, code = "") => out(status, { ok: false, error, code });
 const read = (env, path, token) => fetch((env.DOCS_BASE || DOCS) + path, { headers: { Authorization: "Bearer " + token } });
 
+// يُستعمل بعد أن تقبل Firestore الرمز، أي بعد التحقق من توقيعه
+const uidOf = t => { try { const s = t.split(".")[1].replace(/-/g, "+").replace(/_/g, "/"); return JSON.parse(atob(s)).user_id || ""; } catch (e) { return ""; } };
 async function sum(b, prefix) { let n = 0, own = 0, cursor; do { const l = await b.list({ prefix: "p/", cursor }); for (const o of l.objects) { n += o.size; if (o.key.startsWith(prefix)) own += o.size; } cursor = l.truncated ? l.cursor : null; } while (cursor); return { n, own }; }
 
 export async function files(req, env, path) {
@@ -30,11 +32,15 @@ export async function files(req, env, path) {
     const s = await sum(B, `p/${path}/`);
     if (s.n + size > TOTAL) return no(507, "امتلأت مساحة ملفات الموقع. أبلغ إدارة الموقع.", "full"); if (s.own + size > PER) return no(507, "امتلأت مساحة هذا المشروع. أبلغ إدارة الموقع.", "full");
     const key = `p/${path}/${[...crypto.getRandomValues(new Uint8Array(16))].map(x => x.toString(16).padStart(2, "0")).join("")}.${ext}`;
-    await B.put(key, req.body, { httpMetadata: { contentType: TYPES[ext] } });
+    await B.put(key, req.body, { httpMetadata: { contentType: TYPES[ext] }, customMetadata: { by: uidOf(token) } });
     return out(200, { ok: true, key, size });
   }
   const m = KEY.exec(path); if (!m) return no(404, "الملف غير موجود.");
-  if (req.method === "DELETE") { if (!(await admin())) return no(403, "حذف الملفات لمدير الموقع فقط."); await B.delete(path); return out(200, { ok: true }); }
+  if (req.method === "DELETE") { if (!(await admin())) {
+    // صاحب الملف يحذفه مع رسالته ما دام المشروع يسمح له بالقراءة
+    const h = await B.head(path); if (!h) return no(404, "حُذف هذا الملف.");
+    if (!(await read(env, "projects/" + m[1], token)).ok || !h.customMetadata?.by || h.customMetadata.by !== uidOf(token)) return no(403, "تحذف الملفات التي رفعتها أنت فقط.");
+  } await B.delete(path); return out(200, { ok: true }); }
   if (req.method !== "GET") return no(405, "طلب غير مدعوم.");
   if (!(await read(env, "projects/" + m[1], token)).ok) return no(403, "لا تملك صلاحية فتح هذا الملف.");
   const o = await B.get(path); if (!o) return no(404, "حُذف هذا الملف.");

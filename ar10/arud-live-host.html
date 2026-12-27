@@ -385,7 +385,7 @@ body.proj .more{display:none}
 <script src="/assets/vendor/qrcode.min.js"></script>
 <script type="module">
 import { signInAnonymously } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import { db, auth, authReady, firstName, getMe, getSite, doc, getDoc, setDoc, updateDoc, collection, query, where, getDocs, serverTimestamp } from "../assets/fb.js";
+import { db, auth, authReady, teaches, firstName, getMe, getSite, doc, getDoc, setDoc, updateDoc, collection, query, where, getDocs, serverTimestamp } from "../assets/fb.js";
 import { onSnapshot, writeBatch, arrayUnion, arrayRemove, deleteDoc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { hostVoice, joinVoice, micTest } from "../assets/live-voice.js";
 import { icon } from "../assets/icons.js";
@@ -410,7 +410,7 @@ function supNames() { const n = (L.sups || []).map(u => SUPN[u] || "مشرف"); 
 /* ---------- الدخول ---------- */
 user = await authReady();
 me = user ? await getMe(user.uid).catch(() => null) : null;
-const canHost = !!me && (me.role === "admin" || (me.role === "teacher" && (me.grades || []).includes(GRADE)));
+const canHost = !!me && (me.role === "admin" || (me.role === "teacher" && teaches(me, "اللغة العربية", GRADE)));
 const GUEST = () => !user || user.isAnonymous;
 const U0 = new URL(location.href);
 if (!user) {
