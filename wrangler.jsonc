@@ -4,5 +4,7 @@
   "main": "worker/index.js",
   "compatibility_date": "2026-08-01",
   "build": { "command": "node tools/build-public.mjs" },
-  "assets": { "directory": "dist", "binding": "ASSETS", "html_handling": "none", "not_found_handling": "none" }
+  "assets": { "directory": "dist", "binding": "ASSETS", "html_handling": "none", "not_found_handling": "none" },
+  // ملفات مشاريع المعلمين، يقرؤها worker/files.js وحده
+  "r2_buckets": [{ "binding": "FILES", "bucket_name": "mrmas-files" }]
 }
