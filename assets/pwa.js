@@ -22,6 +22,7 @@
     ".mas-bar .c{font:inherit;border:0;background:none;color:#51607d;font-size:20px;cursor:pointer;padding:0 4px}" +
     ".mas-copy{text-align:center;font:13px/1.8 Cairo,Tahoma,sans-serif;opacity:.7;padding:14px 10px 18px;direction:rtl}@media print{.mas-copy{display:none}}@media (max-width:900px){body:has(.bnav) .mas-copy{padding-bottom:88px}}" +
     "@media (max-width:900px){body:has(.bnav) .mas-bar{bottom:calc(76px + env(safe-area-inset-bottom))}}";
+  css += "button.mas-rl.mas-rl{flex:none;display:inline-grid;place-items:center;width:44px;height:44px;padding:0;border-radius:50%;border:1.5px solid rgba(255,255,255,.35);background:none;color:#fff;cursor:pointer}button.mas-rl.mas-rl:hover{border-color:#f0b92e;color:#f0b92e}.mas-rl:focus-visible{outline:3px solid #f0b92e;outline-offset:2px}.bar.adm .mas-rl{margin-inline-start:auto}button.mas-rl.mas-rl.fl{position:fixed;left:14px;bottom:14px;z-index:9000;background:#0b2a5b;box-shadow:0 6px 18px rgba(7,9,26,.3)}@media print{.mas-rl{display:none}}";
   var st = document.createElement("style"); st.textContent = css; document.head.appendChild(st);
 
   var SHARE = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#0a58ca" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="M8 7l4-4 4 4"/><path d="M5 11v8a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-8"/></svg>';
@@ -57,6 +58,13 @@
     var d = document.createElement("div"); d.className = "mas-copy"; d.textContent = "© " + new Date().getFullYear() + " MR.MAS – " + (/^\/([a-z]+\d+|arabic-mohammed)\//.test(location.pathname) ? "المعلم محمد السلاخي" : "منظومة ماس التعليمية التفاعلية") + " · جميع الحقوق محفوظة";
     document.body.appendChild(d);
   }
-  function ready() { sync(); copy(); if (ios) setTimeout(remind, 1500); }
+  // تطبيق الحاسوب بلا شريط متصفح، فنضيف زر تحديث في ترويسة الصفحة، أو عائمًا حيث لا ترويسة
+  function reloadBtn() {
+    if (!standalone() || !matchMedia("(hover: hover) and (pointer: fine)").matches || document.querySelector(".mas-rl")) return;
+    var b = document.createElement("button"), h = document.querySelector(".topr, .bar.adm .in, .bar .in nav, .bar .in"); b.type = "button"; b.className = "mas-rl" + (h ? "" : " fl"); b.title = "تحديث الصفحة (F5)"; b.setAttribute("aria-label", "تحديث الصفحة");
+    b.innerHTML = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.6-4.5L4 8"/><path d="M4 4v4h4"/><path d="M4 13a8 8 0 0 0 14.6 4.5L20 16"/><path d="M20 20v-4h-4"/></svg>';
+    b.onclick = function () { b.disabled = true; location.reload(); setTimeout(function () { b.disabled = false; }, 3000); }; (h || document.body).appendChild(b);
+  }
+  function ready() { sync(); copy(); reloadBtn(); if (ios) setTimeout(remind, 1500); }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", ready); else ready();
 })();

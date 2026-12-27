@@ -80,5 +80,6 @@ const searchBox = () => `<div><label for="fq">بحث باسم المادة</labe
 const bindSearch = () => { const i = $("#fq"); if (!i) return; i.oninput = () => { F.q = i.value; const pos = i.selectionStart; draw(); const n = $("#fq"); n.focus(); try { n.setSelectionRange(pos, pos); } catch (e) {} }; };
 draw();
 </script>
+<script src="/assets/pwa.js" defer></script>
 </body>
 </html>

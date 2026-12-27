@@ -62,7 +62,7 @@ h2::before{content:"";width:8px;height:32px;border-radius:4px;background:linear-
 :root[data-theme=dark] .spi{background:#3a3115;color:#f0b92e}:root[data-theme=dark] .spt small{color:#f0b92e}
 @media (max-width:820px){.duo{grid-template-columns:1fr;gap:44px}.band{padding:56px 0}.hgo{gap:4px 22px}.htabs span{display:none}.stage{min-height:200px}}
 /* السحب بين الدروس: الرسم يتبع الإصبع، والسحب الرأسي يبقى لتصفح الصفحة */
-.stage{touch-action:pan-y;cursor:grab;user-select:none;-webkit-user-select:none}.stage svg{transition:transform .25s cubic-bezier(.215,.61,.355,1)}.stage.drag{cursor:grabbing}.stage.drag svg{transition:none}
+.stage{touch-action:pan-y;cursor:pointer;user-select:none;-webkit-user-select:none}.stage svg{transition:transform .25s cubic-bezier(.215,.61,.355,1)}.stage.drag{cursor:grabbing}.stage.drag svg{transition:none}
 .sechd{display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:4px 24px;margin:0 0 18px}.sechd h2{margin:0}
 .lk{text-decoration-color:var(--gold)}.lk:focus-visible{outline:3px solid var(--gold);outline-offset:4px;border-radius:6px}
 /* آخر المواد */
@@ -170,7 +170,7 @@ function heroSet(sb) { const [t, u] = HERO[sb], ok = !heroOpen || heroOpen(u); h
   // السحب: إلى اليمين الدرس التالي وإلى اليسار السابق (اتجاه القراءة العربية)، ويدور من الأخير إلى الأول
   const stage = heroEl.querySelector(".stage"); let x0 = null, y0 = 0, pid = 0;
   const move = d => { const V = hTabs.filter(b => !b.hidden), i = V.findIndex(b => b.getAttribute("aria-pressed") === "true"); if (V.length > 1) V[(i + d + V.length) % V.length].click(); };
-  const end = (e, go) => { if (x0 === null || e.pointerId !== pid) return; const d = e.clientX - x0, v = e.clientY - y0; x0 = null; stage.classList.remove("drag"); svg.style.transform = ""; if (go && Math.abs(d) > 45 && Math.abs(d) > Math.abs(v)) move(d > 0 ? 1 : -1); };
+  const end = (e, go) => { if (x0 === null || e.pointerId !== pid) return; const d = e.clientX - x0, v = e.clientY - y0; x0 = null; stage.classList.remove("drag"); svg.style.transform = ""; if (go && Math.abs(d) > 45 && Math.abs(d) > Math.abs(v)) move(d > 0 ? 1 : -1); else if (go && Math.abs(d) < 8 && Math.abs(v) < 8) location.href = hGo.href; }; // النقر دون سحب يفتح درس الشريحة
   // التبديل التلقائي: كل 7 ثوانٍ، ويتوقف عند لمس الواجهة أو المرور فوقها، ولمن اختار تقليل الحركة
   { const rm = matchMedia("(prefers-reduced-motion:reduce)"), pb = $("#hPause"); let off = rm.matches, hold = 0, seen = true, t = 0;
     const V = () => hTabs.filter(b => !b.hidden).length, busy = () => off || !seen || document.hidden || x0 !== null || Date.now() < hold || heroEl.matches(":focus-within") && document.activeElement !== pb || [stage, heroEl.querySelector(".htabs"), hGo].some(e => e.matches(":hover"));

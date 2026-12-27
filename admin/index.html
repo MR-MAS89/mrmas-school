@@ -260,9 +260,10 @@ setSide(wide() && LS("mrmasAdmSide") !== "0");
 // القسم المفتوح محفوظ في رابط الصفحة، فيعمل زر الرجوع داخل اللوحة: #القسم أو #pj/المشروع
 const okTab = k => TABS.some(x => x[0] === k), route = () => { const [k, s = ""] = location.hash.slice(1).split("/"); return { k, s }; };
 let tab = okTab(route().k) ? route().k : okTab(LS("mrmasAdmTab")) ? LS("mrmasAdmTab") : (TABS[0] ? TABS[0][0] : "none"), sub = tab === route().k ? route().s : "";
-const put = (push, from) => history[push ? "pushState" : "replaceState"]({ from: from || "" }, "", "#" + tab + (sub ? "/" + sub : ""));
-function go(k, s = "", push = true) { if (push && (k !== tab || s !== sub)) { tab = k; sub = s; put(true); } tab = k; sub = s; LSet("mrmasAdmTab", tab); mark(); if (!wide()) setSide(false); scrollTo(0, 0); show(); }
-put(false);
+const put = (push, from) => { history[push ? "pushState" : "replaceState"]({ from: from || "" }, "", "#" + tab + (sub ? "/" + sub : "")); LSet("mrmasAdmTab", tab); LSet("mrmasAdmSub", sub); };
+function go(k, s = "", push = true) { if (push && (k !== tab || s !== sub)) { tab = k; sub = s; put(true); } tab = k; sub = s; LSet("mrmasAdmTab", tab); LSet("mrmasAdmSub", sub); mark(); if (!wide()) setSide(false); scrollTo(0, 0); show(); }
+// العودة إلى اللوحة من خارجها تفتح آخر محادثة كانت مفتوحة، وتحديث الصفحة يبقيها
+if (!okTab(route().k) && tab === "pj" && LS("mrmasAdmSub")) { const last = LS("mrmasAdmSub"); put(false); sub = last; put(true, "list"); } else put(false, (history.state || {}).from);
 addEventListener("popstate", () => { const r = route();
   // الرجوع يغلق النافذة أو القائمة المفتوحة أولًا
   if (!$("#mod").hidden) { $("#mod").hidden = true; return put(true); }
