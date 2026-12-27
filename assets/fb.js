@@ -95,7 +95,7 @@ export async function myStudents(uid, fast) {
 }
 
 const KEY = "mrmas.sid";
-// ما يظهر في الترويسة قبل اكتمال التحقق من الدخول (assets/who.js)
+// ما يظهر في الترويسة قبل اكتمال التحقق من الدخول (السكربت القصير بعد الترويسة)
 export const who = { get: () => { try { return JSON.parse(localStorage.getItem("mrmas.who") || "null"); } catch (e) { return null; } },
   set: v => { try { v ? localStorage.setItem("mrmas.who", JSON.stringify(v)) : localStorage.removeItem("mrmas.who"); } catch (e) {} } };
 export const activeSid = { get: () => { try { return localStorage.getItem(KEY); } catch (e) { return null; } },

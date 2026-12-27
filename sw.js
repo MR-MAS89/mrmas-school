@@ -21,6 +21,12 @@ self.addEventListener("fetch", e => {
   const font = u.hostname === "fonts.googleapis.com" || u.hostname === "fonts.gstatic.com";
   if (!same && !lib && !font) return;           // بيانات Firebase وغيرها تمرّ كما هي
   if (same && (u.pathname === "/sw.js" || u.pathname.startsWith("/api/"))) return; // ملفات المشاريع يحفظها assets/files.js
+  // ملفات البرمجة والتنسيق المرقّمة (?v=): من المحفوظ فورًا، وتُراجع في الخلفية. كل إصدار للموقع له رقم جديد
+  if (same && u.pathname.startsWith("/assets/") && u.searchParams.has("v")) {
+    const net = () => fetch(r, { cache: "no-cache" }).then(async res => { if (res.ok) { const c = await caches.open(V); await c.put(r, res.clone()); for (const k of await c.keys()) { const x = new URL(k.url); if (x.pathname === u.pathname && x.search !== u.search) c.delete(k); } } return res; });
+    const hit = caches.match(r); e.waitUntil(hit.then(h => h && net().catch(() => {}))); e.respondWith(hit.then(h => h || net().catch(() => caches.match(r, { ignoreSearch: true }).then(o => o || Response.error()))));
+    return;
+  }
   // ملفات ثابتة لا تتغير (مكتبات، خطوط، صور، أيقونات): من المحفوظ أولًا، ولا تُحمَّل إلا مرة واحدة
   if (lib || font || /\.(png|jpe?g|webp|gif|svg|ico|woff2?)$/i.test(u.pathname)) {
     e.respondWith(caches.match(r).then(hit => hit || fetch(r).then(res => put(r, res, font || lib))));

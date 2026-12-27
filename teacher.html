@@ -35,7 +35,10 @@
   <div class="topr"><button class="acct inst" type="button" data-install title="ثبّت التطبيق" hidden><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="6" y="2" width="12" height="20" rx="3"/><path d="M12 7v7M9 11l3 3 3-3"/></svg><span>ثبّت التطبيق</span></button><span data-bell hidden></span><a class="acct" id="acct" href="login.html"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="8" r="4"/><path d="M4 21v-1a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v1"/></svg><span>تسجيل الدخول</span></a></div>
  </div>
 </header>
-<script src="/assets/who.js"></script>
+<script>
+// اسم صاحب الحساب فورًا من آخر زيارة، ثم يتحقق منه assets/top.js. للعرض فقط، ولا يمنح أي صلاحية
+(function(){try{var w=JSON.parse(localStorage.getItem("mrmas.who")||"null"),a=document.getElementById("acct");if(!w||!w.t||!a)return;a.href=w.staff?"/admin/":"/account.html";a.querySelector("span").textContent=w.t}catch(e){}})();
+</script>
 <main class="pw" id="main"><p class="loading">جارٍ التحميل…</p></main>
 <footer hidden>
  <div class="wrap">

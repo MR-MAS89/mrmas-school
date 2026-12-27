@@ -2266,12 +2266,14 @@ const labelTables = () => document.querySelectorAll("table.tbl.cards").forEach(t
   t.querySelectorAll("tbody tr").forEach(tr => [...tr.children].forEach((td, i) => { if (!td.hasAttribute("data-l") && !td.hasAttribute("colspan")) td.setAttribute("data-l", hs[i] || ""); }));
 });
 new MutationObserver(() => labelTables()).observe(main, { childList: true, subtree: true });
+// أقسام لا تحتاج بيانات الطلاب تظهر فورًا، والبقية بعد تحميلها
+const early = ["pj", "rq", "bk", "lv"].includes(tab); if (early) show();
 try { await loadStudents(); } catch (er) { console.error(er); }
 // تحديث ملخصات المقارنة بين المدارس تلقائيًا مرة في اليوم عند فتح مدير الموقع للوحة
 if (isAdmin) setTimeout(() => refreshSummaries(false).catch(e => console.warn("summaries", e)), 4000);
 // شارة الملاحظات غير المقروءة للمعلم
 if (isTeacher && !isAdmin) getDocs(query(collection(db, "notes"), where("teacherUid", "==", user.uid))).then(r => { const n = r.docs.filter(d => !d.data().readAt).length; const b = $("#b_no"); if (b && n) b.innerHTML = ` <span class="pill pending">${n}</span>`; }).catch(() => {});
-show();
+if (!early) show();
 </script>
 </body>
 </html>
