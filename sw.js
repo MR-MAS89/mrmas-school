@@ -9,7 +9,7 @@ const OFFLINE = `<!DOCTYPE html><html lang="ar" dir="rtl"><meta charset="utf-8">
 
 self.addEventListener("install", () => self.skipWaiting());
 self.addEventListener("activate", e => e.waitUntil(
-  caches.keys().then(ks => Promise.all(ks.filter(k => k !== V).map(k => caches.delete(k)))).then(() => self.clients.claim())));
+  caches.keys().then(ks => Promise.all(ks.filter(k => k !== V && k !== "mas-files").map(k => caches.delete(k)))).then(() => self.clients.claim())));
 
 const put = (req, res, opaqueOk) => { if (res && (res.ok || (opaqueOk && res.type === "opaque")) && (res.type === "basic" || res.type === "cors" || (opaqueOk && res.type === "opaque"))) { const c = res.clone(); caches.open(V).then(ca => ca.put(req, c)); } return res; };
 
@@ -20,7 +20,7 @@ self.addEventListener("fetch", e => {
   const lib = u.hostname === "www.gstatic.com" && u.pathname.startsWith("/firebasejs/");
   const font = u.hostname === "fonts.googleapis.com" || u.hostname === "fonts.gstatic.com";
   if (!same && !lib && !font) return;           // بيانات Firebase وغيرها تمرّ كما هي
-  if (same && u.pathname === "/sw.js") return;
+  if (same && (u.pathname === "/sw.js" || u.pathname.startsWith("/api/"))) return; // ملفات المشاريع يحفظها assets/files.js
   // ملفات ثابتة لا تتغير (مكتبات، خطوط، صور، أيقونات): من المحفوظ أولًا، ولا تُحمَّل إلا مرة واحدة
   if (lib || font || /\.(png|jpe?g|webp|gif|svg|ico|woff2?)$/i.test(u.pathname)) {
     e.respondWith(caches.match(r).then(hit => hit || fetch(r).then(res => put(r, res, font || lib))));
