@@ -99,7 +99,10 @@ h2::before{content:"";width:8px;height:32px;border-radius:4px;background:linear-
   <div class="htabs" role="group" aria-label="اختر المادة"><button type="button" data-sub="الفيزياء" aria-pressed="true"><b>الفيزياء</b><span>الإزاحة، الصف العاشر</span></button><button type="button" data-sub="الرياضيات" aria-pressed="false"><b>الرياضيات</b><span>التقعر، الصف الثاني عشر</span></button><button type="button" data-sub="اللغة العربية" aria-pressed="false"><b>العربية</b><span>هنا باقون، الصف العاشر</span></button></div>
  </div>
 </header>
-<script src="/assets/who.js"></script>
+<script>
+// اسم صاحب الحساب فورًا من آخر زيارة، ثم يتحقق منه assets/top.js. للعرض فقط، ولا يمنح أي صلاحية
+(function(){try{var w=JSON.parse(localStorage.getItem("mrmas.who")||"null"),a=document.getElementById("acct");if(!w||!w.t||!a)return;a.href=w.staff?"/admin/":"/account.html";a.querySelector("span").textContent=w.t}catch(e){}})();
+</script>
 
 <main class="wrap">
  <div class="sec lockm" id="lockm" hidden></div>
