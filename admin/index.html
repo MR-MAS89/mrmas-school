@@ -142,7 +142,7 @@ body.sopen #main{margin-right:240px}
 </form></div>
 
 <script type="module">
-import { emailGate, EMAIL_DAYS } from "../assets/email.js";
+import { emailGate, EMAIL_DAYS, accSvc } from "../assets/email.js";
 import { app, auth, db, firebaseConfig, authReady, getSite, getMe, GRADES, gradeName, normPhone, phoneEmail, errAr, esc, DEFAULT_SITE,
   weakPw, genPw, initializeApp, getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut,
   doc, getDoc, setDoc, updateDoc, deleteDoc, collection, query, where, getDocs, serverTimestamp } from "../assets/fb.js";
@@ -347,12 +347,19 @@ function vStudents(v) {
   $("#rl").onclick = async () => { await loadStudents(); vStudents(v); };
   $("#csv").onclick = exportCSV;
   $("#apAll").onclick = async () => {
-    const list = filtered().filter(s => s.status === "pending"); if (!list.length) return;
+    const list = filtered().filter(s => s.status === "pending" && (isAdmin || !s.noPhone)); if (!list.length) return;
     if (!confirm(`قبول ${list.length} طالبًا؟`)) return;
-    for (const s of list) { await updateDoc(doc(db, "students", s.id), { status: "active", updatedAt: serverTimestamp() }); s.status = "active"; }
+    for (const s of list) await setStudent(s, "active");
     await loadStudents(); rows();
   };
   rows();
+}
+// قبول طالب غير مؤكد الجوال يؤكد رقم حسابه، وهو لمدير الموقع وحده
+async function setStudent(s, status) {
+  const ok = isAdmin && s.noPhone && status === "active";
+  if (ok) await updateDoc(doc(db, "users", s.ownerUid), { phoneOk: true });
+  await updateDoc(doc(db, "students", s.id), { status, ...(ok ? { noPhone: false } : {}), updatedAt: serverTimestamp() });
+  s.status = status; if (ok) s.noPhone = false;
 }
 function rows() {
   const list = filtered();
@@ -360,17 +367,17 @@ function rows() {
   $("#cnt").textContent = `${list.length} (طلاب ${nm} · طالبات ${nf}${list.length - nm - nf ? ` · غير محدد ${list.length - nm - nf}` : ""})`;
   $("#tb").innerHTML = list.length ? list.map((s, i) => `<tr>
     <td>${i + 1}</td><td><span class="nmi">${s.gender ? genderIcon(s.gender) : ""}<b>${esc(s.name)}</b></span></td><td>${s.gender ? GEN[s.gender] : '<span class="pill pending">غير محدد</span>'}</td><td>${esc(GRADES[s.grade - 1])}</td><td>${s.section}</td><td>${esc(s.school)}</td>
-    <td class="ph"><a href="https://wa.me/970${esc((s.phone || "").slice(1))}" target="_blank" rel="noopener">${esc(s.phone || "")}</a></td>
+    <td class="ph"><a href="https://wa.me/970${esc((s.phone || "").slice(1))}" target="_blank" rel="noopener">${esc(s.phone || "")}</a>${s.noPhone ? '<br><span class="pill pending">جوال غير مؤكد</span>' : ""}</td>
     ${isAdmin || isPrincipal ? `<td dir="ltr" style="text-align:right">${esc(s.idNo || "—")}</td>` : ""}
     <td><span class="pill ${s.status}">${statusAr[s.status] || s.status}</span></td>
     <td><div class="acts">
-     ${s.status !== "active" ? `<button class="btn sm ok" data-a="active" data-id="${s.id}">قبول</button>` : ""}
+     ${s.status !== "active" && (isAdmin || !s.noPhone) ? `<button class="btn sm ok" data-a="active" data-id="${s.id}">قبول</button>` : ""}
      ${s.status !== "blocked" ? `<button class="btn sm ${s.status === "pending" ? "no" : "ghost"}" data-a="blocked" data-id="${s.id}">${s.status === "pending" ? "رفض" : "إيقاف"}</button>` : ""}
      ${isAdmin || isPrincipal ? `<button class="btn sm ghost" data-e="${s.id}">تعديل</button>` : ""}
     </div></td></tr>`).join("") : `<tr><td colspan="10" class="empty">لا يوجد طلاب مطابقون.</td></tr>`;
   document.querySelectorAll("[data-a]").forEach(b => b.onclick = async () => {
     b.disabled = true;
-    try { await updateDoc(doc(db, "students", b.dataset.id), { status: b.dataset.a, updatedAt: serverTimestamp() }); students.find(s => s.id === b.dataset.id).status = b.dataset.a; await loadStudents(); rows(); }
+    try { await setStudent(students.find(s => s.id === b.dataset.id), b.dataset.a); await loadStudents(); rows(); }
     catch (er) { alert(errAr(er)); b.disabled = false; }
   });
   document.querySelectorAll("[data-d]").forEach(b => b.onclick = async () => {
@@ -1960,8 +1967,10 @@ function vSettings(v) {
    <div class="card"><h2>الدخول والتسجيل</h2>
     ${tg("guestAccess", "السماح للزوار بتصفح المواد التعليمية", "عند الإيقاف لا تظهر المواد إلا بعد تسجيل الدخول.")}
     ${tg("autoApprove", "قبول الحسابات الجديدة تلقائيًا", "عند الإيقاف يبقى الطالب «بانتظار الموافقة» حتى تقبله أنت أو معلم صفه.")}
-    ${tg("emailOn", "تأكيد البريد الإلكتروني إلزامي", `الحسابات الجديدة تؤكد بريدها فورًا، والمسجلون قبل التفعيل لهم مهلة ${EMAIL_DAYS} يومًا.${site.emailOn && site.emailFrom ? " تنتهي المهلة في " + new Date(Number(site.emailFrom) + EMAIL_DAYS * 864e5).toLocaleDateString("ar-EG-u-nu-latn", { day: "numeric", month: "long", year: "numeric" }) + "." : ""}`)}
-    ${tg("smsVerify", "التحقق من رقم الجوال برسالة SMS", "غير متاح حاليًا: ينتظر ربط خدمة رسائل محلية.", true)}
+    ${tg("emailOn", site.smsVerify ? "خدمة البريد الإلكتروني (اختياري للمشتركين)" : "تأكيد البريد الإلكتروني إلزامي", site.smsVerify ? "يؤكد المشترك بريده إن أراد، ليدخل به ويستعيد كلمة المرور. لا يُلزَم به أحد ما دام تأكيد الجوال مفعّلًا." : `الحسابات الجديدة تؤكد بريدها فورًا، والمسجلون قبل التفعيل لهم مهلة ${EMAIL_DAYS} يومًا.${site.emailOn && site.emailFrom ? " تنتهي المهلة في " + new Date(Number(site.emailFrom) + EMAIL_DAYS * 864e5).toLocaleDateString("ar-EG-u-nu-latn", { day: "numeric", month: "long", year: "numeric" }) + "." : ""}`)}
+    ${tg("smsVerify", "تأكيد رقم الجوال برسالة عند التسجيل", "لا يُنشأ الحساب الجديد إلا بعد كتابة الرمز. وعند تفعيله يصبح البريد اختياريًا. الحسابات السابقة لا تتأثر.")}
+    <label for="smsDay">الحد اليومي لرسائل الموقع</label><input id="smsDay" type="number" min="1" max="5000" value="${Number(site.smsDaily) || 100}" style="max-width:120px"><p class="hint">يحمي رصيدك. إن بلغه الموقع أو نفد الرصيد سُجِّل المشترك «جوال غير مؤكد» حتى تقبله.</p>
+    <button class="btn sm ghost" type="button" id="smsChk">فحص خدمة الرسائل</button><p class="msg" id="smsMsg" aria-live="polite"></p>
    </div>
    ${site.emailOn ? `<div class="card" id="emAdm"><h2>حالة تأكيد البريد</h2><p class="hint" id="emSt">جارٍ التحميل…</p><label for="emQ">إعفاء من ليس له بريد</label><input id="emQ" type="search" placeholder="اكتب اسم الطالب أو المعلم، أو رقم الجوال"><div id="emL"></div><p class="msg" id="emM" aria-live="polite"></p></div>` : ""}
    <div class="card"><h2>خدمة الحسابات: كلمة السر والبريد</h2><label for="pwSvc">رابط الخدمة (Google Apps Script)</label><input id="pwSvc" dir="ltr" placeholder="https://script.google.com/macros/s/…/exec" value="${esc(S.pwService || "")}"><p class="hint">تُمكّنك ومعلمي الصفوف من تغيير كلمة سر حساب المشترك من نافذة «تعديل» الطالب. خطوات إعدادها في أول ملف <span dir="ltr">tools/password-service.gs</span> في المستودع.</p></div>
@@ -2112,6 +2121,11 @@ function vSettings(v) {
   };
   $("#sclAdd").onclick = () => { S.scale.push({ min: 0, label: "" }); drawScale(); };
   drawScale();
+  const smsDay = () => { const n = Number($("#smsDay").value); if (!Number.isInteger(n) || n < 1 || n > 5000) throw new Error("الحد اليومي للرسائل بين 1 و 5000."); return n; };
+  const smsTest = async pwService => accSvc({ pwService }, { action: "smsTest", idToken: await auth.currentUser.getIdToken() });
+  $("#smsChk").onclick = async e => { const b = e.target, m = $("#smsMsg"); b.disabled = true; setMsg(m, "جارٍ الفحص…", true);
+    try { const r = await smsTest($("#pwSvc").value.trim()); setMsg(m, `✓ الخدمة تعمل. الرصيد: ${fmtN(r.balance)}، واسم المرسل: ${r.sender}، وأُرسل اليوم: ${fmtN(r.used)}.${r.lastAt ? ` آخر تعطل: ${new Date(r.lastAt).toLocaleString("ar-EG-u-nu-latn", { dateStyle: "medium", timeStyle: "short" })} (${r.lastWhy === "limit" ? "بلوغ الحد اليومي" : r.lastWhy === "-124" ? "نفاد الرصيد" : "رمز " + r.lastWhy}).` : ""}`, true); }
+    catch (er) { setMsg(m, er.message); } b.disabled = false; };
   // كل مجموعة تُحفظ وحدها ولا تمس حقول غيرها
   const collect = {
     org() {
@@ -2120,7 +2134,7 @@ function vSettings(v) {
       if (!scale.length) throw new Error("أضف تقديرًا واحدًا على الأقل.");
       return { sections: n, schools: S.schools, subjects: S.subjects, scale, subjectGrades: Object.fromEntries(Object.entries(S.subjectGrades || {}).filter(([k, x]) => S.subjects.includes(k) && x.length)) };
     },
-    acc: () => ({ guestAccess: !!S.guestAccess, autoApprove: !!S.autoApprove, emailOn: !!S.emailOn, emailFrom: S.emailOn ? Number(site.emailFrom) || Date.now() : 0, smsVerify: false, pwService: ($("#pwSvc").value || "").trim() }),
+    acc: () => ({ guestAccess: !!S.guestAccess, autoApprove: !!S.autoApprove, emailOn: !!S.emailOn, emailFrom: S.emailOn ? Number(site.emailFrom) || Date.now() : 0, smsVerify: !!S.smsVerify, smsDaily: smsDay(), pwService: ($("#pwSvc").value || "").trim() }),
     live: () => ({ commChat: !!S.commChat, commReact: !!S.commReact, commVoice: !!S.commVoice, mixGender: site.ownerUid === user.uid ? !!S.mixGender : site.mixGender !== false, turn: { app: $("#turnApp").value.trim().replace(/^https?:\/\//, "").replace(/\.metered\.live.*$/, ""), key: $("#turnKey").value.trim() } }),
     req() {
       const n = Number($("#rqLim").value), text = $("#rqDecl").value.trim(), old = declOf(site);
@@ -2175,6 +2189,8 @@ function vSettings(v) {
   v.querySelectorAll("[data-gsv]").forEach(b => b.onclick = async () => { const g = b.dataset.gsv, m = v.querySelector(`[data-gmsg="${g}"]`); let data;
     try { data = collect[g](); } catch (er) { return setMsg(m, er.message); }
     b.disabled = true;
+    // لا يُفعَّل تأكيد الجوال قبل نجاح فحص الخدمة، حتى لا يتوقف التسجيل
+    if (g === "acc" && data.smsVerify && !site.smsVerify) { setMsg(m, "جارٍ فحص خدمة الرسائل…", true); try { await smsTest(data.pwService); } catch (er) { b.disabled = false; return setMsg(m, "لم يُحفظ. " + er.message); } }
     try { await updateDoc(doc(db, "settings", "site"), { ...data, updatedAt: serverTimestamp() }); if (g === "req") await saveReqT(); setDirty(g, false); setMsg(m, "تم الحفظ ✓", true); site = await getSite(true); }
     catch (er) { setMsg(m, errAr(er)); }
     b.disabled = false; });

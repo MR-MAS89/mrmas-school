@@ -26,7 +26,7 @@ export const gradeName = g => "الصف " + (GRADES[g - 1] || g);
 export const DEFAULT_SITE = {
   guestAccess: true,       // السماح للزوار بتصفح المواد
   autoApprove: true,       // قبول الحسابات تلقائيًا
-  smsVerify: false,        // التحقق برسالة (غير متاح حاليًا)
+  smsVerify: false,        // تأكيد رقم الجوال برسالة عند التسجيل
   sections: 10,            // عدد الشعب
   schools: ["مدرسة السرايا الثانوية"],
   scale: [{ min: 90, label: "ممتاز" }, { min: 80, label: "جيد جدًا" }, { min: 70, label: "جيد" }, { min: 50, label: "مقبول" }, { min: 0, label: "ضعيف" }],
