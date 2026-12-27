@@ -773,6 +773,8 @@ service cloud.firestore {
     match /projects/{pid} {
       function pj() { return get(/databases/$(database)/documents/projects/$(pid)).data; }
       function mine() { return isTeacher() && pj().uid == request.auth.uid; }
+      function okFile(f) { return f is map && f.keys().hasOnly(['key', 'name', 'size', 'dur']) && f.key is string && f.key.matches('p/' + pid + '/[a-f0-9]{32}[.][a-z0-9]{2,5}')
+        && f.name is string && f.name.size() <= 120 && f.size is number && f.get('dur', 0) is number; }
       allow read: if isAdmin() || (signedIn() && resource.data.uid == request.auth.uid);
       allow create: if isAdmin() || (isTeacher() && me().get('reqOn', false) == true
         && request.resource.data.keys().hasOnly(['uid', 'teacherName', 'subject', 'stage', 'status', 'createdAt', 'lastText', 'lastBy', 'lastAt', 'aUn', 'tUn'])
@@ -786,10 +788,14 @@ service cloud.firestore {
       allow delete: if false;
       match /msgs/{mid} {
         allow read: if isAdmin() || mine();
-        // المعلم يكتب رسائل نصية فقط، ويقرر في البنود ما لم تُنفَّذ. ولا يغيّر نص البند ولا سجل القرارات السابق
-        allow create: if isAdmin() || (mine() && pj().status == 'open' && request.resource.data.keys().hasOnly(['by', 'at', 'kind', 'text'])
-          && request.resource.data.by == 't' && request.resource.data.kind == 'text' && request.resource.data.at == request.time
-          && request.resource.data.text is string && request.resource.data.text.size() >= 1 && request.resource.data.text.size() <= 2000);
+        // المعلم يكتب رسائل نصية أو ملفات من مشروعه، ويقرر في البنود ما لم تُنفَّذ. ولا يغيّر نص البند ولا سجل القرارات السابق
+        allow create: if isAdmin() || (mine() && pj().status == 'open' && request.resource.data.by == 't' && request.resource.data.at == request.time
+          && request.resource.data.text is string && request.resource.data.text.size() <= 2000
+          && ((request.resource.data.kind == 'text' && request.resource.data.keys().hasOnly(['by', 'at', 'kind', 'text']) && request.resource.data.text.size() >= 1)
+            || (request.resource.data.kind == 'file' && request.resource.data.keys().hasOnly(['by', 'at', 'kind', 'text', 'f']) && okFile(request.resource.data.f))));
+        // بند التسجيل: يحفظ المعلم كل جملة وحدها قبل إرسال البند
+        allow update: if mine() && pj().status == 'open' && resource.data.kind == 'item' && resource.data.type == 'rec' && resource.data.status in ['wait', 'ans']
+          && changed().hasOnly(['rec']) && request.resource.data.rec is map && request.resource.data.rec.size() <= 40;
         allow update: if isAdmin() || (mine() && pj().status == 'open' && resource.data.kind == 'item' && resource.data.status != 'done'
           && changed().hasOnly(['status', 'ans', 'ansAt', 'hist']) && request.resource.data.ansAt == request.time
           && request.resource.data.ans is string && request.resource.data.ans.size() <= 1000

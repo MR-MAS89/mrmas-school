@@ -1,12 +1,14 @@
 // مشاريع المعلمين: دردشة حية وبنود للقرار بين المعلم وإدارة الموقع – MR.MAS
 // projects/{المعلم__المرحلة__بصمة المادة}: المشروع الواحد = المادة + المرحلة + المعلم
 // projects/{id}/msgs/{m}: رسالة نصية (kind = text) أو بند للقرار (kind = item)
+// kind = file: ملف أو رسالة صوتية، والملف نفسه في تخزين Cloudflare (assets/files.js)
 // projectBase/{id}: أساس المشروع (الكتاب والخطة والنتاجات…)، يراه مدير الموقع وحده
 import { onSnapshot, orderBy, limit, writeBatch } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { db, auth, esc, doc, getDoc, setDoc, updateDoc, collection, query, where, getDocs, serverTimestamp, errAr, toDate, gradeName } from "./fb.js";
 import { icon } from "./icons.js";
 import { setMsg } from "./ui.js";
 import { accSvc } from "./email.js";
+import { filesOn, upload, fileUrl, download, removeFile, usage, record, stopRec, canRec, kindOf, sizeAr, timeAr, saved, ACCEPT } from "./files.js";
 
 export const STAGES = { l: "الأساسية الدنيا", m: "الأساسية العليا", h: "الثانوية" };
 export const stageOf = g => (g <= 4 ? "l" : g <= 9 ? "m" : "h");
@@ -32,7 +34,11 @@ const CSS = `.pjh{display:flex;justify-content:space-between;align-items:center;
 .it img,.it video{display:block;max-width:100%;border-radius:var(--r-m);margin-top:10px}.it audio{width:100%;margin-top:10px}.it .q{background:var(--soft);border-radius:var(--r-m);padding:8px 12px}.ith{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
 .it .msg{margin:0;min-height:0}.pj .pill.nt{background:var(--ctrack);color:var(--mut)}
 .ita{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.ita .btn{flex:1 1 90px}.it textarea{margin-top:10px}
-.pjf{border-top:1px solid var(--line);padding:12px 16px;display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end}.pjf label{flex-basis:100%;margin:0;font-size:14px}.pjf textarea{flex:1 1 200px;min-width:0;margin:0;resize:vertical}
+.pjf{border-top:1px solid var(--line);padding:12px 16px;display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end}.pjf label{flex-basis:100%;margin:0;font-size:14px}.pjf [type=submit]{margin-inline-start:auto}.pjf textarea{flex:1 1 100%;min-width:0;margin:0;resize:vertical}
+.pjf [hidden],.pjv[hidden]{display:none}.pjv{border-top:1px solid var(--line);padding:12px 16px;display:flex;gap:8px 12px;flex-wrap:wrap;align-items:center}.pjv audio{flex:1 1 220px;min-width:0;height:44px}.pjv b{font-variant-numeric:tabular-nums}.pjv .dot{width:12px;height:12px;border-radius:50%;background:var(--no);flex:none}.pjv progress{flex:1 1 140px;min-width:0;accent-color:var(--gold)}.pjv span{min-width:0;overflow-wrap:anywhere}
+@media(prefers-reduced-motion:no-preference){.pjv .dot{animation:pjrec 1.2s ease-in-out infinite}@keyframes pjrec{50%{opacity:.35}}}
+.mf{margin-top:6px;white-space:normal}.mf img,.mf video{display:block;max-width:100%;max-height:320px;border-radius:var(--r-m);margin-top:0}.mf audio{display:block;width:min(320px,100%);margin-top:0}.mfr{display:flex;gap:4px 10px;flex-wrap:wrap;align-items:center;margin-top:6px}.mfr>span{flex:1 1 130px;min-width:0;overflow-wrap:anywhere}.bb .mfr small{display:inline}.bb.f{width:min(360px,88%);box-sizing:border-box}
+.rc{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:10px}.rc li{border:1px solid var(--line);border-radius:var(--r-m);padding:10px 12px}.rc li>b{display:block;font-weight:600;overflow-wrap:anywhere}.rc .ita{margin-top:8px}.rc li.on{border-color:var(--no)}
 .pjl{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--line)}.pjl>:first-child{min-width:0;overflow-wrap:anywhere}
 @media(max-width:1000px){.pjg{grid-template-columns:minmax(0,1fr)}}`;
 function css() { if (!document.getElementById("pjCss")) { const s = document.createElement("style"); s.id = "pjCss"; s.textContent = CSS; document.head.appendChild(s); } }
@@ -55,43 +61,59 @@ export async function ensureProject(t, subject, stage, by, text) {
 const post = async (p, by, m, text) => { const b = writeBatch(db); b.set(doc(collection(db, "projects", p.id, "msgs")), { by, at: serverTimestamp(), ...m }); b.update(doc(db, "projects", p.id), last(by, text)); await b.commit(); };
 // بند جديد. type: dec للاعتماد والحذف والتعديل، pick للاختيار، ask لسؤال مفتوح
 export const addItem = (p, x) => {
-  const o = { type: ["pick", "ask"].includes(x.type) ? x.type : "dec", title: String(x.title || "").trim(), text: String(x.text || "").trim(), url: String(x.url || "").trim(), lesson: String(x.lesson || "").trim(), opts: (x.opts || []).map(s => String(s).trim()).filter(Boolean) };
+  const o = { type: ["pick", "ask", "rec"].includes(x.type) ? x.type : "dec", title: String(x.title || "").trim(), text: String(x.text || "").trim(), url: String(x.url || "").trim(), lesson: String(x.lesson || "").trim(), opts: (x.opts || []).map(s => String(s).trim()).filter(Boolean), ...(x.f ? { f: x.f } : {}) };
   if (o.title.length < 2) throw new Error("اكتب عنوان البند.");
   if (o.url && !okUrl(o.url)) throw new Error("الرابط يبدأ بـ https:// أو بـ / لصفحة داخل الموقع.");
   if (o.type === "pick" && o.opts.length < 2) throw new Error("اكتب خيارين على الأقل، كل خيار في سطر.");
-  return post(p, "a", { kind: "item", ...o, status: "wait", ans: "", hist: [], v: 1 }, "بند للقرار: " + o.title);
+  if (o.type === "rec" && (!o.opts.length || o.opts.length > 40)) throw new Error("اكتب من جملة إلى 40 جملة، كل جملة في سطر.");
+  return post(p, "a", { kind: "item", ...o, status: "wait", ans: "", hist: [], v: 1, ...(o.type === "rec" ? { rec: {} } : {}) }, (o.type === "rec" ? "جمل للتسجيل: " : "بند للقرار: ") + o.title);
 };
 
 /* ===== عرض الرسائل ===== */
+const mf = f => f && f.key ? (f.gone ? '<p class="hint">حُذف هذا الملف.</p>' : `<div class="mf" data-k="${esc(f.key)}" data-n="${esc(f.name || "ملف")}" data-z="${Number(f.size) || 0}" data-u="${Number(f.dur) || 0}"></div>`) : "";
+// يملأ مكان الملف: الصور والصوت تظهر وحدها، والفيديو والمستندات عند الضغط
+function mount(el, del) {
+  const k = el.dataset.k, n = el.dataset.n, z = +el.dataset.z, d = +el.dataset.u, t = kindOf(k), B = document.createElement("div"), R = document.createElement("div"), err = e => { let p = el.querySelector(".msg"); if (!p) { p = document.createElement("p"); p.className = "msg"; p.setAttribute("role", "alert"); el.append(p); } setMsg(p, e ? e.message : ""); };
+  R.className = "mfr"; R.innerHTML = `<span><bdi>${d ? "صوت " + timeAr(d) : esc(n)}</bdi><small> · <bdi>${sizeAr(z)}</bdi></small></span>`; el.append(B, R);
+  const btn = (x, f, c = "ghost") => { const b = document.createElement("button"); b.type = "button"; b.className = "btn sm " + c; b.textContent = x; b.onclick = async () => { b.disabled = true; err(null); try { await f(b); } catch (e) { err(e.code ? new Error(errAr(e)) : e); } b.disabled = false; }; R.append(b); return b; };
+  const show = async () => { const u = await fileUrl(k); if (t === "img") { B.innerHTML = `<a href="${u}" target="_blank" rel="noopener"><img alt="${esc(n)}"></a>`; B.querySelector("img").src = u; } else { const a = document.createElement(t === "vid" ? "video" : "audio"); a.controls = true; a.playsInline = true; a.src = u; B.replaceChildren(a); return a; } };
+  const auto = b => show().then(() => b && b.remove()).catch(e => { err(e); if (!b) { const x = btn("إعادة المحاولة", () => show().then(() => { err(null); x.remove(); })); } });
+  if (t === "aud" || t === "img" && z < 6e6) auto(); else if (t !== "doc") { const b = btn(t === "vid" ? "تشغيل" : "عرض", async () => { const a = await show(); b.remove(); if (a) a.play().catch(() => {}); }); saved(k).then(y => y && auto(b)); }
+  btn("تنزيل", () => download(k, d ? `${n.replace(/\.\w+$/, "")}.${k.split(".").pop()}` : n)); if (del) btn("حذف", () => del(k), "no");
+}
+const recHTML = (m, can) => `<ol class="rc">${(m.opts || []).map((s, i) => { const x = (m.rec || {})[i]; return `<li data-ln="${m.id}:${i}"><b>${esc(s)}</b>${x ? mf(x) : can ? "" : '<small class="hint">لم تُسجَّل بعد</small>'}${can ? `<div class="ita"><button class="btn sm ${x ? "ghost" : ""}" type="button" data-rs="${m.id}" data-i="${i}">${x ? "إعادة التسجيل" : "سجّل"}</button></div>` : ""}</li>`; }).join("")}</ol>`;
 const media = u => !u || !okUrl(u) ? "" : /\.(png|jpe?g|webp|gif)(\?|$)/i.test(u) ? `<a href="${esc(u)}" target="_blank" rel="noopener"><img src="${esc(u)}" alt="معاينة البند" loading="lazy"></a>` : /\.(mp3|m4a|wav|ogg)(\?|$)/i.test(u) ? `<audio controls preload="none" src="${esc(u)}"></audio>` : /\.(mp4|webm)(\?|$)/i.test(u) ? `<video controls preload="none" src="${esc(u)}"></video>` : `<p><a class="btn sm" href="${esc(u)}" target="_blank" rel="noopener">فتح المعاينة</a></p>`;
 function itemHTML(m, admin, open, ed) {
   const st = DEC[m.status] || DEC.wait, mine = admin, label = !admin && m.status === "wait" ? "ينتظر قرارك" : st[0];
   const act = admin ? (open ? `<button class="btn sm ghost" type="button" data-e="${m.id}">${m.status === "edit" ? "تعديل وإعادة إرسال" : "تعديل البند"}</button>${!["wait", "done"].includes(m.status) ? `<button class="btn sm ok" type="button" data-x="${m.id}">نُفّذ</button>` : ""}` : "")
-    : !open || m.status === "done" ? "" : m.status !== "wait" && ed !== m.id ? `<button class="btn sm ghost" type="button" data-w="${m.id}">تغيير ${m.type === "dec" ? "القرار" : "الرد"}</button>`
+    : !open || m.status === "done" ? "" : m.status !== "wait" && ed !== m.id ? `<button class="btn sm ghost" type="button" data-w="${m.id}">${m.type === "rec" ? "تغيير التسجيل" : m.type === "dec" ? "تغيير القرار" : "تغيير الرد"}</button>`
     : m.type === "pick" ? (m.opts || []).map((o, i) => `<button class="btn sm ${m.ans === o ? "" : "ghost"}" type="button" data-o="${m.id}" data-i="${i}">${esc(o)}</button>`).join("")
+    : m.type === "rec" ? `<button class="btn sm ok" type="button" data-rf="${m.id}">إرسال التسجيلات</button>`
     : m.type === "ask" ? `<button class="btn sm ok" type="button" data-s="${m.id}" data-to="ans">إرسال الرد</button>`
     : `<button class="btn sm ok" type="button" data-d="${m.id}" data-to="ok">اعتمد</button><button class="btn sm ghost" type="button" data-f="${m.id}">عدّل</button><button class="btn sm no" type="button" data-d="${m.id}" data-to="del">احذف</button>`;
   const ask = !admin && open && m.type === "ask" && (m.status === "wait" || ed === m.id);
   return `<article class="it ${mine ? "me" : ""}" data-it="${m.id}"><div class="ith"><h3>${esc(m.title)}</h3><span class="pill ${st[1]}">${label}</span></div>${m.lesson ? `<small class="hint">درس ${esc(m.lesson)}</small>` : ""}
-   ${m.text ? `<p>${link(m.text)}</p>` : ""}${media(m.url)}${m.ans && !ask ? `<p class="q">${m.type === "dec" ? "التعديل المطلوب: " : "الرد: "}${link(m.ans)}</p>` : ""}
+   ${m.text ? `<p>${link(m.text)}</p>` : ""}${media(m.url)}${mf(m.f)}${m.type === "rec" ? recHTML(m, !admin && open && (m.status === "wait" || ed === m.id)) : ""}${m.ans && !ask ? `<p class="q">${m.type === "dec" ? "التعديل المطلوب: " : "الرد: "}${link(m.ans)}</p>` : ""}
    <div data-box="${m.id}" ${ask ? "" : "hidden"}><label for="tx_${m.id}">${m.type === "ask" ? "ردّك" : "ما التعديل المطلوب؟"}</label><textarea id="tx_${m.id}" rows="3" maxlength="1000">${esc(m.ans || "")}</textarea>${m.type === "dec" ? `<button class="btn sm" type="button" data-s="${m.id}" data-to="edit" style="margin-top:8px">إرسال التعديل</button>` : ""}</div>
    ${act ? `<div class="ita">${act}</div>` : ""}<p class="msg" data-m="${m.id}" aria-live="polite"></p></article>`;
 }
 
 /* ===== صفحة المشروع ===== */
 async function openProject(box, ctx, p, back) {
-  stop(); const admin = ctx.isAdmin, by = admin ? "a" : "t"; let msgs = [], ed = "", n = 60, reqs = [], base = {}, seen = "";
+  stop(); stopRec(); const admin = ctx.isAdmin, by = admin ? "a" : "t"; let msgs = [], ed = "", n = 60, reqs = [], base = {}, seen = "";
   box.innerHTML = `<div class="pj"><div class="pjh"><div>${back ? '<button class="btn sm ghost" type="button" id="pjB">→ كل المشاريع</button>' : ""}<h2>${esc(title(p))}${admin ? " – " + esc(p.teacherName) : ""}</h2></div>
     ${admin ? '<div class="pjt" style="margin:0"><button class="btn sm ghost" type="button" id="pjW">تنبيه بواتساب</button><button class="btn sm ghost" type="button" id="pjS">رسالة جوال</button><button class="btn sm ghost" type="button" id="pjA"></button></div>' : ""}</div><p class="msg" id="pjM" aria-live="polite"></p>
    <div class="pjg"><div class="card pjc"><div class="pjm" id="pjL" role="log" aria-label="الدردشة" tabindex="0"><p class="loading">جارٍ التحميل…</p></div>
-    <form class="pjf" id="pjF"><label for="pjT">${admin ? "رسالة إلى المعلم" : "رسالة إلى إدارة الموقع"}</label><textarea id="pjT" rows="2" maxlength="2000"></textarea>${admin ? '<button class="btn sm ghost" type="button" id="pjI">+ بند للقرار</button>' : ""}<button class="btn sm gold" type="submit">إرسال</button></form></div>
+    <div class="pjv" id="pjU" hidden></div><div class="pjv" id="pjV" hidden></div><form class="pjf" id="pjF"><label for="pjT">${admin ? "رسالة إلى المعلم" : "رسالة إلى إدارة الموقع"}</label><textarea id="pjT" rows="2" maxlength="2000"></textarea>${admin ? '<button class="btn sm ghost" type="button" id="pjI">+ بند للقرار</button>' : ""}<button class="btn sm ghost" type="button" id="pjP" hidden>إرفاق ملف</button><button class="btn sm ghost" type="button" id="pjC" hidden>تسجيل صوتي</button><input type="file" id="pjQf" multiple accept="${ACCEPT}" hidden aria-label="اختيار الملفات"><button class="btn sm gold" type="submit">إرسال</button></form></div>
     <div class="pjs"><div class="card" id="pjD"></div><div class="card" id="pjR"></div>${admin ? '<div class="card" id="pjE"></div>' : ""}</div></div></div>`;
   const $ = s => box.querySelector(s), L = $("#pjL"), say = (t, ok) => setMsg($("#pjM"), t, ok), bad = e => say(e.code ? errAr(e) : e.message), M = id => msgs.find(m => m.id === id);
-  const draw = () => {
+  let late = false; const draw = () => { if (line) { late = true; return; } late = false;
     const end = L.scrollHeight - L.scrollTop - L.clientHeight < 80, open = p.status === "open", keep = {}; L.querySelectorAll("textarea").forEach(t => { if (t.closest("[data-box]") && !t.closest("[data-box]").hidden) keep[t.id] = [t.value, document.activeElement === t]; });
-    const top = msgs[0] && msgs[0].id;
-    L.innerHTML = (msgs.length >= n ? '<button class="btn sm ghost" type="button" id="pjO" style="align-self:center">عرض الأقدم</button>' : "") + (msgs.length ? msgs.map(m => m.kind === "item" ? itemHTML(m, admin, open, ed) : `<div class="bb ${m.by === by ? "me" : ""}">${link(m.text || "")}<small>${m.by === by ? "أنت" : admin ? esc(p.teacherName) : "إدارة الموقع"} · ${esc(when(m.at))}</small></div>`).join("") : `<p class="empty">لا رسائل بعد. ${admin ? "اكتب رسالة أو أضف بندًا للقرار." : "اكتب رسالتك، وستصلك هنا بنود الدرس لتقررها."}</p>`);
+    const top = msgs[0] && msgs[0].id, old = new Map(), play = new Set(); L.querySelectorAll(".mf").forEach(e => { const a = e.querySelector("audio,video"); if (a && !a.paused) play.add(a); old.set(e.dataset.k, e); });
+    L.innerHTML = (msgs.length >= n ? '<button class="btn sm ghost" type="button" id="pjO" style="align-self:center">عرض الأقدم</button>' : "") + (msgs.length ? msgs.map(m => m.kind === "item" ? itemHTML(m, admin, open, ed) : `<div class="bb ${m.by === by ? "me" : ""} ${m.f ? "f" : ""}" data-fm="${m.id}">${link(m.text || "")}${mf(m.f)}<small>${m.by === by ? "أنت" : admin ? esc(p.teacherName) : "إدارة الموقع"} · ${esc(when(m.at))}</small></div>`).join("") : `<p class="empty">لا رسائل بعد. ${admin ? "اكتب رسالة أو أضف بندًا للقرار." : "اكتب رسالتك، وستصلك هنا بنود الدرس لتقررها."}</p>`);
     for (const id in keep) { const t = document.getElementById(id); if (t) { t.closest("[data-box]").hidden = false; t.value = keep[id][0]; if (keep[id][1]) t.focus(); } }
+    // الملف المعروض يبقى مكانه عند وصول رسالة جديدة، ولا ينقطع الصوت
+    L.querySelectorAll(".mf").forEach(e => { const o = old.get(e.dataset.k); if (o) return e.replaceWith(o); const h = e.closest("[data-fm]"); mount(e, admin && h ? k => drop(h.dataset.fm, k) : null); }); play.forEach(a => a.isConnected && a.play().catch(() => {}));
     if (end || !seen) L.scrollTop = L.scrollHeight; seen = top || "x";
     const it = msgs.filter(m => m.kind === "item"), w = it.filter(m => m.status === "wait").length;
     $("#pjD").innerHTML = `<h2>بنود القرار</h2>${it.length ? `<p class="hint">${w ? (admin ? "عند المعلم: " : "تنتظر قرارك: ") + w : "لا بنود معلقة."}</p>` + it.map(m => `<div class="pjl"><button type="button" class="btn sm ghost" data-g="${m.id}" style="border:0;padding:0;justify-content:flex-start;text-align:start">${esc(m.title)}</button><span class="pill ${(DEC[m.status] || DEC.wait)[1]}">${(DEC[m.status] || DEC.wait)[0]}</span></div>`).join("") : '<p class="hint">لا توجد بنود بعد.</p>'}`;
@@ -102,19 +124,41 @@ async function openProject(box, ctx, p, back) {
     on("d", (m, b) => decide(m, b.dataset.to, "")); on("o", (m, b) => decide(m, "ans", m.opts[b.dataset.i]));
     on("s", async (m, b) => { const t = document.getElementById("tx_" + m.id).value.trim(); if (t.length < 2) throw new Error(m.type === "ask" ? "اكتب ردّك أولًا." : "اكتب التعديل المطلوب أولًا."); const x = L.querySelector(`[data-box="${m.id}"]`); x.hidden = true; try { await decide(m, b.dataset.to, t); } catch (e) { x.hidden = false; throw e; } });
     on("f", m => { const x = L.querySelector(`[data-box="${m.id}"]`); x.hidden = false; x.querySelector("textarea").focus(); }); on("w", m => { ed = m.id; draw(); });
+    on("rs", (m, b) => recLine(m, +b.dataset.i, b)); on("rf", m => { const n = (m.opts || []).length, c = m.opts.filter((_, i) => (m.rec || {})[i]).length; if (line) throw new Error("أوقف التسجيل أولًا."); if (c < n) throw new Error(`سجّلت ${c} من ${n}. أكمل بقية الجمل ثم أرسل.`); return decide(m, "ans", n === 1 ? "سُجّلت الجملة" : `سُجّلت كل الجمل (${n})`); });
     on("x", m => updateDoc(doc(db, "projects", p.id, "msgs", m.id), { status: "done" })); on("e", m => itemForm(m));
   };
+  const drop = async (id, k) => { if (!confirm("سيُحذف الملف نهائيًا من الموقع ولا يمكن استرجاعه. هل تحذفه؟")) return; await removeFile(k); await updateDoc(doc(db, "projects", p.id, "msgs", id), { "f.gone": true }); };
+  /* الملفات والرسائل الصوتية */
+  const U = $("#pjU"), V = $("#pjV"), sendFile = (f, dur) => post(p, by, { kind: "file", text: "", f: dur ? { ...f, dur } : f }, dur ? `رسالة صوتية ${timeAr(dur)}` : "ملف: " + f.name);
+  const put = async (file, dur) => { const w = document.createElement("div"); w.className = "pjv"; w.style.cssText = "border:0;padding:0;flex:1 1 100%"; U.append(w); U.hidden = false; const gone = () => { w.remove(); U.hidden = !U.children.length; };
+    const go = async () => { const c = new AbortController(); w.innerHTML = `<span>${dur ? "رسالة صوتية" : esc(file.name)}</span><progress max="1" value="0" aria-label="تقدم الرفع"></progress><button type="button" class="btn sm ghost">إلغاء</button>`; w.querySelector("button").onclick = () => c.abort();
+      try { const f = await upload(p.id, file, x => { w.querySelector("progress").value = x; }, c.signal); seen = ""; await sendFile(f, dur); gone(); }
+      catch (e) { if (e.off) return gone(); w.innerHTML = `<span role="alert">${esc(e.code ? errAr(e) : e.message)}</span>${e.bad ? "" : '<button type="button" class="btn sm" data-r>إعادة المحاولة</button>'}<button type="button" class="btn sm ghost">إزالة</button>`; const a = w.querySelector("[data-r]"); if (a) a.onclick = go; w.querySelector(".ghost").onclick = gone; } };
+    await go(); };
+  const voice = async () => { say(""); let me; V.hidden = false; V.innerHTML = '<span class="dot" aria-hidden="true"></span><b>0:00</b><span>جارٍ التسجيل، والحد 5 دقائق</span><button type="button" class="btn sm">إيقاف</button><button type="button" class="btn sm ghost">إلغاء</button>'; const T = V.querySelector("b"), [a, b] = V.querySelectorAll("button"); const off = () => { V.hidden = true; V.innerHTML = ""; $("#pjC").disabled = false; }; $("#pjC").disabled = true;
+    try { me = await record({ tick: x => { T.textContent = timeAr(x); }, ended: o => { if (!V.isConnected) return; if (!o) return off(); const u = URL.createObjectURL(o.file); V.innerHTML = `<audio controls src="${u}"></audio><button type="button" class="btn sm gold">إرسال</button><button type="button" class="btn sm ghost">إعادة التسجيل</button><button type="button" class="btn sm no">حذف</button>`; const [s, g, d] = V.querySelectorAll("button"); s.onclick = () => { off(); put(o.file, o.dur); }; g.onclick = voice; d.onclick = off; s.focus(); } }); a.onclick = me.stop; b.onclick = me.cancel; a.focus(); }
+    catch (e) { off(); bad(e); } };
+  // بند التسجيل: كل جملة تُرفع وحدها فور الانتهاء منها، فلا يضيع شيء إن انقطع الاتصال
+  let line = null; const recLine = async (m, i, b) => { if (line) return line.stop(); const li = b.closest("li"), out = L.querySelector(`[data-m="${m.id}"]`); setMsg(out, "");
+    if (!(await filesOn())) throw new Error("تخزين الملفات غير مفعّل بعد.");
+    await new Promise(async (ok, no) => { try { line = await record({ max: 120, tick: x => { b.textContent = `إيقاف ${timeAr(x)}`; }, ended: async o => { line = null; if (late) setTimeout(() => { if (!line) draw(); }, 0); li.classList.remove("on"); if (!o) { b.textContent = "سجّل"; return ok(); } b.disabled = true; b.textContent = "جارٍ الحفظ…";
+        try { const f = await upload(p.id, o.file); await updateDoc(doc(db, "projects", p.id, "msgs", m.id), { ["rec." + i]: { ...f, name: `${i + 1}`, dur: o.dur } }); ok(); } catch (e) { b.textContent = "سجّل"; no(e); } } }); li.classList.add("on"); b.textContent = "إيقاف 0:00"; b.disabled = false; } catch (e) { no(e); } }); };
+  filesOn().then(y => { if (!y || !L.isConnected) return; $("#pjP").hidden = false; $("#pjC").hidden = !canRec(); });
+  $("#pjP").onclick = () => $("#pjQf").click(); $("#pjQf").onchange = e => { const F = [...e.target.files]; e.target.value = ""; (async () => { for (const f of F.slice(0, 10)) await put(f); })(); if (F.length > 10) say("يمكن رفع 10 ملفات في المرة الواحدة. رُفعت أول 10."); }; $("#pjC").onclick = voice;
   const itemForm = m => { const x = m || { type: "dec", lesson: ((reqs.filter(r => !["done", "rejected"].includes(r.status))[0]) || {}).lesson || "" };
-    ctx.openModal(m ? "تعديل البند" : "بند للقرار", `${m ? "" : `<label for="i_k">نوع البند</label><select id="i_k"><option value="dec">قرار: اعتمد أو عدّل أو احذف</option><option value="pick">اختيار من عدة خيارات</option><option value="ask">سؤال مفتوح</option></select>`}
+    ctx.openModal(m ? "تعديل البند" : "بند للقرار", `${m ? "" : `<label for="i_k">نوع البند</label><select id="i_k"><option value="dec">قرار: اعتمد أو عدّل أو احذف</option><option value="pick">اختيار من عدة خيارات</option><option value="ask">سؤال مفتوح</option><option value="rec">جمل يسجلها المعلم بصوته</option></select>`}
      <label for="i_t">عنوان البند</label><input id="i_t" maxlength="120" value="${esc(x.title || "")}"><label for="i_b">الشرح (اختياري)</label><textarea id="i_b" rows="4" maxlength="3000">${esc(x.text || "")}</textarea>
-     <div id="i_w" ${x.type === "pick" ? "" : "hidden"}><label for="i_o">الخيارات، كل خيار في سطر</label><textarea id="i_o" rows="3" maxlength="600">${esc((x.opts || []).join("\n"))}</textarea></div>
-     <label for="i_u">رابط المعاينة (اختياري)</label><input id="i_u" dir="ltr" maxlength="500" value="${esc(x.url || "")}" placeholder="https://…"><label for="i_l">الدرس (اختياري)</label><input id="i_l" maxlength="150" value="${esc(x.lesson || "")}">${m && m.status !== "wait" ? '<p class="hint">بعد الحفظ يعود البند إلى المعلم ليقرر من جديد، ويبقى قراره السابق محفوظًا.</p>' : ""}`, async () => {
+     <div id="i_w" ${["pick", "rec"].includes(x.type) ? "" : "hidden"}><label for="i_o" id="i_ol">${x.type === "rec" ? "الجمل، كل جملة في سطر" : "الخيارات، كل خيار في سطر"}</label><textarea id="i_o" rows="5" maxlength="6000">${esc((x.opts || []).join("\n"))}</textarea></div>
+     <label for="i_u">رابط المعاينة (اختياري)</label><input id="i_u" dir="ltr" maxlength="500" value="${esc(x.url || "")}" placeholder="https://…"><div id="i_fw" hidden><label for="i_f">ملف المعاينة (اختياري)</label><input id="i_f" type="file" accept="${ACCEPT}">${x.f && !x.f.gone ? `<p class="hint">الملف الحالي: ${esc(x.f.name)}. يبقى ما لم تختر غيره.</p>` : ""}</div><label for="i_l">الدرس (اختياري)</label><input id="i_l" maxlength="150" value="${esc(x.lesson || "")}">${m && m.status !== "wait" ? '<p class="hint">بعد الحفظ يعود البند إلى المعلم ليقرر من جديد، ويبقى قراره السابق محفوظًا.</p>' : ""}`, async () => {
       const q = i => document.getElementById(i), d = { type: m ? m.type : q("i_k").value, title: q("i_t").value, text: q("i_b").value, url: q("i_u").value, lesson: q("i_l").value, opts: q("i_o").value.split("\n") };
+      const F = q("i_f").files[0]; let f = null; const chk = F ? async () => { const S = document.querySelector("#mf [type=submit]"), t = S.textContent; try { f = await upload(p.id, F, x => { S.textContent = `رفع الملف ${Math.round(x * 100)}%`; }); } finally { S.textContent = t; } } : null;
+      if (d.title.trim().length < 2) throw new Error("اكتب عنوان البند."); if (chk) await chk(); if (f) d.f = f;
       if (!m) return addItem(p, d);
       const o = { title: d.title.trim(), text: d.text.trim(), url: d.url.trim(), lesson: d.lesson.trim(), opts: d.opts.map(s => s.trim()).filter(Boolean) };
-      if (o.title.length < 2) throw new Error("اكتب عنوان البند."); if (o.url && !okUrl(o.url)) throw new Error("الرابط يبدأ بـ https:// أو بـ / لصفحة داخل الموقع."); if (m.type === "pick" && o.opts.length < 2) throw new Error("اكتب خيارين على الأقل.");
+      if (o.title.length < 2) throw new Error("اكتب عنوان البند."); if (o.url && !okUrl(o.url)) throw new Error("الرابط يبدأ بـ https:// أو بـ / لصفحة داخل الموقع."); if (m.type === "pick" && o.opts.length < 2) throw new Error("اكتب خيارين على الأقل."); if (f) o.f = f;
+      if (m.type === "rec") { if (!o.opts.length || o.opts.length > 40) throw new Error("اكتب من جملة إلى 40 جملة، كل جملة في سطر."); const was = m.opts || [], R = m.rec || {}; o.rec = {}; o.opts.forEach((t, i) => { const j = was.indexOf(t); if (j >= 0 && R[j]) o.rec[i] = R[j]; }); }
       const b = writeBatch(db); b.update(doc(db, "projects", p.id, "msgs", m.id), { ...o, status: "wait", ans: "", v: (m.v || 1) + 1 }); b.update(doc(db, "projects", p.id), last("a", "بند معدّل: " + o.title)); await b.commit(); });
-    const k = document.getElementById("i_k"); if (k) k.onchange = () => { document.getElementById("i_w").hidden = k.value !== "pick"; }; };
+    const k = document.getElementById("i_k"); if (k) k.onchange = () => { document.getElementById("i_w").hidden = !["pick", "rec"].includes(k.value); document.getElementById("i_ol").textContent = k.value === "rec" ? "الجمل، كل جملة في سطر" : "الخيارات، كل خيار في سطر"; }; filesOn().then(y => { const w = document.getElementById("i_fw"); if (w) w.hidden = !y; }); };
   let unM = null; const listen = () => { if (unM) { unM(); live = live.filter(u => u !== unM); } watch(L, query(collection(db, "projects", p.id, "msgs"), orderBy("at", "desc"), limit(n)), s => { msgs = s.docs.map(d => ({ id: d.id, ...d.data({ serverTimestamps: "estimate" }) })).reverse(); draw(); }, bad); unM = live[live.length - 1]; };
   listen();
   const state = () => { const o = p.status === "open"; $("#pjF").hidden = !o; if (!o) say("هذا المشروع مؤرشف. محتواه محفوظ للقراءة.", true); if (admin) $("#pjA").textContent = o ? "أرشفة" : "إعادة فتح"; }; state();
@@ -154,7 +198,8 @@ export async function adminProjects(v, ctx) {
     box.querySelector("#pjX").innerHTML = L.length ? L.map((p, i) => `<div class="pjr"><div><b>${esc(title(p))}</b><small>${esc(p.teacherName)}${p.ls.length ? " · الدروس: " + p.ls.length : ""}</small></div><div>${esc(p.lastText || "")}<br><small>${p.lastAt ? esc(when(p.lastAt)) : ""}</small></div>${p.aUn ? '<span class="pill blocked">جديد عليك</span>' : ""}<button class="btn sm" type="button" data-p="${i}">فتح</button></div>`).join("") : `<p class="empty">${A.length ? "لا يوجد مشروع مطابق." : "لا مشاريع بعد. يُفتح المشروع تلقائيًا عند أول طلب من المعلم."}</p>`;
     box.querySelectorAll("[data-t]").forEach(b => b.onclick = () => { AF.t = b.dataset.t; list(); });
     box.querySelectorAll("[data-p]").forEach(b => b.onclick = async () => { const p = L[b.dataset.p]; b.disabled = true; try { if (p.fresh) { p.id = await ensureProject({ uid: p.uid, name: p.teacherName }, p.subject, p.stage, "a", p.lastText); } await openProject(box, ctx, p, home); } catch (e) { b.disabled = false; setMsg(box.querySelector("#pjM"), errAr(e)); } }); };
-  const home = () => { stop(); box.innerHTML = `<div class="card pj"><div class="pjh"><h2>مشاريع المعلمين</h2><div><label for="pjQ" style="margin:0 0 4px">بحث</label><input id="pjQ" type="search" value="${esc(AF.q)}" placeholder="المعلم أو المادة أو الدرس"></div></div><div class="pjt" id="pjN"></div><p class="msg" id="pjM" aria-live="polite"></p><div id="pjX"><p class="loading">جارٍ التحميل…</p></div></div>`;
+  const home = () => { stop(); box.innerHTML = `<div class="card pj"><div class="pjh"><h2>مشاريع المعلمين</h2><div><label for="pjQ" style="margin:0 0 4px">بحث</label><input id="pjQ" type="search" value="${esc(AF.q)}" placeholder="المعلم أو المادة أو الدرس"></div></div><div class="pjt" id="pjN"></div><p class="msg" id="pjM" aria-live="polite"></p><div id="pjX"><p class="loading">جارٍ التحميل…</p></div><p class="hint" id="pjZ"></p></div>`;
+    filesOn().then(y => y && usage()).then(z => { const Z = box.querySelector("#pjZ"); if (z && Z) Z.textContent = `مساحة الملفات المستخدمة: ${sizeAr(z.used)} من ${Math.round(z.max / 1073741824)} جيجا. يتوقف الرفع قبل تجاوز المساحة المجانية.`; }).catch(() => {});
     box.querySelector("#pjQ").oninput = e => { AF.q = e.target.value.trim(); list(); };
     watch(box.firstChild, collection(db, "projects"), s => { ps = rows(s); list(); ctx.badge(); }, e => setMsg(box.querySelector("#pjM"), errAr(e))); };
   home();
