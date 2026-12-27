@@ -29,3 +29,6 @@
 @media screen and (prefers-color-scheme:dark){
   :root:not([data-theme="light"]) img.logo{filter:drop-shadow(0 0 2px rgba(255,255,255,.85)) drop-shadow(0 0 14px rgba(255,255,255,.45))}
 }
+
+/* انتقال هادئ بين صفحات الموقع بدل الوميض الأبيض */
+@media (prefers-reduced-motion:no-preference){@view-transition{navigation:auto}::view-transition-old(root),::view-transition-new(root){animation-duration:.18s}}

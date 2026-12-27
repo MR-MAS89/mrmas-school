@@ -1,7 +1,7 @@
 // اتصال الموقع بـ Firebase + أدوات مشتركة – MR.MAS
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut, updatePassword, reauthenticateWithCredential, EmailAuthProvider } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import { getFirestore, initializeFirestore, persistentLocalCache, persistentMultipleTabManager, doc, getDoc, setDoc, updateDoc, addDoc, deleteDoc, collection, query, where, getDocs, serverTimestamp, increment } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import { getDocFromCache, getDocsFromCache, getFirestore, initializeFirestore, persistentLocalCache, persistentMultipleTabManager, doc, getDoc, setDoc, updateDoc, addDoc, deleteDoc, collection, query, where, getDocs, serverTimestamp, increment } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 export const firebaseConfig = {
   apiKey: "AIzaSyCQ8WOWlO5MUNhOR9Kuqp1jbsqrEoH9iY0",
@@ -60,11 +60,18 @@ export function genPw(staff) {
   for (;;) { const s = [...crypto.getRandomValues(new Uint32Array(n))].map(x => A[x % A.length]).join(""); if (!weakPw(s, "", staff)) return s; }
 }
 
+/* القراءة السريعة: النسخة المحفوظة في الجهاز أولًا، والتحقق من الموقع في الخلفية.
+   إن اختلفت بيانات الحساب أو الطلاب أُعيد تحميل الصفحة مرة واحدة. الصلاحيات نفسها في قواعد الحماية */
+async function quick(cache, net, sig) {
+  let c = null; try { c = await cache(); } catch (e) {} if (!c) return net();
+  net().then(n => { if (!sig || sig(n) === sig(c)) return; const K = "mrmas.rl", t = Number(sessionStorage.getItem(K)) || 0; if (Date.now() - t < 15000) return; sessionStorage.setItem(K, Date.now()); location.reload(); }).catch(() => {});
+  return c;
+}
 let _site = null;
-export async function getSite(force) {
+export async function getSite(force, fast) {
   if (_site && !force) return _site;
   try {
-    const s = await getDoc(doc(db, "settings", "site"));
+    const R = doc(db, "settings", "site"), s = await (fast ? quick(async () => { const d = await getDocFromCache(R); return d.exists() ? d : null; }, () => getDoc(R)) : getDoc(R));
     _site = s.exists() ? { ...DEFAULT_SITE, ...s.data(), _exists: true } : { ...DEFAULT_SITE, _exists: false };
   } catch (e) { _site = { ...DEFAULT_SITE, _exists: false, _error: true }; }
   return _site;
@@ -73,21 +80,24 @@ export async function getSite(force) {
 // دخول الضيف (المشرف بلا حساب) يخص صفحة إدارة المسابقة فقط؛ في باقي الصفحات يُعامَل كزائر ويُخرَج
 export function authReady() {
   return new Promise(res => { const u = onAuthStateChanged(auth, x => {
-    u(); if (x && x.isAnonymous && !/arud-live-host/.test(location.pathname)) { signOut(auth).catch(() => {}); return res(null); } res(x); }); });
+    u(); if (x && x.isAnonymous && !/arud-live-host/.test(location.pathname)) { signOut(auth).catch(() => {}); who.set(null); return res(null); } if (!x) who.set(null); res(x); }); });
 }
 
-export async function getMe(uid) {
-  const s = await getDoc(doc(db, "users", uid));
-  return s.exists() ? { id: s.id, ...s.data() } : null;
+export async function getMe(uid, fast) {
+  const R = doc(db, "users", uid), V = s => (s.exists() ? { id: s.id, ...s.data() } : null), net = async () => V(await getDoc(R));
+  return fast ? quick(async () => V(await getDocFromCache(R)), net, m => JSON.stringify(m && [m.role, m.status, m.name, m.email, m.emailOk, m.phoneOk, m.phone, m.subject, m.grades, m.subs, m.schools, m.reqOn])) : net();
 }
 
-export async function myStudents(uid) {
+export async function myStudents(uid, fast) {
   const q = query(collection(db, "students"), where("ownerUid", "==", uid));
-  const r = await getDocs(q);
-  return r.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => (a.name > b.name ? 1 : -1));
+  const V = r => r.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => (a.name > b.name ? 1 : -1)), net = async () => V(await getDocs(q));
+  return fast ? quick(async () => { const L = V(await getDocsFromCache(q)); return L.length ? L : null; }, net, L => JSON.stringify(L.map(s => [s.id, s.status, s.name, s.grade, s.section, s.school, s.gender]))) : net();
 }
 
 const KEY = "mrmas.sid";
+// ما يظهر في الترويسة قبل اكتمال التحقق من الدخول (assets/who.js)
+export const who = { get: () => { try { return JSON.parse(localStorage.getItem("mrmas.who") || "null"); } catch (e) { return null; } },
+  set: v => { try { v ? localStorage.setItem("mrmas.who", JSON.stringify(v)) : localStorage.removeItem("mrmas.who"); } catch (e) {} } };
 export const activeSid = { get: () => { try { return localStorage.getItem(KEY); } catch (e) { return null; } },
   set: v => { try { v ? localStorage.setItem(KEY, v) : localStorage.removeItem(KEY); } catch (e) {} } };
 
