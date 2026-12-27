@@ -159,8 +159,9 @@ import { BOOK_SEED } from "../assets/books-seed.js";
 import { SEED as PSEED, pick as pPick, editorHTML as pEditor, bindEditor as pBind, readEditor as pRead, slugOf } from "../assets/tprofile.js";
 import { CONTACTS, cardEditor, readCard, pickCard, publicCard, shortName, sameTeacher } from "../assets/tcard.js";
 import { joinAdmin, joinCount, joinDone, waLink } from "../assets/join.js";
-import { adminProjects, teacherProjects, projectsCount } from "../assets/projects.js";
-import { teacherRequests, adminRequests, requestsCount, declOf, limitOf } from "../assets/requests.js";
+import { adminProjects, teacherProjects, projectsCount, leaveProject } from "../assets/projects.js";
+import { teacherRequests, adminRequests, requestsCount, declOf, limitOf, planDocs } from "../assets/requests.js";
+import { matchPlan, fillLessons } from "../assets/plans.js";
 import { classEditor, myClasses, loadClasses, pendingClasses, targetHTML } from "../assets/classes.js";
 import { quizFor, subsOf, subNames, teaches, subFields } from "../assets/fb.js";
 import { MODES, quizState, finalScore, weighted, wMax, countLabel, gradeLabel, DEFAULT_SCALE, toDate, fmtDate, r2, minAr } from "../assets/fb.js";
@@ -221,7 +222,7 @@ if (!isAdmin && !isTeacher && !isPrincipal && !isSupervisor) { main.innerHTML = 
 await emailGate(user, me, site, async () => { await signOut(auth); location.href = "../"; });
 
 /* ========== الهيكل ========== */
-const TABS = isSupervisor ? [SPERM.results && ["pr", "النتائج والتقارير"], SPERM.progress && ["sp", "تقدم المنهاج"], SPERM.content && ["sk", "الدروس والاختبارات"], SPERM.notes && ["no", "ملاحظاتي للمعلمين"], SPERM.compare && ["sm", "المقارنة بين المدارس"], SPERM.live && ["sl", "المسابقات المباشرة"]].filter(Boolean) : isPrincipal ? [["st", "الطلاب"], ["te", "المعلمون"], ["pr", "النتائج والتقارير"], ["sc", "بيانات المدرسة"], ["pg", "صفحات المدرسة"], ["no", "ملاحظات المشرفين"], ["sx", "الإحصاءات"]] : isAdmin ? [["st", "الطلاب"], ["ls", "الدروس والخطة"], ["qz", "الاختبارات"], ["lv", "المسابقات المباشرة"], ["rp", "التقارير"], ["nt", "التنبيهات المرسلة"], ["bk", "الرزم والكتب"], ["te", "المعلمون"], ["rq", "طلبات الدروس"], ["pj", "مشاريع المعلمين"], ["pg", "صفحات المدارس"], ["no", "ملاحظات المشرفين"], ["se", "الإعدادات"], ["sx", "الإحصاءات"]] : [["st", "الطلاب"], ["cl", "شُعبي"], ["ls", "الدروس والخطة"], me.reqOn && ["rq", "طلب تجهيز درس"], me.reqOn && ["pj", "مشاريعي"], ["qz", "الاختبارات"], ["lv", "المسابقات المباشرة"], ["rp", "التقارير"], ["nt", "التنبيهات المرسلة"], ["pg", "اقتراحات لصفحات المدرسة"], ["no", "ملاحظات المشرف"], ["sx", "الإحصاءات"], ["pf", "ملفي الشخصي"]].filter(Boolean);
+const TABS = isSupervisor ? [SPERM.results && ["pr", "النتائج والتقارير"], SPERM.progress && ["sp", "تقدم المنهاج"], SPERM.content && ["sk", "الدروس والاختبارات"], SPERM.notes && ["no", "ملاحظاتي للمعلمين"], SPERM.compare && ["sm", "المقارنة بين المدارس"], SPERM.live && ["sl", "المسابقات المباشرة"]].filter(Boolean) : isPrincipal ? [["st", "الطلاب"], ["te", "المعلمون"], ["pr", "النتائج والتقارير"], ["sc", "بيانات المدرسة"], ["pg", "صفحات المدرسة"], ["no", "ملاحظات المشرفين"], ["sx", "الإحصاءات"]] : isAdmin ? [["st", "الطلاب"], ["ls", "الدروس والخطة"], ["qz", "الاختبارات"], ["lv", "المسابقات المباشرة"], ["rp", "التقارير"], ["nt", "التنبيهات المرسلة"], ["bk", "الرزم والكتب"], ["te", "المعلمون"], ["rq", "طلبات الدروس"], ["pj", "مشاريع المعلمين"], ["pg", "صفحات المدارس"], ["no", "ملاحظات المشرفين"], ["se", "الإعدادات"], ["sx", "الإحصاءات"]] : [["st", "الطلاب"], ["cl", "شُعبي"], ["ls", "الدروس والخطة"], me.reqOn && ["rq", "طلب تجهيز درس"], me.reqOn && ["pj", "مشاريعي"], ["qz", "الاختبارات"], CHAL_COMPS.some(c => teaches(me, c.subject, c.grade)) && ["lv", "المسابقات المباشرة"], ["rp", "التقارير"], ["nt", "التنبيهات المرسلة"], ["pg", "اقتراحات لصفحات المدرسة"], ["no", "ملاحظات المشرف"], ["sx", "الإحصاءات"], ["pf", "ملفي الشخصي"]].filter(Boolean);
 const ICO = { pg: "school", no: "note", sm: "scale", sl: "trophy", sp: "trend", sk: "book", pr: "chart", sc: "school", st: "users", ls: "book", qz: "quiz", lv: "trophy", rp: "file", nt: "bell", bk: "book", sx: "chart", te: "teacher", cl: "users", se: "set", pf: "teacher", rq: "pen", pj: "chat" }, MAIN_K = ["st", "cl", "ls", "qz", "lv", "rp", "nt", "bk", "sx", "pr", "sc", "sp", "sk", "no", "sm", "sl", "pg", "rq", "pj"];
 // مظهر اللوحة: الفاتح هو الأساس، ويُحفظ اختيار كل مستخدم على جهازه
 const themeNow = () => { try { return localStorage.getItem("mrmasAdmTheme") || "light"; } catch (e) { return "light"; } };
@@ -256,9 +257,21 @@ dim.onclick = () => setSide(false);
 addEventListener("keydown", e => { if (e.key === "Escape" && !side.hidden && !wide()) setSide(false); });
 matchMedia("(min-width:901px)").addEventListener("change", () => setSide(wide() && LS("mrmasAdmSide") !== "0"));
 setSide(wide() && LS("mrmasAdmSide") !== "0");
-let tab = TABS.some(x => x[0] === LS("mrmasAdmTab")) ? LS("mrmasAdmTab") : (TABS[0] ? TABS[0][0] : "none");
+// القسم المفتوح محفوظ في رابط الصفحة، فيعمل زر الرجوع داخل اللوحة: #القسم أو #pj/المشروع
+const okTab = k => TABS.some(x => x[0] === k), route = () => { const [k, s = ""] = location.hash.slice(1).split("/"); return { k, s }; };
+let tab = okTab(route().k) ? route().k : okTab(LS("mrmasAdmTab")) ? LS("mrmasAdmTab") : (TABS[0] ? TABS[0][0] : "none"), sub = tab === route().k ? route().s : "";
+const put = (push, from) => history[push ? "pushState" : "replaceState"]({ from: from || "" }, "", "#" + tab + (sub ? "/" + sub : ""));
+function go(k, s = "", push = true) { if (push && (k !== tab || s !== sub)) { tab = k; sub = s; put(true); } tab = k; sub = s; LSet("mrmasAdmTab", tab); mark(); if (!wide()) setSide(false); scrollTo(0, 0); show(); }
+put(false);
+addEventListener("popstate", () => { const r = route();
+  // الرجوع يغلق النافذة أو القائمة المفتوحة أولًا
+  if (!$("#mod").hidden) { $("#mod").hidden = true; return put(true); }
+  if (!side.hidden && !wide()) { setSide(false); return put(true); }
+  if (r.k === tab && r.s === sub || !okTab(r.k)) return;
+  if (!mayLeave()) return put(true);
+  go(r.k, r.s, false); });
 const mark = () => { side.querySelectorAll("button[data-k]").forEach(x => x.classList.toggle("on", x.dataset.k === tab)); $("#cur").textContent = (TABS.find(x => x[0] === tab) || [, ""])[1]; $("#curs").textContent = "لوحة التحكم"; };
-side.querySelectorAll("button[data-k]").forEach(b => b.onclick = () => { if (!mayLeave()) return; tab = b.dataset.k; LSet("mrmasAdmTab", tab); mark(); if (!wide()) setSide(false); scrollTo(0, 0); show(); });
+side.querySelectorAll("button[data-k]").forEach(b => b.onclick = () => { if (mayLeave()) go(b.dataset.k); });
 mark();
 // عداد الزوار
 const fmtN = n => Number(n || 0).toLocaleString("en-US");
@@ -270,7 +283,7 @@ setTimeout(() => { reqCtx.badge(); pjCtx.badge(); }, 0);
 const cctx = { user, isAdmin, schools: PS };
 async function joinBadge() { const el = $("#b_te"); if (!el || !(isAdmin || isPrincipal)) return; try { const n = (isAdmin ? await joinCount() : 0) + await pendingClasses(cctx).catch(() => 0); el.innerHTML = n ? ` <span class="pill pending">${n}</span>` : ""; } catch (e) { console.warn("join", e); } }
 joinBadge();
-$("#visQ").onclick = () => { if (!mayLeave()) return; tab = "sx"; LSet("mrmasAdmTab", tab); mark(); if (!wide()) setSide(false); scrollTo(0, 0); show(); };
+$("#visQ").onclick = () => { if (mayLeave()) go("sx"); };
 function visitsCard(m) {
   const now = new Date(), day = n => { const d = new Date(now); d.setDate(d.getDate() - n); return dayKey(d); };
   const sum = ks => ks.reduce((a, k) => a + (m[k] || 0), 0), range = n => Array.from({ length: n }, (_, i) => day(i));
@@ -313,7 +326,7 @@ async function loadTeachers() {
 }
 
 function show() {
-  const v = $("#v");
+  const v = $("#v"); leaveProject();
   try { ({ st: vStudents, ls: vLessons, qz: vQuizzes, lv: vLive, rp: vReports, nt: vNotices, bk: vBooks, te: vTeachers, se: vSettings, rq: vRequests, pj: vProjects, cl: x => myClasses(x, { ctx: cctx, me, site }), pf: vMyProfile, sx: vStats, pr: vPResults, sc: vPSchool, sp: vSProgress, sk: vSContent, no: vNotes, pg: vPages, sm: vSCompare, sl: vSLive, none: x => x.innerHTML = '<div class="card center"><h2>لم تُحدَّد لك صلاحيات بعد</h2><p class="hint">تواصل مع مالك الموقع.</p></div>' })[tab](v); }
   catch (er) { v.innerHTML = `<p class="msg err">${esc(errAr(er))}</p>`; }
 }
@@ -628,11 +641,11 @@ async function vLessons(v) {
     <b>${view.length} دروس</b>
     <span style="display:flex;gap:8px;flex-wrap:wrap">
      ${isAdmin && !all.length ? `<button class="btn sm ok" id="seed">⬇ استيراد خطة العاشر – الفصل الأول (${SEED.length} درسًا)</button>` : ""}
-     ${isAdmin && all.length ? '<button class="btn sm ghost" id="ltAll">معلمو الدروس</button>' : ""}<button class="btn sm ghost" id="prog">📊 تقدم الطلاب</button><button class="btn gold sm" id="addL">+ إضافة درس</button></span></div>
+     ${isAdmin && all.length ? '<button class="btn sm ghost" id="ltAll">معلمو الدروس</button>' : ""}<button class="btn sm ghost" id="prog">📊 تقدم الطلاب</button><button class="btn sm" id="plA" type="button" hidden></button><button class="btn gold sm" id="addL">+ إضافة درس</button></span></div>
    <div class="tblw"><table class="tbl cards"><thead><tr><th>#</th><th>الدرس</th><th>المواد</th><th>الفترة المخططة</th><th>الحالة</th><th>يظهر للطلاب</th><th>إجراءات</th></tr></thead><tbody>
    ${view.length ? view.map((l, i) => { const st = lessonStatus(l); return `<tr>
      <td><div class="acts" style="align-items:center"><b>${i + 1}</b><span style="display:flex;flex-direction:column"><button class="mv" data-up="${l.id}" ${i && isAdmin ? "" : "disabled"} aria-label="أعلى">▲</button><button class="mv" data-dn="${l.id}" ${i < view.length - 1 && isAdmin ? "" : "disabled"} aria-label="أسفل">▼</button></span></div></td>
-     <td><b>${esc(l.title)}</b>${l.isNew ? ' <span class="pill pending">جديد</span>' : ""}<br><small style="color:var(--mut)">${l.unit ? esc(l.unit) + " · " : ""}${esc(l.category || "")}${l.term == 2 ? " · الفصل الثاني" : ""}</small></td>
+     <td><b>${esc(l.title)}</b>${l.isNew ? ' <span class="pill pending">جديد</span>' : ""}<br><small style="color:var(--mut)">${[l.unit, l.category, l.term == 2 && "الفصل الثاني"].filter(Boolean).map(esc).join(" · ")}</small></td>
      <td>${(l.materials || []).map(m => (KINDS[m.kind] || "").split(" ")[0]).join(" ") || "—"}</td>
      <td><small>${l.plannedFrom ? fmtDay(l.plannedFrom) + " – " + fmtDay(l.plannedTo) : "—"}</small></td>
      <td><span class="pill ${st.c}">${st.t}</span></td>
@@ -641,9 +654,9 @@ async function vLessons(v) {
       ${canEdit(l) ? `<button class="btn sm ghost" data-le="${l.id}">تعديل</button>` : ""}<button class="btn sm ghost" data-lcp="https://mrmas.school/lessons.html?lesson=${l.id}" title="رابط يفتح هذا الدرس مباشرة في الموقع">🔗 نسخ رابط الدرس</button></div></td></tr>`; }).join("")
     : `<tr><td colspan="7" class="empty">لا توجد دروس لهذه المادة والصف بعد.</td></tr>`}</tbody></table></div>
    <p class="hint">تُرتَّب الدروس هنا وفي صفحة المواد حسب بداية «الفترة المخططة» في الخطة الفصلية، والأسهم ▲▼ للدروس التي بلا فترة أو بالفترة نفسها.</p>
-   ${isAdmin || view.every(canEdit) ? "" : '<p class="hint">الدروس التي أعدّتها الإدارة لا تُعدَّل من هنا. إن لاحظت خطأ في درس فأخبر إدارة الموقع.</p>'}<p class="hint">الدرس الذي يحتوي على مادة واحدة على الأقل ويكون «ظاهرًا» يظهر في الصفحة الرئيسية لطلاب صفه. والدروس المخفية تبقى في الخطة ولا تظهر في المواد.</p>`;
+   ${isAdmin || view.every(canEdit) ? "" : '<p class="hint">الدروس التي أعدّتها الإدارة لا تُعدَّل من هنا. إن لاحظت خطأ في درس فأخبر إدارة الموقع.</p>'}<p class="hint">الدرس الذي يحتوي على مادة واحدة على الأقل ويكون «ظاهرًا» يظهر لطلاب صفه، والدرس الفارغ لا يظهر لهم. والدروس المخفية تبقى في الخطة ولا تظهر في المواد.</p>`;
   v.querySelectorAll("[data-l]").forEach(el => el.onchange = () => { LF[el.dataset.l] = el.value; vLessons(v); });
-  $("#addL").onclick = () => lessonForm(null, v);
+  $("#addL").onclick = () => lessonForm(null, v); planButton(v);
   $("#prog").onclick = () => vProgress(v);
   if ($("#ltAll")) $("#ltAll").onclick = () => lessonTeachers(v).catch(er => alert(errAr(er)));
   if ($("#seed")) $("#seed").onclick = async () => {
@@ -675,6 +688,15 @@ async function vLessons(v) {
   v.querySelectorAll("[data-up]").forEach(b => b.onclick = () => move(b.dataset.up, -1));
   v.querySelectorAll("[data-dn]").forEach(b => b.onclick = () => move(b.dataset.dn, 1));
 }
+
+// دروس الخطة الفصلية للمادة والصف: الناقص منها، وإضافته
+const planOf = async (s, g) => (await planDocs({ me, uid: user.uid }, Number(g), s)).filter(p => p.kind === "plan" && p.items);
+async function addPlanLessons(s, g, tMain) { const [P, L] = await Promise.all([planOf(s, g), getLessons({ grade: Number(g), subject: s })]); if (!P.length) return 0;
+  if (isAdmin && !teachers.length) await loadTeachers();
+  if (isAdmin && !tMain) { const T = teachers.filter(t => t.status !== "blocked" && teaches(t, s, g)); tMain = (L.find(l => l.tMain) || {}).tMain || (T.length === 1 ? T[0].id : ""); }
+  return fillLessons(P, L, { uid: user.uid, tMain, admin: isAdmin }); }
+async function planButton(v) { const b = v.querySelector("#plA"); if (!b) return; const s = LF.sub, g = LF.g; try { const P = await planOf(s, g), n = matchPlan(P, lessons).filter(r => !r.l).length; if (!b.isConnected || !n) return;
+    b.hidden = false; b.textContent = `إضافة دروس الخطة (${n})`; b.onclick = async () => { b.disabled = true; try { await addPlanLessons(s, g); vLessons(v); } catch (er) { alert(errAr(er)); b.disabled = false; } }; } catch (er) { console.warn("plan", er); } }
 
 async function lessonForm(l, v) {
   const P = isAdmin ? await lessonPeople().catch(() => []) : [];
@@ -719,6 +741,8 @@ async function lessonForm(l, v) {
     if (l) await updateDoc(doc(db, "lessons", l.id), data);
     else lid = (await addDoc(collection(db, "lessons"), { ...data, order: lessons.length + 1, taughtAt: null, createdBy: user.uid, createdAt: serverTimestamp() })).id;
     await lessonNotices(l, data, lid);
+    // أول درس يُضاف للمادة والصف تُضاف معه بقية دروس الخطة الفصلية فارغة، ولا يراها الطلاب حتى تُضاف لها مادة
+    if (!l && !lessons.some(x => x.planKey)) await addPlanLessons(data.subject, data.grade, data.tMain).catch(er => console.warn("plan", er));
     vLessons(v);
   });
   const drawM = () => {
@@ -1390,7 +1414,8 @@ async function vProfiles(v) {
 /* ========== طلبات تجهيز الدروس ========== */
 const reqCtx = { me, uid: user.uid, isAdmin, openModal, get site() { return site; }, teachers: () => teachers,
   badge: async () => { const el = $("#b_rq"); if (!el) return; try { const n = await requestsCount(reqCtx); el.innerHTML = n ? ` <span class="pill pending">${n}</span>` : ""; } catch (e) { console.warn("requests", e); } } };
-const pjCtx = { me, uid: user.uid, isAdmin, openModal, get site() { return site; },
+const pjCtx = { me, uid: user.uid, isAdmin, openModal, get sub() { return tab === "pj" ? sub : ""; },
+  route: id => { sub = id; put(true, "list"); }, home: () => { if (history.state && history.state.from === "list") history.back(); else go("pj"); }, get site() { return site; },
   badge: async () => { const el = $("#b_pj"); if (!el) return; try { const n = await projectsCount(pjCtx); el.innerHTML = n ? ` <span class="pill pending">${n}</span>` : ""; } catch (e) { console.warn("projects", e); } } };
 async function vProjects(v) { try { await (isAdmin ? adminProjects : teacherProjects)(v, pjCtx); } catch (e) { v.innerHTML = `<p class="msg err">${esc(errAr(e))}</p>`; } }
 async function vRequests(v) { if (isAdmin && !teachers.length) await loadTeachers(); return isAdmin ? adminRequests(v, reqCtx) : teacherRequests(v, reqCtx); }

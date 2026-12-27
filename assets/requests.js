@@ -8,6 +8,7 @@ import { bookCmp, bookLinks, bookTitle, bookSubject, termName, packName } from "
 import { icon } from "./icons.js";
 import { setMsg } from "./ui.js";
 import { ensureProject, stageOf } from "./projects.js";
+import { missingPlans, addPlans } from "./plans.js";
 
 export const REQ_LIMIT = 4;
 export const DEFAULT_DECL = `مشاركتي في مراجعة المواد وتدقيقها تطوعية، ولا أطالب بمقابل مادي عنها.
@@ -50,7 +51,7 @@ const pairsOf = me => subNames(me).flatMap(s => (subsOf(me)[s] || []).map(g => [
 const pairOpts = (P, s, g, only) => P.map(([a, b], i) => (only && a !== only ? "" : `<option value="${i}" ${a === s && b == g ? "selected" : ""}>${new Set(P.map(x => x[0])).size > 1 ? esc(a) + " – " : ""}${GRADES[b - 1]}</option>`)).join("");
 
 /* ===== الموارد ===== */
-async function planDocs(ctx, g, sub) {
+export async function planDocs(ctx, g, sub) {
   const C = collection(db, "teachRes"), me = ctx.me, base = [where("ownerUid", "==", ""), where("visible", "==", true), where("subject", "==", sub), where("grade", "==", g)], sch = me.schools || [];
   const qs = [getDocs(query(C, where("ownerUid", "==", ctx.uid)))];
   if (sch.length) qs.push(getDocs(query(C, ...base, where("school", "==", ""))), getDocs(query(C, ...base, where("school", "in", sch.slice(0, 30)))));
@@ -71,12 +72,13 @@ function planForm(ctx, p, o) {
    ${admin ? `<label for="pl_c">المؤسسة</label><select id="pl_c"><option value="">كل المدارس</option>${(ctx.site.schools || []).map(s => `<option ${s === p.school ? "selected" : ""}>${esc(s)}</option>`).join("")}</select>` : ""}
    <label for="pl_u">رابط الملف (اختياري)</label><input id="pl_u" dir="ltr" maxlength="500" value="${esc(p.url || "")}" placeholder="https://drive.google.com/…">
    <label for="pl_i">دروس الخطة (اختياري)</label><textarea id="pl_i" rows="6" maxlength="8000" aria-describedby="pl_h">${esc(p.items || "")}</textarea>
-   <p class="hint" id="pl_h">كل درس في سطر، ويمكن إضافة موعده: الدرس | الأسبوع الأول. تظهر هذه الدروس للاختيار منها عند طلب درس.</p>
+   <p class="hint" id="pl_h">كل درس في سطر، ويمكن إضافة موعده وفرعه ووحدته: الدرس | الأسبوع 1 | القواعد | الوحدة الأولى. تظهر هذه الدروس عند طلب درس، وتُضاف إلى «الدروس والخطة» مع أول درس للمادة والصف.</p>
    ${admin ? `<label class="ck"><input type="checkbox" id="pl_v" ${p.id ? (p.visible ? "checked" : "") : "checked"}> ظاهر للمعلمين</label>` : ""}`, async () => {
     const val = i => document.getElementById(i), d = { kind: admin ? val("pl_k").value : "plan", title: val("pl_t").value.trim(), subject: admin ? val("pl_s").value : P[val("pl_g").value][0], grade: admin ? Number(val("pl_g").value) : P[val("pl_g").value][1], term: Number(val("pl_r").value), school: admin ? val("pl_c").value : "", url: val("pl_u").value.trim(), items: val("pl_i").value.trim(), visible: admin ? val("pl_v").checked : true, ownerUid: admin ? (p.ownerUid || "") : ctx.uid, updatedAt: serverTimestamp() };
     if (d.title.length < 3) throw new Error("اكتب عنوانًا من 3 أحرف على الأقل.");
     if (d.url && !/^https:\/\//i.test(d.url)) throw new Error("الرابط يبدأ بـ https://");
     if (!d.url && !d.items) throw new Error("أضف رابط الملف أو اكتب دروس الخطة.");
+    if (admin && p.track) d.track = p.track;
     if (p.id) await setDoc(doc(db, "teachRes", p.id), d); else await addDoc(collection(db, "teachRes"), d);
     await o.done(d);
   });
@@ -231,7 +233,7 @@ export async function adminRequests(v, ctx) {
   const drawB = () => {
     const L = res.filter(p => p.subject === AF.sub && p.grade == AF.g), nm = id => (ctx.teachers().find(t => t.id === id) || {}).name || "معلم";
     const sw = (a, id, on, t) => `<label class="sw"><input type="checkbox" data-${a}="${id}" ${on ? "checked" : ""} aria-label="إظهار ${esc(t)} للمعلمين"><span></span></label>`;
-    B.innerHTML = `<div class="card" style="margin-top:16px"><div class="rqh"><h2>موارد المعلمين</h2><button class="btn sm" type="button" id="abA">+ إضافة خطة أو مرجع</button></div><p class="hint">يظهر المورد تلقائيًا في لوحة كل معلم يدرّس المادة والصف. المفتاح يُظهر المورد للمعلمين أو يخفيه.</p>
+    B.innerHTML = `<div class="card" style="margin-top:16px"><div class="rqh"><h2>موارد المعلمين</h2><span style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn sm gold" type="button" id="abP" hidden></button><button class="btn sm" type="button" id="abA">+ إضافة خطة أو مرجع</button></span></div><p class="hint">يظهر المورد تلقائيًا في لوحة كل معلم يدرّس المادة والصف. المفتاح يُظهر المورد للمعلمين أو يخفيه.</p>
      <div class="filters"><div><label for="abS">المادة</label><select id="abS">${(site.subjects || []).map(s => `<option ${s === AF.sub ? "selected" : ""}>${esc(s)}</option>`).join("")}</select></div><div><label for="abG">الصف</label><select id="abG">${GRADES.map((x, i) => `<option value="${i + 1}" ${i + 1 == AF.g ? "selected" : ""}>${x}</option>`).join("")}</select></div></div>
      <h3 class="rqs">الرزم والكتب</h3>${bk.length ? `<div class="rql">${bk.map(b => `<div class="rqi">${icon("book", "", 22)}<div><b>${esc(bookTitle(b))}</b><small>${[b.track, termName(b), packName(b)].filter(Boolean).map(esc).join(" · ")}</small></div>${sw("bv", b.id, !b.hideT, bookTitle(b))}</div>`).join("")}</div><p class="hint">إخفاء الرزمة هنا يخصّ صفحة المعلم فقط، وتبقى ظاهرة في مكتبة الرزم للجميع.</p>` : '<p class="hint">لا توجد رزم لهذه المادة في هذا الصف. أضفها من «الرزم والكتب».</p>'}
      <h3 class="rqs">الخطط والمراجع</h3>${L.length ? `<div class="rql">${L.map(p => `<div class="rqi">${icon(p.kind === "ref" ? "file" : "cal", "", 22)}<div><b>${esc(p.title)}</b><small>${[p.kind === "ref" ? "مرجع" : "خطة", termName(p), p.ownerUid ? "أضافها " + nm(p.ownerUid) : p.school || "كل المدارس"].filter(Boolean).map(esc).join(" · ")}</small></div>${p.url && /^https:\/\//i.test(p.url) ? `<a class="btn sm ghost" href="${esc(p.url)}" target="_blank" rel="noopener">فتح الملف</a>` : ""}${p.ownerUid ? "" : `<button class="btn sm ghost" type="button" data-pe="${p.id}">تعديل</button><button class="btn sm no" type="button" data-pd="${p.id}">حذف</button>${sw("pv", p.id, p.visible, p.title)}`}</div>`).join("")}</div>` : '<p class="hint">لم تُضف خطة لهذه المادة والصف بعد.</p>'}<p class="msg" id="abM" aria-live="polite"></p></div>`;
@@ -240,6 +242,7 @@ export async function adminRequests(v, ctx) {
     B.querySelector("#abG").onchange = async e => { AF.g = Number(e.target.value); try { await loadB(); drawB(); } catch (er) { fail(er); } };
     const o = { admin: true, sub: AF.sub, g: AF.g, done: async d => { AF.sub = d.subject; AF.g = d.grade; await again(); } };
     B.querySelector("#abA").onclick = () => planForm(ctx, null, o);
+    missingPlans(ctx.site.subjects || []).then(L => { const b = B.querySelector("#abP"); if (!b || !L.length) return; b.hidden = false; b.textContent = `إضافة الخطط الفصلية الجاهزة (${L.length})`; b.onclick = async () => { b.disabled = true; try { await addPlans(L); await again(); } catch (e) { fail(e); b.disabled = false; } }; }).catch(() => {});
     B.querySelectorAll("[data-pe]").forEach(b => b.onclick = () => planForm(ctx, P(b.dataset.pe), o));
     B.querySelectorAll("[data-pd]").forEach(b => b.onclick = async () => { const p = P(b.dataset.pd); if (!confirm(`حذف «${p.title}» نهائيًا؟ يختفي من لوحات المعلمين.`)) return; try { await deleteDoc(doc(db, "teachRes", p.id)); await again(); } catch (e) { fail(e); } });
     const sws = (a, col, f, inv) => B.querySelectorAll(`[data-${a}]`).forEach(c => c.onchange = async () => { c.disabled = true; try { await updateDoc(doc(db, col, c.dataset[a]), { [f]: inv ? !c.checked : c.checked }); const x = (col === "books" ? bk : res).find(y => y.id === c.dataset[a]); x[f] = inv ? !c.checked : c.checked; ok(c.checked ? "أصبح المورد ظاهرًا للمعلمين ✓" : "أُخفي المورد عن المعلمين ✓"); } catch (e) { c.checked = !c.checked; fail(e); } c.disabled = false; });

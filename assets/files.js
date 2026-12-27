@@ -48,7 +48,7 @@ export function fileUrl(k) {
   return mem.get(k);
 }
 export async function download(k, name) { const a = document.createElement("a"); a.href = await fileUrl(k); a.download = name || k.split("/").pop(); document.body.append(a); a.click(); a.remove(); }
-export async function removeFile(k) { const r = await fetch(API + k, { method: "DELETE", headers: { Authorization: "Bearer " + await tok() } }); if (!r.ok) throw await fail(r); mem.delete(k); try { await (await caches.open(BOX)).delete(cu(k)); } catch (e) {} }
+export async function removeFile(k) { const r = await fetch(API + k, { method: "DELETE", headers: { Authorization: "Bearer " + await tok() } }); if (!r.ok && r.status !== 404) throw await fail(r); mem.delete(k); try { await (await caches.open(BOX)).delete(cu(k)); } catch (e) {} }
 
 /* ===== التسجيل ===== */
 let cur = null;
