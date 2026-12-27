@@ -106,7 +106,7 @@ body.sopen #main{margin-right:240px}
 .lkg{border-top:1px solid var(--line);margin-top:12px;padding-top:12px}.lkc{list-style:none;display:flex;flex-wrap:wrap;gap:8px;padding:0;margin:8px 0 0}
 .lkc li{display:flex;align-items:center;gap:4px;background:var(--tint);border-radius:var(--r-s);padding:0 12px;min-height:36px;font-weight:700;font-size:14px}.lkc li.wait{background:none;border:1.5px dashed var(--line)}.lkc small{color:var(--mut);font-weight:400}
 .lkc button{font:inherit;border:0;background:none;color:var(--mut);cursor:pointer;min-width:36px;min-height:36px;margin-inline-end:-12px}.lkc button:hover{color:var(--no)}
-.sbb{border:1.5px solid var(--line);border-radius:var(--r-s);padding:8px 16px 16px;margin:12px 0;min-width:0}.sbb legend{font-weight:700;padding:0 8px}.sbb .lbl{display:block;font-weight:700;margin:12px 0 4px}.sbb select{margin:0}
+.sbb{border:1.5px solid var(--line);border-radius:var(--r-s);padding:8px 16px 16px;margin:12px 0;min-width:0}.sbb legend{font-weight:700;padding:0 8px}.sbb .lbl{display:block;font-weight:700;margin:12px 0 4px}.sbb select{margin:0}.sbn{margin-top:12px}.sbn label{margin:0}.sbn input{margin-top:4px}
 .lkf{border:1.5px dashed var(--line);border-radius:var(--r-s);padding:12px 16px;margin-top:12px}.lkf .acts{margin-top:12px;flex-wrap:wrap}.lkf .lbl{display:block;font-weight:700;margin:12px 0 4px}.lkf>:first-child{margin-top:0}
 #tcBox h3,#v .card>h3{font-size:17px;margin:16px 0 4px}
 .fbI{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 8px}.fbI button{width:40px;height:40px;border-radius:var(--r-m);border:2px solid var(--line,#e3e8f2);background:none;cursor:pointer;display:grid;place-items:center;color:inherit}
@@ -1295,25 +1295,37 @@ document.addEventListener("change", e => { const t = e.target; if (!t.closest ||
   else if (t.checked) a.checked = false;
   if (![...box.querySelectorAll("input")].some(x => x.checked)) a.checked = true; });
 // مواد المعلم وصفوف كل مادة: الأولى أساسية، وإضافة مادة أخرى لمدير الموقع وحده
-function subBlocks(m, main, blank) {
+function subBlocks(m, main, blank, fresh) {
   const K = Object.keys(m).sort((a, b) => (b === main) - (a === main));
-  return `<div id="t_subs">${(K.length ? K : [""]).map((s, i) => subBlock(s, i, m[s] || [], blank)).join("")}</div>${isAdmin ? '<button type="button" class="btn sm ghost" data-sba>+ مادة أخرى</button>' : ""}`;
+  return `<div id="t_subs">${(K.length ? K : [""]).map((s, i) => subBlock(s, i, m[s] || [], blank, i ? undefined : fresh)).join("")}</div>${isAdmin ? '<button type="button" class="btn sm ghost" data-sba>+ مادة أخرى</button>' : ""}`;
 }
-const subBlock = (s, i, gs, blank) => `<fieldset class="sbb"><legend>${i ? "مادة إضافية" : "المادة الأساسية"}</legend><div class="lkh"><select aria-label="${i ? "المادة الإضافية" : "المادة الأساسية"}">${blank && !s ? '<option value="">اختر المادة</option>' : ""}${s && !(site.subjects || []).includes(s) ? `<option selected>${esc(s)}</option>` : ""}${subjOpts(s)}</select>${i ? '<button type="button" class="btn sm ghost" data-sbx>حذف المادة</button>' : ""}</div><span class="lbl">صفوفها</span>${gradeChecks(gs)}</fieldset>`;
+// NEW_SUB: مادة غير مسجلة في الموقع، يكتب مدير الموقع اسمها فتُضاف إلى مواد الموقع عند الحفظ
+const NEW_SUB = "+", sbKey = x => x.replace(/[\u064B-\u0652\u0640]/g, "").replace(/[أإآ]/g, "ا").replace(/ة/g, "ه").replace(/ى/g, "ي").replace(/\s+/g, " ").trim();
+const subBlock = (s, i, gs, blank, fresh) => `<fieldset class="sbb"><legend>${i ? "مادة إضافية" : "المادة الأساسية"}</legend><div class="lkh"><select aria-label="${i ? "المادة الإضافية" : "المادة الأساسية"}">${blank && !s ? '<option value="">اختر المادة</option>' : ""}${s && !(site.subjects || []).includes(s) ? `<option selected>${esc(s)}</option>` : ""}${subjOpts(s)}${isAdmin ? `<option value="${NEW_SUB}" ${fresh !== undefined ? "selected" : ""}>+ مادة جديدة…</option>` : ""}</select>${i ? '<button type="button" class="btn sm ghost" data-sbx>حذف المادة</button>' : ""}</div>${isAdmin ? `<div class="sbn" ${fresh !== undefined ? "" : "hidden"}><label>اسم المادة الجديدة<input maxlength="60" value="${esc(fresh || "")}"></label><p class="hint">تُضاف إلى مواد الموقع عند الحفظ.</p></div>` : ""}<span class="lbl">صفوفها</span>${gradeChecks(gs)}</fieldset>`;
 document.addEventListener("click", e => { const a = e.target.closest && e.target.closest("#mb [data-sba], #mb [data-sbx]"); if (!a) return;
   if ("sbx" in a.dataset) { a.closest(".sbb").remove(); return; }
   const used = [...document.querySelectorAll("#t_subs select")].map(x => x.value), s = (site.subjects || []).find(x => !used.includes(x));
-  if (!s) return setMsg($("#mmsg"), "أُضيفت كل مواد الموقع."); const box = $("#t_subs"); box.insertAdjacentHTML("beforeend", subBlock(s, 1, [])); box.lastElementChild.querySelector("select").focus(); });
+  const box = $("#t_subs"); box.insertAdjacentHTML("beforeend", s ? subBlock(s, 1, []) : subBlock("", 1, [], false, "")); box.lastElementChild.querySelector("select").focus(); });
+document.addEventListener("change", e => { if (!e.target.matches || !e.target.matches("#t_subs select")) return; const n = e.target.closest(".sbb").querySelector(".sbn"); if (!n) return;
+  n.hidden = e.target.value !== NEW_SUB; if (!n.hidden) n.querySelector("input").focus(); });
+// يضيف المواد المكتوبة في النموذج إلى مواد الموقع، بعد قراءة أحدث قائمة
+async function saveNewSubs(L) {
+  if (!L.length) return; const f = await getSite(true); if (f._error || !f._exists) throw new Error("تعذّر حفظ المادة الجديدة. تأكد من اتصالك بالإنترنت، ثم حاول مرة أخرى."); site = f;
+  const add = L.filter(x => !(site.subjects || []).includes(x)); if (!add.length) return;
+  await updateDoc(doc(db, "settings", "site"), { subjects: [...(site.subjects || []), ...add], updatedAt: serverTimestamp() }); site = await getSite(true);
+}
 function readSubs() {
-  const m = {}; let main = "";
+  const m = {}, fresh = []; let main = "";
   document.querySelectorAll("#t_subs .sbb").forEach((b, i) => {
-    const s = b.querySelector("select").value, g = [...b.querySelectorAll(".gchk input:checked")].map(x => Number(x.value));
+    let s = b.querySelector("select").value; const g = [...b.querySelectorAll(".gchk input:checked")].map(x => Number(x.value));
+    if (s === NEW_SUB) { const t = b.querySelector(".sbn input").value.replace(/\s+/g, " ").trim(); if (t.length < 2) throw new Error("اكتب اسم المادة الجديدة.");
+      const old = (site.subjects || []).find(x => sbKey(x) === sbKey(t)); s = old || t; if (!old) fresh.push(t); } // الاسم المسجل من قبل يُستعمل كما هو
     if (!s) throw new Error((site.subjects || []).length ? "اختر المادة." : "أضف المواد أولًا من الإعدادات.");
-    if (m[s]) throw new Error(`مادة «${s}» مكررة.`);
+    if (Object.keys(m).some(x => sbKey(x) === sbKey(s))) throw new Error(`مادة «${s}» مكررة.`);
     if (!g.length) throw new Error(`اختر صفًا واحدًا على الأقل لمادة «${s}».`);
     const bad = g.filter(x => !offered(s, x)); if (bad.length) throw new Error(`مادة «${s}» غير متاحة في: ${bad.map(gradeName).join("، ")}. عدّل الصفوف أو المواد من الإعدادات.`);
     m[s] = g; if (!i) main = s; });
-  return subFields(m, main);
+  return { sf: subFields(m, main), fresh };
 }
 function readSchools() { return [...document.querySelectorAll("#mb .schk input:checked:not([data-all])")].map(x => x.value); }
 function subjOpts(v) { return (site.subjects || []).map(s => `<option ${s === v ? "selected" : ""}>${esc(s)}</option>`).join(""); }
@@ -1334,18 +1346,19 @@ async function vTeachers(v) {
     : `<tr><td colspan="6" class="empty">لم تُضف معلمين بعد.</td></tr>`}</tbody></table></div>
    <p class="hint">يرى كل معلم طلاب الصفوف المحددة له فقط، وفي المدارس المحددة له إن حُدّدت، ويستطيع قبولهم أو إيقافهم. رقم الهوية لا يظهر للمعلمين.</p>`;
   // r: طلب انضمام تُملأ منه البيانات، أو لا شيء عند الإضافة اليدوية
-  const addTeacher = r => { const pre = r || {}, sc = (site.schools || []).includes(pre.school) ? [pre.school] : [];
+  const addTeacher = r => { const pre = r || {}, known = (site.subjects || []).find(x => sbKey(x) === sbKey(pre.subject || "")), sc = (site.schools || []).includes(pre.school) ? [pre.school] : [];
    openModal(r ? "قبول طلب الانضمام" : "إضافة معلم", `
     <label>اسم المعلم</label><input id="t_name" value="${esc(pre.name || "")}">
     <label>رقم جواله</label><input id="t_ph" type="tel" placeholder="05XXXXXXXX" value="${esc(pre.phone || "")}">
     <label>كلمة مرور مبدئية (10 على الأقل)</label><input id="t_pw" type="text" autocomplete="off" value="${genPw(true)}">
     <p class="hint">أعطها للمعلم، ويستطيع تغييرها من صفحة حسابه.</p>
-    ${subBlocks(r && !(site.subjects || []).includes(r.subject) ? { "": pre.grades || [] } : { [pre.subject || (site.subjects || [])[0] || ""]: pre.grades || [] }, pre.subject || (site.subjects || [])[0], true)}${r && !(site.subjects || []).includes(r.subject) ? `<p class="hint">كتب المعلم مادة «${esc(r.subject)}»، وهي غير مضافة إلى الموقع. أضفها من الإعدادات أولًا أو اختر غيرها.</p>` : ""}
+    ${subBlocks(r && !known ? { "": pre.grades || [] } : { [known || (site.subjects || [])[0] || ""]: pre.grades || [] }, known || (site.subjects || [])[0], true, r && !known ? r.subject || "" : undefined)}${r && !known ? `<p class="hint">كتب المعلم مادة «${esc(r.subject)}»، وهي غير مسجلة في الموقع. صحّح اسمها إن لزم، أو اختر مادة من القائمة.</p>` : ""}
     <label>المدارس التي يدرّس فيها</label>${isPrincipal ? schoolChecks(PS.length === 1 ? PS : [], PS, true) : schoolChecks(sc)}${r && !sc.length ? `<p class="hint">${r.school ? `كتب المعلم مدرسة «${esc(r.school)}»، وهي غير مضافة إلى الموقع.` : "لم يكتب المعلم مدرسته."} اختر مدارسه بنفسك: «كل المدارس» يتيح له بيانات طلاب صفوفه في جميعها.</p>` : ""}`, async () => {
       const name = $("#t_name").value.trim(), ph = normPhone($("#t_ph").value), pw = $("#t_pw").value;
       if (!name) throw new Error("اكتب اسم المعلم."); if (!ph) throw new Error("رقم الجوال غير صحيح.");
-      { const w = weakPw(pw, ph, true); if (w) throw new Error(w); } const sf = readSubs(); if (r && !document.querySelector("#mb .schk input:checked")) throw new Error("اختر مدارس المعلم.");
+      { const w = weakPw(pw, ph, true); if (w) throw new Error(w); } const { sf, fresh } = readSubs(); if (r && !document.querySelector("#mb .schk input:checked")) throw new Error("اختر مدارس المعلم.");
       if (isPrincipal && !readSchools().length) throw new Error("اختر مدرسة واحدة على الأقل.");
+      await saveNewSubs(fresh);
       const sec = initializeApp(firebaseConfig, "sec" + Date.now()), sa = getAuth(sec);
       const c = await createUserWithEmailAndPassword(sa, phoneEmail(ph), pw); await signOut(sa);
       await setDoc(doc(db, "users", c.user.uid), { name, phone: ph, subject: sf.subject, grades: sf.grades, ...(sf.subs ? { subs: sf.subs } : {}), schools: readSchools(), role: "teacher", status: "active", createdAt: serverTimestamp() });
@@ -1365,8 +1378,9 @@ async function vTeachers(v) {
   v.querySelectorAll("[data-te]").forEach(b => b.onclick = () => {
     const t = teachers.find(x => x.id === b.dataset.te);
     openModal("تعديل المعلم", `<label>الاسم</label><input id="t_name" value="${esc(t.name)}">${isPrincipal && t.subs ? `<p class="hint">يدرّس أكثر من مادة (${esc(subNames(t).join("، "))}). مواده وصفوفه يعدّلها مدير الموقع.</p>` : subBlocks(subsOf(t), t.subject)}<label>المدارس</label>${isPrincipal ? schoolChecks(t.schools, PS, true) : schoolChecks(t.schools)}`, async () => {
-      const sf = isPrincipal && t.subs ? {} : readSubs(); if (!t.subs && !sf.subs) delete sf.subs;
+      const { sf, fresh } = isPrincipal && t.subs ? { sf: {}, fresh: [] } : readSubs(); if (!t.subs && !sf.subs) delete sf.subs;
       if (isPrincipal && !readSchools().length) throw new Error("اختر مدرسة واحدة على الأقل.");
+      await saveNewSubs(fresh);
       await updateDoc(doc(db, "users", t.id), { name: $("#t_name").value.trim(), ...sf, schools: readSchools() }); vTeachers(v);
     });
   });
