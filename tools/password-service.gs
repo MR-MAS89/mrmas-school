@@ -24,13 +24,13 @@ const API_KEY = "AIzaSyCQ8WOWlO5MUNhOR9Kuqp1jbsqrEoH9iY0";
 function doPost(e) {
   try {
     const req = JSON.parse(e.postData.contents || "{}");
-    const acts = { emailSend: emailSend_, emailVerify: emailVerify_, login: emailLogin_, resetSend: resetSend_, resetDo: resetDo_, grade: grade_, gradeFree: gradeFree_, phoneSend: phoneSend_, register: register_, smsTest: smsTest_ };
+    const acts = { emailSend: emailSend_, emailVerify: emailVerify_, login: emailLogin_, resetSend: resetSend_, resetDo: resetDo_, grade: grade_, gradeFree: gradeFree_, phoneSend: phoneSend_, register: register_, smsTest: smsTest_, teacherSms: teacherSms_ };
     const act = Object.prototype.hasOwnProperty.call(acts, req.action) ? acts[req.action] : null;
     if (req.action && !act) throw new Error("طلب غير معروف.");
     // التصحيح بلا قفل: صف كامل قد يسلّم في اللحظة نفسها، ويمنع التكرار شرط وقت التعديل
     if (act === grade_ || act === gradeFree_) return json_(Object.assign({ ok: true }, act(req)));
     // إرسال رسالة الجوال قد يستغرق ثواني، فيأخذ القفل لحجز الرمز فقط
-    if (act === phoneSend_ || act === smsTest_) return json_(Object.assign({ ok: true }, act(req)));
+    if (act === phoneSend_ || act === smsTest_ || act === teacherSms_) return json_(Object.assign({ ok: true }, act(req)));
     // قفل واحد: لا تتزامن محاولتان فتتجاوزا حد المحاولات
     const lock = LockService.getScriptLock(); lock.waitLock(20000);
     try { return json_(Object.assign({ ok: true }, (act || setPassword_)(req))); } finally { lock.releaseLock(); }
@@ -253,6 +253,25 @@ function register_(req) {
   put_(id, { hash: "", down: 0 }, token);
   log_(down ? "registerNoSms" : "registerSms", uid, uid, token);
   return { phoneOk: !down };
+}
+// رسالة يدوية من مدير الموقع إلى معلم، من الرصيد نفسه وضمن الحد اليومي
+function teacherSms_(req) {
+  const u = caller_(req.idToken), token = accessToken_(), site = getDoc_("settings/site", token) || {}, me = getDoc_("users/" + u.localId, token) || {}, text = String(req.text || "").trim();
+  if (site.ownerUid !== u.localId && !(me.role === "admin" && me.status === "active")) fail_("إرسال الرسائل لإدارة الموقع فقط.");
+  if (!/^[\w-]{1,128}$/.test(String(req.uid || ""))) fail_("المعلم غير محدد.");
+  if (text.length < 5 || text.length > 200) fail_("نص الرسالة من 5 أحرف إلى 200 حرف.");
+  const t = getDoc_("users/" + req.uid, token);
+  if (!t || ["teacher", "admin"].indexOf(t.role) < 0) fail_("هذه الرسائل للمعلمين فقط.");
+  const phone = normPhone_(t.phone), day = today_(), parts = text.length <= 70 ? 1 : Math.ceil(text.length / 67), lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try {
+    const used = Number((getDoc_("smsCount/" + day, token) || {}).n) || 0;
+    if (used + parts > (Number(site.smsDaily) || SMS_DAILY)) fail_("بلغ الموقع حد رسائله اليوم. حاول غدًا أو ارفع الحد من الإعدادات.", "limit");
+    put_("smsCount/" + day, { n: used + parts }, token);
+  } finally { lock.releaseLock(); }
+  const r = smsApi_("sendsms", { sender: PropertiesService.getScriptProperties().getProperty("SMS_SENDER") || "", message: text, to: phone });
+  if (r.code !== 999) fail_(r.code === -124 ? "رصيد الرسائل لا يكفي." : "تعذّر إرسال الرسالة (" + r.code + ").");
+  log_("teacherSms", u.localId, req.uid, token);
+  return { balance: Number(r.remained_balance) || 0 };
 }
 // فحص الربط من لوحة التحكم: للمالك والمدير فقط، ولا يرسل رسالة
 function smsTest_(req) {

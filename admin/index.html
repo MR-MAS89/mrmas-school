@@ -158,6 +158,7 @@ import { BOOK_SEED } from "../assets/books-seed.js";
 import { SEED as PSEED, pick as pPick, editorHTML as pEditor, bindEditor as pBind, readEditor as pRead, slugOf } from "../assets/tprofile.js";
 import { CONTACTS, cardEditor, readCard, pickCard, publicCard, shortName, sameTeacher } from "../assets/tcard.js";
 import { joinAdmin, joinCount, joinDone, waLink } from "../assets/join.js";
+import { adminProjects, teacherProjects, projectsCount } from "../assets/projects.js";
 import { teacherRequests, adminRequests, requestsCount, declOf, limitOf } from "../assets/requests.js";
 import { classEditor, myClasses, loadClasses, pendingClasses, targetHTML } from "../assets/classes.js";
 import { quizFor, subsOf, subNames, teaches, subFields } from "../assets/fb.js";
@@ -219,8 +220,8 @@ if (!isAdmin && !isTeacher && !isPrincipal && !isSupervisor) { main.innerHTML = 
 await emailGate(user, me, site, async () => { await signOut(auth); location.href = "../"; });
 
 /* ========== الهيكل ========== */
-const TABS = isSupervisor ? [SPERM.results && ["pr", "النتائج والتقارير"], SPERM.progress && ["sp", "تقدم المنهاج"], SPERM.content && ["sk", "الدروس والاختبارات"], SPERM.notes && ["no", "ملاحظاتي للمعلمين"], SPERM.compare && ["sm", "المقارنة بين المدارس"], SPERM.live && ["sl", "المسابقات المباشرة"]].filter(Boolean) : isPrincipal ? [["st", "الطلاب"], ["te", "المعلمون"], ["pr", "النتائج والتقارير"], ["sc", "بيانات المدرسة"], ["pg", "صفحات المدرسة"], ["no", "ملاحظات المشرفين"], ["sx", "الإحصاءات"]] : isAdmin ? [["st", "الطلاب"], ["ls", "الدروس والخطة"], ["qz", "الاختبارات"], ["lv", "المسابقات المباشرة"], ["rp", "التقارير"], ["nt", "التنبيهات المرسلة"], ["bk", "الرزم والكتب"], ["te", "المعلمون"], ["rq", "طلبات الدروس"], ["pg", "صفحات المدارس"], ["no", "ملاحظات المشرفين"], ["se", "الإعدادات"], ["sx", "الإحصاءات"]] : [["st", "الطلاب"], ["cl", "شُعبي"], ["ls", "الدروس والخطة"], me.reqOn && ["rq", "طلب تجهيز درس"], ["qz", "الاختبارات"], ["lv", "المسابقات المباشرة"], ["rp", "التقارير"], ["nt", "التنبيهات المرسلة"], ["pg", "اقتراحات لصفحات المدرسة"], ["no", "ملاحظات المشرف"], ["sx", "الإحصاءات"], ["pf", "ملفي الشخصي"]].filter(Boolean);
-const ICO = { pg: "school", no: "note", sm: "scale", sl: "trophy", sp: "trend", sk: "book", pr: "chart", sc: "school", st: "users", ls: "book", qz: "quiz", lv: "trophy", rp: "file", nt: "bell", bk: "book", sx: "chart", te: "teacher", cl: "users", se: "set", pf: "teacher", rq: "pen" }, MAIN_K = ["st", "cl", "ls", "qz", "lv", "rp", "nt", "bk", "sx", "pr", "sc", "sp", "sk", "no", "sm", "sl", "pg", "rq"];
+const TABS = isSupervisor ? [SPERM.results && ["pr", "النتائج والتقارير"], SPERM.progress && ["sp", "تقدم المنهاج"], SPERM.content && ["sk", "الدروس والاختبارات"], SPERM.notes && ["no", "ملاحظاتي للمعلمين"], SPERM.compare && ["sm", "المقارنة بين المدارس"], SPERM.live && ["sl", "المسابقات المباشرة"]].filter(Boolean) : isPrincipal ? [["st", "الطلاب"], ["te", "المعلمون"], ["pr", "النتائج والتقارير"], ["sc", "بيانات المدرسة"], ["pg", "صفحات المدرسة"], ["no", "ملاحظات المشرفين"], ["sx", "الإحصاءات"]] : isAdmin ? [["st", "الطلاب"], ["ls", "الدروس والخطة"], ["qz", "الاختبارات"], ["lv", "المسابقات المباشرة"], ["rp", "التقارير"], ["nt", "التنبيهات المرسلة"], ["bk", "الرزم والكتب"], ["te", "المعلمون"], ["rq", "طلبات الدروس"], ["pj", "مشاريع المعلمين"], ["pg", "صفحات المدارس"], ["no", "ملاحظات المشرفين"], ["se", "الإعدادات"], ["sx", "الإحصاءات"]] : [["st", "الطلاب"], ["cl", "شُعبي"], ["ls", "الدروس والخطة"], me.reqOn && ["rq", "طلب تجهيز درس"], me.reqOn && ["pj", "مشاريعي"], ["qz", "الاختبارات"], ["lv", "المسابقات المباشرة"], ["rp", "التقارير"], ["nt", "التنبيهات المرسلة"], ["pg", "اقتراحات لصفحات المدرسة"], ["no", "ملاحظات المشرف"], ["sx", "الإحصاءات"], ["pf", "ملفي الشخصي"]].filter(Boolean);
+const ICO = { pg: "school", no: "note", sm: "scale", sl: "trophy", sp: "trend", sk: "book", pr: "chart", sc: "school", st: "users", ls: "book", qz: "quiz", lv: "trophy", rp: "file", nt: "bell", bk: "book", sx: "chart", te: "teacher", cl: "users", se: "set", pf: "teacher", rq: "pen", pj: "chat" }, MAIN_K = ["st", "cl", "ls", "qz", "lv", "rp", "nt", "bk", "sx", "pr", "sc", "sp", "sk", "no", "sm", "sl", "pg", "rq", "pj"];
 // مظهر اللوحة: الفاتح هو الأساس، ويُحفظ اختيار كل مستخدم على جهازه
 const themeNow = () => { try { return localStorage.getItem("mrmasAdmTheme") || "light"; } catch (e) { return "light"; } };
 const themeSeg = () => `<div class="thm" role="group" aria-label="مظهر اللوحة">${[["light", "sun", "فاتح"], ["dark", "moon", "داكن"], ["auto", "auto", "الجهاز"]].map(([k, i, t]) => `<button type="button" data-thm="${k}" aria-pressed="${themeNow() === k}">${icon(i, "", 16)}${t}</button>`).join("")}</div>`;
@@ -263,7 +264,7 @@ const fmtN = n => Number(n || 0).toLocaleString("en-US");
 async function loadVisits() { const r = await getDocs(collection(db, "visits")); const m = {}; r.docs.forEach(d => { m[d.id] = d.data().count || 0; }); return m; }
 loadVisits().then(m => { $("#visN").textContent = fmtN(m[dayKey()]); }).catch(() => { $("#visN").textContent = "—"; });
 bookBadge();
-setTimeout(() => reqCtx.badge(), 0);
+setTimeout(() => { reqCtx.badge(); pjCtx.badge(); }, 0);
 // صلاحيات شعب المعلمين: مدير الموقع في كل المدارس، ومدير المدرسة في مدارسه
 const cctx = { user, isAdmin, schools: PS };
 async function joinBadge() { const el = $("#b_te"); if (!el || !(isAdmin || isPrincipal)) return; try { const n = (isAdmin ? await joinCount() : 0) + await pendingClasses(cctx).catch(() => 0); el.innerHTML = n ? ` <span class="pill pending">${n}</span>` : ""; } catch (e) { console.warn("join", e); } }
@@ -312,7 +313,7 @@ async function loadTeachers() {
 
 function show() {
   const v = $("#v");
-  try { ({ st: vStudents, ls: vLessons, qz: vQuizzes, lv: vLive, rp: vReports, nt: vNotices, bk: vBooks, te: vTeachers, se: vSettings, rq: vRequests, cl: x => myClasses(x, { ctx: cctx, me, site }), pf: vMyProfile, sx: vStats, pr: vPResults, sc: vPSchool, sp: vSProgress, sk: vSContent, no: vNotes, pg: vPages, sm: vSCompare, sl: vSLive, none: x => x.innerHTML = '<div class="card center"><h2>لم تُحدَّد لك صلاحيات بعد</h2><p class="hint">تواصل مع مالك الموقع.</p></div>' })[tab](v); }
+  try { ({ st: vStudents, ls: vLessons, qz: vQuizzes, lv: vLive, rp: vReports, nt: vNotices, bk: vBooks, te: vTeachers, se: vSettings, rq: vRequests, pj: vProjects, cl: x => myClasses(x, { ctx: cctx, me, site }), pf: vMyProfile, sx: vStats, pr: vPResults, sc: vPSchool, sp: vSProgress, sk: vSContent, no: vNotes, pg: vPages, sm: vSCompare, sl: vSLive, none: x => x.innerHTML = '<div class="card center"><h2>لم تُحدَّد لك صلاحيات بعد</h2><p class="hint">تواصل مع مالك الموقع.</p></div>' })[tab](v); }
   catch (er) { v.innerHTML = `<p class="msg err">${esc(errAr(er))}</p>`; }
 }
 
@@ -1388,6 +1389,9 @@ async function vProfiles(v) {
 /* ========== طلبات تجهيز الدروس ========== */
 const reqCtx = { me, uid: user.uid, isAdmin, openModal, get site() { return site; }, teachers: () => teachers,
   badge: async () => { const el = $("#b_rq"); if (!el) return; try { const n = await requestsCount(reqCtx); el.innerHTML = n ? ` <span class="pill pending">${n}</span>` : ""; } catch (e) { console.warn("requests", e); } } };
+const pjCtx = { me, uid: user.uid, isAdmin, openModal, get site() { return site; },
+  badge: async () => { const el = $("#b_pj"); if (!el) return; try { const n = await projectsCount(pjCtx); el.innerHTML = n ? ` <span class="pill pending">${n}</span>` : ""; } catch (e) { console.warn("projects", e); } } };
+async function vProjects(v) { try { await (isAdmin ? adminProjects : teacherProjects)(v, pjCtx); } catch (e) { v.innerHTML = `<p class="msg err">${esc(errAr(e))}</p>`; } }
 async function vRequests(v) { if (isAdmin && !teachers.length) await loadTeachers(); return isAdmin ? adminRequests(v, reqCtx) : teacherRequests(v, reqCtx); }
 
 /* ========== الملفات الشخصية للمعلمين (ملف لكل معلم) ========== */
