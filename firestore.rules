@@ -41,6 +41,14 @@ service cloud.firestore {
       && (me().get('schools', []).size() == 0 || d.get('school', '') in me().schools); }
     function pOwnsTeacher(d) { return isPrincipal() && d.role == 'teacher' && d.get('schools', []).size() > 0 && d.schools.hasOnly(me().schools); }
     function changed() { return request.resource.data.diff(resource.data).affectedKeys(); }
+    // تأكيد الجوال: حين يُفعَّل لا ينشئ حساب العائلة إلا خدمة الحسابات بعد صحة الرمز
+    function smsOn() { return siteExists() && site().get('smsVerify', false) == true; }
+    function phoneNo() { return smsOn() && me().get('phoneOk', true) == false; }
+    // الطالب الذي لم يُؤكد جواله (noPhone) لا يقبله إلا مدير الموقع
+    function keepsNoPhone() {
+      return request.resource.data.get('noPhone', false) == resource.data.get('noPhone', false)
+        && (resource.data.get('noPhone', false) == false || request.resource.data.status != 'active');
+    }
     function validStudent(d) {
       return d.name is string && d.name.size() >= 3 && d.name.size() <= 80
         && d.grade is int && d.grade >= 1 && d.grade <= 12
@@ -87,15 +95,15 @@ service cloud.firestore {
         || (isPrincipal() && resource.data.role == 'teacher')
         || (isSupervisor() && resource.data.role == 'teacher'));
       allow create: if isAdmin()
-        || (signedIn() && request.auth.uid == uid
+        || (signedIn() && request.auth.uid == uid && !smsOn()
             && request.resource.data.role == 'family' && request.resource.data.status == 'active'
             && request.resource.data.keys().hasOnly(['phone', 'role', 'status', 'createdAt'])
             && myPhone(request.resource.data.phone))
-        || (pOwnsTeacher(request.resource.data) && request.resource.data.status in ['active', 'blocked'] && !request.resource.data.keys().hasAny(['reqOn', 'emailOk', 'emailSkip', 'subs']));
+        || (pOwnsTeacher(request.resource.data) && request.resource.data.status in ['active', 'blocked'] && !request.resource.data.keys().hasAny(['reqOn', 'emailOk', 'emailSkip', 'phoneOk', 'subs']));
       allow update: if isAdmin()
         || (pOwnsTeacher(resource.data) && pOwnsTeacher(request.resource.data) && request.resource.data.phone == resource.data.phone
             // تعدد المواد يديره مدير الموقع وحده
-            && !changed().hasAny(['reqOn', 'emailOk', 'emailSkip', 'subs'])
+            && !changed().hasAny(['reqOn', 'emailOk', 'emailSkip', 'phoneOk', 'subs'])
             && (resource.data.get('subs', null) == null || !changed().hasAny(['subject', 'grades'])))
         || (signedIn() && request.auth.uid == uid && changed().hasOnly(['name']));
       allow delete: if isAdmin();
@@ -195,13 +203,15 @@ service cloud.firestore {
       allow create: if signedIn() && siteExists()
         && request.resource.data.ownerUid == request.auth.uid
         && validStudent(request.resource.data)
-        && request.resource.data.keys().hasOnly(['name', 'grade', 'section', 'school', 'gender', 'ownerUid', 'phone', 'status', 'createdAt'])
+        && request.resource.data.keys().hasOnly(['name', 'grade', 'section', 'school', 'gender', 'ownerUid', 'phone', 'status', 'createdAt', 'noPhone'])
+        && (!smsOn() || hasMe())
+        && request.resource.data.get('noPhone', false) == phoneNo()
         && myPhone(request.resource.data.phone)
         && request.resource.data.gender in ['m', 'f']
-        && request.resource.data.status == (site().autoApprove == true ? 'active' : 'pending');
+        && request.resource.data.status == (site().autoApprove == true && !phoneNo() ? 'active' : 'pending');
       allow update: if (isAdmin() && validStudent(request.resource.data))
-        || (inPSchools(resource.data) && inPSchools(request.resource.data) && validStudent(request.resource.data) && request.resource.data.ownerUid == resource.data.ownerUid)
-        || (teachesRec(resource.data) && changed().hasOnly(['status', 'updatedAt'])
+        || (keepsNoPhone() && inPSchools(resource.data) && inPSchools(request.resource.data) && validStudent(request.resource.data) && request.resource.data.ownerUid == resource.data.ownerUid)
+        || (keepsNoPhone() && teachesRec(resource.data) && changed().hasOnly(['status', 'updatedAt'])
             && request.resource.data.status in ['active', 'pending', 'blocked'])
         // صاحب الحساب يُكمل جنس الطالب مرة واحدة إن لم يكن مسجّلًا
         || (signedIn() && resource.data.ownerUid == request.auth.uid && !('gender' in resource.data)

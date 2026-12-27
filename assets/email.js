@@ -18,14 +18,15 @@ const store = (k, v) => { try { if (v === undefined) return localStorage.getItem
 const today = () => new Date().toLocaleDateString("en-CA");
 // متى يصبح التأكيد إلزاميًا: الحسابات الجديدة فورًا، والمسجلون قبل التفعيل بعد المهلة
 export function emailState(me, site, uid) {
-  if (!site.emailOn || !site.pwService || !me || me.emailOk || me.emailSkip) return { need: false };
+  // حين يُفعَّل تأكيد الجوال يصبح البريد اختياريًا، ويبقى متاحًا في إعدادات الحساب
+  if (!site.emailOn || site.smsVerify || !site.pwService || !me || me.emailOk || me.emailSkip) return { need: false };
   const from = Number(site.emailFrom) || Date.now(), end = from + EMAIL_DAYS * 864e5, made = toDate(me.createdAt);
   const must = uid !== site.ownerUid && (Date.now() > end || (made && +made > from));
   return { need: true, must, left: Math.max(1, Math.ceil((end - Date.now()) / 864e5)) };
 }
 const daysAr = n => n === 1 ? "يوم واحد" : n === 2 ? "يومان" : n <= 10 ? n + " أيام" : n + " يومًا";
 
-function css() {
+export function css() {
   if (document.getElementById("emCss")) return;
   const s = document.createElement("style"); s.id = "emCss";
   s.textContent = `.emd{width:min(440px,calc(100vw - 32px));max-height:calc(100dvh - 32px);overflow:auto;border:0;border-radius:18px;padding:24px;background:var(--card);color:var(--ink);box-shadow:0 20px 60px rgba(0,0,0,.35);font-size:17px;line-height:1.9}

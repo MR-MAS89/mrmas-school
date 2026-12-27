@@ -132,6 +132,7 @@ if (!user) { location.replace("login.html?next=account.html"); await new Promise
 const [site, meDoc] = await Promise.all([getSite(), getMe(user.uid)]);
 let me = meDoc;
 if (me && me.status === "blocked") { await signOut(auth); location.replace("login.html#choose"); await new Promise(() => {}); }
+if (!me && site.smsVerify) { await signOut(auth); location.replace("login.html?confirm=1#new"); await new Promise(() => {}); }
 if (!me) {
   const phone = user.email.split("@")[0];
   await setDoc(doc(db, "users", user.uid), { phone, role: "family", status: "active", createdAt: serverTimestamp() });
@@ -367,7 +368,7 @@ function bindSettings() {
 }
 function secNoStudent() {
   return `<div class="whom">${kidsHTML()}</div><h1>حسابي</h1><div class="card"><h2>لا يوجد طالب مفعَّل</h2>
-   <p>${students.length ? "حساب الطالب بانتظار موافقة المعلم، وستظهر أقسام الحساب بعد التفعيل." : "أضف بيانات الطالب لتبدأ."}</p>
+   <p>${students.some(s => s.noPhone && s.status === "pending") ? "تم إنشاء الحساب، لكن تعذّر إرسال رمز تأكيد الجوال. سيُفعَّل بعد موافقة إدارة الموقع." : students.length ? "حساب الطالب بانتظار موافقة المعلم، وستظهر أقسام الحساب بعد التفعيل." : "أضف بيانات الطالب لتبدأ."}</p>
    <button class="btn gold" type="button" id="add2">+ إضافة طالب</button></div>`;
 }
 function drawMain() {
@@ -412,9 +413,10 @@ $("#mf").onsubmit = async e => {
   try {
     if (students.length >= 10) throw new Error("الحد الأقصى 10 طلاب في الحساب الواحد.");
     const { idNo, ...sd } = st;
-    const r = await addDoc(collection(db, "students"), { ...sd, ownerUid: user.uid, phone: me.phone, status: site.autoApprove ? "active" : "pending", createdAt: serverTimestamp() });
+    const noPhone = !!site.smsVerify && me.phoneOk === false, auto = site.autoApprove && !noPhone;
+    const r = await addDoc(collection(db, "students"), { ...sd, ownerUid: user.uid, phone: me.phone, ...(noPhone ? { noPhone } : {}), status: auto ? "active" : "pending", createdAt: serverTimestamp() });
     await saveStudentId(r.id, user.uid, sd.grade, idNo).catch(() => {});
-    if (site.autoApprove) activeSid.set(r.id);
+    if (auto) activeSid.set(r.id);
     $("#mod").hidden = true; boot();
   } catch (er) { setMsg(m, er.code ? errAr(er) : er.message); }
   btn.disabled = false;

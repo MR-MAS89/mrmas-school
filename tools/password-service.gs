@@ -8,6 +8,11 @@
  * 4) Deploy ← New deployment ← النوع Web app ← Execute as: Me ← Who has access: Anyone ← Deploy، ثم انسخ رابط Web app.
  * 5) لوحة التحكم ← الإعدادات ← «خدمة تغيير كلمة السر» ← الصق الرابط ← حفظ.
  *
+ * رسائل الجوال (TweetSMS): في Script properties أضف خاصيتين:
+ *   SMS_KEY: مفتاح الـ API من لوحة TweetSMS (لا تقيّده بعنوان IP، لأن عنوان خدمة Google يتغيّر).
+ *   SMS_SENDER: اسم المرسل المعتمد كما هو مكتوب في حسابك.
+ *   ثم انشر نسخة جديدة، وافتح لوحة التحكم ← الإعدادات ← الدخول والحسابات ← «فحص خدمة الرسائل».
+ *
  * الحماية: الخدمة تتحقق من دخول المستخدم (رمز Firebase)، ثم من أنه مدير نشط أو معلم نشط يدرّس صف الطالب في مدرسته.
  * المعلم لا يغيّر إلا حسابات الطلاب وأولياء الأمور. حسابات المعلمين والإدارة يغيّرها مالك الموقع وحده.
  * بعد أي تعديل هنا: Deploy ← Manage deployments ← ✏️ ← Version: New version ← Deploy (يبقى الرابط نفسه).
@@ -19,11 +24,13 @@ const API_KEY = "AIzaSyCQ8WOWlO5MUNhOR9Kuqp1jbsqrEoH9iY0";
 function doPost(e) {
   try {
     const req = JSON.parse(e.postData.contents || "{}");
-    const acts = { emailSend: emailSend_, emailVerify: emailVerify_, login: emailLogin_, resetSend: resetSend_, resetDo: resetDo_, grade: grade_, gradeFree: gradeFree_ };
+    const acts = { emailSend: emailSend_, emailVerify: emailVerify_, login: emailLogin_, resetSend: resetSend_, resetDo: resetDo_, grade: grade_, gradeFree: gradeFree_, phoneSend: phoneSend_, register: register_, smsTest: smsTest_ };
     const act = Object.prototype.hasOwnProperty.call(acts, req.action) ? acts[req.action] : null;
     if (req.action && !act) throw new Error("طلب غير معروف.");
     // التصحيح بلا قفل: صف كامل قد يسلّم في اللحظة نفسها، ويمنع التكرار شرط وقت التعديل
     if (act === grade_ || act === gradeFree_) return json_(Object.assign({ ok: true }, act(req)));
+    // إرسال رسالة الجوال قد يستغرق ثواني، فيأخذ القفل لحجز الرمز فقط
+    if (act === phoneSend_ || act === smsTest_) return json_(Object.assign({ ok: true }, act(req)));
     // قفل واحد: لا تتزامن محاولتان فتتجاوزا حد المحاولات
     const lock = LockService.getScriptLock(); lock.waitLock(20000);
     try { return json_(Object.assign({ ok: true }, (act || setPassword_)(req))); } finally { lock.releaseLock(); }
@@ -173,6 +180,93 @@ function resetDo_(req) {
   log_("resetByEmail", a.uid, a.uid, token);
   return { phone: a.authEmail.split("@")[0] };
 }
+// ---------- تأكيد رقم الجوال (TweetSMS) ----------
+// smsCodes/{رقم الجوال}: بصمة الرمز. smsCount/{اليوم}: عدد الرسائل. smsState/last: آخر عطل. كلها مغلقة في القواعد.
+const SMS_PER_NUM = 4, SMS_DAILY = 100, SMS_DOWN_MIN = 30;
+function smsApi_(route, body) {
+  const key = PropertiesService.getScriptProperties().getProperty("SMS_KEY"); if (!key) return { code: "no-key" };
+  try {
+    const r = UrlFetchApp.fetch("https://tweetsms.ps/api.php/office/" + route, { method: "post", contentType: "application/json", payload: JSON.stringify(Object.assign({ api_key: key }, body)), muteHttpExceptions: true });
+    const j = JSON.parse(r.getContentText()); j.code = Number(j.code); return j;
+  } catch (e) { return { code: "net" }; }
+}
+function normPhone_(v) { const p = String(v || ""); if (!/^05\d{8}$/.test(p)) fail_("اكتب رقم جوال صحيحًا من 10 أرقام يبدأ بـ 05.", "phone"); return p; }
+function today_() { return Utilities.formatDate(new Date(), "Asia/Hebron", "yyyy-MM-dd"); }
+// حالة الرقم: new بلا حساب، orphan حساب دخول فارغ لم يُؤكد، adopt حساب قديم له طلاب بلا سجل، taken مسجّل
+function phoneAcc_(phone, site, token) {
+  const u = (fetchJson_("https://identitytoolkit.googleapis.com/v1/projects/" + PROJECT + "/accounts:lookup", { email: [phone + "@phone.mrmas.school"] }, token).users || [])[0];
+  if (!u) return { state: "new" };
+  if (u.localId === site.ownerUid || getDoc_("users/" + u.localId, token)) return { state: "taken" };
+  const q = fetchJson_(DOCS.slice(0, -1) + ":runQuery", { structuredQuery: { from: [{ collectionId: "students" }], where: { fieldFilter: { field: { fieldPath: "ownerUid" }, op: "EQUAL", value: { stringValue: u.localId } } }, limit: 1 } }, token);
+  return { state: q.some(x => x.document) ? "adopt" : "orphan", uid: u.localId };
+}
+function phoneReady_(phone, token) {
+  const site = getDoc_("settings/site", token) || {};
+  if (site.smsVerify !== true) fail_("تأكيد الجوال غير مفعّل. حدّث الصفحة ثم حاول مجددًا.", "off");
+  const acc = phoneAcc_(phone, site, token);
+  if (acc.state === "taken") fail_("هذا الرقم مسجّل من قبل. سجّل الدخول، ثم أضف الطالب من صفحة حسابك.", "taken");
+  return { site: site, acc: acc };
+}
+function phoneSend_(req) {
+  const phone = normPhone_(req.phone), token = accessToken_(), id = "smsCodes/" + phone, now = Date.now(), day = today_(); let code;
+  const lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try {
+    const site = phoneReady_(phone, token).site, old = getDoc_(id, token) || {}, n = old.day === day ? Number(old.n) || 0 : 0;
+    if (old.sentAt && now - old.sentAt < 60000) fail_("أُرسل رمز قبل قليل. انتظر دقيقة ثم اطلب رمزًا جديدًا.", "wait");
+    if (n >= SMS_PER_NUM) fail_("بلغ هذا الرقم الحد اليومي للرموز. حاول غدًا أو تواصل معنا.", "limit");
+    const used = Number((getDoc_("smsCount/" + day, token) || {}).n) || 0;
+    if (used >= (Number(site.smsDaily) || SMS_DAILY)) return smsDown_(id, "limit", token);
+    code = String(parseInt(sha_(Utilities.getUuid() + Utilities.getUuid()).slice(0, 12), 16) % 1000000).padStart(6, "0");
+    put_(id, { hash: sha_(phone + ":p:" + code), exp: now + CODE_MIN * 60000, tries: 0, sentAt: now, day: day, n: n + 1, down: 0 }, token);
+    put_("smsCount/" + day, { n: used + 1 }, token);
+  } finally { lock.releaseLock(); }
+  const msg = { sender: PropertiesService.getScriptProperties().getProperty("SMS_SENDER") || "", message: code + " رمز تأكيد رقمك في mrmas.school", to: phone };
+  let r = smsApi_("sendsms", msg);
+  if (r.code === -126) { Utilities.sleep(2500); r = smsApi_("sendsms", msg); } // رسالة أخرى قيد الإرسال
+  if (r.code === 999) return {};
+  if (r.code === -120) fail_("تعذّر الإرسال إلى هذا الرقم. تأكد منه ثم حاول مجددًا.", "phone");
+  return smsDown_(id, String(r.code), token);
+}
+function smsDown_(id, why, token) {
+  put_(id, { down: Date.now(), hash: "" }, token); put_("smsState/last", { why: why, at: Date.now() }, token);
+  return { down: true };
+}
+// ينشئ حساب العائلة بعد صحة الرمز. وبلا رمز لا يُقبل إلا إن سجّلت الخدمة نفسها تعطل الإرسال، ويبقى الجوال غير مؤكد
+function register_(req) {
+  const phone = normPhone_(req.phone), pw = req.password, token = accessToken_(), id = "smsCodes/" + phone;
+  if (typeof pw !== "string" || pw.length < 8 || pw.length > 64) fail_("كلمة المرور من 8 إلى 64 حرفًا.");
+  const acc = phoneReady_(phone, token).acc, c = getDoc_(id, token) || {}, bad = () => fail_("الرمز غير صحيح أو انتهت مدته. اطلب رمزًا جديدًا.", "code");
+  const down = !req.code && c.down && Date.now() - c.down < SMS_DOWN_MIN * 60000;
+  if (!down) {
+    if (!c.hash || Date.now() > c.exp || c.tries >= MAX_TRIES) bad();
+    put_(id, { tries: c.tries + 1 }, token);
+    if (sha_(phone + ":p:" + String(req.code || "").replace(/\D/g, "")) !== c.hash) { if (c.tries + 1 >= MAX_TRIES) bad(); fail_("الرمز غير صحيح. بقيت لك " + ["", "محاولة واحدة", "محاولتان", "3 محاولات", "4 محاولات"][MAX_TRIES - c.tries - 1] + ".", "code"); }
+  } else if (acc.state === "adopt") fail_("تعذّر تأكيد الرقم الآن. حاول لاحقًا.", "down"); // لا يُسلَّم حساب فيه طلاب دون رمز
+  const P = "https://identitytoolkit.googleapis.com/v1/projects/" + PROJECT + "/accounts"; let uid = acc.uid;
+  if (acc.state === "adopt") fetchJson_(P + ":update", { localId: uid, password: pw }, token);
+  else {
+    // حساب دخول فارغ فُتح بالرقم دون تأكيد: يُحذف حتى لا يبقى من فتحه داخلًا في حساب صاحب الرقم
+    if (acc.state === "orphan") fetchJson_(P + ":delete", { localId: uid }, token);
+    uid = fetchJson_(P, { email: phone + "@phone.mrmas.school", password: pw }, token).localId;
+  }
+  put_("users/" + uid, { phone: phone, role: "family", status: "active", createdAt: new Date(), phoneOk: !down }, token);
+  put_(id, { hash: "", down: 0 }, token);
+  log_(down ? "registerNoSms" : "registerSms", uid, uid, token);
+  return { phoneOk: !down };
+}
+// فحص الربط من لوحة التحكم: للمالك والمدير فقط، ولا يرسل رسالة
+function smsTest_(req) {
+  const u = caller_(req.idToken), token = accessToken_(), site = getDoc_("settings/site", token) || {}, me = getDoc_("users/" + u.localId, token) || {};
+  if (site.ownerUid !== u.localId && !(me.role === "admin" && me.status === "active")) fail_("هذا الفحص لإدارة الموقع فقط.");
+  const sender = PropertiesService.getScriptProperties().getProperty("SMS_SENDER"), b = smsApi_("chk_balance", {});
+  if (b.code === "no-key") fail_("أضف SMS_KEY في خصائص خدمة الحسابات أولًا.");
+  if (!sender) fail_("أضف SMS_SENDER في خصائص خدمة الحسابات أولًا.");
+  if (b.code !== 999) fail_(b.code === -110 ? "مفتاح TweetSMS غير صحيح." : "تعذّر الاتصال بخدمة TweetSMS (" + b.code + ").");
+  const s = smsApi_("senderstatus", { sendertext: sender });
+  if (s.code !== 999) fail_("اسم المرسل «" + sender + "» غير مفعّل في TweetSMS (" + s.code + ").");
+  const last = getDoc_("smsState/last", token) || {};
+  return { balance: Number(b.balance) || 0, sender: sender, used: Number((getDoc_("smsCount/" + today_(), token) || {}).n) || 0, lastWhy: last.why || "", lastAt: last.at || 0 };
+}
 // ---------- تصحيح الاختبارات ----------
 // quizKeys/{id}: مفتاح الإجابات. attempts: المحاولة. لا يكتب الدرجة هنا إلا الخدمة حين يكون gradeBy = site
 function gradeOne_(k, a) { // النسخة نفسها في assets/quiz.js
@@ -238,7 +332,7 @@ function authorizeOnce() { return MailApp.getRemainingDailyQuota(); }
 // ---------- أدوات ----------
 const DOCS = "https://firestore.googleapis.com/v1/projects/" + PROJECT + "/databases/(default)/documents/";
 function put_(path, o, token) {
-  const f = {}; Object.keys(o).forEach(k => f[k] = typeof o[k] === "number" ? { integerValue: String(o[k]) } : typeof o[k] === "boolean" ? { booleanValue: o[k] } : { stringValue: o[k] });
+  const f = {}; Object.keys(o).forEach(k => f[k] = o[k] instanceof Date ? { timestampValue: o[k].toISOString() } : typeof o[k] === "number" ? { integerValue: String(o[k]) } : typeof o[k] === "boolean" ? { booleanValue: o[k] } : { stringValue: o[k] });
   const res = UrlFetchApp.fetch(DOCS + path + "?" + Object.keys(o).map(k => "updateMask.fieldPaths=" + k).join("&"), { method: "patch", contentType: "application/json", payload: JSON.stringify({ fields: f }), headers: { Authorization: "Bearer " + token }, muteHttpExceptions: true });
   if (res.getResponseCode() >= 300) throw new Error("تعذّر حفظ البيانات. حاول مرة أخرى.");
 }

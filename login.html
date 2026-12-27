@@ -63,7 +63,7 @@
   <p class="sub">يستطيع الطالب أو ولي الأمر إنشاء الحساب. ومن لديه أكثر من ابن يضيفهم لاحقًا من صفحة الحساب على الرقم نفسه.</p>
   <label for="uph">رقم الجوال</label>
   <input id="uph" type="tel" inputmode="tel" autocomplete="username" placeholder="05XXXXXXXX" required>
-  <p class="hint">رقم صحيح من 10 أرقام يبدأ بـ 05، وستدخل به في كل مرة.</p>
+  <p class="hint" id="uphh">رقم صحيح من 10 أرقام يبدأ بـ 05، وستدخل به في كل مرة.</p>
   <div class="row">
    <div><label for="upw">كلمة المرور</label><input id="upw" type="password" autocomplete="new-password" minlength="8" required></div>
    <div><label for="upw2">تأكيد كلمة المرور</label><input id="upw2" type="password" autocomplete="new-password" required></div>
@@ -82,6 +82,7 @@
 import { auth, db, getSite, normPhone, phoneEmail, weakPw, errAr, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut, doc, setDoc, addDoc, collection, serverTimestamp, getMe, myStudents, activeSid } from "./assets/fb.js";
 import { icon } from "./assets/icons.js";
 import { accSvc, isEmail, digits } from "./assets/email.js";
+import { phoneRegister } from "./assets/phone.js";
 import { studentFieldsHTML, bindStudentFields, readStudentFields, setMsg, saveStudentId } from "./assets/ui.js";
 
 const $ = s => document.querySelector(s);
@@ -153,6 +154,7 @@ $("#frs").onsubmit = async e => {
 };
 
 siteP.then(() => {
+  if (site.smsVerify) { $("#uphh").textContent = "رقم صحيح من 10 أرقام يبدأ بـ 05. نرسل إليه رمز تأكيد، وستدخل به في كل مرة."; if (new URLSearchParams(location.search).get("confirm")) setMsg($("#umsg"), "رقمك غير مؤكد بعد. أكمل النموذج ليصلك رمز التأكيد."); }
   $("#sfields").innerHTML = studentFieldsHTML(site, "s_"); bindStudentFields($("#fup"), "s_"); $("#joinp").hidden = door !== "teacher" || site.joinOn === false;
   if (site.emailOn && site.pwService) { $("#iphl").textContent = "رقم الجوال أو البريد الإلكتروني"; const i = $("#iph"); i.type = "text"; i.inputMode = "email"; i.dir = "ltr"; i.placeholder = "05XXXXXXXX"; }
 });
@@ -203,14 +205,23 @@ $("#fup").onsubmit = async e => {
   let st; try { st = readStudentFields($("#fup"), "s_"); } catch (er) { return setMsg(m, er.message); }
   btn.disabled = true; setMsg(m, "جارٍ إنشاء الحساب…", true);
   try {
-    const c = await createUserWithEmailAndPassword(auth, phoneEmail(ph), pw);
-    await setDoc(doc(db, "users", c.user.uid), { phone: ph, role: "family", status: "active", createdAt: serverTimestamp() });
+    let c, noPhone = false;
+    if (site.smsVerify) {
+      setMsg(m, "جارٍ إرسال رمز التأكيد…", true);
+      const p = await phoneRegister(site, ph, pw);
+      if (!p) { setMsg(m, ""); btn.disabled = false; return $("#uph").focus(); }
+      noPhone = !p.phoneOk; setMsg(m, "جارٍ إنشاء الحساب…", true);
+      c = await signInWithEmailAndPassword(auth, phoneEmail(ph), pw);
+    } else {
+      c = await createUserWithEmailAndPassword(auth, phoneEmail(ph), pw);
+      await setDoc(doc(db, "users", c.user.uid), { phone: ph, role: "family", status: "active", createdAt: serverTimestamp() });
+    }
     const { idNo, ...sd } = st;
-    const r = await addDoc(collection(db, "students"), { ...sd, ownerUid: c.user.uid, phone: ph, status: site.autoApprove ? "active" : "pending", createdAt: serverTimestamp() });
+    const r = await addDoc(collection(db, "students"), { ...sd, ownerUid: c.user.uid, phone: ph, ...(noPhone ? { noPhone } : {}), status: site.autoApprove && !noPhone ? "active" : "pending", createdAt: serverTimestamp() });
     await saveStudentId(r.id, c.user.uid, sd.grade, idNo).catch(() => {});
     activeSid.set(r.id); mem(door);
     location.href = "account.html?welcome=1";
-  } catch (er) { setMsg(m, errAr(er)); btn.disabled = false; }
+  } catch (er) { setMsg(m, /^svc|^$/.test(er.code || "") ? er.message : errAr(er)); btn.disabled = false; }
 };
 </script>
 </body>
