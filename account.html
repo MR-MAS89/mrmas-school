@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://www.gstatic.com https://apis.google.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; media-src 'self' data: blob: https:; connect-src 'self' https://*.googleapis.com https://*.firebaseio.com wss://*.firebaseio.com https://*.cloudfunctions.net https://*.run.app https://*.metered.live https://script.google.com https://script.googleusercontent.com https://www.gstatic.com https://fonts.googleapis.com https://fonts.gstatic.com; frame-src 'self' https://*.firebaseapp.com https://drive.google.com https://docs.google.com https://www.google.com; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests"><meta name="referrer" content="strict-origin-when-cross-origin"><meta name="robots" content="noindex">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js" crossorigin><link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js" crossorigin><link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js" crossorigin><link rel="modulepreload" href="/assets/fb.js"><link rel="modulepreload" href="/assets/notify.js"><link rel="modulepreload" href="/assets/ui.js"><link rel="modulepreload" href="/assets/icons.js"><link rel="modulepreload" href="/assets/bnav.js"><link rel="modulepreload" href="/assets/live-fab.js"><link rel="modulepreload" href="/assets/site-fab.js"><link rel="modulepreload" href="/assets/email.js">
 <title>حسابي | MAS School</title><meta name="description" content="حسابي – موقع MR.MAS التعليمي."><meta property="og:type" content="website"><meta property="og:site_name" content="MR.MAS"><meta property="og:url" content="https://mrmas.school/account.html"><meta property="og:title" content="حسابي | MR.MAS"><meta property="og:description" content="حسابي – موقع MR.MAS التعليمي."><meta property="og:image" content="https://mrmas.school/og-mas.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:locale" content="ar_AR"><meta name="twitter:card" content="summary_large_image">
 <script>try{var t=localStorage.getItem("masTheme");if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
 <link rel="icon" type="image/png" href="/favicon.png">
@@ -118,7 +119,7 @@ body.mini .kid{justify-content:center}
 import { ICP } from "./assets/icons.js";
 import { bnavHTML, gearHTML, bindGear } from "./assets/bnav.js";
 import { emailGate, emailDialog, myEmail } from "./assets/email.js";
-import { auth, db, authReady, getSite, getMe, weakPw, PW_MIN, myStudents, activeSid, gradeName, errAr, esc, signOut, doc, setDoc, addDoc, collection, serverTimestamp, updatePassword, reauthenticateWithCredential, EmailAuthProvider } from "./assets/fb.js";
+import { auth, db, authReady, who, getSite, getMe, weakPw, PW_MIN, myStudents, activeSid, gradeName, errAr, esc, signOut, doc, setDoc, addDoc, collection, serverTimestamp, updatePassword, reauthenticateWithCredential, EmailAuthProvider } from "./assets/fb.js";
 import { getLessons, getProgress, progressOf, planStatus, fmtDay, trackable, mkey, quizState } from "./assets/fb.js";
 import { getDocs, getDoc, query, where, finalScore, weighted, wMax, gradeLabel, quizFor, MODES, toDate } from "./assets/fb.js";
 import "./assets/notify.js";
@@ -129,7 +130,7 @@ const $ = s => document.querySelector(s);
 const LS = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { return null; } };
 const user = await authReady();
 if (!user) { location.replace("login.html?next=account.html"); await new Promise(() => {}); }
-const [site, meDoc] = await Promise.all([getSite(), getMe(user.uid)]);
+const kids0 = myStudents(user.uid, true).catch(() => null), [site, meDoc] = await Promise.all([getSite(false, true), getMe(user.uid, true)]);
 let me = meDoc;
 if (me && me.status === "blocked") { await signOut(auth); location.replace("login.html#choose"); await new Promise(() => {}); }
 if (!me && site.smsVerify) { await signOut(auth); location.replace("login.html?confirm=1#new"); await new Promise(() => {}); }
@@ -139,7 +140,7 @@ if (!me) {
   me = { phone, role: "family", status: "active" };
 }
 if (["admin", "teacher", "principal", "supervisor"].includes(me.role)) $("#toAdmin").hidden = false;
-const logout = async () => { await signOut(auth); activeSid.set(null); location.href = "./"; };
+const logout = async () => { await signOut(auth); activeSid.set(null); who.set(null); location.href = "./"; };
 await emailGate(user, me, site, logout);
 $("#gearw").innerHTML = gearHTML();
 const openSet = k => { const d = document.getElementById("set_" + k) || document.getElementById(k); if (d) { d.open = true; d.scrollIntoView({ block: "start", behavior: "smooth" }); } };
@@ -382,8 +383,8 @@ function drawMain() {
   const rf = $("#rf"); if (rf) rf.onclick = async () => { rf.disabled = true; rf.innerHTML = I("refresh", "spin") + " جارٍ التحديث…"; try { D = await loadAll(stu); } catch (e) {} calcBadges(); drawNav(); drawMain(); };
 }
 
-async function boot() {
-  students = await myStudents(user.uid);
+async function boot(first) {
+  students = (first && await kids0) || await myStudents(user.uid);
   cur = activeSid.get();
   const actives = students.filter(s => s.status === "active");
   if (!actives.find(s => s.id === cur)) { cur = actives.length ? actives[0].id : null; activeSid.set(cur); }
@@ -422,7 +423,7 @@ $("#mf").onsubmit = async e => {
   btn.disabled = false;
 };
 
-boot().catch(er => { $("#main").innerHTML = `<p class="msg err">${esc(errAr(er))}</p>`; });
+boot(true).catch(er => { $("#main").innerHTML = `<p class="msg err">${esc(errAr(er))}</p>`; });
 </script>
 </body>
 </html>

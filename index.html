@@ -10,6 +10,7 @@ if(q.get("t"))location.replace("/teacher.html"+location.search);
 else if(q.get("lesson")||q.get("open")||location.hash==="#materials"||(s&&!own))location.replace("/lessons.html"+location.search)})();
 </script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js" crossorigin><link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js" crossorigin><link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js" crossorigin><link rel="modulepreload" href="/assets/fb.js"><link rel="modulepreload" href="/assets/top.js"><link rel="modulepreload" href="/assets/notify.js"><link rel="modulepreload" href="/assets/ui.js"><link rel="modulepreload" href="/assets/icons.js"><link rel="modulepreload" href="/assets/bnav.js"><link rel="modulepreload" href="/assets/live-fab.js"><link rel="modulepreload" href="/assets/site-fab.js"><link rel="modulepreload" href="/assets/line.js"><link rel="modulepreload" href="/assets/tcard.js">
 <title>MR.MAS | منظومة ماس التعليمية التفاعلية</title>
 <meta name="description" content="دروس تفاعلية واختبارات وتحديات في جميع المواد لكل المراحل.">
 <link rel="icon" type="image/png" href="/favicon.png">
@@ -98,6 +99,7 @@ h2::before{content:"";width:8px;height:32px;border-radius:4px;background:linear-
   <div class="htabs" role="group" aria-label="اختر المادة"><button type="button" data-sub="الفيزياء" aria-pressed="true"><b>الفيزياء</b><span>الإزاحة، الصف العاشر</span></button><button type="button" data-sub="الرياضيات" aria-pressed="false"><b>الرياضيات</b><span>التقعر، الصف الثاني عشر</span></button><button type="button" data-sub="اللغة العربية" aria-pressed="false"><b>العربية</b><span>هنا باقون، الصف العاشر</span></button></div>
  </div>
 </header>
+<script src="/assets/who.js"></script>
 
 <main class="wrap">
  <div class="sec lockm" id="lockm" hidden></div>
