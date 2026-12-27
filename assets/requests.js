@@ -7,6 +7,7 @@ import { db, esc, doc, getDoc, setDoc, updateDoc, deleteDoc, addDoc, collection,
 import { bookCmp, bookLinks, bookTitle, bookSubject, termName, packName } from "./books.js";
 import { icon } from "./icons.js";
 import { setMsg } from "./ui.js";
+import { ensureProject, stageOf } from "./projects.js";
 
 export const REQ_LIMIT = 4;
 export const DEFAULT_DECL = `مشاركتي في مراجعة المواد وتدقيقها تطوعية، ولا أطالب بمقابل مادي عنها.
@@ -152,6 +153,8 @@ export async function teacherRequests(v, ctx) {
         await loadReqs(); const mk = monthKey(), taken = reqs.filter(x => x.month === mk).map(x => x.n); let n = 1; while (taken.includes(n)) n++;
         if (n > LIM) throw new Error("استخدمت كل طلباتك لهذا الشهر.");
         await setDoc(doc(db, "lessonReqs", `${uid}_${mk}_${n}`), { ...d, uid, teacherName: me.name || "", subject: PR[document.getElementById("rq_g").value][0], month: mk, n, status: "new", log: [], at: serverTimestamp() });
+        // أول طلب يفتح مشروع المادة والمرحلة، وما بعده يدخل فيه
+        await ensureProject({ uid, name: me.name }, PR[document.getElementById("rq_g").value][0], stageOf(d.grade), "t", "طلب درس: " + d.lesson).catch(e => console.warn("project", e));
       }
       await done();
     });

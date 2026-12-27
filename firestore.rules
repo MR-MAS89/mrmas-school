@@ -767,6 +767,40 @@ service cloud.firestore {
           || (changed().hasOnly(['tUn']) && request.resource.data.tUn == false)));
       allow delete: if isAdmin() || (isTeacher() && resource.data.uid == request.auth.uid && resource.data.status == 'new');
     }
+    // مشاريع المعلمين: المشروع = المادة + المرحلة + المعلم. يُؤرشف ولا يُحذف
+    function mySubject(s) { return me().get('subs', null) != null ? s in me().subs : s == me().get('subject', ''); }
+    function pjBump(d) { return d.lastBy == 't' && d.lastAt == request.time && d.aUn == true && d.lastText is string && d.lastText.size() <= 120; }
+    match /projects/{pid} {
+      function pj() { return get(/databases/$(database)/documents/projects/$(pid)).data; }
+      function mine() { return isTeacher() && pj().uid == request.auth.uid; }
+      allow read: if isAdmin() || (signedIn() && resource.data.uid == request.auth.uid);
+      allow create: if isAdmin() || (isTeacher() && me().get('reqOn', false) == true
+        && request.resource.data.keys().hasOnly(['uid', 'teacherName', 'subject', 'stage', 'status', 'createdAt', 'lastText', 'lastBy', 'lastAt', 'aUn', 'tUn'])
+        && request.resource.data.uid == request.auth.uid && request.resource.data.teacherName == me().name
+        && request.resource.data.stage in ['l', 'm', 'h'] && request.resource.data.subject is string && mySubject(request.resource.data.subject)
+        && pid == clsId(request.auth.uid + '__' + request.resource.data.stage, request.resource.data.subject)
+        && request.resource.data.status == 'open' && request.resource.data.tUn == false && request.resource.data.createdAt == request.time && pjBump(request.resource.data));
+      allow update: if isAdmin() || (isTeacher() && resource.data.uid == request.auth.uid
+        && ((resource.data.status == 'open' && changed().hasOnly(['lastText', 'lastBy', 'lastAt', 'aUn']) && pjBump(request.resource.data))
+          || (changed().hasOnly(['tUn']) && request.resource.data.tUn == false)));
+      allow delete: if false;
+      match /msgs/{mid} {
+        allow read: if isAdmin() || mine();
+        // المعلم يكتب رسائل نصية فقط، ويقرر في البنود ما لم تُنفَّذ. ولا يغيّر نص البند ولا سجل القرارات السابق
+        allow create: if isAdmin() || (mine() && pj().status == 'open' && request.resource.data.keys().hasOnly(['by', 'at', 'kind', 'text'])
+          && request.resource.data.by == 't' && request.resource.data.kind == 'text' && request.resource.data.at == request.time
+          && request.resource.data.text is string && request.resource.data.text.size() >= 1 && request.resource.data.text.size() <= 2000);
+        allow update: if isAdmin() || (mine() && pj().status == 'open' && resource.data.kind == 'item' && resource.data.status != 'done'
+          && changed().hasOnly(['status', 'ans', 'ansAt', 'hist']) && request.resource.data.ansAt == request.time
+          && request.resource.data.ans is string && request.resource.data.ans.size() <= 1000
+          && (resource.data.type == 'dec' ? (request.resource.data.status in ['ok', 'del'] || (request.resource.data.status == 'edit' && request.resource.data.ans.size() >= 2))
+            : (request.resource.data.status == 'ans' && request.resource.data.ans.size() >= 1 && (resource.data.type != 'pick' || request.resource.data.ans in resource.data.opts)))
+          && request.resource.data.hist.size() == resource.data.hist.size() + 1 && request.resource.data.hist.size() <= 60
+          && (resource.data.hist.size() == 0 || request.resource.data.hist[0:resource.data.hist.size()] == resource.data.hist));
+        allow delete: if false;
+      }
+    }
+    match /projectBase/{pid} { allow read, write: if isAdmin(); }
     // موافقات المعلمين على الإقرار: تُنشأ مرة واحدة ولا تُعدَّل ولا تُحذف
     match /declAccepts/{id} {
       allow read: if isAdmin() || (signedIn() && resource.data.uid == request.auth.uid);
