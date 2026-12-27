@@ -1953,14 +1953,19 @@ function editSchool(name, d, done) {
 }
 
 /* ========== النسخ الاحتياطي وإكمال المدرسة ========== */
-const BK_COLS = ["settings", "schools", "posts", "notes", "summaries", "users", "students", "studentIds", "quizzes", "attempts", "lessons", "progress", "reports", "notices", "media", "visits", "live", "profiles", "teacherCards", "profileDrafts", "lessonReqs", "teachRes", "teachPrefs", "declAccepts", "joinReqs"];
+const BK_COLS = ["settings", "schools", "posts", "notes", "summaries", "users", "students", "studentIds", "quizzes", "attempts", "lessons", "progress", "reports", "notices", "media", "visits", "live", "profiles", "teacherCards", "profileDrafts", "lessonReqs", "teachRes", "teachPrefs", "declAccepts", "joinReqs", "projects", "projectBase", "teacherClasses", "userEmail", "books", "bookReports", "chalcfg"];
 async function backupAll(btn, msg) {
   btn.disabled = true; msg.className = "msg"; msg.textContent = "جارٍ تجهيز النسخة…";
   const out = { app: "mrmas-school", at: new Date().toISOString(), by: user.uid, collections: {} }, fails = [];
-  for (const c of BK_COLS) {
-    try { out.collections[c] = (await getDocs(collection(db, c))).docs.map(d => ({ id: d.id, data: d.data() })); }
-    catch (e) { fails.push(c); out.collections[c] = { error: String(e.code || e.message) }; }
-  }
+  // نسخة الجهاز المحفوظة قد تكون ناقصة، فلا تُقبل بدل بيانات الخادم
+  const live = s => { if (s.metadata && s.metadata.fromCache) throw new Error("offline"); return s; };
+  const take = async (key, name, read) => { try { out.collections[key] = await read(); } catch (e) { if (!fails.includes(name)) fails.push(name); out.collections[key] = { error: String(e.code || e.message) }; } };
+  const all = (...path) => async () => live(await getDocs(collection(db, ...path))).docs.map(d => ({ id: d.id, data: d.data() }));
+  const ids = c => (Array.isArray(out.collections[c]) ? out.collections[c] : []).map(x => x.id);
+  for (const c of BK_COLS) await take(c, c, all(c));
+  // رسائل كل مشروع محفوظة داخله، ومفاتيح الإجابات لا تُقرأ إلا اختبارًا اختبارًا
+  for (const id of ids("projects")) await take(`projects/${id}/msgs`, "دردشات المشاريع", all("projects", id, "msgs"));
+  await take("quizKeys", "مفاتيح الإجابات", async () => (await Promise.all(ids("quizzes").map(id => getDoc(doc(db, "quizKeys", id))))).filter(d => live(d).exists()).map(d => ({ id: d.id, data: d.data() })));
   const d = new Date(), p = n => String(n).padStart(2, "0");
   const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([JSON.stringify(out)], { type: "application/json" }));
   a.download = `mrmas-backup-${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}.json`; a.click();
@@ -2089,7 +2094,7 @@ function vSettings(v) {
    </section>
    <section data-grp="mnt" hidden><h2 class="sgt" tabindex="-1">${SG.mnt[0]}</h2>
    <div class="card"><h2>النسخ الاحتياطي للبيانات</h2>
-    <p class="hint">ينزّل ملفًا واحدًا فيه كل بيانات الموقع (الحسابات والطلاب والاختبارات والنتائج والدروس والتقارير). خذ نسخة قبل أي تعديل كبير، واحفظ الملف في مكان آمن لأنه يحوي بيانات الطلاب.</p>
+    <p class="hint">ينزّل ملفًا واحدًا فيه بيانات الموقع (الحسابات والطلاب والاختبارات والنتائج والدروس والتقارير ومشاريع المعلمين ودردشاتها). لا يشمل الصور والتسجيلات والملفات المرفوعة في الدردشة. خذ نسخة قبل أي تعديل كبير، واحفظ الملف في مكان آمن لأنه يحوي بيانات الطلاب.</p>
     <div class="addrow"><button type="button" class="btn gold sm" id="bkDl">⬇ تنزيل نسخة احتياطية الآن</button></div>
     <p class="msg" id="bkMsg" aria-live="polite"></p>
     <hr style="border:0;border-top:1px dashed var(--bd);margin:14px 0">
