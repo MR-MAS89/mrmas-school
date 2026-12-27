@@ -1953,7 +1953,7 @@ function editSchool(name, d, done) {
 }
 
 /* ========== النسخ الاحتياطي وإكمال المدرسة ========== */
-const BK_COLS = ["settings", "schools", "posts", "notes", "summaries", "users", "students", "studentIds", "quizzes", "attempts", "lessons", "progress", "reports", "notices", "media", "visits", "live", "profiles", "teacherCards", "profileDrafts", "lessonReqs", "teachRes", "teachPrefs", "declAccepts", "joinReqs", "projects", "projectBase", "teacherClasses", "userEmail", "books", "bookReports", "chalcfg"];
+const BK_COLS = ["schools", "posts", "notes", "summaries", "users", "students", "studentIds", "quizzes", "attempts", "lessons", "progress", "reports", "notices", "media", "visits", "live", "profiles", "teacherCards", "profileDrafts", "lessonReqs", "teachRes", "teachPrefs", "declAccepts", "joinReqs", "projects", "projectBase", "teacherClasses", "userEmail", "books", "bookReports", "chalcfg"];
 async function backupAll(btn, msg) {
   btn.disabled = true; msg.className = "msg"; msg.textContent = "جارٍ تجهيز النسخة…";
   const out = { app: "mrmas-school", at: new Date().toISOString(), by: user.uid, collections: {} }, fails = [];
@@ -1962,6 +1962,8 @@ async function backupAll(btn, msg) {
   const take = async (key, name, read) => { try { out.collections[key] = await read(); } catch (e) { if (!fails.includes(name)) fails.push(name); out.collections[key] = { error: String(e.code || e.message) }; } };
   const all = (...path) => async () => live(await getDocs(collection(db, ...path))).docs.map(d => ({ id: d.id, data: d.data() }));
   const ids = c => (Array.isArray(out.collections[c]) ? out.collections[c] : []).map(x => x.id);
+  // القواعد تسمح بقراءة مستند الإعدادات وحده، لا القائمة
+  await take("settings", "الإعدادات", async () => { const d = live(await getDoc(doc(db, "settings", "site"))); return d.exists() ? [{ id: d.id, data: d.data() }] : []; });
   for (const c of BK_COLS) await take(c, c, all(c));
   // رسائل كل مشروع محفوظة داخله، ومفاتيح الإجابات لا تُقرأ إلا اختبارًا اختبارًا
   for (const id of ids("projects")) await take(`projects/${id}/msgs`, "دردشات المشاريع", all("projects", id, "msgs"));
