@@ -28,6 +28,7 @@ const key = [], pub = Q.map(q => {
   else if (q.t === "fb") { key.push({ t: "fb", a: q.a }); p.b = mix(q.b); delete p.a; }
   else if (q.t === "od") { key.push({ t: "od", a: q.w.join(" ") }); p.w = other(q.w); }
   else throw new Error("نوع سؤال غير معروف: " + q.t);
+  if (q.e) { key[key.length - 1].e = q.e; delete p.e; } // سبب الصواب يذهب إلى المفتاح
   return p;
 });
 html = html.slice(0, a) + head + "\n" + pub.map(q => JSON.stringify(q)).join(",\n") + "\n];" + html.slice(b);

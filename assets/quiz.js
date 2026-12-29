@@ -164,7 +164,7 @@ async function main() {
       await setDoc(doc(db, "attempts", id), { quizId: QID, studentId: stu.id, ownerUid: user.uid, studentName: stu.name, grade: stu.grade, section: stu.section, school: stu.school, subject: q.subject || "", phone: stu.phone || "", n, status: "started", startedAt: serverTimestamp() });
       cur = { id, n, startedAt: new Date() };
     }
-    M.student = { name: stu.name, section: `${gradeName(stu.grade)} – شعبة ${stu.section}`, grade: stu.grade, sec: stu.section }; setMode("student"); closeOv(); banner(`${stu.name} – المحاولة ${cur.n}${limit ? " من " + limit : ""}`);
+    M.student = { name: stu.name, section: `${gradeName(stu.grade)} – شعبة ${stu.section}`, grade: stu.grade, sec: stu.section, g: stu.gender || "", att: cur.id }; setMode("student"); closeOv(); banner(`${stu.name} – المحاولة ${cur.n}${limit ? " من " + limit : ""}`);
     if (timerMin) { const t0 = toDate(cur.startedAt).getTime(); startTimer(t0 + timerMin * 60000, timerMin * 60000, timeUp); }
   };
 
