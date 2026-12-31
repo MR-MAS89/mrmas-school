@@ -72,3 +72,70 @@
 @media (max-width:640px){.bd-w{border-width:6px}.bd{padding:8px}.bd-cm{display:block}.bd-sc{flex-wrap:nowrap;overflow-x:auto}.bd-sc button{flex:0 0 auto}.bd-ct .sp{display:none}}
 @media (max-height:520px){.bd.fs{padding:4px}.bd.fs .bd-sc,.bd.fs .bd-cm{display:none}.bd.fs .bd-ct{margin-top:4px;flex-wrap:nowrap}.bd.fs .bd-ct button{min-height:40px;font-size:14px;padding:2px 12px}}
 @media print{.bd{display:none!important}}
+
+/* الفصول والوقفات التدريبية (من درس «معاني زيادات الأفعال») */
+.bd-sc [hidden],.bd-q[hidden]{display:none!important}
+.bd-chs button{font-weight:800;line-height:1.4;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:5px 16px}.bd-chs small{font-size:13px;font-weight:600}
+@media (max-width:640px){.bd-sc.bd-chs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}.bd-chs button{padding:5px 4px;font-size:14px}}
+.bd{position:relative}.bd.ask.nr .bd-cm,.bd.ask.nr .bd-hp{display:none}.bd.ask .bd-go,.bd.ask .bd-c{visibility:hidden}
+.bd-q{--ink:#fff;--gold:#f0b92e;--goldt:#ffe08a;--ok:#b4f5c6;border:12px solid #a5673f;border-radius:var(--r-m);background:#1f5c46;box-shadow:inset 0 0 0 2px #7a4526;color:#fff;padding:22px 20px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;min-height:min(56vw,460px);outline:0}
+.bd-q p{margin:0}.bd-qk{font-size:16px;font-weight:800;color:var(--goldt)}.bd-qh{font-size:clamp(21px,3vw,30px);font-weight:800;line-height:1.7}.bd-qx{font-size:clamp(20px,2.8vw,28px);font-weight:700;color:var(--goldt);line-height:1.8}.bd-qn{font-size:16px;font-weight:600;color:#d5e6dd}
+.bd-qr,.bd-ac{display:flex;flex-wrap:wrap;gap:12px;justify-content:center}
+.bd-q button{font:800 clamp(20px,2.4vw,26px)/1.5 Cairo,Tahoma,sans-serif;min-height:56px;min-width:72px;padding:6px 20px;border-radius:14px;border:3px solid #cfe8dc;background:#17493a;color:#fff;cursor:pointer}
+.bd-q button[aria-pressed=true]{border-color:var(--gold);background:#4a4a1c;color:var(--goldt)}.bd-q button[aria-pressed=true]::before,.bd-q .bd-qw.ok::before{content:"✓ "}
+.bd-q .bd-qw.ok{border-color:var(--ok);background:#0f3b2c;color:var(--ok)}
+.bd-q .bd-ac button{font-size:17px;min-height:48px;border-width:2px}.bd-q .bd-ac .go{background:var(--gold);border-color:var(--gold);color:#1a1a1a}
+.bd-q button:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+.bd-fb{min-height:62px;max-width:700px;display:flex;align-items:center;justify-content:center;padding:8px 18px;border-radius:12px;font-size:18px;font-weight:700;line-height:1.8}
+.bd-fb.ok{background:#e2f4e8;color:#14532d}.bd-fb.hint{background:#fff3cf;color:#5b4100}
+.bd.fs .bd-q{width:min(1100px,96vw);min-height:60vh}
+@media (max-width:640px){.bd-q{border-width:6px;padding:16px 10px}}
+/* كلمة بوظيفتها النحوية */
+.bd-wd{display:flex;flex-direction:column;align-items:center;gap:4px}.bd-wd b{border:4px solid;border-radius:18px;padding:4px 26px;font-size:62px;font-weight:800;line-height:1.6;background:var(--card)}.bd-wd small{font-size:32px;font-weight:700}
+.bd-wd.f{color:var(--goldt)}.bd-wd.s{color:#cfe8dc}.bd-wd.o{color:var(--c4)}.bd-wd.o b{border-style:double;border-width:8px}.bd-wd.n{color:#fff}
+.bd-ct2{font-size:34px;font-weight:800;border:3px dashed var(--line);border-radius:14px;padding:6px 18px;white-space:nowrap}
+.bd-tb{border-collapse:separate;border-spacing:10px;font-size:44px;font-weight:800;text-align:center}.bd-tb th{font-size:32px;color:var(--goldt);font-weight:700}.bd-tb td{background:var(--card);border:3px solid var(--line);border-radius:14px;padding:4px 30px;min-width:210px;height:92px}
+.bd-c.sm{line-height:1.38;overflow:visible}
+.bd-hot{cursor:pointer;pointer-events:auto}
+
+/* الوقفة بمقاس السبورة نفسه: فوقها في الشاشة العريضة، وتحتها بلا إطار في الضيقة */
+.bd.ask:not(.nr) .bd-q{position:absolute;z-index:3;margin:0;min-height:0;box-sizing:border-box;overflow:auto;--s:1}
+.bd.ask:not(.nr) .bd-q>*{zoom:var(--s)}.bd.ask:not(.nr) .bd-q{gap:calc(12px*var(--s));padding:calc(16px*var(--s)) 18px}
+.bd.fs .bd-q{min-height:0}.bd.fs.nr .bd-q{width:100%;flex:0 0 auto}
+.bd.nr .bd-q{border:0;box-shadow:none;border-radius:14px;min-height:0;padding:12px 8px;gap:10px;margin-top:8px}.bd.nr .bd-qk,.bd.nr .bd-qh,.bd.nr .bd-qx{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.bd-sq{top:60px;height:600px}.bd-sq h4{color:#fff;font-size:74px}.bd-sq .k{color:var(--goldt);font-size:44px}.bd-sq .x{color:var(--goldt);font-size:56px}.bd-sq p:empty{display:none}
+/* حرف الزيادة */
+.bd-w,.bd-q{--zy:#ff9d57}.zy{color:var(--zy)}
+.bd-l.z{background:#4a2a14;color:var(--zy);border-color:var(--zy);border-width:6px}
+@media (max-width:640px){.bd.fs{justify-content:flex-start;padding-top:14px}}
+@media (max-height:520px){.bd.fs .bd-hp{display:none}}
+.bd-fb{--zy:#a63200}
+@media (max-height:520px){.bd.fs.ask:not(.nr) .bd-q button{min-height:44px}}
+.bd.nr.ask .bd-ct [data-c=play],.bd.nr.ask .bd-ct [data-c=next],.bd.nr.ask .bd-ct [data-c=again]{display:none}
+
+/* الواجهة المبسطة (cfg.flow): شريط تقدم واحد، وأزرار قليلة */
+.bd.flow .bd-scn{display:flex;flex-wrap:nowrap;gap:6px;overflow:visible;margin:0 0 10px}.bd.flow .bd-scn button{flex:1 1 0;min-width:0;border:0;border-top:6px solid var(--line);border-radius:0;background:none;color:var(--mut);padding:4px 2px;min-height:44px;font-size:15px;font-weight:700;line-height:1.5}
+.bd.flow .bd-scn button.dn{border-color:var(--ok)}.bd.flow .bd-scn button.dn::after{content:""}.bd.flow .bd-scn button[aria-pressed=true]{border-color:var(--gold);color:var(--ink);background:none}
+.bd.flow .bd-hp{display:none}.bd.flow .bd-ct .p{min-width:132px}.bd.flow .md{margin-inline-start:auto}
+.bd.flow:not(.man) [data-c=next],.bd.flow:not(.man) [data-c=prev],.bd.flow.man [data-c=play]{display:none}
+.bd.flow .bd-ct [data-c=next]{background:var(--ink);border-color:var(--ink);color:var(--bg);animation:none}.bd.flow.man.rdy .bd-ct [data-c=next]{background:var(--gold);border-color:var(--gold);color:#1a1a1a}
+.bd.flow .bd-go{display:none;left:24px}.bd.flow.rdy .bd-go{display:block}.bd.flow.st0 .bd-go{display:block;left:50%;top:50%;transform:translate(-50%,-50%);height:120px;min-width:380px;border-radius:60px;font-size:54px;background:var(--gold);color:#1a1a1a}.bd.flow.st0 .bd-c,.bd.flow.st0 .bd-st{opacity:.25}
+.bd.flow .bd-w{cursor:pointer}.bd.flow.ask .bd-ct [data-c=play],.bd.flow.ask .bd-ct [data-c=rep],.bd.flow.ask .bd-ct [data-c=next]{visibility:hidden}.bd.flow.end .bd-ct [data-c=play],.bd.flow.end .bd-ct [data-c=rep],.bd.flow.end .bd-ct [data-c=next],.bd.flow.end .bd-ct [data-c=prev]{visibility:hidden}
+@media (max-width:640px){.bd.flow .bd-scn button{font-size:13.5px}.bd.flow .bd-ct{gap:6px}.bd.flow .bd-ct button{padding:4px 10px}.bd.flow .bd-ct .p{min-width:104px}.bd.flow.nr.ask .bd-ct [data-c=prev]{display:none}}
+/* الخريطة المفاهيمية للأوزان */
+.bd-mp.off{opacity:.38}.bd-mn{position:absolute;border:4px solid var(--c1);background:var(--card);border-radius:18px;text-align:center;display:flex;flex-direction:column;align-items:center;justify-content:center;font-weight:800;line-height:1.45}
+.bd-mn b{font-size:60px;line-height:1.5}.bd-mn small{font-size:30px;font-weight:600;color:var(--goldt)}.bd-mn i{font-style:normal;font-size:36px;font-weight:700}.bd-mn.rt{border-color:var(--gold);border-width:5px;font-size:44px}.bd-mn.cu{border-color:var(--gold);border-width:6px}.bd-rw.mn5 .bd-wd b{font-size:54px;padding:4px 20px}.bd-mn.mm{background:#4a4a1c;border-color:var(--gold);font-size:38px;color:#fff}.bd-mn.q{border-style:dashed;background:none;font-size:46px;color:var(--goldt)}
+.bd-tb th small{display:block;font-size:26px;font-weight:600;color:var(--mut)}
+/* عزل السبورة عن أصناف الصفحة المتشابهة الأسماء */
+.bd .bd-wd{border:0;padding:0;margin:0;background:none;width:auto;min-width:0;font-size:inherit}.bd .bd-c.sm{border:0;border-top:3px solid var(--line);border-radius:0;padding:0;background:none}.bd .bd-tb{width:auto;background:none;box-shadow:none}.bd .bd-tb tr{background:none!important}.bd .bd-tb tr>th{background:none!important;border:0;text-align:center;padding:4px 18px}.bd .bd-tb td{text-align:center;font-size:44px;font-weight:800}
+.bd .bd-tb{display:table}.bd .bd-tb tbody{display:table-row-group}.bd .bd-tb tr{display:table-row}.bd .bd-tb td,.bd .bd-tb tr>th{display:table-cell}.bd .bd-tb td::before{content:none}
+@media (max-width:640px){.bd .bd-tb{display:table!important}.bd .bd-tb tbody{display:table-row-group!important}.bd .bd-tb tr{display:table-row!important}.bd .bd-tb td,.bd .bd-tb tr>th{display:table-cell!important;width:auto}.bd.flow .md{margin-inline-start:0}}
+.bd.flow .bd-scn button.dn{display:block;width:auto;height:auto;margin:0;background:none;opacity:1}.bd.flow .bd-scn button.dn[aria-pressed=true]{color:var(--ink)}
+.bd.flow.fs .bd-scn{width:min(1000px,100%);flex:0 0 auto}
+@media (max-height:520px){.bd.flow.fs .bd-scn{display:none}}
+.bd.flow .bd-fn .bd-ch{gap:18px}.bd.flow .bd-fn .bd-ch button{white-space:nowrap;min-width:270px;font-size:38px;padding:0 26px}
+/* العناصر التي يحركها GSAP لا يوضع لها transition: يتعارضان فتبقى مخفية */
+.bd-st *{transition:none!important}
+
+/* التعليمات المكتوبة للنشاط: ظاهرة ومنفصلة عن السؤال */
+.bd.flow .bd-qk{font-size:22px}.bd.flow .bd-qn{font-size:18px;font-weight:700;color:#fff;background:#17493a;border:2px dashed #ffe08a;border-radius:12px;padding:6px 18px;line-height:1.7}
