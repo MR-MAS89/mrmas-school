@@ -1,0 +1,29 @@
+/* الصفحات التعريفية: المادة، والصف، والدرس – MR.MAS */
+.ihead{background:var(--deep);color:#fff;padding:14px 0 30px;border-bottom:3px solid #f0b92e}
+.crumb{display:flex;flex-wrap:wrap;align-items:center;gap:0 8px;font-size:15px;font-weight:600;margin:0 0 12px}
+.crumb a{display:inline-flex;align-items:center;min-height:44px;color:#dbe4f7;text-underline-offset:6px}.crumb span{color:#dbe4f7}
+.crumb a:focus-visible,.ihead a:focus-visible{outline:3px solid #fff;outline-offset:2px;border-radius:8px}
+.ihead h1{margin:0;font-size:clamp(28px,6vw,44px);line-height:1.45;font-weight:800;text-wrap:balance}
+.imeta{margin:6px 0 0;color:#dbe4f7;font-weight:500}.imeta a{color:#f0b92e;font-weight:700;text-underline-offset:6px}
+.idesc{margin:12px 0 0;max-width:62ch}
+.imain{max-width:860px;padding:28px 0 8px}
+.imain h2{font-size:21px;line-height:1.6;margin:26px 0 10px}.imain h2:first-child{margin-top:0}
+.rows{list-style:none;margin:0;padding:0;background:var(--card);border:1px solid var(--line);border-radius:var(--r-l);overflow:hidden}
+.rows li+li{border-top:1px solid var(--line)}
+.row1{display:flex;align-items:center;gap:14px;min-height:64px;padding:12px 16px;text-decoration:none;color:var(--ink)}
+.row1:hover{background:var(--soft)}.row1:focus-visible{outline:3px solid var(--gold);outline-offset:-3px}
+.row1 .ic{flex:none;color:var(--goldt)}.row1 span{flex:1;min-width:0;overflow-wrap:anywhere}.row1 b{display:block;line-height:1.6}.row1 small{display:block;color:var(--mut);font-size:14px;line-height:1.7}
+.row1 i{flex:none;font-style:normal;font-weight:700;color:var(--goldt)}
+.rows li.main .row1{background:var(--ink);color:var(--bg);padding-block:16px}.rows li.main .row1 b{font-size:19px}
+.rows li.main .ic,.rows li.main small,.rows li.main i{color:inherit}
+.iact{display:flex;flex-wrap:wrap;gap:10px;margin:22px 0 0}
+.ibtn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:6px 20px;border-radius:var(--r-m);border:1.5px solid var(--line);background:var(--card);color:var(--ink);font:inherit;font-size:16px;font-weight:700;text-decoration:none;cursor:pointer}
+.ibtn:hover{border-color:var(--gold)}.ibtn:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.ibtn.pr{background:#f0b92e;border-color:#f0b92e;color:#07142e}
+.soon{background:var(--card);border:1px solid var(--line);border-inline-start:5px solid var(--gold);border-radius:var(--r-l);padding:20px}.soon h2{margin:0 0 4px}.soon p{margin:0 0 16px;color:var(--mut)}
+.inav{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:28px 0 0}.inav a{display:block;padding:12px 16px;border:1px solid var(--line);border-radius:var(--r-m);background:var(--card);text-decoration:none;color:var(--ink);font-weight:700;line-height:1.7}
+.inav a:hover{border-color:var(--gold)}.inav a:focus-visible{outline:3px solid var(--gold);outline-offset:2px}.inav small{display:block;color:var(--mut);font-weight:500}.inav .nx{grid-column:2;text-align:end}
+.iqr{border:0;padding:22px;border-radius:20px;width:min(360px,calc(100% - 32px));background:#fff;color:#0b2a5b;text-align:center}.iqr::backdrop{background:rgba(7,9,26,.75)}
+.iqr h2{font-size:19px;margin:0 0 8px;line-height:1.6}.iqr svg{width:240px;height:240px;max-width:100%}.iqr p{direction:ltr;font-size:13px;color:#51607d;overflow-wrap:anywhere;margin:4px 0 14px}
+.iqr .iact{justify-content:center;margin:0}.iqr .ibtn{background:#fff;color:#0b2a5b;border-color:#c3cfe6}.iqr .ibtn.pr{background:#f0b92e;border-color:#f0b92e}
+.imsg{min-height:1.8em;margin:8px 0 0;font-weight:700;color:var(--ok)}

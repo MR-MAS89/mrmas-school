@@ -150,6 +150,7 @@ import { app, auth, db, firebaseConfig, authReady, getSite, getMe, GRADES, grade
   doc, getDoc, setDoc, updateDoc, deleteDoc, collection, query, where, getDocs, serverTimestamp } from "../assets/fb.js";
 import { FAB_ICONS, FAB_COLORS, drawFab } from "../assets/site-fab.js";
 import { icon } from "../assets/icons.js";
+import { dirOf, slugFor, lessonLink, SLUG } from "../assets/links.js";
 import { CHAL_COMPS, CHAL_TYPES, SCOPES } from "../assets/chal.js";
 import { setMsg, statusAr, genderHTML, bindGender, validId, genderIcon } from "../assets/ui.js";
 import { getFunctions, httpsCallable } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-functions.js";
@@ -653,7 +654,7 @@ async function vLessons(v) {
      <td><span class="pill ${st.c}">${st.t}</span></td>
      <td><label class="sw"><input type="checkbox" data-vis="${l.id}" ${l.visible !== false ? "checked" : ""} ${canEdit(l) ? "" : "disabled"}><span></span></label></td>
      <td><div class="acts"><button class="btn sm ${l.taughtAt ? "ghost" : "ok"}" data-tt="${l.id}">${l.taughtAt ? "إلغاء التدريس" : "✓ دُرِّس"}</button>
-      ${canEdit(l) ? `<button class="btn sm ghost" data-le="${l.id}">تعديل</button>` : ""}<button class="btn sm ghost" data-lcp="https://mrmas.school/lessons.html?lesson=${l.id}" title="رابط يفتح هذا الدرس مباشرة في الموقع">🔗 نسخ رابط الدرس</button></div></td></tr>`; }).join("")
+      ${canEdit(l) ? `<button class="btn sm ghost" data-le="${l.id}">تعديل</button>` : ""}<button class="btn sm ghost" data-lcp="${lessonLink(l) || "https://mrmas.school/lessons.html?lesson=" + l.id}" title="رابط يفتح هذا الدرس مباشرة في الموقع">🔗 نسخ رابط الدرس</button></div></td></tr>`; }).join("")
     : `<tr><td colspan="7" class="empty">لا توجد دروس لهذه المادة والصف بعد.</td></tr>`}</tbody></table></div>
    <p class="hint">تُرتَّب الدروس هنا وفي صفحة المواد حسب بداية «الفترة المخططة» في الخطة الفصلية، والأسهم ▲▼ للدروس التي بلا فترة أو بالفترة نفسها.</p>
    ${isAdmin || view.every(canEdit) ? "" : '<p class="hint">الدروس التي أعدّتها الإدارة لا تُعدَّل من هنا. إن لاحظت خطأ في درس فأخبر إدارة الموقع.</p>'}<p class="hint">الدرس الذي يحتوي على مادة واحدة على الأقل ويكون «ظاهرًا» يظهر لطلاب صفه، والدرس الفارغ لا يظهر لهم. والدروس المخفية تبقى في الخطة ولا تظهر في المواد.</p>`;
@@ -704,6 +705,7 @@ async function lessonForm(l, v) {
   const P = isAdmin ? await lessonPeople().catch(() => []) : [];
   const qz = (await getDocs(collection(db, "quizzes"))).docs.map(d => ({ id: d.id, ...d.data() })).filter(q => q.type !== "manual" && q.grade == LF.g && q.subject === LF.sub);
   const bks = (await getDocs(collection(db, "books")).catch(() => ({ docs: [] }))).docs.map(x => ({ id: x.id, ...x.data() })).filter(b => b.grade == LF.g && bookSubject(b) === LF.sub).sort(bookCmp);
+  const lk = dirOf(LF.sub, LF.g);
   const d = { title: "", category: "", term: LF.term || 1, isNew: false, visible: true, plannedFrom: null, plannedTo: null, materials: [], ...(l || {}) };
   modalDel = l ? async () => { if (!confirm(`حذف الدرس «${l.title}» من الخطة وصفحة المواد؟\n(لا تُحذف صفحاته من الموقع)`)) return false; await deleteDoc(doc(db, "lessons", l.id)); vLessons(v); } : null;
   let mats = (d.materials || []).map(m => ({ ...m, images: (m.images || []).map(x => ({ ...x })) })), busy = false;
@@ -717,6 +719,7 @@ async function lessonForm(l, v) {
    <div class="tg"><div><b>يظهر للطلاب في المواد التعليمية</b></div><label class="sw"><input type="checkbox" id="l_v" ${d.visible !== false ? "checked" : ""}><span></span></label></div>
    <div class="tg"><div><b>علامة «جديد»</b></div><label class="sw"><input type="checkbox" id="l_n" ${d.isNew ? "checked" : ""}><span></span></label></div>
    ${secPickHTML("l_sec", d.sections)}
+   ${lk ? `<label for="l_sl">رابط الدرس</label><input id="l_sl" dir="ltr" value="${esc(d.slug || (l ? slugFor(l) : ""))}" placeholder="hal1" autocapitalize="off" spellcheck="false"><p class="hint">يفتح صفحة الدرس التعريفية: <bdi dir="ltr">mrmas.school/${lk}/…/</bdi>. اكتبه بحروف إنجليزية صغيرة وأرقام وشرطة (-). قبل إظهار الدرس يفتح الرابط على «قريبًا». لا تغيّره بعد طباعة رمزه.</p>` : ""}
    ${P.length ? `<label for="l_tm">معلم الدرس</label><select id="l_tm">${pplOpts(P, d.tMain)}</select><p class="hint">يظهر الدرس في ملفه أولًا.</p><label>معلمون شاركوا فيه (اختياري)</label><div class="gchk" id="l_tw" style="grid-template-columns:repeat(auto-fill,minmax(150px,1fr))">${P.map(t => `<label><input type="checkbox" value="${t.id}" ${(d.tWith || []).includes(t.id) ? "checked" : ""}>${esc(shortName(t.name))}</label>`).join("")}</div>` : ""}
    ${bks.length ? `<div class="row"><div><label>موضع الدرس في الرزمة (اختياري)</label><select id="l_bk"><option value="">—</option>${bks.map(b => `<option value="${esc(b.id)}" ${b.id === d.bookId ? "selected" : ""}>${esc(bookTitle(b))}${b.track ? " – " + esc(b.track) : ""}${packName(b) ? " – " + packName(b) : ""}</option>`).join("")}</select></div>
     <div><label>رقم الصفحة</label><input id="l_bp" type="number" min="1" dir="ltr" value="${esc(d.bookPage || "")}" placeholder="34"></div></div>
@@ -728,6 +731,10 @@ async function lessonForm(l, v) {
     if ((f && !t) || (!f && t)) throw new Error("حدّد بداية الفترة ونهايتها معًا، أو اتركهما فارغتين.");
     if (f && t && t < f) throw new Error("نهاية الفترة يجب أن تكون بعد بدايتها.");
     if (busy) throw new Error("انتظر حتى ينتهي رفع الصور.");
+    const slug = $("#l_sl") ? $("#l_sl").value.trim().toLowerCase() : "";
+    if (slug && !SLUG.test(slug)) throw new Error("رابط الدرس: حروف إنجليزية صغيرة وأرقام وشرطة (-) فقط، مثل hal1.");
+    const dup = slug && lessons.find(x => (!l || x.id !== l.id) && x.subject === LF.sub && x.grade == LF.g && slugFor(x) === slug);
+    if (dup) throw new Error(`رابط الدرس «${slug}» مستعمل في درس «${dup.title}». اختر رابطًا آخر.`);
     const materials = mats.map(m => {
       const o = { kind: m.kind, title: (m.title || "").trim() || (KINDS[m.kind] || "").replace(/^\S+\s/, ""), desc: (m.desc || "").trim() };
       if (m.kind === "images") { if (!(m.images || []).length) return null; const gid = m.gid || newId(); return { ...o, gid, url: "view.html?g=" + gid, images: m.images.map(x => ({ src: x.src, cap: (x.cap || "").trim() })) }; }
@@ -738,6 +745,7 @@ async function lessonForm(l, v) {
     const data = { title, unit: $("#l_u").value.trim(), category: $("#l_c").value.trim(), term: Number($("#l_term").value), visible: $("#l_v").checked, isNew: $("#l_n").checked,
       plannedFrom: f ? new Date(f + "T00:00") : null, plannedTo: t ? new Date(t + "T23:59") : null, materials, subject: LF.sub, grade: Number(LF.g), sections: readSecPick("l_sec"),
       bookId: $("#l_bk") ? $("#l_bk").value : (d.bookId || ""), bookPage: $("#l_bp") ? (Number($("#l_bp").value) || 0) : (d.bookPage || 0) };
+    if ($("#l_sl")) data.slug = slug;
     if ($("#l_tm")) { data.tMain = $("#l_tm").value; data.tWith = [...document.querySelectorAll("#l_tw input:checked")].map(x => x.value).filter(x => x !== data.tMain); }
     let lid = l ? l.id : null;
     if (l) await updateDoc(doc(db, "lessons", l.id), data);
