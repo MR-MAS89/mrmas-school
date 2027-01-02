@@ -133,8 +133,8 @@ async function lesson(env, origin, code, D, g, slug) {
   const back = `<a class="ibtn pr" href="/${dir}/">دروس ${esc(D.short || D.sub)} ${esc(G)}</a>`;
   if (!l) return page({ path, title: "الدرس غير موجود", desc: `دروس ${D.sub} – ${G}`, img, crumb, h1: "الدرس غير موجود", meta: `${esc(D.sub)} · ${esc(G)}`, index: false, status: 404,
     body: `<div class="soon"><h2>لم نجد درسًا بهذا الرابط</h2><p>قد يكون في الرابط خطأ. تجد كل الدروس في صفحة الصف.</p>${back}</div>` });
-  const T = await teachersOf(env, D, [l]), meta = [l.category, l.unit].filter(Boolean).map(esc).join(" · ") + `<br>${by(T)}`, title = `درس «${l.title}»`, main = slugFor(l), learn = learnOf(l);
-  const base = { path: main ? `/${dir}/${main}/` : path, title: `${title} – ${D.sub} – ${G}`, share: title, crumb, h1: l.title, meta, T };
+  const T = await teachersOf(env, D, [l]), meta = [l.category, l.unit].filter(Boolean).map(esc).concat("").join(" · ").replace(/ · $/, "<br>") + by(T), name = clean(l.title).replace(/^درس\s*:\s*/, ""), title = `درس «${name}»`, main = slugFor(l), learn = learnOf(l);
+  const base = { path: main ? `/${dir}/${main}/` : path, title: `${title} – ${D.sub} – ${G}`, share: title, crumb, h1: name, meta, T };
   if (!isOpen(l)) return page({ ...base, desc: `${title} – ${D.sub} – ${G}. قريبًا على منظومة ماس التعليمية التفاعلية.`, img, index: false,
     body: `<div class="soon"><h2>قريبًا</h2><p>هذا الدرس قيد الإعداد، وسيُفتح من هذا الرابط نفسه.</p>${back}</div>` });
   const M = l.materials.map(m => ({ ...m, u: safe(m.url || ""), k: kindOf(m) })).filter(m => m.u && m.u !== "/"), of = (...k) => k.flatMap(x => M.filter(m => m.k === x));
