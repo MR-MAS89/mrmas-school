@@ -3,6 +3,7 @@
 import { db, auth, doc, collection, serverTimestamp, updateDoc, setDoc, getSite } from "./fb.js";
 import { signInAnonymously } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { icon } from "./icons.js";
+import { cleanText } from "./words.js";
 import { attCss, roleName, msgRole } from "./live-att.js";
 import { onSnapshot, query, orderBy, limit, writeBatch, deleteDoc, arrayUnion, arrayRemove } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
@@ -13,14 +14,7 @@ const RX_RATE = 5, RX_MAX = 30, RX_FLUSH = 3000, RX_N = 15;
 const RM = typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 // فلتر كلمات غير لائقة (يُستبدل بنجوم) + منع الروابط
-const BAD = ["كلب", "حمار", "غبي", "تافه", "حقير", "زفت", "خرا", "قذر", "وسخ", "منيوك", "شرموط", "شرموطه", "عرص", "كس", "طيز", "زب", "يلعن", "خول", "fuck", "shit", "bitch", "stupid", "idiot"];
-const norm = t => t.replace(/[ًٌٍَُِّْـ]/g, "").replace(/[إأآ]/g, "ا").replace(/ى/g, "ي").replace(/ة/g, "ه").toLowerCase();
-const root = w => { let x = norm(w).replace(/[^؀-ۿa-z]/g, ""); for (const p of ["يا", "وال", "بال", "فال", "ال", "و"]) if (x.startsWith(p) && BAD.includes(x.slice(p.length))) return x.slice(p.length); return x; };
-export function clean(t) {
-  let s = String(t || "").replace(/\s+/g, " ").trim().slice(0, MAXLEN);
-  s = s.replace(/(https?:\/\/|www\.)\S+/gi, "[رابط محذوف]");
-  return s.split(" ").map(w => BAD.includes(root(w)) ? "★★★" : w).join(" ");
-}
+export const clean = t => cleanText(t, MAXLEN);
 
 let cssDone = false;
 function css() {

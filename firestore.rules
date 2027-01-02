@@ -341,6 +341,97 @@ service cloud.firestore {
       allow delete: if isAdmin() || (canManageQuiz(resource.data) && mine(resource.data));
     }
 
+    // ===== تقييم الدروس والتعليقات عليها =====
+    function lessonDoc(l) { return get(/databases/$(database)/documents/lessons/$(l)).data; }
+    function myActiveStudent(s) {
+      return s is string && s.size() > 0 && get(/databases/$(database)/documents/students/$(s)).data.ownerUid == request.auth.uid
+        && get(/databases/$(database)/documents/students/$(s)).data.status == 'active';
+    }
+    // تقييم الطالب: لا يقرؤه غيره، ولا يُحفظ إلا ومعه المجموع في الطلب نفسه
+    match /lessonRates/{id} {
+      allow get: if signedIn() && (resource == null || resource.data.uid == request.auth.uid);
+      allow create: if signedIn() && request.resource.data.keys().hasOnly(['lid', 'sid', 'uid', 'n', 'at'])
+        && id == request.resource.data.lid + '_' + request.resource.data.sid
+        && request.resource.data.uid == request.auth.uid && request.resource.data.at == request.time
+        && request.resource.data.n is int && request.resource.data.n >= 1 && request.resource.data.n <= 5
+        && myActiveStudent(request.resource.data.sid) && lessonDoc(request.resource.data.lid).visible != false
+        && getAfter(/databases/$(database)/documents/lessonStats/$(request.resource.data.lid)).data.by == id
+        && getAfter(/databases/$(database)/documents/lessonStats/$(request.resource.data.lid)).data.at == request.time;
+      allow update: if signedIn() && resource.data.uid == request.auth.uid && changed().hasOnly(['n', 'at'])
+        && request.resource.data.at == request.time
+        && request.resource.data.n is int && request.resource.data.n >= 1 && request.resource.data.n <= 5
+        && getAfter(/databases/$(database)/documents/lessonStats/$(resource.data.lid)).data.by == id
+        && getAfter(/databases/$(database)/documents/lessonStats/$(resource.data.lid)).data.at == request.time;
+    }
+    // مجموع التقييمات وعددها: لا يتغير إلا بقدر تقييم الطالب نفسه
+    match /lessonStats/{lid} {
+      function rateNow() { return getAfter(/databases/$(database)/documents/lessonRates/$(request.resource.data.by)).data; }
+      function rated() { return exists(/databases/$(database)/documents/lessonRates/$(request.resource.data.by)); }
+      function rateWas() { return get(/databases/$(database)/documents/lessonRates/$(request.resource.data.by)).data; }
+      function mineNow() { return rateNow().uid == request.auth.uid && rateNow().lid == lid && rateNow().at == request.time && request.resource.data.at == request.time; }
+      allow read: if true;
+      allow create: if signedIn() && request.resource.data.keys().hasOnly(['c', 's', 'by', 'at']) && mineNow() && !rated()
+        && request.resource.data.c == 1 && request.resource.data.s == rateNow().n;
+      allow update: if signedIn() && request.resource.data.keys().hasOnly(['c', 's', 'by', 'at']) && mineNow()
+        && (rated()
+          ? request.resource.data.c == resource.data.c && request.resource.data.s == resource.data.s + rateNow().n - rateWas().n
+          : request.resource.data.c == resource.data.c + 1 && request.resource.data.s == resource.data.s + rateNow().n);
+    }
+    // التعليقات والردود: تظهر فورًا، ويخفيها معلم المادة ومدير الموقع
+    function talkMod(d) { return isAdmin() || teachesSub(d.subject, d.grade); }
+    match /comments/{cid} {
+      function c() { return request.resource.data; }
+      function talkPace() { return getAfter(/databases/$(database)/documents/talkRate/$(request.auth.uid)).data; }
+      function target() { return get(/databases/$(database)/documents/comments/$(c().toId)).data; }
+      function asStudent() {
+        return c().role == 'student' && c().rev == false && myActiveStudent(talkPace().sid)
+          && !exists(/databases/$(database)/documents/talkBans/$(request.auth.uid))
+          && get(/databases/$(database)/documents/students/$(talkPace().sid)).data.name.matches('^\\s*' + c().name + '(\\s.*)?$')
+          && c().name.matches('^[^\\s.*+?|(){}\\[\\]^$\\\\]{1,40}$');
+      }
+      function asTeacher() {
+        return c().role == 'teacher' && c().rev == true
+          && (teachesSub(c().subject, c().grade) || ((isTeacher() || isAdmin()) && (lessonDoc(c().lid).get('tMain', '') == request.auth.uid || request.auth.uid in lessonDoc(c().lid).get('tWith', []))));
+      }
+      allow read: if resource.data.hidden == false || talkMod(resource.data);
+      allow create: if signedIn()
+        && c().keys().hasOnly(['lid', 'subject', 'grade', 'title', 'link', 'uid', 'name', 'av', 'g', 'role', 'text', 'parent', 'toId', 'to', 'toUid', 'hidden', 'pin', 'flags', 'rev', 'at'])
+        && c().uid == request.auth.uid && c().at == request.time && c().hidden == false && c().pin == false && c().flags == 0
+        && c().name is string && c().name.size() >= 1 && c().name.size() <= 40 && c().av is string && c().av.size() <= 8 && c().g in ['', 'm', 'f']
+        && c().text is string && c().text.size() >= 1 && c().text.size() <= 300 && !c().text.matches('(?is).*(https?://|www[.]).*')
+        && c().link is string && c().link.matches('^/[a-z]+[0-9]{1,2}/[a-z0-9-]+/$')
+        && lessonDoc(c().lid).subject == c().subject && lessonDoc(c().lid).grade == c().grade && lessonDoc(c().lid).title == c().title
+        && lessonDoc(c().lid).visible != false && lessonDoc(c().lid).get('talk', true) != false
+        && talkPace().at == request.time
+        && ((c().parent == '' && c().toId == '' && c().toUid == '' && c().to == '')
+          || (c().toId is string && c().toId != '' && target().lid == c().lid && target().uid == c().toUid && target().hidden == false
+            && c().parent == (target().parent == '' ? c().toId : target().parent) && c().to in ['', target().name]))
+        && (asStudent() || asTeacher() || (c().role == 'admin' && c().rev == true && isAdmin()));
+      allow update: if (talkMod(resource.data) && changed().hasOnly(['hidden', 'pin', 'rev', 'flags'])
+          && c().hidden is bool && c().pin is bool && c().rev is bool && c().flags is int)
+        // بلاغ واحد من كل حساب
+        || (signedIn() && changed().hasOnly(['flags', 'rev']) && c().flags == resource.data.flags + 1 && c().rev == false && resource.data.uid != request.auth.uid
+          && !exists(/databases/$(database)/documents/talkFlags/$(cid + '_' + request.auth.uid))
+          && getAfter(/databases/$(database)/documents/talkFlags/$(cid + '_' + request.auth.uid)).data.at == request.time);
+      allow delete: if isAdmin() || (signedIn() && resource.data.uid == request.auth.uid && resource.data.hidden == false);
+    }
+    match /talkRate/{uid} {
+      allow read: if false;
+      allow create, update: if signedIn() && uid == request.auth.uid && request.resource.data.keys().hasOnly(['at', 'sid']) && request.resource.data.at == request.time
+        && (resource == null || request.time > resource.data.at + duration.value(15, 's'));
+    }
+    match /talkFlags/{id} {
+      allow read: if isAdmin();
+      allow create: if signedIn() && request.resource.data.keys().hasOnly(['cid', 'uid', 'at']) && request.resource.data.uid == request.auth.uid
+        && id == request.resource.data.cid + '_' + request.auth.uid && request.resource.data.at == request.time;
+    }
+    match /talkBans/{uid} {
+      allow get: if signedIn() && (uid == request.auth.uid || isAdmin() || isTeacher());
+      allow list: if isAdmin() || isTeacher();
+      allow create, update: if (isAdmin() || isTeacher()) && request.resource.data.keys().hasOnly(['at', 'by', 'name']) && request.resource.data.by == request.auth.uid;
+      allow delete: if isAdmin() || (isTeacher() && resource.data.by == request.auth.uid);
+    }
+
     // إنجاز الطالب وموضع القراءة
     match /progress/{sid} {
       allow read: if signedIn() && (resource == null || resource.data.ownerUid == request.auth.uid || isAdmin() || teachesRec(resource.data) || inPSchools(resource.data));

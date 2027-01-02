@@ -15,6 +15,7 @@ const P = {
   shown: '<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
   quiz: '<rect x="3" y="4.5" width="18" height="16.5" rx="2.5"/><path d="M3 9.5h18M8 2.5v4M16 2.5v4"/><path d="M8.5 15l2.2 2.2 4.8-4.7"/>',
   book: '<path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z"/><path d="M4 20.5A2.5 2.5 0 0 0 6.5 23H20v-5"/><path d="M12 6.5v6M9.5 10l2.5 2.5 2.5-2.5"/>',
+  reply: '<path d="M4 5h16v11H9l-5 4z"/><path d="M8.5 9h7M8.5 12.2h4.5"/>',
   open: '<circle cx="12" cy="12" r="9.5"/><path d="M10 8.5l5.5 3.5-5.5 3.5z"/>',
   closing: '<circle cx="12" cy="13" r="8.5"/><path d="M12 8.5V13l3 2M9.5 2.5h5"/>',
   live: '<path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3"/>',
@@ -39,6 +40,7 @@ function textOf(n, f) {
     case "book": return { h: "رزمة تعليمية جديدة", b: `${t}${n.text ? " – " + esc(n.text) : ""} في المكتبة` };
     case "shown": return { h: "درس متاح الآن", b: `${n.text ? esc(n.text) + " في " : ""}درس ${t}` };
     case "quiz": return { h: "موعد اختبار", b: `${q}${n.at ? " يُفتح " + fmt(n.at) : ""}` };
+    case "reply": return { h: "ردّ جديد على تعليقك", b: `${esc(n.text)} ${n.g === "f" ? "ردّت" : "ردّ"} عليك في درس ${t}` };
     case "open": return { h: "اختبار مفتوح الآن", b: `${q} – ${f ? "ابدئي" : "ابدأ"} الحل` };
     case "live": return { h: n.text ? "تأجيل مسابقة مباشرة" : "مسابقة مباشرة قادمة", b: `${t} ${n.text ? "تأجّلت إلى" : "موعدها"} ${n.at ? fmt(n.at) : ""}` };
     case "liveSoon": return { h: "المسابقة بعد أقل من ساعة", b: `${t} تبدأ ${n.at ? fmt(n.at) : "قريبًا"} – ${f ? "استعدّي" : "استعدّ"}!` };
@@ -52,10 +54,12 @@ function textOf(n, f) {
 async function collect(stu) {
   const uid = auth.currentUser && auth.currentUser.uid, now = Date.now(), out = [];
   const forMe = x => quizFor(x.classes ? { ...x, counted: true } : x, stu);
-  const [ns, qz, atts] = await Promise.all([
+  const [ns, qz, atts, rp] = await Promise.all([
     getDocs(query(collection(db, "notices"), where("grade", "==", Number(stu.grade)))).then(r => r.docs.map(d => ({ id: d.id, ...d.data() }))).catch(() => []),
     getDocs(query(collection(db, "quizzes"), where("grade", "==", Number(stu.grade)))).then(r => r.docs.map(d => ({ id: d.id, ...d.data() }))).catch(() => []),
-    uid ? getDocs(query(collection(db, "attempts"), where("ownerUid", "==", uid))).then(r => r.docs.map(d => d.data()).filter(a => a.studentId === stu.id)).catch(() => []) : []]);
+    uid ? getDocs(query(collection(db, "attempts"), where("ownerUid", "==", uid))).then(r => r.docs.map(d => d.data()).filter(a => a.studentId === stu.id)).catch(() => []) : [],
+    uid ? getDocs(query(collection(db, "comments"), where("toUid", "==", uid), where("hidden", "==", false))).then(r => r.docs.map(d => ({ id: d.id, ...d.data() }))).catch(() => []) : []]);
+  rp.forEach(c => { const t = +(toDate(c.at) || 0); if (c.uid !== uid && now - t < KEEP) out.push({ id: "rp_" + c.id, kind: "reply", title: c.title, text: c.name, g: c.g, url: c.link + "#talk", t }); });
   const sent = new Set(atts.filter(a => a.status === "submitted").map(a => a.quizId));
   ns.forEach(n => {
     const t = toDate(n.createdAt) || new Date(0); if (now - t > KEEP || !forMe(n)) return;

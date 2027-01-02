@@ -11,10 +11,10 @@ const nL = n => n === 1 ? "درس واحد" : n === 2 ? "درسان" : n <= 10 ?
 const val = v => "stringValue" in v ? v.stringValue : "integerValue" in v ? Number(v.integerValue) : "doubleValue" in v ? v.doubleValue : "booleanValue" in v ? v.booleanValue
   : "timestampValue" in v ? v.timestampValue : "arrayValue" in v ? (v.arrayValue.values || []).map(val) : "mapValue" in v ? obj(v.mapValue.fields) : null;
 const obj = f => Object.fromEntries(Object.entries(f || {}).map(([k, v]) => [k, val(v)]));
-const FIELDS = ["title", "subject", "grade", "term", "unit", "category", "order", "visible", "materials", "slug", "learn", "plannedFrom", "plannedTo", "tMain", "tWith"];
+const FIELDS = ["title", "subject", "grade", "term", "unit", "category", "order", "visible", "materials", "slug", "learn", "plannedFrom", "plannedTo", "tMain", "tWith", "talk"];
 const eq = (f, value) => ({ fieldFilter: { field: { fieldPath: f }, op: "EQUAL", value } });
 async function lessonsOf(env, sub, grade, ttl) {
-  const C = globalThis.caches && caches.default, key = new Request(`${SITE}/__intro2/${encodeURIComponent(sub)}/${grade || "all"}`);
+  const C = globalThis.caches && caches.default, key = new Request(`${SITE}/__intro3/${encodeURIComponent(sub)}/${grade || "all"}`);
   const hit = C && await C.match(key), old = hit ? await hit.json() : null;
   if (old && Date.now() - old.at < ttl * 1000) return old.L;
   try {
@@ -47,9 +47,39 @@ async function card(env, uid) {
 }
 // الصورة المحفوظة نصًّا داخل ملف المعلم تُرسل صورةً مستقلة، فتُحفظ في جهاز الطالب ولا تتكرر داخل الصفحة
 export async function teacherPhoto(env, uid) {
-  const c = await card(env, uid), m = c && c.photo.match(/^data:(image\/(?:jpeg|png|webp));base64,([A-Za-z0-9+/=\s]+)$/);
+  const c = await card(env, uid); if (c && c.photo && !c.photo.startsWith("data:")) return Response.redirect(new URL(view(c).photo, SITE).href, 302);
+  const m = c && c.photo.match(/^data:(image\/(?:jpeg|png|webp));base64,([A-Za-z0-9+/=\s]+)$/);
   if (!m) return new Response("", { status: 404 });
   return new Response(Uint8Array.from(atob(m[2].replace(/\s/g, "")), x => x.charCodeAt(0)), { headers: { "Content-Type": m[1], "Cache-Control": "public, max-age=604800" } });
+}
+// صورة مرفوعة من لوحة التحكم (media:المعرّف) تُرسل صورةً مستقلة للمصغّرات
+export async function mediaImage(env, id) {
+  if (!/^[\w-]{6,128}$/.test(id)) return new Response("", { status: 404 });
+  const C = globalThis.caches && caches.default, key = new Request(`${SITE}/__lmedia/${id}`), hit = C && await C.match(key); if (hit) return hit;
+  try {
+    const r = await fetch((env.DOCS_BASE || DOCS).replace(/\/?$/, "/") + "media/" + id + "?mask.fieldPaths=data"); if (!r.ok) return new Response("", { status: 404 });
+    const m = String(obj((await r.json()).fields).data || "").match(/^data:(image\/(?:jpeg|png|webp|gif));base64,([A-Za-z0-9+/=\s]+)$/); if (!m) return new Response("", { status: 404 });
+    const res = new Response(Uint8Array.from(atob(m[2].replace(/\s/g, "")), x => x.charCodeAt(0)), { headers: { "Content-Type": m[1], "Cache-Control": "public, max-age=604800" } });
+    if (C) await C.put(key, res.clone()); return res;
+  } catch (e) { return new Response("", { status: 502 }); }
+}
+// تعليقات الدرس وتقييمه للزائر: قراءة فقط، بلا معرّفات الحسابات، ومحفوظة دقيقة لتوفير الحصة المجانية
+export async function talk(env, lid) {
+  const out = (o, status = 200) => new Response(JSON.stringify(o), { status, headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" } });
+  if (!/^[\w-]{6,128}$/.test(lid)) return out({ error: 1 }, 404);
+  const C = globalThis.caches && caches.default, key = new Request(`${SITE}/__talk/${lid}`), hit = C && await C.match(key), old = hit ? await hit.json() : null;
+  if (old && Date.now() - old.at < 60e3) return out(old);
+  const base = (env.DOCS_BASE || DOCS).replace(/\/?$/, "/");
+  try {
+    const [q, t] = await Promise.all([
+      fetch(base.replace(/\/$/, "") + ":runQuery", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ structuredQuery: { from: [{ collectionId: "comments" }], where: { compositeFilter: { op: "AND", filters: [eq("lid", { stringValue: lid }), eq("hidden", { booleanValue: false })] } }, limit: 300 } }) }),
+      fetch(base + "lessonStats/" + lid)]);
+    if (!q.ok) throw new Error("comments " + q.status);
+    const L = (await q.json()).filter(x => x.document).map(x => { const c = obj(x.document.fields); return { id: x.document.name.split("/").pop(), name: c.name, av: c.av, g: c.g, role: c.role, text: c.text, parent: c.parent, to: c.to, pin: c.pin, at: Date.parse(c.at), ...(c.role === "student" ? {} : { uid: c.uid }) }; });
+    const s = t.ok ? obj((await t.json()).fields) : {}, o = { at: Date.now(), c: (s.c || 0) >= 5 ? s.c : 0, s: (s.c || 0) >= 5 ? s.s : 0, L };
+    if (C) await C.put(key, new Response(JSON.stringify(o), { headers: { "Cache-Control": "public, max-age=3600" } }));
+    return out(o);
+  } catch (e) { return old ? out(old) : out({ error: 1 }, 502); }
 }
 const view = c => ({ id: c.id, name: "أ. " + c.name.replace(/^أ\.\s*/, ""), page: c.page || `/teacher.html?id=${c.id}`, photo: !c.photo ? "" : c.photo.startsWith("data:") ? `/api/tphoto/${c.id}?n=${c.photo.length}` : /^(https:\/\/|\/)/.test(c.photo) ? c.photo : "/" + c.photo });
 const idsOf = l => [...new Set([l.tMain, ...(l.tWith || [])].filter(Boolean))];
@@ -105,6 +135,17 @@ const safe = u => /^https?:\/\//i.test(u) ? u.replace(/^https?:\/\/(www\.)?mrmas
 const listUrl = (sub, g) => `/lessons.html?s=${encodeURIComponent(sub)}&g=${g}`;
 const href = l => lessonLink(l).replace(SITE, "") || `/lessons.html?lesson=${encodeURIComponent(l.id)}`;
 const clean = t => String(t || "").replace(/\s+/g, " ").replace(/\s+([:،؛!؟.)])/g, "$1").replace(/\(\s+/g, "(").trim();
+// الصورة المصغّرة: صورة الفيديو من يوتيوب، وأول صورة من مجموعة الصور، وشعار الموقع المرتبط. وما عداها رمز كبير
+const ytId = u => (String(u || "").match(/(?:youtube(?:-nocookie)?\.com\/(?:watch\?(?:.*&)?v=|embed\/|shorts\/|live\/|v\/)|youtu\.be\/)([\w-]{11})/) || [])[1] || "";
+const picture = u => { u = String(u || "").trim(); if (/^media:[\w-]+$/.test(u)) return "/api/lmedia/" + u.slice(6);
+  const m = u.match(/drive\.google\.com\/(?:file\/d\/|open\?id=|uc\?(?:[^#]*&)?id=|thumbnail\?(?:[^#]*&)?id=)([\w-]{20,})/); return m ? `https://drive.google.com/thumbnail?id=${m[1]}&sz=w640` : /^https:\/\//.test(u) ? u : ""; };
+function thumb(m) {
+  if (m.k === "video") { const y = ytId(m.url); return y ? `https://i.ytimg.com/vi/${y}/mqdefault.jpg` : ""; }
+  if (m.k === "images") return picture(((m.images || [])[0] || {}).src);
+  if (m.k !== "link") return "";
+  if (/^(media:|https:)/.test(m.icon || "")) return picture(m.icon);
+  try { const h = new URL(m.url).hostname; return `https://www.google.com/s2/favicons?domain=${encodeURIComponent(h)}&sz=128`; } catch (e) { return ""; }
+}
 // صورة المعاينة من صفحة الدرس نفسها، حتى تتبعها عند تغييرها
 async function fromPage(env, origin, L) {
   const m = [...L.materials].sort((a, b) => (b.kind === "study") - (a.kind === "study")).map(x => safe(x.url || "")).find(u => /^\/[\w\/-]+\.html$/.test(u)); if (!m) return "";
@@ -139,14 +180,18 @@ async function lesson(env, origin, code, D, g, slug) {
     body: `<div class="soon"><h2>قريبًا</h2><p>هذا الدرس قيد الإعداد، وسيُفتح من هذا الرابط نفسه.</p>${back}</div>` });
   const M = l.materials.map(m => ({ ...m, u: safe(m.url || ""), k: kindOf(m) })).filter(m => m.u && m.u !== "/"), of = (...k) => k.flatMap(x => M.filter(m => m.k === x));
   // أسماء موحّدة للأزرار، ويبقى عنوان المعلم تحتها إن كان في الدرس أكثر من مادة من النوع نفسه
-  const NAME = { study: ["book", "ادرس المادة التعليمية", "شرح وأنشطة تفاعلية"], video: ["play", "شاهد الفيديو", ""], images: ["eye", "شاهد الصور", ""], quiz: ["check", "اختبر نفسك", "الاختبار الإلكتروني"], comp: ["trophy", "", ""], link: ["clip", "", ""] };
+  const NAME = { study: ["book", "ادرس المادة التعليمية", "شرح وأنشطة تفاعلية"], video: ["play", "شاهد الفيديو", "فيديو يوتيوب"], images: ["eye", "شاهد الصور", "صور الدرس"], quiz: ["check", "اختبر نفسك", "الاختبار الإلكتروني"], comp: ["trophy", "", "مسابقة"], link: ["clip", "", "رابط خارجي"] };
   // وصف المواد الأخرى لا يُعرض هنا: قد يكون فيه رمز دخول مسابقة، والصفحة مفتوحة للجميع
-  const it = m => { const [ic, n, s] = NAME[m.k], t = clean(m.title), ext = /^http/.test(m.u); return row({ u: m.u, ic, t: n || t || "رابط", s: n && of(m.k).length > 1 && t ? t : s, main: m === of("study")[0], ext, at: ` data-m="${track([m])}"${m.k === "video" ? ` data-v="/lessons.html?lesson=${esc(l.id)}"` : ""}` }); };
-  const sec = (h, L) => L.length ? `<h2>${h}</h2><ul class="rows">${L.map(it).join("")}</ul>` : "";
+  const it = (m, big) => { const [ic, n, s] = NAME[m.k], t = clean(m.title), ext = /^http/.test(m.u), th = thumb(m), many = n && of(m.k).length > 1 && t;
+    return `<li class="${big ? "big " : ""}k-${m.k}" data-m="${track([m])}"${m.k === "video" ? ` data-v="/lessons.html?lesson=${esc(l.id)}"` : ""}><a class="mcd" href="${esc(m.u)}"${ext ? ' target="_blank" rel="noopener"' : ""}><span class="mpn">${icon(ic, "", 60)}${th ? `<img src="${esc(th)}" alt="" loading="lazy"${m.k === "link" ? ' class="lg"' : ""}>` : ""}${m.k === "video" ? `<span class="mpl">${icon("play", "", 28)}</span>` : ""}</span><span class="mtx"><b>${esc(n || t || "رابط")}</b><small>${esc(many ? t : s)}</small></span></a></li>`; };
+  const st = of("study")[0], rest = of("study", "video", "images", "link", "quiz").filter(m => m !== st);
+  const grid = (L, big) => `<ul class="mgr n${Math.min(L.length, 4)}${big ? " hasb" : ""}${L.length % 2 ? " odd" : ""}">${big ? it(big, true) : ""}${L.map(m => it(m)).join("")}</ul>`;
+  const sec = (h, L, big) => L.length || big ? `<h2>${h}</h2>${grid(L, big)}` : "";
   const vis = all.filter(x => isOpen(x) && lessonLink(x)), i = vis.indexOf(l), pv = vis[i - 1], nx = i >= 0 && vis[i + 1], go = (x, t, c) => x ? `<a class="${c}" href="${href(x)}"><small>${t}</small>${esc(x.title)}</a>` : "";
   return page({ ...base, desc: learn || `${title} – ${D.sub} – ${G}: المادة التعليمية والأنشطة والاختبار.`, img: await fromPage(env, origin, l) || img,
-    body: `<div class="lsn">${learn ? `<p class="idesc">${esc(learn)}</p>` : ""}${sec("ابدأ من هنا", of("study", "video", "images", "link", "quiz"))}${sec("تحدَّ زملاءك", of("comp"))}
-${pv || nx ? `<nav class="inav" aria-label="الدرس السابق والتالي">${go(pv, "الدرس السابق", "pv")}${go(nx, "الدرس التالي", "nx")}</nav>` : ""}</div>` });
+    body: `<div class="lsn">${learn ? `<p class="idesc">${esc(learn)}</p>` : ""}${sec("ابدأ من هنا", rest, st)}${sec("تحدَّ زملاءك", of("comp"))}
+${pv || nx ? `<nav class="inav" aria-label="الدرس السابق والتالي">${go(pv, "الدرس السابق", "pv")}${go(nx, "الدرس التالي", "nx")}</nav>` : ""}
+<section id="talk" class="talk" data-lid="${esc(l.id)}" data-sub="${esc(l.subject)}" data-g="${Number(l.grade)}" data-title="${esc(l.title)}" data-on="${l.talk === false ? 0 : 1}" data-t="${esc(idsOf(l).join(" "))}"><noscript><p>فعّل JavaScript لعرض التقييم والتعليقات.</p></noscript></section></div>` });
 }
 
 // يعيد null إن لم يكن الرابط تعريفيًّا، فيُكمل worker/index.js كالمعتاد

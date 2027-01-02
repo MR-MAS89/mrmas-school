@@ -39,14 +39,18 @@
 
   // ===== الطالب المسجّل وحده: تُحمَّل بيانات الحساب، ولا يُحمَّل شيء منها عند الزائر =====
   let who = null; try { who = JSON.parse(localStorage.getItem("mrmas.who") || "null"); } catch (e) {}
-  if (who && who.t) (async () => {
-    const [{ initTop }, fb] = await Promise.all([import("/assets/top.js"), import("/assets/fb.js")]), { st } = await initTop({ active: "materials" }); if (!st) return;
+  // التقييم والتعليقات: تُحمَّل عند الاقتراب منها، والزائر يقرؤها من الموقع مباشرة دون بيانات الحساب
+  const tk = $("#talk"), talk = ctx => { if (tk) import("/assets/talk.js").then(m => m.start(tk, ctx)).catch(e => console.warn("talk", e)); };
+  const near = f => { if (!tk) return; if (location.hash === "#talk" || !("IntersectionObserver" in window)) return f(); const o = new IntersectionObserver(E => { if (E.some(x => x.isIntersecting)) { o.disconnect(); f(); } }, { rootMargin: "500px" }); o.observe(tk); };
+  if (!(who && who.t)) near(() => talk(null));
+  else (async () => {
+    const [{ initTop }, fb] = await Promise.all([import("/assets/top.js"), import("/assets/fb.js")]), ctx = await initTop({ active: "materials" }), { st } = ctx; near(() => talk(ctx.user ? { ...ctx, fb } : null)); if (!st) return;
     const P = (await fb.getProgress(st.id)) || {}, done = P.done || {}, mats = x => { try { return JSON.parse(x.dataset.m); } catch (e) { return []; } };
     let last = null;
-    all("[data-m]").forEach(x => { const M = mats(x), p = fb.progressOf([{ materials: M }], done), a = x.querySelector(".row1");
-      if (x.dataset.v) { a.href = x.dataset.v; a.removeAttribute("target"); a.querySelector("i").textContent = "←"; } // الفيديو داخل الموقع ليُحتسب
-      if (p.done) { const e = document.createElement("em"), full = p.done === p.total; e.textContent = full ? "✓ أنجزته" : `${p.done} من ${p.total}`; if (!full) e.className = "part"; a.insertBefore(e, a.lastElementChild); }
+    all("[data-m]").forEach(x => { const M = mats(x), p = fb.progressOf([{ materials: M }], done), a = x.querySelector("a"), cd = x.querySelector(".mtx");
+      if (x.dataset.v) { a.href = x.dataset.v; a.removeAttribute("target"); if (a.querySelector("i")) a.querySelector("i").textContent = "←"; } // الفيديو داخل الموقع ليُحتسب
+      if (p.done) { const e = document.createElement("em"), full = p.done === p.total; e.textContent = full ? "✓ أنجزته" : `${p.done} من ${p.total}`; if (!full) e.className = "part"; cd ? cd.append(e) : a.insertBefore(e, a.lastElementChild); }
       if (P.last && P.last.url && !done[fb.mkey(P.last.url)] && M.some(m => fb.mkey(m.url) === fb.mkey(P.last.url))) last = P.last; });
     const box = $("#icont"); if (box && last && /^[\w/.-]+\.html(\?g=[\w-]+)?$/.test(last.url)) { const a = document.createElement("a"); a.className = "wkc go"; a.href = "/" + last.url.replace(/^\/+/, ""); a.innerHTML = "<span><small>أكمل من حيث توقفت</small><b></b></span><em>أكمل</em>"; a.querySelector("b").textContent = last.title || ""; box.append(a); }
-  })().catch(e => console.warn("progress", e));
+  })().catch(e => { console.warn("progress", e); near(() => talk(null)); });
 })();

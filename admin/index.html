@@ -163,6 +163,7 @@ import { CONTACTS, cardEditor, readCard, pickCard, publicCard, shortName, sameTe
 import { joinAdmin, joinCount, joinDone, waLink } from "../assets/join.js";
 import { adminProjects, teacherProjects, projectsCount, leaveProject } from "../assets/projects.js";
 import { teacherRequests, adminRequests, requestsCount, declOf, limitOf, planDocs } from "../assets/requests.js";
+import { talkView, talkCount } from "../assets/talk-admin.js";
 import { matchPlan, fillLessons } from "../assets/plans.js";
 import { classEditor, myClasses, loadClasses, pendingClasses, targetHTML } from "../assets/classes.js";
 import { quizFor, subsOf, subNames, teaches, subFields, who } from "../assets/fb.js";
@@ -224,8 +225,8 @@ if (!isAdmin && !isTeacher && !isPrincipal && !isSupervisor) { main.innerHTML = 
 await emailGate(user, me, site, async () => { await signOut(auth); location.href = "../"; });
 
 /* ========== الهيكل ========== */
-const TABS = isSupervisor ? [SPERM.results && ["pr", "النتائج والتقارير"], SPERM.progress && ["sp", "تقدم المنهاج"], SPERM.content && ["sk", "الدروس والاختبارات"], SPERM.notes && ["no", "ملاحظاتي للمعلمين"], SPERM.compare && ["sm", "المقارنة بين المدارس"], SPERM.live && ["sl", "المسابقات المباشرة"]].filter(Boolean) : isPrincipal ? [["st", "الطلاب"], ["te", "المعلمون"], ["pr", "النتائج والتقارير"], ["sc", "بيانات المدرسة"], ["pg", "صفحات المدرسة"], ["no", "ملاحظات المشرفين"], ["sx", "الإحصاءات"]] : isAdmin ? [["st", "الطلاب"], ["ls", "الدروس والخطة"], ["qz", "الاختبارات"], ["lv", "المسابقات المباشرة"], ["rp", "التقارير"], ["nt", "التنبيهات المرسلة"], ["bk", "الرزم والكتب"], ["te", "المعلمون"], ["rq", "طلبات الدروس"], ["pj", "مشاريع المعلمين"], ["pg", "صفحات المدارس"], ["no", "ملاحظات المشرفين"], ["se", "الإعدادات"], ["sx", "الإحصاءات"]] : [["st", "الطلاب"], ["cl", "شُعبي"], ["ls", "الدروس والخطة"], me.reqOn && ["rq", "طلب تجهيز درس"], me.reqOn && ["pj", "مشاريعي"], ["qz", "الاختبارات"], CHAL_COMPS.some(c => teaches(me, c.subject, c.grade)) && ["lv", "المسابقات المباشرة"], ["rp", "التقارير"], ["nt", "التنبيهات المرسلة"], ["pg", "اقتراحات لصفحات المدرسة"], ["no", "ملاحظات المشرف"], ["sx", "الإحصاءات"], ["pf", "ملفي الشخصي"]].filter(Boolean);
-const ICO = { pg: "school", no: "note", sm: "scale", sl: "trophy", sp: "trend", sk: "book", pr: "chart", sc: "school", st: "users", ls: "book", qz: "quiz", lv: "trophy", rp: "file", nt: "bell", bk: "book", sx: "chart", te: "teacher", cl: "users", se: "set", pf: "teacher", rq: "pen", pj: "chat" }, MAIN_K = ["st", "cl", "ls", "qz", "lv", "rp", "nt", "bk", "sx", "pr", "sc", "sp", "sk", "no", "sm", "sl", "pg", "rq", "pj"];
+const TABS = isSupervisor ? [SPERM.results && ["pr", "النتائج والتقارير"], SPERM.progress && ["sp", "تقدم المنهاج"], SPERM.content && ["sk", "الدروس والاختبارات"], SPERM.notes && ["no", "ملاحظاتي للمعلمين"], SPERM.compare && ["sm", "المقارنة بين المدارس"], SPERM.live && ["sl", "المسابقات المباشرة"]].filter(Boolean) : isPrincipal ? [["st", "الطلاب"], ["te", "المعلمون"], ["pr", "النتائج والتقارير"], ["sc", "بيانات المدرسة"], ["pg", "صفحات المدرسة"], ["no", "ملاحظات المشرفين"], ["sx", "الإحصاءات"]] : isAdmin ? [["st", "الطلاب"], ["ls", "الدروس والخطة"], ["tk", "التعليقات والتقييم"], ["qz", "الاختبارات"], ["lv", "المسابقات المباشرة"], ["rp", "التقارير"], ["nt", "التنبيهات المرسلة"], ["bk", "الرزم والكتب"], ["te", "المعلمون"], ["rq", "طلبات الدروس"], ["pj", "مشاريع المعلمين"], ["pg", "صفحات المدارس"], ["no", "ملاحظات المشرفين"], ["se", "الإعدادات"], ["sx", "الإحصاءات"]] : [["st", "الطلاب"], ["cl", "شُعبي"], ["ls", "الدروس والخطة"], ["tk", "التعليقات والتقييم"], me.reqOn && ["rq", "طلب تجهيز درس"], me.reqOn && ["pj", "مشاريعي"], ["qz", "الاختبارات"], CHAL_COMPS.some(c => teaches(me, c.subject, c.grade)) && ["lv", "المسابقات المباشرة"], ["rp", "التقارير"], ["nt", "التنبيهات المرسلة"], ["pg", "اقتراحات لصفحات المدرسة"], ["no", "ملاحظات المشرف"], ["sx", "الإحصاءات"], ["pf", "ملفي الشخصي"]].filter(Boolean);
+const ICO = { tk: "chat", pg: "school", no: "note", sm: "scale", sl: "trophy", sp: "trend", sk: "book", pr: "chart", sc: "school", st: "users", ls: "book", qz: "quiz", lv: "trophy", rp: "file", nt: "bell", bk: "book", sx: "chart", te: "teacher", cl: "users", se: "set", pf: "teacher", rq: "pen", pj: "chat" }, MAIN_K = ["st", "cl", "ls", "tk", "qz", "lv", "rp", "nt", "bk", "sx", "pr", "sc", "sp", "sk", "no", "sm", "sl", "pg", "rq", "pj"];
 // مظهر اللوحة: الفاتح هو الأساس، ويُحفظ اختيار كل مستخدم على جهازه
 const themeNow = () => { try { return localStorage.getItem("mrmasAdmTheme") || "light"; } catch (e) { return "light"; } };
 const themeSeg = () => `<div class="thm" role="group" aria-label="مظهر اللوحة">${[["light", "sun", "فاتح"], ["dark", "moon", "داكن"], ["auto", "auto", "الجهاز"]].map(([k, i, t]) => `<button type="button" data-thm="${k}" aria-pressed="${themeNow() === k}">${icon(i, "", 16)}${t}</button>`).join("")}</div>`;
@@ -281,7 +282,7 @@ const fmtN = n => Number(n || 0).toLocaleString("en-US");
 async function loadVisits() { const r = await getDocs(collection(db, "visits")); const m = {}; r.docs.forEach(d => { m[d.id] = d.data().count || 0; }); return m; }
 loadVisits().then(m => { $("#visN").textContent = fmtN(m[dayKey()]); }).catch(() => { $("#visN").textContent = "—"; });
 bookBadge();
-setTimeout(() => { reqCtx.badge(); pjCtx.badge(); }, 0);
+setTimeout(() => { reqCtx.badge(); pjCtx.badge(); tkCtx.badge(); }, 0);
 // صلاحيات شعب المعلمين: مدير الموقع في كل المدارس، ومدير المدرسة في مدارسه
 const cctx = { user, isAdmin, schools: PS };
 async function joinBadge() { const el = $("#b_te"); if (!el || !(isAdmin || isPrincipal)) return; try { const n = (isAdmin ? await joinCount() : 0) + await pendingClasses(cctx).catch(() => 0); el.innerHTML = n ? ` <span class="pill pending">${n}</span>` : ""; } catch (e) { console.warn("join", e); } }
@@ -330,7 +331,7 @@ async function loadTeachers() {
 
 function show() {
   const v = $("#v"); leaveProject();
-  try { ({ st: vStudents, ls: vLessons, qz: vQuizzes, lv: vLive, rp: vReports, nt: vNotices, bk: vBooks, te: vTeachers, se: vSettings, rq: vRequests, pj: vProjects, cl: x => myClasses(x, { ctx: cctx, me, site }), pf: vMyProfile, sx: vStats, pr: vPResults, sc: vPSchool, sp: vSProgress, sk: vSContent, no: vNotes, pg: vPages, sm: vSCompare, sl: vSLive, none: x => x.innerHTML = '<div class="card center"><h2>لم تُحدَّد لك صلاحيات بعد</h2><p class="hint">تواصل مع مالك الموقع.</p></div>' })[tab](v); }
+  try { ({ st: vStudents, ls: vLessons, qz: vQuizzes, lv: vLive, rp: vReports, nt: vNotices, bk: vBooks, te: vTeachers, se: vSettings, rq: vRequests, pj: vProjects, tk: x => talkView(x, tkCtx), cl: x => myClasses(x, { ctx: cctx, me, site }), pf: vMyProfile, sx: vStats, pr: vPResults, sc: vPSchool, sp: vSProgress, sk: vSContent, no: vNotes, pg: vPages, sm: vSCompare, sl: vSLive, none: x => x.innerHTML = '<div class="card center"><h2>لم تُحدَّد لك صلاحيات بعد</h2><p class="hint">تواصل مع مالك الموقع.</p></div>' })[tab](v); }
   catch (er) { v.innerHTML = `<p class="msg err">${esc(errAr(er))}</p>`; }
 }
 
@@ -718,6 +719,7 @@ async function lessonForm(l, v) {
    <div class="row"><div><input id="l_f" type="date" value="${dIn(d.plannedFrom)}" aria-label="من"></div><div><input id="l_to" type="date" value="${dIn(d.plannedTo)}" aria-label="إلى"></div></div>
    <div class="tg"><div><b>يظهر للطلاب في المواد التعليمية</b></div><label class="sw"><input type="checkbox" id="l_v" ${d.visible !== false ? "checked" : ""}><span></span></label></div>
    <div class="tg"><div><b>علامة «جديد»</b></div><label class="sw"><input type="checkbox" id="l_n" ${d.isNew ? "checked" : ""}><span></span></label></div>
+   ${lk ? `<div class="tg"><div><b>التعليقات مفتوحة</b><small style="display:block;color:var(--mut)">إيقافها يُبقي التعليقات السابقة ظاهرة</small></div><label class="sw"><input type="checkbox" id="l_tk" ${d.talk !== false ? "checked" : ""}><span></span></label></div>` : ""}
    ${secPickHTML("l_sec", d.sections)}
    ${lk ? `<label for="l_sl">رابط الدرس</label><input id="l_sl" dir="ltr" value="${esc(d.slug || (l ? slugFor(l) : ""))}" placeholder="hal1" autocapitalize="off" spellcheck="false"><p class="hint">يفتح صفحة الدرس التعريفية: <bdi dir="ltr">mrmas.school/${lk}/…/</bdi>. اكتبه بحروف إنجليزية صغيرة وأرقام وشرطة (-). قبل إظهار الدرس يفتح الرابط على «قريبًا». لا تغيّره بعد طباعة رمزه.</p>
     <label for="l_ln">ماذا ستتعلّم؟</label><textarea id="l_ln" rows="2" maxlength="220" placeholder="سطر قصير يظهر أعلى صفحة الدرس التعريفية">${esc(d.learn || (l ? learnOf(l) : ""))}</textarea>` : ""}
@@ -746,6 +748,7 @@ async function lessonForm(l, v) {
     const data = { title, unit: $("#l_u").value.trim(), category: $("#l_c").value.trim(), term: Number($("#l_term").value), visible: $("#l_v").checked, isNew: $("#l_n").checked,
       plannedFrom: f ? new Date(f + "T00:00") : null, plannedTo: t ? new Date(t + "T23:59") : null, materials, subject: LF.sub, grade: Number(LF.g), sections: readSecPick("l_sec"),
       bookId: $("#l_bk") ? $("#l_bk").value : (d.bookId || ""), bookPage: $("#l_bp") ? (Number($("#l_bp").value) || 0) : (d.bookPage || 0) };
+    if ($("#l_tk")) data.talk = $("#l_tk").checked;
     if ($("#l_sl")) { data.slug = slug; data.learn = $("#l_ln").value.trim(); }
     if ($("#l_tm")) { data.tMain = $("#l_tm").value; data.tWith = [...document.querySelectorAll("#l_tw input:checked")].map(x => x.value).filter(x => x !== data.tMain); }
     let lid = l ? l.id : null;
@@ -1439,6 +1442,8 @@ async function vProfiles(v) {
 /* ========== طلبات تجهيز الدروس ========== */
 const reqCtx = { me, uid: user.uid, isAdmin, openModal, get site() { return site; }, teachers: () => teachers,
   badge: async () => { const el = $("#b_rq"); if (!el) return; try { const n = await requestsCount(reqCtx); el.innerHTML = n ? ` <span class="pill pending">${n}</span>` : ""; } catch (e) { console.warn("requests", e); } } };
+const tkCtx = { me, uid: user.uid, isAdmin,
+  badge: async () => { const el = $("#b_tk"); if (!el) return; try { const n = await talkCount(tkCtx); el.innerHTML = n ? ` <span class="pill pending">${n}</span>` : ""; } catch (e) { console.warn("talk", e); } } };
 const pjCtx = { me, uid: user.uid, isAdmin, openModal, get sub() { return tab === "pj" ? sub : ""; },
   route: id => { sub = id; put(true, "list"); }, home: () => { if (history.state && history.state.from === "list") history.back(); else go("pj"); }, get site() { return site; },
   badge: async () => { const el = $("#b_pj"); if (!el) return; try { const n = await projectsCount(pjCtx); el.innerHTML = n ? ` <span class="pill pending">${n}</span>` : ""; } catch (e) { console.warn("projects", e); } } };
