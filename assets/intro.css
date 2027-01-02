@@ -5,16 +5,18 @@
 .crumb{display:flex;flex-wrap:wrap;align-items:center;gap:0 8px;font-size:15px;font-weight:600;flex:1;min-width:0}
 .crumb a{display:inline-flex;align-items:center;min-height:44px;color:#dbe4f7;text-underline-offset:6px}.crumb span{color:#dbe4f7}
 .iqk{display:flex;gap:8px;margin-inline-start:auto}.iqk button{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 12px;border-radius:var(--r-m);border:1.5px solid rgba(255,255,255,.35);background:none;color:#fff;font:700 14px Cairo,Tahoma,sans-serif;cursor:pointer}.iqk button:hover{border-color:#f0b92e}.iqk svg{width:18px;height:18px;flex:none}
-.ih{display:flex;align-items:center;gap:20px;margin-top:10px}.iht{flex:1;min-width:0}
-.ihead h1{margin:0;font-size:clamp(25px,5vw,40px);line-height:1.4;font-weight:800;text-wrap:balance}
-.imeta{margin:4px 0 0;color:#dbe4f7;font-weight:500;line-height:1.8}.imeta a{white-space:nowrap;color:#f0b92e;font-weight:700;text-underline-offset:6px}
+/* ارتفاع واحد للرأس في كل الصفحات، والعنوان وسطره في منتصف الصورة */
+.ih{display:flex;align-items:center;gap:20px;margin-top:14px;min-height:96px}.iht{flex:1;min-width:0}
+.ihead h1{margin:0;font-size:clamp(25px,4.4vw,36px);line-height:1.35;font-weight:800;text-wrap:balance}
+.imeta{margin:2px 0 0;color:#dbe4f7;font-weight:500;line-height:1.8}.imeta a{white-space:nowrap;color:#f0b92e;font-weight:700;text-underline-offset:6px}
 /* صورة المعلم بالهالة الهادئة نفسها في صفحات المعلمين */
 .phs{display:flex;flex:none}.phs .tph{width:96px;height:96px;border-radius:50%;background:#07091a;position:relative;isolation:isolate;display:block}
 .phs .tph::before{content:"";position:absolute;inset:-5%;border-radius:50%;z-index:-1;background:conic-gradient(#ff3fd8,#2ee6ff 25%,#ff3fd8 50%,#2ee6ff 75%,#ff3fd8);filter:blur(12px);opacity:.42}
 .phi{width:100%;height:100%;border-radius:50%;object-fit:cover;display:block}.nop{display:grid;place-items:center;background:#07091a;color:#f0b92e}.phi.nop{border:2.5px solid #8f7bf0}.phi.nop svg{width:44%;height:44%}
 .phs.many .tph{width:76px;height:76px}.phs.many .tph+.tph{margin-inline-start:-18px}
 .imain{padding:22px 0 8px}.lsn{max-width:760px}
-.imain h2{display:flex;justify-content:space-between;align-items:baseline;gap:12px;font-size:21px;line-height:1.6;margin:26px 0 8px}.imain h2 small{font-size:14px;font-weight:500;color:var(--mut)}.imain>h2:first-child,.lsn>h2:first-child{margin-top:0}
+.imain h2{display:flex;justify-content:space-between;align-items:baseline;gap:12px;font-size:21px;line-height:1.6;margin:26px 0 8px}.imain h2 small{font-size:14px;font-weight:500;color:var(--mut)}.imain>h2:first-child,.lsn>h2:first-child,#icont:empty+.unit h2{margin-top:0}
+.imeta .dot{display:none}@media (min-width:600px){.imeta br{display:none}.imeta .dot{display:inline}}
 .idesc{margin:0 0 20px;font-size:18px;line-height:1.9;text-wrap:pretty}
 .flt{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 18px}.flt button{display:inline-flex;align-items:center;gap:8px;min-height:48px;padding:4px 16px;border-radius:var(--r-pill);border:1.5px solid var(--line);background:var(--card);color:var(--ink);font:700 15px Cairo,Tahoma,sans-serif;cursor:pointer}.flt button:has(.av){padding-inline-start:6px}
 .flt button:hover{border-color:var(--gold)}.flt button[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:var(--bg)}.flt button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
