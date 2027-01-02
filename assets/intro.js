@@ -1,6 +1,6 @@
-// أزرار الصفحات التعريفية: مشاركة الرابط ورمز QR – MR.MAS
+// الصفحات التعريفية: مشاركة الرابط، ورمز QR، واختيار المعلم، وإنجاز الطالب المسجّل – MR.MAS
 (() => {
-  const $ = s => document.querySelector(s), dlg = $("#iqr"), box = $("#iqc"), title = document.body.dataset.t, url = document.querySelector("link[rel=canonical]").href;
+  const $ = s => document.querySelector(s), dlg = $("#iqr"), box = $("#iqc"), title = document.body.dataset.t; let url = document.querySelector("link[rel=canonical]").href;
   $("#yr").textContent = new Date().getFullYear();
   const say = t => $("#imsg").textContent = t;
   const lib = () => window.qrcode ? Promise.resolve() : new Promise((ok, no) => { const s = document.createElement("script"); s.src = "/assets/vendor/qrcode-generator.js"; s.onload = ok; s.onerror = no; document.head.appendChild(s); });
@@ -21,4 +21,32 @@
     const done = () => c.toBlob(b => { const a = document.createElement("a"); a.href = URL.createObjectURL(b); a.download = "QR - " + title + ".png"; a.click(); }, "image/png");
     im.onload = () => { const w = im.width * 120 / im.height; x.drawImage(im, (W - w) / 2, 15, w, 120); done(); }; im.onerror = done; im.src = "/logo.png";
   };
+
+  // ===== اختيار المعلم: ‎?t=المعرّف رابط مستقل يمكن مشاركته =====
+  const flt = $("#flt"), all = s => [...document.querySelectorAll(s)], base = url;
+  const nL = n => n === 1 ? "درس واحد" : n === 2 ? "درسان" : n <= 10 ? n + " دروس" : n + " درسًا";
+  // الدرس الأخير في وحدة عددها فردي يأخذ عرض السطر على الحاسوب، فتبقى الحواف متساوية
+  const solo = () => all(".rows.two").forEach(u => { const L = [...u.children].filter(x => !x.hidden); [...u.children].forEach(x => x.classList.remove("solo")); if (L.length % 2) L[L.length - 1].classList.add("solo"); });
+  const pick = (id, push) => {
+    const bs = [...flt.querySelectorAll("button")]; if (!bs.some(b => b.dataset.v === id)) id = "";
+    bs.forEach(b => b.setAttribute("aria-pressed", b.dataset.v === id));
+    all("[data-by]").forEach(x => x.hidden = !!id && !x.dataset.by.split(" ").includes(id));
+    all(".unit").forEach(u => { const n = [...u.querySelectorAll("li")].filter(x => !x.hidden).length; u.hidden = !n; u.querySelector("h2 small").textContent = nL(n); });
+    url = base + (id ? "?t=" + encodeURIComponent(id) : ""); $("#iqr p").textContent = url.replace("https://", ""); solo();
+    if (push) history.replaceState(null, "", location.pathname + (id ? "?t=" + encodeURIComponent(id) : ""));
+  };
+  if (flt) { flt.onclick = e => { const b = e.target.closest("button"); if (b) pick(b.dataset.v, true); }; pick(new URLSearchParams(location.search).get("t") || "", false); } else solo();
+
+  // ===== الطالب المسجّل وحده: تُحمَّل بيانات الحساب، ولا يُحمَّل شيء منها عند الزائر =====
+  let who = null; try { who = JSON.parse(localStorage.getItem("mrmas.who") || "null"); } catch (e) {}
+  if (who && who.t) (async () => {
+    const [{ initTop }, fb] = await Promise.all([import("/assets/top.js"), import("/assets/fb.js")]), { st } = await initTop({ active: "materials" }); if (!st) return;
+    const P = (await fb.getProgress(st.id)) || {}, done = P.done || {}, mats = x => { try { return JSON.parse(x.dataset.m); } catch (e) { return []; } };
+    let last = null;
+    all("[data-m]").forEach(x => { const M = mats(x), p = fb.progressOf([{ materials: M }], done), a = x.querySelector(".row1");
+      if (x.dataset.v) { a.href = x.dataset.v; a.removeAttribute("target"); a.querySelector("i").textContent = "←"; } // الفيديو داخل الموقع ليُحتسب
+      if (p.done) { const e = document.createElement("em"), full = p.done === p.total; e.textContent = full ? "✓ أنجزته" : `${p.done} من ${p.total}`; if (!full) e.className = "part"; a.insertBefore(e, a.lastElementChild); }
+      if (P.last && P.last.url && !done[fb.mkey(P.last.url)] && M.some(m => fb.mkey(m.url) === fb.mkey(P.last.url))) last = P.last; });
+    const box = $("#icont"); if (box && last && /^[\w/.-]+\.html(\?g=[\w-]+)?$/.test(last.url)) { const a = document.createElement("a"); a.className = "wkc go"; a.href = "/" + last.url.replace(/^\/+/, ""); a.innerHTML = "<span><small>أكمل من حيث توقفت</small><b></b></span><em>أكمل</em>"; a.querySelector("b").textContent = last.title || ""; box.append(a); }
+  })().catch(e => console.warn("progress", e));
 })();

@@ -150,7 +150,7 @@ import { app, auth, db, firebaseConfig, authReady, getSite, getMe, GRADES, grade
   doc, getDoc, setDoc, updateDoc, deleteDoc, collection, query, where, getDocs, serverTimestamp } from "../assets/fb.js";
 import { FAB_ICONS, FAB_COLORS, drawFab } from "../assets/site-fab.js";
 import { icon } from "../assets/icons.js";
-import { dirOf, slugFor, lessonLink, SLUG } from "../assets/links.js";
+import { dirOf, slugFor, lessonLink, learnOf, SLUG } from "../assets/links.js";
 import { CHAL_COMPS, CHAL_TYPES, SCOPES } from "../assets/chal.js";
 import { setMsg, statusAr, genderHTML, bindGender, validId, genderIcon } from "../assets/ui.js";
 import { getFunctions, httpsCallable } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-functions.js";
@@ -719,7 +719,8 @@ async function lessonForm(l, v) {
    <div class="tg"><div><b>يظهر للطلاب في المواد التعليمية</b></div><label class="sw"><input type="checkbox" id="l_v" ${d.visible !== false ? "checked" : ""}><span></span></label></div>
    <div class="tg"><div><b>علامة «جديد»</b></div><label class="sw"><input type="checkbox" id="l_n" ${d.isNew ? "checked" : ""}><span></span></label></div>
    ${secPickHTML("l_sec", d.sections)}
-   ${lk ? `<label for="l_sl">رابط الدرس</label><input id="l_sl" dir="ltr" value="${esc(d.slug || (l ? slugFor(l) : ""))}" placeholder="hal1" autocapitalize="off" spellcheck="false"><p class="hint">يفتح صفحة الدرس التعريفية: <bdi dir="ltr">mrmas.school/${lk}/…/</bdi>. اكتبه بحروف إنجليزية صغيرة وأرقام وشرطة (-). قبل إظهار الدرس يفتح الرابط على «قريبًا». لا تغيّره بعد طباعة رمزه.</p>` : ""}
+   ${lk ? `<label for="l_sl">رابط الدرس</label><input id="l_sl" dir="ltr" value="${esc(d.slug || (l ? slugFor(l) : ""))}" placeholder="hal1" autocapitalize="off" spellcheck="false"><p class="hint">يفتح صفحة الدرس التعريفية: <bdi dir="ltr">mrmas.school/${lk}/…/</bdi>. اكتبه بحروف إنجليزية صغيرة وأرقام وشرطة (-). قبل إظهار الدرس يفتح الرابط على «قريبًا». لا تغيّره بعد طباعة رمزه.</p>
+    <label for="l_ln">ماذا ستتعلّم؟</label><textarea id="l_ln" rows="2" maxlength="220" placeholder="سطر قصير يظهر أعلى صفحة الدرس التعريفية">${esc(d.learn || (l ? learnOf(l) : ""))}</textarea>` : ""}
    ${P.length ? `<label for="l_tm">معلم الدرس</label><select id="l_tm">${pplOpts(P, d.tMain)}</select><p class="hint">يظهر الدرس في ملفه أولًا.</p><label>معلمون شاركوا فيه (اختياري)</label><div class="gchk" id="l_tw" style="grid-template-columns:repeat(auto-fill,minmax(150px,1fr))">${P.map(t => `<label><input type="checkbox" value="${t.id}" ${(d.tWith || []).includes(t.id) ? "checked" : ""}>${esc(shortName(t.name))}</label>`).join("")}</div>` : ""}
    ${bks.length ? `<div class="row"><div><label>موضع الدرس في الرزمة (اختياري)</label><select id="l_bk"><option value="">—</option>${bks.map(b => `<option value="${esc(b.id)}" ${b.id === d.bookId ? "selected" : ""}>${esc(bookTitle(b))}${b.track ? " – " + esc(b.track) : ""}${packName(b) ? " – " + packName(b) : ""}</option>`).join("")}</select></div>
     <div><label>رقم الصفحة</label><input id="l_bp" type="number" min="1" dir="ltr" value="${esc(d.bookPage || "")}" placeholder="34"></div></div>
@@ -745,7 +746,7 @@ async function lessonForm(l, v) {
     const data = { title, unit: $("#l_u").value.trim(), category: $("#l_c").value.trim(), term: Number($("#l_term").value), visible: $("#l_v").checked, isNew: $("#l_n").checked,
       plannedFrom: f ? new Date(f + "T00:00") : null, plannedTo: t ? new Date(t + "T23:59") : null, materials, subject: LF.sub, grade: Number(LF.g), sections: readSecPick("l_sec"),
       bookId: $("#l_bk") ? $("#l_bk").value : (d.bookId || ""), bookPage: $("#l_bp") ? (Number($("#l_bp").value) || 0) : (d.bookPage || 0) };
-    if ($("#l_sl")) data.slug = slug;
+    if ($("#l_sl")) { data.slug = slug; data.learn = $("#l_ln").value.trim(); }
     if ($("#l_tm")) { data.tMain = $("#l_tm").value; data.tWith = [...document.querySelectorAll("#l_tw input:checked")].map(x => x.value).filter(x => x !== data.tMain); }
     let lid = l ? l.id : null;
     if (l) await updateDoc(doc(db, "lessons", l.id), data);
