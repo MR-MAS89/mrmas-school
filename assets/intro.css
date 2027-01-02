@@ -43,4 +43,4 @@
 .imsg{margin:8px 0 0;font-weight:700;color:#7fd69c}.imsg:empty{display:none}
 @media (max-width:420px){.ih{gap:14px}.phs .tph{width:84px;height:84px}.phs.many .tph{width:66px;height:66px}.iqk button{padding:0 10px}.crumb{font-size:14px}
  /* الهاتف: المستوى الأعلى مباشرةً يكفي للرجوع */
- .crumb a:not(:last-child),.crumb span{display:none}.crumb a:last-child::before{content:"→";margin-inline-end:6px}}
+ .crumb a:not(:last-child),.crumb span{display:none}}
