@@ -58,6 +58,7 @@ function page({ path, title, share, desc, img, crumb = [], h1, meta, body, index
 <script src="/assets/intro.js" defer></script><script src="/assets/pwa.js" defer></script>
 </body></html>`, { status, headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-cache" } });
 }
+// وصف غير المادة التعليمية لا يُعرض هنا: قد يكون فيه رمز دخول مسابقة، والصفحة مفتوحة للجميع
 const row = (u, ic, t, s, main, ext) => `<li${main ? ' class="main"' : ""}><a class="row1" href="${esc(u)}"${ext ? ' target="_blank" rel="noopener"' : ""}>${icon(ic, "", 26)}<span><b>${esc(t)}</b>${s ? `<small>${esc(s)}</small>` : ""}</span><i aria-hidden="true">${ext ? "↗" : "←"}</i></a></li>`;
 const safe = u => /^https?:\/\//i.test(u) ? u : /^[a-z][a-z0-9+.-]*:/i.test(u) ? "" : "/" + String(u).replace(/^\/+/, "");
 const listUrl = (sub, g) => `/lessons.html?s=${encodeURIComponent(sub)}&g=${g}`;
@@ -94,7 +95,7 @@ async function lesson(env, origin, code, D, g, slug) {
   const M = l.materials.map(m => ({ ...m, u: safe(m.url || "") })).filter(m => m.u && m.u !== "/").sort((a, b) => (b.kind === "study") - (a.kind === "study")), st = M.find(m => m.kind === "study"), P = await fromPage(env, origin, l), K = m => KIND[m.kind] || KIND.link;
   const vis = all.filter(x => isOpen(x) && lessonLink(x)), i = vis.indexOf(l), pv = vis[i - 1], nx = i >= 0 && vis[i + 1], go = (x, t, c) => x ? `<a class="${c}" href="${lessonLink(x).replace(SITE, "")}"><small>${t}</small>${esc(x.title)}</a>` : "";
   return page({ ...base, desc: `${title} – ${D.sub} – ${G}: ${[...new Set(M.map(m => K(m)[1]))].join("، ")}. ${(st && st.desc) || ""}`.trim(), img: P.img || img,
-    body: `${st && st.desc ? `<p class="idesc" style="margin:0 0 22px">${esc(st.desc)}</p>` : ""}<h2>محتويات الدرس</h2><ul class="rows">${M.map(m => row(m.u, K(m)[0], m.title || K(m)[1], m === st ? "" : m.desc, m === st, /^http/.test(m.u))).join("")}</ul>
+    body: `${st && st.desc ? `<p class="idesc" style="margin:0 0 22px">${esc(st.desc)}</p>` : ""}<h2>محتويات الدرس</h2><ul class="rows">${M.map(m => row(m.u, K(m)[0], m.title || K(m)[1], "", m === st, /^http/.test(m.u))).join("")}</ul>
 ${pv || nx ? `<nav class="inav" aria-label="الدرس السابق والتالي">${go(pv, "الدرس السابق", "pv")}${go(nx, "الدرس التالي", "nx")}</nav>` : ""}` });
 }
 
